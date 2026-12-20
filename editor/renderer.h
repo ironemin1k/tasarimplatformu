@@ -48,7 +48,8 @@ private:
         float pivot[3], axis[3], openAngle = 0;
         bool left = false;
     };
-    std::vector<GPUPart> parts_, wheel_;
+    std::vector<GPUPart> parts_, wheel_, wheelRear_;
+    std::vector<int> matKind_;
     vg::WheelInstance wheels_[4];
     std::vector<vg::Material> mats_;
     float bmin_[3] = {-1, 0, -2}, bmax_[3] = {1, 1.4f, 2};

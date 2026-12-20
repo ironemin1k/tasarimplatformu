@@ -1,122 +1,31 @@
-// vg_gen.cpp - generate(), materials, flatten, exporters (.vmesh, .glb)
-#include "vg_parts.h"
+// vk_io.cpp - flatten, .vmesh (baked mesh), .glb writer, tiny LZ
+#include "vehgen.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <map>
 
 namespace vg {
 
-static float s2l(float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f); }
-
-static Material mk(const char* n, float r, float g, float b, float metal, float rough, uint32_t flags = 0) {
-    Material m{};
-    m.name = n; m.base[0] = s2l(r); m.base[1] = s2l(g); m.base[2] = s2l(b);
-    m.metallic = metal; m.roughness = rough; m.clearcoat = 0; m.clearcoatRoughness = 0.03f;
-    m.flakes = 0; m.opacity = 1; m.emissive[0] = m.emissive[1] = m.emissive[2] = 0; m.emissiveStrength = 0; m.flags = flags;
-    return m;
-}
-
-static std::vector<Material> makeMaterials(const Spec& s) {
-    std::vector<Material> M(M_COUNT);
-    auto paint = [&](int base, const char* name) {
-        float r = s.get(base), g = s.get(base + 1), b = s.get(base + 2);
-        Material m = mk(name, r, g, b, 0, 0.3f, MF_PAINT);
-        switch (s.geti(P_PAINT_FINISH)) {
-        case 0: m.metallic = 0.0f; m.roughness = 0.28f; m.clearcoat = 1; m.clearcoatRoughness = 0.025f; break;
-        case 1: m.metallic = 0.65f; m.roughness = 0.34f; m.clearcoat = 1; m.clearcoatRoughness = 0.02f; m.flakes = 0.6f; m.flags |= MF_FLAKES; break;
-        case 2: m.metallic = 0.45f; m.roughness = 0.30f; m.clearcoat = 1; m.clearcoatRoughness = 0.02f; m.flakes = 1.0f; m.flags |= MF_FLAKES; break;
-        case 3: m.metallic = 0.25f; m.roughness = 0.58f; m.clearcoat = 0; break;
-        default: m.metallic = 0.35f; m.roughness = 0.44f; m.clearcoat = 0.35f; m.clearcoatRoughness = 0.28f; break;
-        }
-        return m;
-    };
-    M[M_PAINT] = paint(P_PAINT_R, "paint");
-    M[M_PAINT2] = paint(P_PAINT2_R, "paint2");
-    M[M_TRIM_GLOSS] = mk("trim_gloss_black", 0.015f, 0.015f, 0.017f, 0, 0.12f); M[M_TRIM_GLOSS].clearcoat = 1;
-    M[M_TRIM_MATTE] = mk("trim_matte_black", 0.035f, 0.035f, 0.038f, 0, 0.62f);
-    M[M_CHROME] = mk("chrome", 0.93f, 0.93f, 0.94f, 1, 0.06f);
-    float tint = s.get(P_GLASS_TINT);
-    M[M_GLASS] = mk("glass", 0.10f, 0.12f, 0.13f, 0, 0.02f, MF_TRANSPARENT); M[M_GLASS].opacity = lerp(0.22f, 0.82f, tint);
-    M[M_LENS_CLEAR] = mk("lens_clear", 0.9f, 0.9f, 0.92f, 0, 0.02f, MF_TRANSPARENT); M[M_LENS_CLEAR].opacity = 0.12f;
-    M[M_LENS_RED] = mk("lens_red", 0.60f, 0.02f, 0.02f, 0, 0.04f, MF_TRANSPARENT); M[M_LENS_RED].opacity = 0.55f;
-    M[M_LIGHT_HOUSING] = mk("light_housing", 0.08f, 0.08f, 0.09f, 0.9f, 0.25f);
-    auto emit = [&](const char* n, float r, float g, float b, float er, float eg, float eb, uint32_t f) {
-        Material m = mk(n, r, g, b, 0, 0.3f, MF_EMISSIVE | f);
-        m.emissive[0] = er; m.emissive[1] = eg; m.emissive[2] = eb; m.emissiveStrength = 1; return m;
-    };
-    M[M_EMIT_HEAD] = emit("light_head", 0.8f, 0.8f, 0.8f, 1.0f, 0.97f, 0.92f, MF_LIGHT_HEAD);
-    M[M_EMIT_DRL] = emit("light_drl", 0.75f, 0.76f, 0.78f, 0.95f, 0.97f, 1.0f, MF_LIGHT_DRL);
-    M[M_EMIT_TAIL] = emit("light_tail", 0.35f, 0.02f, 0.02f, 1.0f, 0.02f, 0.01f, MF_LIGHT_TAIL);
-    M[M_EMIT_BRAKE] = emit("light_brake", 0.30f, 0.02f, 0.02f, 1.0f, 0.03f, 0.01f, MF_LIGHT_BRAKE);
-    M[M_EMIT_INDICATOR] = emit("light_indicator", 0.55f, 0.32f, 0.05f, 1.0f, 0.45f, 0.02f, MF_LIGHT_INDICATOR);
-    M[M_TIRE] = mk("tire", 0.045f, 0.045f, 0.048f, 0, 0.82f);
-    static const float rimC[6][3] = {{0.80f, 0.81f, 0.83f}, {0.24f, 0.25f, 0.27f}, {0.035f, 0.035f, 0.04f}, {0.52f, 0.38f, 0.22f}, {0.95f, 0.95f, 0.96f}, {0.22f, 0.23f, 0.25f}};
-    int rf = s.geti(P_RIM_FINISH);
-    M[M_RIM] = mk("rim", rimC[rf][0], rimC[rf][1], rimC[rf][2], rf == 2 ? 0.2f : 1.f, rf == 4 ? 0.05f : (rf == 2 ? 0.35f : 0.30f));
-    if (rf == 2) M[M_RIM].clearcoat = 0.6f;
-    M[M_RIM2] = mk("rim_polished", 0.86f, 0.87f, 0.88f, 1, 0.12f);
-    M[M_BRAKE_DISC] = mk("brake_disc", 0.45f, 0.44f, 0.43f, 1, 0.42f);
-    static const float calC[6][3] = {{0.35f, 0.36f, 0.38f}, {0.70f, 0.04f, 0.03f}, {0.95f, 0.70f, 0.05f}, {0.05f, 0.20f, 0.65f}, {0.03f, 0.03f, 0.035f}, {0.55f, 0.37f, 0.18f}};
-    int cc = s.geti(P_CALIPER);
-    M[M_CALIPER] = mk("caliper", calC[cc][0], calC[cc][1], calC[cc][2], 0, 0.3f); M[M_CALIPER].clearcoat = 1;
-    static const float intC[5][3] = {{0.05f, 0.05f, 0.055f}, {0.42f, 0.22f, 0.11f}, {0.80f, 0.73f, 0.60f}, {0.42f, 0.04f, 0.04f}, {0.30f, 0.30f, 0.31f}};
-    int ic = s.geti(P_INTERIOR);
-    M[M_INT_MAIN] = mk("interior_leather", intC[ic][0], intC[ic][1], intC[ic][2], 0, 0.55f);
-    M[M_INT_DARK] = mk("interior_dark", 0.04f, 0.04f, 0.045f, 0, 0.7f);
-    M[M_INT_ACCENT] = mk("interior_accent", ic == 0 ? 0.45f : 0.06f, ic == 0 ? 0.05f : 0.06f, ic == 0 ? 0.04f : 0.065f, 0, 0.5f);
-    M[M_UNDERBODY] = mk("underbody", 0.03f, 0.03f, 0.033f, 0, 0.85f);
-    M[M_GAP] = mk("gap_shadow", 0.012f, 0.012f, 0.013f, 0, 0.9f);
-    M[M_PLATE] = mk("license_plate", 0.88f, 0.88f, 0.86f, 0, 0.35f);
-    M[M_CARBON] = mk("carbon", 0.035f, 0.036f, 0.04f, 0.2f, 0.32f); M[M_CARBON].clearcoat = 1;
-    M[M_EXHAUST] = mk("exhaust_tip", 0.72f, 0.70f, 0.68f, 1, 0.22f);
-    M[M_MIRROR_GLASS] = mk("mirror_glass", 0.9f, 0.9f, 0.92f, 1, 0.02f);
-    return M;
-}
+static inline float clamp01(float v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 
 size_t VehicleMesh::triangleCount() const {
     size_t t = 0;
     for (auto& p : parts) t += p.indices.size() / 3;
-    for (auto& p : wheel) t += p.indices.size() / 3 * 4;
+    for (auto& p : wheel) t += p.indices.size() / 3 * 2;
+    for (auto& p : wheelRear) t += p.indices.size() / 3 * 2;
     return t;
 }
 size_t VehicleMesh::vertexCount() const {
     size_t t = 0;
     for (auto& p : parts) t += p.verts.size();
-    for (auto& p : wheel) t += p.verts.size() * 4;
+    for (auto& p : wheel) t += p.verts.size() * 2;
+    for (auto& p : wheelRear) t += p.verts.size() * 2;
     return t;
 }
 
-VehicleMesh generate(const Spec& s, const GenOptions& opt) {
-    VehicleMesh M;
-    M.materials = makeMaterials(s);
-    Layout L = computeLayout(s);
-    int lod = std::max(0, std::min(3, opt.lod));
-    Builder B;
-    BodyInfo info;
-    buildBody(B, s, L, lod, info);
-    buildAttachments(B, s, L, info, lod, opt);
-    B.finalize(M.parts);
-    Builder W;
-    buildWheel(W, s, L, lod);
-    W.finalize(M.wheel);
-    // instances (output frame: X = -y, Y = z, Z = x)
-    float xs[2] = {L.xF, L.xR};
-    for (int k = 0; k < 4; ++k) {
-        bool front = k < 2, left = (k % 2) == 1;
-        float y = left ? -L.yW : L.yW;
-        M.wheels[k].pos[0] = -y; M.wheels[k].pos[1] = L.zW; M.wheels[k].pos[2] = xs[front ? 0 : 1];
-        M.wheels[k].leftSide = left; M.wheels[k].front = front;
-    }
-    M.wheelRadius = L.Rw;
-    for (int i = 0; i < 3; ++i) { M.bmin[i] = 1e9f; M.bmax[i] = -1e9f; }
-    for (auto& p : M.parts)
-        for (auto& v : p.verts)
-            for (int i = 0; i < 3; ++i) { M.bmin[i] = std::min(M.bmin[i], v.pos[i]); M.bmax[i] = std::max(M.bmax[i], v.pos[i]); }
-    return M;
-}
-
 Part flatten(const VehicleMesh& m, bool includeWheels) {
-    std::vector<std::vector<uint32_t>> byMat(M_COUNT);
+    std::vector<std::vector<uint32_t>> byMat(m.materials.size());
     Part out; out.name = "vehicle";
     auto add = [&](const Part& p, bool mirrorX, const float* off) {
         uint32_t base = uint32_t(out.verts.size());
@@ -135,10 +44,10 @@ Part flatten(const VehicleMesh& m, bool includeWheels) {
     for (auto& p : m.parts) add(p, false, nullptr);
     if (includeWheels)
         for (int k = 0; k < 4; ++k)
-            for (auto& p : m.wheel) add(p, m.wheels[k].leftSide, m.wheels[k].pos);
-    for (int mt = 0; mt < M_COUNT; ++mt) {
+            for (auto& p : (m.wheels[k].front || m.wheelRear.empty()) ? m.wheel : m.wheelRear) add(p, m.wheels[k].leftSide, m.wheels[k].pos);
+    for (size_t mt = 0; mt < byMat.size(); ++mt) {
         if (byMat[mt].empty()) continue;
-        Submesh sm; sm.material = mt; sm.firstIndex = uint32_t(out.indices.size()); sm.indexCount = uint32_t(byMat[mt].size());
+        Submesh sm; sm.material = int(mt); sm.firstIndex = uint32_t(out.indices.size()); sm.indexCount = uint32_t(byMat[mt].size());
         out.indices.insert(out.indices.end(), byMat[mt].begin(), byMat[mt].end());
         out.submeshes.push_back(sm);
     }
@@ -206,7 +115,10 @@ std::vector<uint8_t> bakeVMesh(const VehicleMesh& m) {
         putF32(r, mt.metallic); putF32(r, mt.roughness); putF32(r, mt.clearcoat); putF32(r, mt.clearcoatRoughness);
         putF32(r, mt.flakes); putF32(r, mt.opacity);
         for (int i = 0; i < 3; ++i) putF32(r, mt.emissive[i]);
+        putF32(r, mt.emissiveStrength);
         putU32(r, mt.flags);
+        putU32(r, uint32_t(mt.role));
+        r.push_back(uint8_t(mt.name.size())); r.insert(r.end(), mt.name.begin(), mt.name.end());
     }
     auto writePart = [&](const Part& p) {
         r.push_back(uint8_t(p.name.size())); r.insert(r.end(), p.name.begin(), p.name.end());
@@ -241,9 +153,14 @@ std::vector<uint8_t> bakeVMesh(const VehicleMesh& m) {
     for (auto& p : m.parts) writePart(p);
     putU32(r, uint32_t(m.wheel.size()));
     for (auto& p : m.wheel) writePart(p);
+    putU32(r, uint32_t(m.wheelRear.size()));
+    for (auto& p : m.wheelRear) writePart(p);
     for (int k = 0; k < 4; ++k) { for (int i = 0; i < 3; ++i) putF32(r, m.wheels[k].pos[i]); r.push_back(uint8_t(m.wheels[k].leftSide)); r.push_back(uint8_t(m.wheels[k].front)); }
+    putF32(r, m.wheelRadius); putF32(r, m.wheelRadiusRear);
+    putU32(r, uint32_t(m.sockets.size()));
+    for (auto& s : m.sockets) { r.push_back(uint8_t(s.name.size())); r.insert(r.end(), s.name.begin(), s.name.end()); for (int i = 0; i < 3; ++i) putF32(r, s.pos[i]); }
     std::vector<uint8_t> z = lzCompress(r);
-    std::vector<uint8_t> out = {'V', 'M', 'S', 'H', 1, 0, 0, 0};
+    std::vector<uint8_t> out = {'V', 'M', 'S', 'H', 2, 0, 0, 0};
     putU32(out, uint32_t(r.size()));
     out.insert(out.end(), z.begin(), z.end());
     return out;
@@ -262,8 +179,8 @@ std::vector<uint8_t> buildGLB(const VehicleMesh& m) {
                       "{\"name\":\"%s\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[%.4f,%.4f,%.4f,%.3f],\"metallicFactor\":%.3f,\"roughnessFactor\":%.3f},"
                       "\"emissiveFactor\":[%.3f,%.3f,%.3f]%s,\"extensions\":{\"KHR_materials_clearcoat\":{\"clearcoatFactor\":%.3f,\"clearcoatRoughnessFactor\":%.3f}}}",
                       mt.name.c_str(), mt.base[0], mt.base[1], mt.base[2], tr ? mt.opacity : 1.f, mt.metallic, mt.roughness,
-                      (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL)) ? mt.emissive[0] : 0.f, (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL)) ? mt.emissive[1] : 0.f,
-                      (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL)) ? mt.emissive[2] : 0.f, tr ? ",\"alphaMode\":\"BLEND\"" : "", mt.clearcoat, mt.clearcoatRoughness);
+                      (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL | MF_SCREEN)) ? mt.emissive[0] : 0.f, (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL | MF_SCREEN)) ? mt.emissive[1] : 0.f,
+                      (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL | MF_SCREEN)) ? mt.emissive[2] : 0.f, tr ? ",\"alphaMode\":\"BLEND\"" : "", mt.clearcoat, mt.clearcoatRoughness);
         mats.push_back(buf);
     }
     auto addMesh = [&](const Part& p) -> int {
@@ -309,15 +226,25 @@ std::vector<uint8_t> buildGLB(const VehicleMesh& m) {
                       p.name.c_str(), mi, p.kind, p.pivot[0], p.pivot[1], p.pivot[2], p.axis[0], p.axis[1], p.axis[2], p.openAngle);
         nodes.push_back(buf);
     }
-    std::vector<int> wm;
-    for (auto& p : m.wheel) wm.push_back(addMesh(p));
-    static const char* wn[4] = {"wheel_FR", "wheel_FL", "wheel_RR", "wheel_RL"};
-    for (int k = 0; k < 4; ++k)
+    std::vector<int> wmF, wmR;
+    for (auto& p : m.wheel) wmF.push_back(addMesh(p));
+    for (auto& p : m.wheelRear) wmR.push_back(addMesh(p));
+    for (int k = 0; k < 4; ++k) {
+        const WheelInstance& w = m.wheels[k];
+        bool useF = w.front || m.wheelRear.empty();
+        const auto& wm = useF ? wmF : wmR;
+        const auto& wp = useF ? m.wheel : m.wheelRear;
+        const char* wn = w.front ? (w.leftSide ? "wheel_FL" : "wheel_FR") : (w.leftSide ? "wheel_RL" : "wheel_RR");
         for (size_t j = 0; j < wm.size(); ++j) {
-            std::snprintf(buf, sizeof(buf), "{\"name\":\"%s_%s\",\"mesh\":%d,\"translation\":[%f,%f,%f]%s}", wn[k], m.wheel[j].name.c_str(), wm[j],
-                          m.wheels[k].pos[0], m.wheels[k].pos[1], m.wheels[k].pos[2], m.wheels[k].leftSide ? ",\"scale\":[-1,1,1]" : "");
+            std::snprintf(buf, sizeof(buf), "{\"name\":\"%s_%s\",\"mesh\":%d,\"translation\":[%f,%f,%f]%s}", wn, wp[j].name.c_str(), wm[j],
+                          w.pos[0], w.pos[1], w.pos[2], w.leftSide ? ",\"scale\":[-1,1,1]" : "");
             nodes.push_back(buf);
         }
+    }
+    for (auto& s : m.sockets) {
+        std::snprintf(buf, sizeof(buf), "{\"name\":\"%s\",\"translation\":[%f,%f,%f]}", s.name.c_str(), s.pos[0], s.pos[1], s.pos[2]);
+        nodes.push_back(buf);
+    }
     js = "{\"asset\":{\"version\":\"2.0\",\"generator\":\"Valtorre Arac Studyosu\"},\"extensionsUsed\":[\"KHR_materials_clearcoat\"],\"scene\":0,\"scenes\":[{\"nodes\":[";
     for (size_t i = 0; i < nodes.size(); ++i) js += (i ? "," : "") + std::to_string(i);
     js += "]}],\"nodes\":[";
@@ -351,7 +278,7 @@ bool writeGLB(const VehicleMesh& m, const char* path, std::string* err) {
 }
 
 // ------------------------------------------------------------------ .vmesh reader
-static bool lzDecompress(const uint8_t* in, size_t n, std::vector<uint8_t>& out, size_t expect) {
+bool lzDecompress(const uint8_t* in, size_t n, std::vector<uint8_t>& out, size_t expect) {
     out.clear(); out.reserve(expect);
     size_t i = 0;
     auto var = [&](uint32_t& v) { v = 0; int sh = 0; while (i < n) { uint8_t b = in[i++]; v |= uint32_t(b & 0x7f) << sh; if (!(b & 0x80)) return true; sh += 7; if (sh > 28) return false; } return false; };
@@ -379,6 +306,7 @@ static float h2f(uint16_t h) {
 bool loadVMesh(const uint8_t* data, size_t size, VehicleMesh& out, std::string* err) {
     auto fail = [&](const char* m) { if (err) *err = m; return false; };
     if (size < 12 || std::memcmp(data, "VMSH", 4) != 0) return fail("VMSH dosyası değil");
+    if (data[4] != 2) return fail("Eski .vmesh sürümü");
     uint32_t raw = data[8] | (data[9] << 8) | (data[10] << 16) | (uint32_t(data[11]) << 24);
     std::vector<uint8_t> r;
     if (!lzDecompress(data + 12, size - 12, r, raw)) return fail("Sıkıştırma bozuk");
@@ -396,7 +324,11 @@ bool loadVMesh(const uint8_t* data, size_t size, VehicleMesh& out, std::string* 
         mt.metallic = f32(); mt.roughness = f32(); mt.clearcoat = f32(); mt.clearcoatRoughness = f32();
         mt.flakes = f32(); mt.opacity = f32();
         for (int c = 0; c < 3; ++c) mt.emissive[c] = f32();
-        mt.flags = u32(); mt.emissiveStrength = (mt.flags & MF_EMISSIVE) ? 1.f : 0.f;
+        mt.emissiveStrength = f32();
+        mt.flags = u32(); mt.role = int(u32());
+        uint8_t nl = u8();
+        if (i + nl > r.size()) { bad = true; break; }
+        mt.name.assign(reinterpret_cast<const char*>(&r[i]), nl); i += nl;
         m.materials.push_back(mt);
     }
     auto readPart = [&](Part& p) {
@@ -432,7 +364,18 @@ bool loadVMesh(const uint8_t* data, size_t size, VehicleMesh& out, std::string* 
     for (uint32_t k = 0; k < np && !bad; ++k) { Part p; readPart(p); m.parts.push_back(std::move(p)); }
     uint32_t nw = u32();
     for (uint32_t k = 0; k < nw && !bad; ++k) { Part p; readPart(p); m.wheel.push_back(std::move(p)); }
+    uint32_t nr = u32();
+    for (uint32_t k = 0; k < nr && !bad; ++k) { Part p; readPart(p); m.wheelRear.push_back(std::move(p)); }
     for (int k = 0; k < 4 && !bad; ++k) { for (int c = 0; c < 3; ++c) m.wheels[k].pos[c] = f32(); m.wheels[k].leftSide = u8() != 0; m.wheels[k].front = u8() != 0; }
+    m.wheelRadius = f32(); m.wheelRadiusRear = f32();
+    uint32_t ns = u32();
+    for (uint32_t k = 0; k < ns && !bad && k < 4096; ++k) {
+        Socket s; uint8_t nl = u8();
+        if (i + nl > r.size()) { bad = true; break; }
+        s.name.assign(reinterpret_cast<const char*>(&r[i]), nl); i += nl;
+        for (int c = 0; c < 3; ++c) s.pos[c] = f32();
+        m.sockets.push_back(s);
+    }
     if (bad) return fail("Dosya kısa veya bozuk");
     for (int c = 0; c < 3; ++c) { m.bmin[c] = 1e9f; m.bmax[c] = -1e9f; }
     for (auto& p : m.parts) for (auto& v : p.verts) for (int c = 0; c < 3; ++c) { m.bmin[c] = std::min(m.bmin[c], v.pos[c]); m.bmax[c] = std::max(m.bmax[c], v.pos[c]); }

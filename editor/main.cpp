@@ -8,7 +8,9 @@
 #include "renderer.h"
 #include "platform.h"
 #include "fonts_embedded.h"
-#include "../core/vg_math.h"
+#include <memory>
+#include <functional>
+#include <algorithm>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "../third_party/stb_image_write.h"
 #include <chrono>
@@ -20,6 +22,8 @@
 #include <ctime>
 
 using namespace vg;
+
+static float clampf(float v, float a, float b) { return v < a ? a : (v > b ? b : v); }
 
 // ------------------------------------------------------------------ look & feel
 static const ImVec4 kAccent = ImVec4(0.89f, 0.47f, 0.24f, 1.0f);    // Valtorre bakırı
@@ -69,6 +73,8 @@ struct App {
     RenderSettings rs;
     float doorGoal = 0, hoodGoal = 0, trunkGoal = 0;
     bool turntable = false;
+    std::shared_ptr<Kit> kit;
+    std::string kitError;
     Spec spec;
     std::vector<Spec> undo, redo;
     VehicleMesh mesh;
@@ -79,7 +85,7 @@ struct App {
     ImFont *fBody = nullptr, *fBold = nullptr, *fHead = nullptr;
     float ui = 1;
     int tab = 0;
-    std::vector<unsigned> thumbs;
+    std::vector<unsigned> thumbs, wheelThumbs;
     std::string outDir, toast; double toastT = -10;
     bool editingSlider = false;
     std::vector<std::string> saved;
@@ -100,36 +106,15 @@ static void changed() { A.dirty = true; A.statsDirty = true; A.lastEdit = now();
 
 // ------------------------------------------------------------------ quick shape ("hızlı şekil") steps
 struct Delta { int p; float d; };
-static const std::vector<Delta> kSport = {{P_HEIGHT, -0.09f}, {P_WS_ANGLE, -4.f}, {P_RW_ANGLE, -6.f}, {P_BELT_RISE, 0.015f}, {P_FLARE, 0.012f},
-                                          {P_RIM_IN, 1.f}, {P_TIRE_ASPECT, -0.04f}, {P_CLEARANCE, -0.015f}, {P_TUMBLE, 0.03f}, {P_NOSE_H, -0.06f},
-                                          {P_SIDE_BOX, -0.3f}, {P_ROOF_BOX, -0.3f}, {P_HEAD_SLANT, 0.15f}, {P_TIRE_W, 0.012f}, {P_WAIST, 0.006f}};
-static const std::vector<Delta> kSize = {{P_LENGTH, 0.22f}, {P_WIDTH, 0.05f}, {P_HEIGHT, 0.03f}, {P_RIM_IN, 0.5f}};
-static const std::vector<Delta> kLux = {{P_CHROME, 0.25f}, {P_GRILLE_SIZE, 0.12f}, {P_NOSE_SHAPE, 0.4f}, {P_DECK_H, 0.012f}, {P_HOOD_LEN, 0.015f},
-                                        {P_LENGTH, 0.06f}, {P_TAIL_SHAPE, 0.3f}};
-static const std::vector<Delta> kOff = {{P_CLEARANCE, 0.035f}, {P_HEIGHT, 0.09f}, {P_CLADDING, 0.35f}, {P_TIRE_ASPECT, 0.06f}, {P_SIDE_BOX, 0.35f},
-                                        {P_RW_ANGLE, 10.f}, {P_ROOF_BOX, 0.3f}, {P_NOSE_H, 0.06f}};
-static const std::vector<Delta> kAggro = {{P_INTAKE, 0.2f}, {P_HEAD_SLANT, 0.2f}, {P_HEAD_SIZE, -0.1f}, {P_GRILLE_SIZE, 0.1f}, {P_DIFFUSER, 0.2f},
-                                          {P_SIDE_VENT, 0.2f}, {P_CREASE, 0.002f}, {P_SHOULDER, 0.008f}};
-static const std::vector<Delta> kCab = {{P_HOOD_LEN, -0.03f}, {P_DECK_LEN, 0.02f}, {P_AXLE_SHIFT, 0.03f}};
+static const std::vector<Delta> kSport = {{P_ROOF, -0.025f}, {P_RIDE, -0.010f}, {P_WHEEL_SIZE, 0.03f}, {P_WIDTH, 0.012f}, {P_TRACK, 0.004f}};
+static const std::vector<Delta> kSize = {{P_FRONT_OH, 0.04f}, {P_REAR_OH, 0.04f}, {P_WHEELBASE, 0.025f}};
+static const std::vector<Delta> kOff = {{P_RIDE, 0.015f}, {P_ROOF, 0.02f}, {P_WHEEL_SIZE, -0.03f}};
+static const std::vector<Delta> kCab = {{P_WHEELBASE, 0.02f}, {P_FRONT_OH, -0.03f}, {P_REAR_OH, -0.03f}};
 
 static void applySteps(const std::vector<Delta>& ds, float sign) {
     pushUndo();
     for (auto& d : ds) A.spec.set(d.p, A.spec.get(d.p) + d.d * sign);
     changed();
-}
-
-// body type templates: only silhouette parameters, colours/wheels/details stay
-struct BodyType { const char* name; std::vector<std::pair<int, float>> v; };
-static const std::vector<BodyType>& bodyTypes() {
-    static const std::vector<BodyType> T = {
-        {"Sedan", {{P_HEIGHT, 1.45f}, {P_HOOD_LEN, 0.29f}, {P_WS_ANGLE, 27.f}, {P_ROOF_LEN, 0.22f}, {P_RW_ANGLE, 24.f}, {P_DECK_LEN, 0.10f}, {P_DECK_H, 0.06f}, {P_BELT, 0.63f}, {P_DOORS, 1}, {P_CLEARANCE, 0.13f}}},
-        {"Hatchback", {{P_HEIGHT, 1.48f}, {P_HOOD_LEN, 0.24f}, {P_WS_ANGLE, 29.f}, {P_ROOF_LEN, 0.32f}, {P_RW_ANGLE, 62.f}, {P_DECK_LEN, 0.0f}, {P_DECK_H, 0.0f}, {P_BELT, 0.62f}, {P_DOORS, 1}, {P_CLEARANCE, 0.14f}}},
-        {"Coupé", {{P_HEIGHT, 1.30f}, {P_HOOD_LEN, 0.36f}, {P_WS_ANGLE, 24.f}, {P_ROOF_LEN, 0.14f}, {P_RW_ANGLE, 18.f}, {P_DECK_LEN, 0.07f}, {P_DECK_H, 0.03f}, {P_BELT, 0.66f}, {P_DOORS, 0}, {P_CLEARANCE, 0.11f}}},
-        {"SUV", {{P_HEIGHT, 1.72f}, {P_HOOD_LEN, 0.27f}, {P_WS_ANGLE, 32.f}, {P_ROOF_LEN, 0.34f}, {P_RW_ANGLE, 66.f}, {P_DECK_LEN, 0.01f}, {P_DECK_H, 0.0f}, {P_BELT, 0.62f}, {P_DOORS, 1}, {P_CLEARANCE, 0.21f}, {P_CLADDING, 0.6f}}},
-        {"Minivan", {{P_HEIGHT, 1.85f}, {P_HOOD_LEN, 0.18f}, {P_WS_ANGLE, 36.f}, {P_ROOF_LEN, 0.50f}, {P_RW_ANGLE, 80.f}, {P_DECK_LEN, 0.0f}, {P_DECK_H, 0.0f}, {P_BELT, 0.52f}, {P_DOORS, 1}, {P_CLEARANCE, 0.16f}}},
-        {"Süper otomobil", {{P_HEIGHT, 1.17f}, {P_HOOD_LEN, 0.27f}, {P_WS_ANGLE, 22.f}, {P_ROOF_LEN, 0.12f}, {P_RW_ANGLE, 15.f}, {P_DECK_LEN, 0.10f}, {P_DECK_H, 0.03f}, {P_BELT, 0.68f}, {P_DOORS, 0}, {P_CLEARANCE, 0.10f}}},
-    };
-    return T;
 }
 
 struct Swatch { const char* name; float r, g, b; };
@@ -186,10 +171,9 @@ static bool paramSlider(int pid, const char* labelOverride = nullptr) {
     const char* label = labelOverride ? labelOverride : pi.label;
     float v = A.spec.get(pid);
     char val[48];
-    if (pi.enumCount) std::snprintf(val, sizeof(val), "%s", pi.enumNames[A.spec.geti(pid)]);
-    else if (std::strcmp(pi.unit, "m") == 0) std::snprintf(val, sizeof(val), v >= 1 ? "%.2f m" : "%.0f mm", v >= 1 ? v : v * 1000);
-    else if (std::strcmp(pi.unit, "°") == 0) std::snprintf(val, sizeof(val), "%.0f°", v);
-    else if (std::strcmp(pi.unit, "\"") == 0) std::snprintf(val, sizeof(val), "%.0f\"", v);
+    if (pi.enumCount > 0) std::snprintf(val, sizeof(val), "%s", pi.enumNames[A.spec.geti(pid)]);
+    else if (std::strcmp(pi.unit, "m") == 0) std::snprintf(val, sizeof(val), "%+.0f mm", v * 1000);
+    else if (std::strcmp(pi.unit, "%") == 0) std::snprintf(val, sizeof(val), "%+.1f%%", v * 100);
     else std::snprintf(val, sizeof(val), "%.0f%%", 100.f * (v - pi.minV) / (pi.maxV - pi.minV));
     ImGui::TextUnformatted(label);
     float tw = ImGui::CalcTextSize(val).x;
@@ -198,7 +182,7 @@ static bool paramSlider(int pid, const char* labelOverride = nullptr) {
     ImGui::PushStyleColor(ImGuiCol_Text, kMuted); ImGui::TextUnformatted(val); ImGui::PopStyleColor();
     ImGui::SetNextItemWidth(-1);
     float n = A.spec.norm(pid);
-    if (pi.enumCount) n = float(A.spec.geti(pid)) / std::max(1, pi.enumCount - 1);
+    if (pi.enumCount > 0) n = float(A.spec.geti(pid)) / std::max(1, pi.enumCount - 1);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4, 2 * A.ui));
     bool ch = false;
     float before = n;
@@ -301,16 +285,14 @@ static void exportVveh() {
 }
 static void exportVmesh() {
     makeDir(A.outDir);
-    GenOptions o; o.lod = 0;
-    auto m = generate(A.spec, o);
+    auto m = assemble(*A.kit, A.spec);
     auto b = bakeVMesh(m);
     std::string p = A.outDir + "/" + safeName(A.spec.name) + ".vmesh";
     if (writeFile(p, b.data(), b.size())) say("Pişmiş mesh yazıldı (" + fmtBytes(b.size()) + ")"); else say("Yazılamadı: " + p);
 }
 static void exportGlb() {
     makeDir(A.outDir);
-    GenOptions o; o.lod = 0;
-    auto m = generate(A.spec, o);
+    auto m = assemble(*A.kit, A.spec);
     auto b = buildGLB(m);
     std::string p = A.outDir + "/" + safeName(A.spec.name) + ".glb";
     if (writeFile(p, b.data(), b.size())) say("Blender dosyası yazıldı (" + fmtBytes(b.size()) + ")"); else say("Yazılamadı: " + p);
@@ -335,95 +317,71 @@ static void takePhoto() {
 static void randomize() {
     pushUndo();
     auto rnd = [&]() { A.randSeed = A.randSeed * 1664525u + 1013904223u; return (A.randSeed >> 8) / float(1 << 24); };
-    Spec s = preset(int(rnd() * presetCount()) % presetCount());
-    const int keep[] = {P_LENGTH, P_WIDTH, P_HEIGHT};
-    (void)keep;
-    for (int p : {P_HEAD_STYLE, P_GRILLE_STYLE, P_TAIL_STYLE, P_RIM_STYLE, P_RIM_FINISH, P_CALIPER, P_MIRROR, P_HANDLE, P_SPOILER, P_EXHAUST, P_TRIM, P_INTERIOR})
-        s.setNorm(p, rnd());
-    for (int p : {P_HEAD_SIZE, P_HEAD_SLANT, P_GRILLE_SIZE, P_TAIL_SIZE, P_INTAKE, P_FLARE, P_SHOULDER, P_CREASE_H})
-        s.setNorm(p, 0.2f + 0.6f * rnd());
+    Spec s = factorySpec(*A.kit, int(rnd() * kitBodyCount(*A.kit)) % kitBodyCount(*A.kit));
+    s.seti(P_WHEEL, int(rnd() * kitWheelCount(*A.kit)) % kitWheelCount(*A.kit));
+    for (int p : {P_FRONT_OH, P_REAR_OH, P_WHEELBASE, P_WIDTH, P_ROOF, P_RIDE}) s.setNorm(p, 0.3f + 0.4f * rnd());
+    s.setNorm(P_WHEEL_SIZE, rnd() * 0.6f);
+    for (int p : {P_RIM_COLOR, P_CALIPER, P_BRIGHT}) s.setNorm(p, rnd());
     const Swatch& sw = kPaints[int(rnd() * 16) % 16];
     s.set(P_PAINT_R, sw.r); s.set(P_PAINT_G, sw.g); s.set(P_PAINT_B, sw.b);
-    s.set(P_PAINT_FINISH, float(int(rnd() * 5) % 5));
+    s.seti(P_FINISH, int(rnd() * finishCount()) % finishCount());
     std::snprintf(s.name, sizeof(s.name), "Valtorre Prova %03d", int(rnd() * 999));
-    A.spec = s; changed();
+    A.spec = s; A.activePreset = s.geti(P_BODY); changed();
 }
 
 // ------------------------------------------------------------------ panels
-static void tabStart() {
-    sectionTitle("Hazır modeller", "Bir modelle başla, sonra istediğin gibi değiştir.");
+static void imageCards(const char* id, int n, const std::vector<unsigned>& thumbs, int active, float aspect,
+                       const std::function<std::string(int)>& title, const std::function<std::string(int)>& sub, const std::function<void(int)>& pick) {
     float avail = ImGui::GetContentRegionAvail().x;
-    float cw = (avail - 10 * A.ui) * 0.5f, chh = cw * 9.f / 16.f;
-    for (int i = 0; i < presetCount(); ++i) {
+    float cw = (avail - 10 * A.ui) * 0.5f, chh = cw * aspect;
+    float textH = sub ? 40 * A.ui : 24 * A.ui;
+    ImGui::PushID(id);
+    for (int i = 0; i < n; ++i) {
         if (i % 2) ImGui::SameLine(0, 10 * A.ui);
         ImGui::PushID(i);
-        ImGui::BeginGroup();
         ImVec2 p = ImGui::GetCursorScreenPos();
-        bool clicked = ImGui::InvisibleButton("card", ImVec2(cw, chh + 40 * A.ui));
+        bool clicked = ImGui::InvisibleButton("card", ImVec2(cw, chh + textH));
         bool hov = ImGui::IsItemHovered();
         ImDrawList* dl = ImGui::GetWindowDrawList();
-        dl->AddRectFilled(p, ImVec2(p.x + cw, p.y + chh + 40 * A.ui), IM_COL32(255, 255, 255, hov ? 16 : 8), 8 * A.ui);
-        if (i < int(A.thumbs.size()) && A.thumbs[i])
-            dl->AddImageRounded((ImTextureID)(intptr_t)A.thumbs[i], p, ImVec2(p.x + cw, p.y + chh), ImVec2(0, 1), ImVec2(1, 0), IM_COL32_WHITE, 8 * A.ui, ImDrawFlags_RoundCornersTop);
-        if (A.activePreset == i) dl->AddRect(p, ImVec2(p.x + cw, p.y + chh + 40 * A.ui), col32(kAccent), 8 * A.ui, 0, 1.6f * A.ui);
-        std::string nm = presetName(i);
-        if (nm.rfind("Valtorre ", 0) == 0) nm = nm.substr(9);
-        dl->AddText(A.fBold, A.fBold->LegacySize, ImVec2(p.x + 10 * A.ui, p.y + chh + 4 * A.ui), col32(kInk), nm.c_str());
-        dl->AddText(A.fBody, A.fBody->LegacySize * 0.86f, ImVec2(p.x + 10 * A.ui, p.y + chh + 21 * A.ui), col32(kMuted), presetDesc(i));
-        ImGui::EndGroup();
-        if (clicked) { pushUndo(); A.spec = preset(i); A.activePreset = i; changed(); }
+        dl->AddRectFilled(p, ImVec2(p.x + cw, p.y + chh + textH), IM_COL32(255, 255, 255, hov ? 16 : 8), 8 * A.ui);
+        if (i < int(thumbs.size()) && thumbs[i])
+            dl->AddImageRounded((ImTextureID)(intptr_t)thumbs[i], p, ImVec2(p.x + cw, p.y + chh), ImVec2(0, 1), ImVec2(1, 0), IM_COL32_WHITE, 8 * A.ui, ImDrawFlags_RoundCornersTop);
+        if (active == i) dl->AddRect(p, ImVec2(p.x + cw, p.y + chh + textH), col32(kAccent), 8 * A.ui, 0, 1.6f * A.ui);
+        dl->AddText(A.fBold, A.fBold->LegacySize, ImVec2(p.x + 10 * A.ui, p.y + chh + 4 * A.ui), col32(kInk), title(i).c_str());
+        if (sub) dl->AddText(A.fBody, A.fBody->LegacySize * 0.86f, ImVec2(p.x + 10 * A.ui, p.y + chh + 21 * A.ui), col32(kMuted), sub(i).c_str());
+        if (clicked) pick(i);
         ImGui::PopID();
     }
-    sectionTitle("Gövde tipi", "Renk, jant ve detaylar korunur; yalnızca siluet değişir.");
-    {
-        std::vector<const char*> names;
-        for (auto& b : bodyTypes()) names.push_back(b.name);
-        int v = -1;
-        if (chips("bt", names.data(), int(names.size()), &v) && v >= 0) {
-            pushUndo();
-            for (auto& kv : bodyTypes()[v].v) A.spec.set(kv.first, kv.second);
-            changed();
-        }
-    }
+    ImGui::PopID();
+}
+
+static void tabStart() {
+    sectionTitle("Gövdeler", "Elle kurulmuş dokuz Valtorre. Birini seç, sonra oranlarını, jantını ve rengini değiştir.");
+    imageCards("bodies", kitBodyCount(*A.kit), A.thumbs, A.spec.geti(P_BODY), 9.f / 16.f,
+               [](int i) { return std::string(kitBodyName(*A.kit, i)); }, [](int i) { return std::string(kitBodyDesc(*A.kit, i)); },
+               [](int i) { pushUndo(); A.spec = factorySpec(*A.kit, i); A.activePreset = i; changed(); });
     sectionTitle("Şans");
     if (ImGui::Button("Rastgele bir Valtorre üret", ImVec2(-1, 34 * A.ui))) randomize();
 }
 
 static void tabShape() {
-    sectionTitle("Hızlı şekil", "Her tık birkaç ayarı birlikte değiştirir.");
+    sectionTitle("Hızlı oran", "Her tık birkaç oranı birlikte değiştirir.");
     stepRow("Daha sakin", "Daha sportif", "Sportiflik", kSport);
-    stepRow("Daha küçük", "Daha büyük", "Boyut", kSize);
-    stepRow("Daha sade", "Daha lüks", "Lüks", kLux);
-    stepRow("Daha alçak", "Daha arazi", "Arazi", kOff);
-    stepRow("Daha yumuşak", "Daha sert", "Agresif yüz", kAggro);
-    stepRow("Kabin arkaya", "Kabin öne", "Kabin konumu", kCab);
-    sectionTitle("Ölçüler");
-    for (int p : {P_LENGTH, P_WIDTH, P_HEIGHT, P_WHEELBASE, P_CLEARANCE}) paramSlider(p);
-    sectionTitle("Siluet");
-    for (int p : {P_HOOD_LEN, P_NOSE_H, P_WS_ANGLE, P_ROOF_LEN, P_RW_ANGLE, P_DECK_LEN, P_BELT, P_BELT_RISE}) paramSlider(p);
-    sectionTitle("Yüzeyler");
-    for (int p : {P_FLARE, P_SHOULDER, P_CREASE, P_CREASE_H, P_TUMBLE, P_SIDE_BOX, P_HOOD_BULGE}) paramSlider(p);
-    paramChips(P_DOORS);
-    paramChips(P_ROOF_TYPE);
-}
-
-static void tabDetail() {
-    sectionTitle("Ön");
-    paramChips(P_HEAD_STYLE); paramSlider(P_HEAD_SIZE); paramSlider(P_HEAD_SLANT);
-    paramChips(P_GRILLE_STYLE); paramSlider(P_GRILLE_SIZE); paramSlider(P_INTAKE); paramChips(P_SPLITTER);
-    sectionTitle("Arka");
-    paramChips(P_TAIL_STYLE); paramSlider(P_TAIL_SIZE); paramChips(P_EXHAUST); paramSlider(P_DIFFUSER); paramChips(P_SPOILER);
-    sectionTitle("Yan");
-    paramChips(P_MIRROR); paramChips(P_HANDLE); paramSlider(P_SIDE_VENT); paramChips(P_HOOD_VENT); paramSlider(P_CHROME); paramSlider(P_CLADDING);
+    stepRow("Daha kısa", "Daha uzun", "Boy", kSize);
+    stepRow("Daha alçak", "Daha yüksek", "Arazi duruşu", kOff);
+    stepRow("Kabin kısa", "Kabin uzun", "Kabin", kCab);
+    sectionTitle("Oranlar", "Tüm araç tek parça bükülür: camlar, farlar ve kapılar birlikte uzar, teker yuvaları aynı kalır.");
+    for (int p : {P_FRONT_OH, P_WHEELBASE, P_REAR_OH, P_WIDTH, P_ROOF, P_RIDE}) paramSlider(p);
 }
 
 static void tabWheels() {
-    sectionTitle("Jant");
-    paramChips(P_RIM_STYLE);
-    paramSlider(P_RIM_IN); paramSlider(P_SPOKES);
-    paramChips(P_RIM_FINISH);
-    sectionTitle("Lastik ve fren");
-    paramSlider(P_TIRE_W); paramSlider(P_TIRE_ASPECT); paramSlider(P_TRACK); paramChips(P_CALIPER); paramSlider(P_BRAKE_SIZE);
+    sectionTitle("Jant", "Her jant bu aracın lastiğine ve frenine göre ölçeklenir.");
+    imageCards("wheels", kitWheelCount(*A.kit), A.wheelThumbs, A.spec.geti(P_WHEEL), 0.62f,
+               [](int i) { return std::string(kitWheelName(*A.kit, i)); }, nullptr,
+               [](int i) { pushUndo(); A.spec.seti(P_WHEEL, i); changed(); });
+    paramSlider(P_WHEEL_SIZE); paramSlider(P_TRACK);
+    sectionTitle("Renk");
+    paramChips(P_RIM_COLOR); paramChips(P_CALIPER);
 }
 
 static void tabColor() {
@@ -436,22 +394,19 @@ static void tabColor() {
         A.spec.set(P_PAINT_R, c[0]); A.spec.set(P_PAINT_G, c[1]); A.spec.set(P_PAINT_B, c[2]); changed();
     }
     ImGui::SameLine(); ImGui::PushStyleColor(ImGuiCol_Text, kMuted); ImGui::TextUnformatted("Özel renk"); ImGui::PopStyleColor();
-    paramChips(P_PAINT_FINISH);
-    sectionTitle("İkinci renk");
-    paramChips(P_TWO_TONE);
-    if (A.spec.geti(P_TWO_TONE) > 0) colorSwatches("paint2", P_PAINT2_R, 24 * A.ui);
+    paramChips(P_FINISH);
     sectionTitle("Süs, cam ve kabin");
-    paramChips(P_TRIM); paramSlider(P_GLASS_TINT); paramChips(P_INTERIOR);
+    paramChips(P_BRIGHT); paramSlider(P_GLASS_TINT); paramChips(P_INTERIOR);
 }
 
 static void tabAll() {
-    sectionTitle("Tüm ayarlar", "Her parametre tek bayt olarak saklanır.");
-    const char* groups[] = {"Ölçüler", "Siluet", "Gövde", "Ön", "Arka", "Detay", "Tekerlek", "Renk"};
+    sectionTitle("Tüm ayarlar", "Her ayar tek bayt olarak saklanır.");
+    const char* groups[] = {"Oranlar", "Tekerlek", "Renk"};
     for (const char* g : groups) {
-        if (ImGui::CollapsingHeader(g)) {
+        if (ImGui::CollapsingHeader(g, ImGuiTreeNodeFlags_DefaultOpen)) {
             for (int i = 0; i < P_COUNT; ++i) {
-                if (std::strcmp(paramInfo(i).group, g) != 0) continue;
-                if (paramInfo(i).enumCount) paramChips(i); else paramSlider(i);
+                if (std::strcmp(paramInfo(i).group, g) != 0 || paramInfo(i).enumCount < 0) continue;
+                if (paramInfo(i).enumCount > 0) paramChips(i); else paramSlider(i);
             }
         }
     }
@@ -478,11 +433,11 @@ static void leftPanel(float W, float H) {
     ImGui::SetNextItemWidth(-1);
     if (ImGui::InputTextWithHint("##name", "Araç adı", A.spec.name, sizeof(A.spec.name))) {}
     // tabs
-    static const char* tabs[] = {"Başla", "Şekil", "Detay", "Tekerlek", "Renk", "Tümü"};
+    static const char* tabs[] = {"Gövde", "Oranlar", "Tekerlek", "Renk", "Tümü"};
     {
         float avail = ImGui::GetContentRegionAvail().x;
-        float tw = (avail - 5 * 4 * A.ui) / 6;
-        for (int i = 0; i < 6; ++i) {
+        float tw = (avail - 4 * 4 * A.ui) / 5;
+        for (int i = 0; i < 5; ++i) {
             if (i) ImGui::SameLine(0, 4 * A.ui);
             bool sel = A.tab == i;
             ImGui::PushStyleColor(ImGuiCol_Button, sel ? ImVec4(1, 1, 1, 0.13f) : ImVec4(0, 0, 0, 0));
@@ -500,9 +455,8 @@ static void leftPanel(float W, float H) {
     switch (A.tab) {
     case 0: tabStart(); break;
     case 1: tabShape(); break;
-    case 2: tabDetail(); break;
-    case 3: tabWheels(); break;
-    case 4: tabColor(); break;
+    case 2: tabWheels(); break;
+    case 3: tabColor(); break;
     default: tabAll(); break;
     }
     ImGui::Dummy(ImVec2(0, 20 * A.ui));
@@ -525,12 +479,13 @@ static void rightPanel(float W, float H) {
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 14 * A.ui);
     ImGui::TextUnformatted("bayt");
     ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
-    ImGui::TextWrapped("Oyuna giden tarif dosyası (.vveh). Oyun aynı çekirdekle aracı yükleme anında üretir; LOD'lar ayrıca saklanmaz.");
+    ImGui::TextWrapped("Bu aracın tarifi (.vveh): hangi gövde, oranlar, jant ve renkler. Oyun aracı yükleme anında ortak parça kütüphanesinden kurar.");
+    ImGui::TextWrapped("Ortak kütüphane oyunla bir kez gelir: %s, %d gövde, %d jant, 4 LOD.", fmtBytes(kitByteSize(*A.kit)).c_str(), kitBodyCount(*A.kit), kitWheelCount(*A.kit));
     ImGui::PopStyleColor();
     if (ImGui::BeginTable("lods", 3, ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("LOD"); ImGui::TableSetupColumn("Üçgen"); ImGui::TableSetupColumn("Üretim");
+        ImGui::TableSetupColumn("LOD"); ImGui::TableSetupColumn("Üçgen"); ImGui::TableSetupColumn("Kurulum");
         ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
-        ImGui::TableNextRow(); ImGui::TableNextColumn(); ImGui::TextUnformatted("LOD"); ImGui::TableNextColumn(); ImGui::TextUnformatted("Üçgen"); ImGui::TableNextColumn(); ImGui::TextUnformatted("Üretim");
+        ImGui::TableNextRow(); ImGui::TableNextColumn(); ImGui::TextUnformatted("LOD"); ImGui::TableNextColumn(); ImGui::TextUnformatted("Üçgen"); ImGui::TableNextColumn(); ImGui::TextUnformatted("Kurulum");
         ImGui::PopStyleColor();
         for (int l = 0; l < 4; ++l) {
             ImGui::TableNextRow();
@@ -544,7 +499,7 @@ static void rightPanel(float W, float H) {
     }
     if (A.vmeshBytes) {
         ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
-        ImGui::TextWrapped("Kıyas: pişmiş mesh %s, glTF %s.", fmtBytes(A.vmeshBytes).c_str(), fmtBytes(A.glbBytes).c_str());
+        ImGui::TextWrapped("Kütüphanesiz motorlar için: pişmiş mesh %s, glTF %s.", fmtBytes(A.vmeshBytes).c_str(), fmtBytes(A.glbBytes).c_str());
         ImGui::PopStyleColor();
     }
     ImGui::Dummy(ImVec2(0, 4 * A.ui));
@@ -639,12 +594,12 @@ static void topBar(float W) {
 // ------------------------------------------------------------------ main
 static void regenerateIfNeeded() {
     bool dragging = A.editingSlider || ImGui::IsMouseDown(0);
-    int want = dragging ? 2 : 0;
+    int want = dragging ? 1 : 0;
     if (!A.dirty && A.shownLod == want) return;
     if (!A.dirty && A.shownLod <= want) return;
     GenOptions o; o.lod = want;
     auto t0 = std::chrono::high_resolution_clock::now();
-    A.mesh = generate(A.spec, o);
+    A.mesh = assemble(*A.kit, A.spec, o);
     A.genMs = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
     A.R.setVehicle(A.mesh);
     A.shownLod = want;
@@ -656,7 +611,7 @@ static void updateStats() {
     for (int l = 0; l < 4; ++l) {
         GenOptions o; o.lod = l;
         auto t0 = std::chrono::high_resolution_clock::now();
-        auto m = generate(A.spec, o);
+        auto m = assemble(*A.kit, A.spec, o);
         A.lodMs[l] = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
         A.lodTris[l] = m.triangleCount();
         if (l == 0) { A.vmeshBytes = bakeVMesh(m).size(); A.glbBytes = buildGLB(m).size(); }
@@ -710,17 +665,52 @@ int main(int argc, char** argv) {
     ImGui_ImplGlfw_InitForOpenGL(A.win, true);
     ImGui_ImplOpenGL3_Init("#version 330");
 
-    // preset thumbnails
+    // part library next to the exe
+    {   // read through the platform layer: the folder name may hold Turkish letters (UTF-8 on Windows)
+        std::vector<uint8_t> kb;
+        if (readFile(exeDir() + "/valtorre.vkit", kb)) A.kit = loadKit(kb.data(), kb.size(), &A.kitError);
+        else A.kitError = "Dosya okunamadı: " + exeDir() + "/valtorre.vkit";
+    }
+    if (!A.kit) {
+        std::fprintf(stderr, "valtorre.vkit: %s\n", A.kitError.c_str());
+        // keep the window up with a readable message instead of vanishing
+        while (!glfwWindowShouldClose(A.win) && shotPath.empty()) {
+            glfwPollEvents();
+            ImGui_ImplOpenGL3_NewFrame(); ImGui_ImplGlfw_NewFrame(); ImGui::NewFrame();
+            ImGui::SetNextWindowPos(ImVec2(40, 40));
+            ImGui::Begin("Valtorre", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse);
+            ImGui::TextUnformatted("Parça kütüphanesi (valtorre.vkit) bulunamadı.");
+            ImGui::TextUnformatted("AracStudyosu.exe ile aynı klasörde olmalı.");
+            ImGui::TextDisabled("%s", A.kitError.c_str());
+            ImGui::End();
+            ImGui::Render();
+            int W, H; glfwGetFramebufferSize(A.win, &W, &H);
+            glViewport(0, 0, W, H); glClearColor(0.07f, 0.07f, 0.08f, 1); glClear(GL_COLOR_BUFFER_BIT);
+            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+            glfwSwapBuffers(A.win);
+        }
+        return 2;
+    }
+    // body and wheel thumbnails
     {
-        Camera tc; tc.yaw = 0.80f; tc.pitch = 0.10f; tc.dist = 7.2f; tc.fov = 30.f; tc.target[1] = 0.55f;
-        for (int i = 0; i < presetCount(); ++i) {
-            GenOptions o; o.lod = 2; o.interior = true;
-            auto m = generate(preset(i), o);
+        Camera tc; tc.yaw = 0.80f; tc.pitch = 0.10f; tc.dist = 8.4f; tc.fov = 30.f; tc.target[1] = 0.62f;
+        GenOptions o; o.lod = 1;
+        for (int i = 0; i < kitBodyCount(*A.kit); ++i) {
+            auto m = assemble(*A.kit, factorySpec(*A.kit, i), o);
             A.thumbs.push_back(A.R.renderThumbnail(m, 400, 225, tc, 0));
         }
+        Spec ws = factorySpec(*A.kit, 3);
+        ws.set(P_PAINT_R, 0.30f); ws.set(P_PAINT_G, 0.31f); ws.set(P_PAINT_B, 0.32f);
+        for (int w = 0; w < kitWheelCount(*A.kit); ++w) {
+            ws.seti(P_WHEEL, w);
+            auto m = assemble(*A.kit, ws, o);
+            Camera wc; wc.yaw = 1.5708f; wc.pitch = 0.02f; wc.dist = 1.75f; wc.fov = 30.f;
+            wc.target[0] = m.wheels[0].pos[0]; wc.target[1] = m.wheels[0].pos[1]; wc.target[2] = m.wheels[0].pos[2];
+            A.wheelThumbs.push_back(A.R.renderThumbnail(m, 400, 248, wc, 0));
+        }
     }
-    A.spec = preset(shotPreset >= 0 ? shotPreset : 0);
-    A.activePreset = shotPreset >= 0 ? shotPreset : 0;
+    A.spec = factorySpec(*A.kit, shotPreset >= 0 ? shotPreset : 0);
+    A.activePreset = A.spec.geti(P_BODY);
     if (shotTab >= 0) A.tab = shotTab;
     A.camGoal = A.cam;
 
@@ -731,9 +721,10 @@ int main(int argc, char** argv) {
         exportGlb(); std::printf("%s\n", A.toast.c_str());
         refreshSaved();
         for (auto& f : A.saved) std::printf("kayıtlı: %s\n", f.c_str());
-        if (!A.saved.empty()) { A.spec = preset(1); loadFile(A.saved[0]); std::printf("%s -> %s\n", A.toast.c_str(), A.spec.name); }
+        if (!A.saved.empty()) { A.spec = factorySpec(*A.kit, 1); loadFile(A.saved[0]); std::printf("%s -> %s\n", A.toast.c_str(), A.spec.name); }
+        regenerateIfNeeded();
         takePhoto(); std::printf("%s\n", A.toast.c_str());
-        applySteps(kSport, 1); std::printf("sportif adım: yükseklik %.3f\n", A.spec.get(P_HEIGHT));
+        applySteps(kSport, 1); std::printf("sportif adım: tavan %+.3f\n", A.spec.get(P_ROOF));
         randomize(); std::printf("rastgele: %s\n", A.spec.name);
         return 0;
     }

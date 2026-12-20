@@ -12,8 +12,10 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-# ---- vehgen: the engine-side core (no dependencies). Link this into your game.
-add_library(vehgen STATIC core/vg_spec.cpp core/vg_build.cpp core/vg_body.cpp core/vg_parts.cpp core/vg_gen.cpp)
+# ---- vehgen: the engine-side core. Link this into your game. Its only third-party
+# code is meshoptimizer's vertex/index decoders (MIT), compiled in.
+add_library(vehgen STATIC core/vk_spec.cpp core/vk_kit.cpp core/vk_io.cpp
+            third_party/meshoptimizer/vertexcodec.cpp third_party/meshoptimizer/indexcodec.cpp)
 target_include_directories(vehgen PUBLIC core)
 
 option(VG_BUILD_EDITOR "Build the editor (needs OpenGL 3.3)" ON)
@@ -21,6 +23,16 @@ option(VG_BUILD_VULKAN_SAMPLE "Build the Vulkan sample (needs Vulkan SDK)" OFF)
 
 add_executable(vgcli tools/vgcli.cpp)
 target_link_libraries(vgcli vehgen)
+
+# ---- tools: kit builder (authored glTF cars -> valtorre.vkit) and intersection check
+option(VG_BUILD_KIT_TOOLS "Build kitbuild and isect_kit" ON)
+if(VG_BUILD_KIT_TOOLS)
+  file(GLOB MESHOPT_SRC third_party/meshoptimizer/*.cpp)
+  add_executable(kitbuild tools/kitbuild.cpp core/vk_spec.cpp core/vk_kit.cpp core/vk_io.cpp ${MESHOPT_SRC})
+  target_include_directories(kitbuild PRIVATE core)
+  add_executable(isect_kit tools/isect_kit.cpp)
+  target_link_libraries(isect_kit vehgen)
+endif()
 
 if(VG_BUILD_EDITOR)
   set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)

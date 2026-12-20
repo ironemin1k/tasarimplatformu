@@ -7,7 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: cmake -B build -A x64
       - run: cmake --build build --config Release
-      - run: build/Release/vgcli.exe 3 0
+      - run: build/Release/vgcli.exe valtorre.vkit 3 0
       # software OpenGL (Mesa llvmpipe) so the editor itself can be started on the runner
       - uses: ssciwr/setup-mesa-dist-win@v2
       - name: Run the committed one-click exe (screenshot + export self test)
@@ -15,6 +15,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path "test/Araç tasarım platformu" | Out-Null
           Copy-Item AracStudyosu.exe "test/Araç tasarım platformu/"
+          Copy-Item valtorre.vkit "test/Araç tasarım platformu/"
           $exe = Resolve-Path "test/Araç tasarım platformu/AracStudyosu.exe"
           Start-Process -FilePath $exe -ArgumentList "--shot","ci_editor.png","--size","1600","900" -Wait -WorkingDirectory (Split-Path $exe)
           Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -WorkingDirectory (Split-Path $exe)
@@ -34,4 +35,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev libvulkan-dev glslang-tools mesa-vulkan-drivers
       - run: cmake -B build -DVG_BUILD_VULKAN_SAMPLE=ON && cmake --build build -j
-      - run: build/vgcli 3 0 && build/vulkan_sample presets/lucerna.vveh out.png 2
+      - run: build/vgcli valtorre.vkit 3 0 && build/vulkan_sample valtorre.vkit presets/lucerna.vveh out.png 2
+      # parts must not be pushed into each other by the proportion bend or by rim swaps
+      - run: build/isect_kit valtorre.vkit 3

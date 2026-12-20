@@ -288,6 +288,9 @@ void main() {
         col = base * irr * uOpacity * 0.35 + textureLod(uSpec, R, 0.0).rgb * max(fr, 0.06) * 1.3 + uEmis * uEmisK + dspec * uSunCol * nl * 0.25;
     }
     if (uMirrorY == 1) { float f = exp(vP.y * 3.0) * 0.32; col *= f; }
+    // a bad normal must not turn into a black block through bloom
+    if (any(isnan(col)) || any(isinf(col))) col = vec3(0.0);
+    col = min(col, vec3(64.0));
     frag = vec4(col, alpha);
 }
 )";
@@ -358,7 +361,7 @@ void main() {
 
 const char* kBrightFS = R"(#version 330 core
 in vec2 vUV; out vec4 frag; uniform sampler2D uTex;
-void main() { vec3 c = texture(uTex, vUV).rgb; float l = max(c.r, max(c.g, c.b)); frag = vec4(c * smoothstep(1.2, 4.0, l), 1.0); }
+void main() { vec3 c = texture(uTex, vUV).rgb; if (any(isnan(c))) c = vec3(0.0); float l = max(c.r, max(c.g, c.b)); frag = vec4(c * smoothstep(1.2, 4.0, l), 1.0); }
 )";
 const char* kBlurFS = R"(#version 330 core
 in vec2 vUV; out vec4 frag; uniform sampler2D uTex; uniform vec2 uDir;
@@ -508,9 +511,9 @@ void Renderer::bakeEnv(int env) {
 }
 
 void Renderer::freeParts() {
-    for (auto* v : {&parts_, &wheel_})
+    for (auto* v : {&parts_, &wheel_, &wheelRear_})
         for (auto& p : *v) { glDeleteVertexArrays(1, &p.vao); glDeleteBuffers(1, &p.vbo); glDeleteBuffers(1, &p.ibo); }
-    parts_.clear(); wheel_.clear();
+    parts_.clear(); wheel_.clear(); wheelRear_.clear();
 }
 
 void Renderer::uploadPart(GPUPart& g, const Part& p) {
@@ -533,11 +536,22 @@ void Renderer::setVehicle(const VehicleMesh& m) {
     freeParts();
     for (auto& p : m.parts) { GPUPart g; uploadPart(g, p); parts_.push_back(g); }
     for (auto& p : m.wheel) { GPUPart g; uploadPart(g, p); wheel_.push_back(g); }
+    for (auto& p : m.wheelRear) { GPUPart g; uploadPart(g, p); wheelRear_.push_back(g); }
     std::memcpy(wheels_, m.wheels, sizeof(wheels_));
-    mats_ = m.materials;
+    setMaterials(m.materials);
     std::memcpy(bmin_, m.bmin, 12); std::memcpy(bmax_, m.bmax, 12);
 }
-void Renderer::setMaterials(const std::vector<Material>& mats) { mats_ = mats; }
+void Renderer::setMaterials(const std::vector<Material>& mats) {
+    mats_ = mats;
+    matKind_.assign(mats_.size(), 0);
+    for (size_t i = 0; i < mats_.size(); ++i) {
+        const std::string& n = mats_[i].name;
+        if (n.rfind("Tyre", 0) == 0) matKind_[i] = 1;
+        else if (mats_[i].role == R_LEATHER || n.find("Carpet") != std::string::npos || n.find("Alcantara") != std::string::npos ||
+                 n.find("Headliner") != std::string::npos || n.find("Dash") != std::string::npos || n.find("Floor_Mat") != std::string::npos)
+            matKind_[i] = 2;
+    }
+}
 
 void Renderer::partMatrix(const GPUPart& p, const RenderSettings& rs, float* out) const {
     float t = 0;
@@ -605,10 +619,12 @@ void Renderer::drawParts(unsigned prog, bool transparentPass, const RenderSettin
                 if (mt.flags & MF_LIGHT_TAIL) k = rs.lightsOn ? 5.f : 0.25f;
                 if (mt.flags & MF_LIGHT_BRAKE) k = rs.brake ? 14.f : (rs.lightsOn ? 2.f : 0.f);
                 if (mt.flags & MF_LIGHT_INDICATOR) k = 0.0f;
+                if (mt.flags & MF_LIGHT_REVERSE) k = 0.0f;
+                if (mt.flags & MF_SCREEN) k = 0.45f;
                 glUniform3f(U(prog, "uEmis"), mt.emissive[0], mt.emissive[1], mt.emissive[2]);
                 glUniform1f(U(prog, "uEmisK"), k);
                 glUniform1i(U(prog, "uTransparent"), tr ? 1 : 0);
-                int mk = sm.material == M_TIRE ? 1 : ((sm.material >= M_INT_MAIN && sm.material <= M_GAP) ? 2 : 0);
+                int mk = sm.material < int(matKind_.size()) ? matKind_[sm.material] : 0;
                 glUniform1i(U(prog, "uMatKind"), mk);
             }
             glDrawElements(GL_TRIANGLES, sm.indexCount, GL_UNSIGNED_INT, (void*)(size_t(sm.firstIndex) * 4));
@@ -618,7 +634,7 @@ void Renderer::drawParts(unsigned prog, bool transparentPass, const RenderSettin
     for (auto& p : parts_) { partMatrix(p, rs, m); drawPart(p, m, false); }
     for (int k = 0; k < 4; ++k) {
         const WheelInstance& w = wheels_[k];
-        for (auto& p : wheel_) {
+        for (auto& p : (w.front || wheelRear_.empty()) ? wheel_ : wheelRear_) {
             M4 mm = trans(w.pos[0], w.pos[1], w.pos[2]);
             if (w.front && rs.wheelSteer != 0) { float ay[3] = {0, 1, 0}; mm = mul(mm, rot(ay, rs.wheelSteer)); }
             if (w.leftSide) mm = mul(mm, scl(-1, 1, 1));
@@ -724,7 +740,7 @@ void Renderer::render(int w, int h, const Camera& cam, const RenderSettings& rs,
     if (rs.floorReflection) {
         setupPBR();
         glUniform1i(U(progPBR_, "uMirrorY"), 1);
-        glEnable(GL_CULL_FACE); glCullFace(GL_BACK);
+        glDisable(GL_CULL_FACE);   // authored parts are double sided
         drawParts(progPBR_, false, rs, true, false);
         glUniform1i(U(progPBR_, "uMirrorY"), 0);
     }
@@ -748,7 +764,7 @@ void Renderer::render(int w, int h, const Camera& cam, const RenderSettings& rs,
     // car
     setupPBR();
     glUniform1i(U(progPBR_, "uMirrorY"), 0);
-    glEnable(GL_CULL_FACE); glCullFace(GL_BACK);
+    glDisable(GL_CULL_FACE);   // authored parts are double sided
     drawParts(progPBR_, false, rs, false, false);
     // transparent
     glDisable(GL_CULL_FACE);

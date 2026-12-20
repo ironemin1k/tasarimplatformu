@@ -1,12 +1,13 @@
 // vulkan_sample.cpp - minimal, headless Vulkan integration of vehgen.
 //
-//   vulkan_sample <araç.vveh | preset#> [çıktı.png] [lod]
+//   vulkan_sample <valtorre.vkit> <araç.vveh | gövde#> [çıktı.png] [lod]
 //
 // What it shows (everything your engine needs):
-//   1. read a ~100 byte .vveh recipe            -> vg::loadSpec
-//   2. build the mesh for the LOD you want       -> vg::generate
-//   3. flatten to one vertex/index buffer         -> vg::flatten (or keep vg::Part list for doors/hood/trunk)
-//   4. upload to VkBuffers and draw per material  -> submeshes + vg::Material (PBR values)
+//   1. load the shared part library once         -> vg::loadKitFile (keep the shared_ptr for the whole game)
+//   2. read a ~44 byte .vveh recipe              -> vg::loadSpecFile
+//   3. assemble the car at the LOD you want      -> vg::assemble (a few ms)
+//   4. flatten to one vertex/index buffer         -> vg::flatten (or keep vg::Part list for doors/hood/trunk)
+//   5. upload to VkBuffers and draw per material  -> submeshes + vg::Material (PBR values)
 // The image is rendered off-screen and written to PNG, so it runs without a window.
 #include "../core/vehgen.h"
 #include "shaders_spv.h"
@@ -73,15 +74,17 @@ static void mul(const float* a, const float* b, float* r) {
 
 int main(int argc, char** argv) {
     // ---- 1. recipe -> mesh
+    std::string err;
+    auto kit = vg::loadKitFile(argc > 1 ? argv[1] : "valtorre.vkit", &err);
+    if (!kit) { std::fprintf(stderr, "kit: %s\n", err.c_str()); return 1; }
     vg::Spec spec;
-    std::string in = argc > 1 ? argv[1] : "0";
+    std::string in = argc > 2 ? argv[2] : "0";
     if (in.size() > 5 && in.substr(in.size() - 5) == ".vveh") {
-        std::string err;
         if (!vg::loadSpecFile(in.c_str(), spec, &err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
-    } else spec = vg::preset(std::atoi(in.c_str()));
-    const char* outPath = argc > 2 ? argv[2] : "vulkan_sample.png";
-    vg::GenOptions go; go.lod = argc > 3 ? std::atoi(argv[3]) : 1;
-    vg::VehicleMesh mesh = vg::generate(spec, go);
+    } else spec = vg::factorySpec(*kit, std::atoi(in.c_str()));
+    const char* outPath = argc > 3 ? argv[3] : "vulkan_sample.png";
+    vg::GenOptions go; go.lod = argc > 4 ? std::atoi(argv[4]) : 1;
+    vg::VehicleMesh mesh = vg::assemble(*kit, spec, go);
     vg::Part all = vg::flatten(mesh, true);
     std::printf("%s: %zu vertices, %zu triangles, %zu materials\n", spec.name, all.verts.size(), all.indices.size() / 3, all.submeshes.size());
 
