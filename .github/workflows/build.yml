@@ -1,0 +1,21 @@
+name: build
+on: [push, pull_request]
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -G "Visual Studio 17 2022" -A x64
+      - run: cmake --build build --config Release
+      - run: build/Release/vgcli.exe 3 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AracStudyosu-windows
+          path: build/Release/AracStudyosu.exe
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev libvulkan-dev glslang-tools mesa-vulkan-drivers
+      - run: cmake -B build -DVG_BUILD_VULKAN_SAMPLE=ON && cmake --build build -j
+      - run: build/vgcli 3 0 && build/vulkan_sample presets/lucerna.vveh out.png 2
