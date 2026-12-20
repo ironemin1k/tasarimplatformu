@@ -121,7 +121,7 @@ Henüz AAA seviyesinde olmayanlar:
 - İç mekân ve motor bölmesi basit bloklardan oluşuyor.
 - Doku (texture) yok; kir, hasar, çıkartma ve logo yok.
 - Önizleme ekranında ekran-uzayı gölge (AO) ve gerçek zamanlı yansıma yok; asıl görüntü kalitesi senin motorunun ışıklandırmasına bağlı.
-- Windows exe bu ortamda çalıştırılarak denenmedi (yalnızca derlendi); aynı kod Linux'ta çalıştırılarak test edildi.
+- Windows exe'si GitHub CI'da yazılımsal OpenGL (Mesa) ile, adı Türkçe karakterli bir klasörde açıldı; ekran görüntüsü, kaydetme, pişmiş mesh, glb ve fotoğraf testinden geçti. Gerçek bir ekran kartında bizzat denenmedi.
 
 ## Lisanslar
 
