@@ -664,7 +664,7 @@ static void updateStats() {
 }
 
 int main(int argc, char** argv) {
-    std::string shotPath; int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900;
+    std::string shotPath; int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900; bool selfTest = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--shot" && i + 1 < argc) shotPath = argv[++i];
@@ -672,6 +672,7 @@ int main(int argc, char** argv) {
         else if (a == "--preset" && i + 1 < argc) shotPreset = std::atoi(argv[++i]);
         else if (a == "--size" && i + 2 < argc) { W0 = std::atoi(argv[++i]); H0 = std::atoi(argv[++i]); }
         else if (a == "--env" && i + 1 < argc) A.rs.env = std::atoi(argv[++i]);
+        else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
     }
     if (!glfwInit()) return 1;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -723,6 +724,19 @@ int main(int argc, char** argv) {
     if (shotTab >= 0) A.tab = shotTab;
     A.camGoal = A.cam;
 
+    if (selfTest) {   // exercises the export / load / photo paths and exits
+        std::printf("klasör: %s\n", A.outDir.c_str());
+        exportVveh(); std::printf("%s\n", A.toast.c_str());
+        exportVmesh(); std::printf("%s\n", A.toast.c_str());
+        exportGlb(); std::printf("%s\n", A.toast.c_str());
+        refreshSaved();
+        for (auto& f : A.saved) std::printf("kayıtlı: %s\n", f.c_str());
+        if (!A.saved.empty()) { A.spec = preset(1); loadFile(A.saved[0]); std::printf("%s -> %s\n", A.toast.c_str(), A.spec.name); }
+        takePhoto(); std::printf("%s\n", A.toast.c_str());
+        applySteps(kSport, 1); std::printf("sportif adım: yükseklik %.3f\n", A.spec.get(P_HEIGHT));
+        randomize(); std::printf("rastgele: %s\n", A.spec.name);
+        return 0;
+    }
     int frame = 0;
     double last = now();
     while (!glfwWindowShouldClose(A.win)) {

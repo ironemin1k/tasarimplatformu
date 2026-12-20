@@ -8,10 +8,26 @@ jobs:
       - run: cmake -B build -A x64
       - run: cmake --build build --config Release
       - run: build/Release/vgcli.exe 3 0
+      # software OpenGL (Mesa llvmpipe) so the editor itself can be started on the runner
+      - uses: ssciwr/setup-mesa-dist-win@v2
+      - name: Run the committed one-click exe (screenshot + export self test)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "test/Araç tasarım platformu" | Out-Null
+          Copy-Item AracStudyosu.exe "test/Araç tasarım platformu/"
+          $exe = Resolve-Path "test/Araç tasarım platformu/AracStudyosu.exe"
+          Start-Process -FilePath $exe -ArgumentList "--shot","ci_editor.png","--size","1600","900" -Wait -WorkingDirectory (Split-Path $exe)
+          Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -WorkingDirectory (Split-Path $exe)
+          Get-ChildItem -Recurse "test" | Select-Object FullName, Length
+          if (!(Test-Path "test/Araç tasarım platformu/ci_editor.png")) { throw "editor did not produce a screenshot" }
+          if (!(Test-Path "test/Araç tasarım platformu/araclar/Valtorre Sferza.vveh")) { throw "export self test failed" }
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: AracStudyosu-windows
-          path: build/Release/AracStudyosu.exe
+          path: |
+            build/Release/AracStudyosu.exe
+            test/**/ci_editor.png
   linux:
     runs-on: ubuntu-latest
     steps:
