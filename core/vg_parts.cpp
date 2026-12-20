@@ -369,23 +369,6 @@ void buildAttachments(Builder& B, const Spec& s, const Layout& L, const BodyInfo
         }
     }
 
-    // ---- diffuser fins
-    {
-        float df = s.get(P_DIFFUSER);
-        if (df > 0.05f) {
-            int p = B.part("body", PK_STATIC, MIR_SAME);
-            int nf = df > 0.6f ? 3 : 2;
-            float z0 = L.gc + 0.01f, x1 = L.xT + L.capR * 0.55f, x0 = L.xR - L.Ra * 0.4f;
-            for (int k = 0; k < nf; ++k) {
-                float y = 0.10f + k * 0.17f;
-                float hgt = std::max(0.02f, (L.zBotT - z0) * 0.8f);
-                V3 c((x0 + x1) * 0.5f, y, z0 + hgt * 0.5f);
-                roundBox(B, p, M_CARBON, c, V3((x0 - x1) * 0.5f, 0.004f, hgt * 0.5f), 0.003f, 2);
-            }
-            roundBox(B, p, M_CARBON, V3((x0 + x1) * 0.5f, 0, z0 + 0.005f), V3((x0 - x1) * 0.5f, L.hw * 0.55f, 0.004f), 0.003f, 2);
-        }
-    }
-
     // ---- front splitter: a thin blade that follows the nose outline
     {
         int sp = s.geti(P_SPLITTER);

@@ -20,7 +20,7 @@ Layout computeLayout(const Spec& s) {
     L.sidewall = L.tireW * s.get(P_TIRE_ASPECT);
     L.Rw = L.rimR + L.sidewall;
     L.zW = L.Rw - 0.006f;
-    L.yW = std::min(L.W * s.get(P_TRACK) * 0.5f, L.hw + s.get(P_FLARE) * 0.6f - L.tireW * 0.5f - 0.015f);
+    L.yW = std::min(L.W * s.get(P_TRACK) * 0.5f, L.hw + s.get(P_FLARE) * 0.45f - L.tireW * 0.5f - 0.03f);
     L.Ra = L.Rw + 0.028f;
     L.capF = s.get(P_NOSE_ROUND); L.capR = s.get(P_TAIL_ROUND);
     L.nF = s.get(P_NOSE_SHAPE); L.nR = s.get(P_TAIL_SHAPE);
@@ -33,6 +33,16 @@ Layout computeLayout(const Spec& s) {
     L.xHF = L.xN - L.capF;
     L.zHoodF = lerp(L.zW + 0.06f, L.zBelt(L.xN) + 0.02f, s.get(P_NOSE_H));
     L.xC = L.xN - s.get(P_HOOD_LEN) * L.L;
+    {   // the hood must clear the front tyre: raise the nose line if the axle sits under it
+        float need = L.zW + 0.16f;   // engine / crash structure clearance at the centre line (fenders cover the tyres)
+        float zc = L.zBelt(L.xC) + 0.012f;
+        if (L.xF < L.xHF && L.xF > L.xC) {
+            float t = (L.xHF - L.xF) / std::max(0.05f, L.xHF - L.xC);
+            float zAt = lerp(L.zHoodF, zc, t);
+            if (zAt < need) L.zHoodF += (need - zAt) / std::max(0.2f, 1 - t);
+        } else if (L.xF >= L.xHF) L.zHoodF = std::max(L.zHoodF, need);
+        L.zHoodF = std::min(L.zHoodF, zc + 0.02f);
+    }
     L.zCowl = L.zBelt(L.xC) + 0.012f;
     if (L.zCowl < L.zHoodF) L.zCowl = L.zHoodF + 0.01f;
     float ws = deg(s.get(P_WS_ANGLE));
@@ -82,7 +92,7 @@ float Profile::at(const std::vector<float>& a, float x) const {
 // ------------------------------------------------------------------ section
 namespace {
 struct Station {
-    float x, zt, zb, w, cw, zBl, zSide, wsh, wg, nA, nB, nC, tumble, ledgeFrac;
+    float x, zt, zb, w, cw, zBl, zSide, wsh, wg, nA, nB, nC, tumble, ledgeFrac, vy0 = 0, vy1 = 1;
 };
 constexpr float SA = 0.30f, SB = 0.48f, QR = 0.5f;
 
@@ -117,6 +127,10 @@ SecPt sectionPoint(const Station& st, float s) {
             float z0 = st.zBl + 0.004f * (st.ledgeFrac > 0 ? 1.f : 0.f);
             r.y = st.wg * c * (1 - st.tumble * sn * 0.55f);
             r.z = z0 + (st.zt - z0) * sn;
+            if (st.zt < z0) {   // valley hood: keep a fender plateau over the tyre, slope down inboard
+                float k = smoothstep(st.vy0, st.vy1, r.y);
+                r.z = st.zt + (z0 - st.zt) * (k * 0.92f + 0.08f * (1 - sn));
+            }
             r.seg = 2; r.q = q;
         }
     }
@@ -276,7 +290,16 @@ void buildBody(Builder& B, const Spec& s, const Layout& L, int lod, BodyInfo& in
         st.zBl = std::min(L.zBelt(x), st.zt - 0.03f);
         st.zBl = std::max(st.zBl, st.zb + 0.02f);
         if (st.zt - st.zBl < 0.012f) st.zBl = st.zt - 0.012f;
+        {   // fenders rise over the tyres even when the hood centre is lower (sports car valley hood)
+            float fx = std::exp(-std::pow((x - L.xF) / (L.Ra * 1.45f), 2.f)) * (x > L.xC ? 1.f : smoothstep(L.xC - 0.25f, L.xC, x));
+            float fr = std::exp(-std::pow((x - L.xR) / (L.Ra * 1.45f), 2.f)) * (x < L.xDK ? 1.f : 0.f);
+            float fenderZ = L.zW + L.Ra + 0.075f;
+            float capK = smoothstep(L.xN, L.xN - L.capF * 0.8f, x) * smoothstep(L.xT, L.xT + L.capR * 0.8f, x);
+            float want = lerp(st.zBl, std::max(st.zBl, fenderZ), std::max(fx, fr) * capK);
+            st.zBl = std::max(st.zBl, std::min(want, L.zBelt(x) + 0.04f));
+        }
         st.zSide = lerp(st.zb, st.zBl, 0.40f);
+        st.vy0 = std::max(0.05f, L.yW - L.tireW * 0.5f - 0.16f); st.vy1 = std::max(st.vy0 + 0.05f, L.yW - L.tireW * 0.5f + 0.02f);
         float wFrac = L.hw > 0 ? st.w / L.hw : 0;
         st.wsh = std::max(0.f, st.w - shoulder * wFrac);
         st.wg = std::max(0.f, st.wsh - 0.018f * st.cw * wFrac);
@@ -311,6 +334,16 @@ void buildBody(Builder& B, const Spec& s, const Layout& L, int lod, BodyInfo& in
             y -= rocker * smoothstep(zr + 0.015f, zr - 0.02f, z) * between * outer;
             float xm = (L.xF + L.xR) * 0.5f;
             y -= waist * std::exp(-std::pow((x - xm) / (L.WB * 0.33f), 2.f)) * outer * smoothstep(st.zBl, st.zBl - 0.12f, z);
+            // door scallop: a soft concave band below the character line catches a second highlight
+            {
+                float zt0 = zr + 0.06f, zt1 = zcr - 0.05f;
+                if (zt1 > zt0 + 0.05f) {
+                    float u2 = (z - zt0) / (zt1 - zt0);
+                    float band = (u2 > 0 && u2 < 1) ? std::sin(u2 * PI) : 0.f;
+                    float sc = 0.006f + flare * 0.25f;
+                    y -= sc * band * band * between * outer;
+                }
+            }
             // hood bulge
             if (sp3.seg == 2 && st.cw < 0.5f)
                 z += bulge * std::exp(-std::pow(y / 0.32f, 2.f)) * smoothstep(L.xC, L.xC + 0.25f, x) * smoothstep(L.xHF + 0.05f, L.xHF - 0.35f, x);
@@ -534,6 +567,26 @@ void buildBody(Builder& B, const Spec& s, const Layout& L, int lod, BodyInfo& in
         float zz = v.p.z - cz - (v.p.x - cx) * 0.25f;
         return rboxIn(v.p.x, zz, cx, 0, 0.05f + 0.14f * sv, 0.018f + 0.03f * sv, 0.015f);
     });
+    // rear diffuser pocket with fins
+    float dfu = s.get(P_DIFFUSER);
+    float zDf0 = L.zBotT - 0.02f, zDf1 = L.zBotT + 0.06f + 0.10f * dfu;
+    int sDiff = S.add([=](const SV& v) {
+        if (dfu < 0.05f || v.p.x > L.xT + L.capR * 1.1f || v.n.x > 0.3f) return -1.f;
+        return rboxIn(v.p.y, v.p.z, 0, (zDf0 + zDf1) * 0.5f, L.hw * (0.42f + 0.18f * dfu), (zDf1 - zDf0) * 0.5f, 0.03f);
+    });
+    int nFins = dfu > 0.6f ? 3 : 2;
+    int sFins = S.add([=](const SV& v) {
+        float best = 1e9f;
+        for (int k = 0; k < nFins; ++k) best = std::min(best, std::fabs(v.p.y - (0.09f + 0.16f * k)));
+        return 0.005f - best;
+    });
+    // side skirt (sill trim) between the wheels
+    float skirtAmt = std::max(s.get(P_ROCKER) / 0.04f, s.geti(P_SPLITTER) > 0 ? 1.f : 0.f);
+    int sSkirt = S.add([=](const SV& v) {
+        if (skirtAmt < 0.5f || v.p.y < L.hw * 0.7f) return -1.f;
+        float f = std::min(v.p.x - (L.xR + L.Ra + 0.03f), (L.xF - L.Ra - 0.03f) - v.p.x);
+        return std::min(f, (L.gc + 0.085f) - v.p.z);
+    });
     // hood vents
     int hv = s.geti(P_HOOD_VENT);
     int sHoodVent = S.add([=](const SV& v) {
@@ -653,7 +706,8 @@ void buildBody(Builder& B, const Spec& s, const Layout& L, int lod, BodyInfo& in
         out(sHead, 0, pocketD, M_LIGHT_HOUSING), out(sTail, 0, pocketD, M_LIGHT_HOUSING),
         out(sGrille, 0, 0.07f, M_TRIM_GLOSS), out(sIntake, 0, 0.07f, M_TRIM_MATTE),
         out(sPlateF, 0, 0.01f), out(sPlateR, 0, 0.01f), out(sSideVent, 0, 0.04f, M_TRIM_GLOSS),
-        out(sHoodVent, 0, 0.03f, M_TRIM_GLOSS), out(sBP, 0, 0.02f, M_TRIM_GLOSS), out(sUnder, 0)};
+        out(sHoodVent, 0, 0.03f, M_TRIM_GLOSS), out(sBP, 0, 0.02f, M_TRIM_GLOSS), out(sUnder, 0),
+        out(sDiff, 0, 0.05f, M_TRIM_MATTE), out(sSkirt, 0, 0.006f, M_TRIM_GLOSS)};
     if (handleStyle == 0) { openings.push_back(out(sHandleF, 0, 0.012f)); if (sHandleR >= 0) openings.push_back(out(sHandleR, 0, 0.012f)); }
     openings.push_back(out(sRoof, roofType == 1 ? -frameW : 0, roofType == 1 ? 0.03f : 0.f, M_INT_DARK));
     // paint split (two-tone / cladding)
@@ -725,6 +779,9 @@ void buildBody(Builder& B, const Spec& s, const Layout& L, int lod, BodyInfo& in
     if (grilleStyle == 0) feature(M_TRIM_MATTE, -0.07f, {in(sGrille)});
     feature(M_TRIM_MATTE, -0.07f, {in(sIntake)});
     feature(M_TRIM_MATTE, -0.04f, {in(sSideVent)});
+    feature(M_TRIM_MATTE, -0.05f, {in(sDiff)});
+    { Clip cf = in(sFins, 0, 0.045f, M_CARBON); feature(M_CARBON, -0.005f, {in(sDiff), cf}); }
+    feature(s.geti(P_SPLITTER) == 2 ? M_CARBON : M_TRIM_GLOSS, 0.006f, {in(sSkirt, 0, 0.012f)});
     feature(M_TRIM_MATTE, -0.03f, {in(sHoodVent)});
     feature(M_PLATE, -0.01f, {in(sPlateF, 0.004f, 0.002f, M_TRIM_GLOSS)});
     feature(M_GAP, -0.01f, {in(sPlateF), out(sPlateF, 0.004f)});

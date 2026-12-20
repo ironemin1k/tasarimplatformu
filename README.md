@@ -34,15 +34,17 @@ Araç bir mesh olarak değil, **tarif** olarak saklanır: 71 parametre, her biri
 | | Boyut | Not |
 |---|---|---|
 | `.vveh` tarif | **96 bayt** | oyuna giden dosya; LOD0–LOD3 hepsi bundan |
-| `.vmesh` pişmiş mesh (LOD0) | 978 KB | çekirdeği kullanmak istemeyen motorlar için, kuantize + sıkıştırılmış |
+| `.vmesh` pişmiş mesh (LOD0) | 981 KB | çekirdeği kullanmak istemeyen motorlar için, kuantize + sıkıştırılmış |
 | `.glb` (LOD0) | 9,8 MB | Blender'da incelemek için |
 
 | LOD | Üçgen (tekerlekler dahil) | Üretim süresi |
 |---|---|---|
-| 0 | ~481 bin | ~140 ms |
-| 1 | ~252 bin | ~60 ms |
-| 2 | ~107 bin | ~26 ms |
-| 3 | ~59 bin | ~13 ms |
+| 0 | ~481 bin | 150–250 ms |
+| 1 | ~252 bin | 70–100 ms |
+| 2 | ~107 bin | 27–42 ms |
+| 3 | ~59 bin | 13–20 ms |
+
+Süreler tek çekirdekte; oyunda aracı arka plan iş parçacığında üretip önbelleğe almak yeterli.
 
 550 araçlık bir garaj tarif olarak yaklaşık **53 KB** tutar.
 
