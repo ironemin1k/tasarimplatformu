@@ -38,7 +38,18 @@ int main(int argc, char** argv) {
     GenOptions go; go.lod = argc > 12 ? std::atoi(argv[12]) : 0;
     if (argc > 15) { cam.target[0] = std::atof(argv[13]); cam.target[1] = std::atof(argv[14]); cam.target[2] = std::atof(argv[15]); }
     if (argc > 16) cam.fov = std::atof(argv[16]);
+    if (getenv("SHOT_WIRE")) rs.wire = true;
+    if (getenv("SHOT_NOREFL")) rs.floorReflection = false;
     VehicleMesh m = assemble(*kit, s, go);
+    if (const char* dp = getenv("SHOT_DEBUG_PART")) {   // paint one part red to see where it is
+        for (auto& p : m.parts) if (p.name == dp)
+            for (auto& sm : p.submeshes) {
+                Material mt = m.materials[sm.material];
+                mt.base[0] = 0.8f; mt.base[1] = 0.02f; mt.base[2] = 0.02f; mt.flags &= ~uint32_t(MF_TRANSPARENT); mt.opacity = 1;
+                if (getenv("SHOT_DEBUG_MAT") && mt.name.find(getenv("SHOT_DEBUG_MAT")) == std::string::npos) continue;
+                m.materials.push_back(mt); sm.material = int(m.materials.size()) - 1;
+            }
+    }
     r.setVehicle(m);
     std::vector<unsigned char> px;
     r.renderToPixels(W, H, cam, rs, px);

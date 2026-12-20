@@ -10,6 +10,7 @@
 #define CGLTF_IMPLEMENTATION
 #include "../third_party/cgltf/cgltf.h"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
+#include "smoothnormals.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "../third_party/stb_image.h"
 #include "../core/vk_format.h"
@@ -218,6 +219,13 @@ static void nodeGeo(const cgltf_node* nd, std::map<int, Geo>& out, const float* 
 struct EncodedStats { size_t tris[4] = {0, 0, 0, 0}; size_t bytes = 0; };
 static EncodedStats g_stats;
 
+// material table of the part being written (normals use the material role)
+static const std::vector<Material>* g_mats = nullptr;
+static size_t g_splitCorners = 0;
+// crease angles for the recomputed normals: glass panes stay smooth across, their rim and
+// the two faces of a thick pane stay apart; other materials keep designed soft edges up to 45
+static const float kCreaseGlass = 30.f, kCreaseOther = 45.f;
+
 // error targets (metres) for LOD1..3
 static const float kLodErr[4] = {0, 0.0006f, 0.0030f, 0.0110f};
 
@@ -233,6 +241,19 @@ static void writeMesh(ByteWriter& w, const std::map<int, Geo>& geoIn, int catego
         std::vector<uint32_t> idx;
         for (uint32_t i : kv.second.idx) idx.push_back(base + i);
         groups.push_back({matRemap.empty() ? kv.first : matRemap[kv.first], idx});
+    }
+    // normals: the authored ones share rim vertices between a face and the thin wall next to
+    // it (thick glass, rolled panel edges), so they lean towards the wall and the reflections
+    // show the large triangles as teeth. Recompute them from the faces with a crease angle.
+    {
+        std::vector<std::array<float, 3>> P(pos.size()), N(pos.size());
+        for (size_t i = 0; i < pos.size(); ++i) { P[i] = {pos[i].x, pos[i].y, pos[i].z}; N[i] = {nrm[i].x, nrm[i].y, nrm[i].z}; }
+        for (auto& g : groups) {
+            bool glass = g_mats && g.first < int(g_mats->size()) && (*g_mats)[g.first].role == R_GLASS;
+            g_splitCorners += smoothnormals::run(P, N, g.second.data(), g.second.size(), [](uint32_t) {}, glass ? kCreaseGlass : kCreaseOther);
+        }
+        pos.resize(P.size()); nrm.resize(N.size());
+        for (size_t i = 0; i < P.size(); ++i) { pos[i] = {P[i][0], P[i][1], P[i][2]}; nrm[i] = {N[i][0], N[i][1], N[i][2]}; }
     }
     // weld exact duplicates (same position+normal) to help simplification and compression
     {
@@ -683,6 +704,7 @@ static bool buildBody(const std::string& root, int bi, std::vector<uint8_t>& blo
     }
     w.u16(uint16_t(parts.size() + wparts.size()));
     size_t tris0 = g_stats.tris[0];
+    g_mats = &mats;
     for (auto& kv : parts) writePart(w, kv.second, remap);
     for (auto& p : wparts) writePart(w, p, remap);
     blob = w.b;
@@ -746,6 +768,7 @@ int main(int argc, char** argv) {
         for (auto& m : wd.mats) writeMaterial(w, m);
         w.u16(1);
         BPart p; p.name = "Rim"; p.kind = PK_WHEEL_ROT; p.category = 3; p.geo = wd.rim;
+        g_mats = &wd.mats;
         writePart(w, p, {});
         wheelBlobs.push_back(w.b);
     }
@@ -765,6 +788,7 @@ int main(int argc, char** argv) {
     std::fwrite(out.b.data(), 1, out.b.size(), f);
     std::fclose(f);
     size_t raw = 0; for (auto* set : {&bodyBlobs, &wheelBlobs}) for (auto& b : *set) raw += b.size();
+    std::printf("normals: %zu corners got their own vertex\n", g_splitCorners);
     std::printf("wheels %zu | tris LOD0 %zu LOD1 %zu LOD2 %zu LOD3 %zu | meshopt %.2f MB -> kit %.2f MB\n", g_wheels.size(), g_stats.tris[0],
                 g_stats.tris[1], g_stats.tris[2], g_stats.tris[3], raw / 1048576.0, out.b.size() / 1048576.0);
     return 0;

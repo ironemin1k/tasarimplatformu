@@ -30,3 +30,32 @@ Araç: `tools/isect_kit.cpp` (`build/isect_kit valtorre.vkit [gövde#] [--visibl
 ## Modellerin kendi dikişleri
 
 Blender modellerinde parçaların bilerek birbirine gömüldüğü yerler var: krom cam çıtaları gövde sacına, kapı iç kaplaması kapı sacına, ızgara çıtaları ızgara tabanına oturuyor. Bu sayım bunları da kesişme olarak görüyor (fabrika hâlinde araç başına 13.700–33.200 çift, 3.300–14.800 görünen nokta; en çok Lucerna'da krom–boya ve kapı sacı–kapı iç kaplaması). Yakın plan görüntülerde ([yakin_plan.png](img/yakin_plan.png)) bunlar temiz birleşim çizgisi olarak görünüyor, ama hepsi tek tek incelenmedi.
+
+# Normal ölçümü (ön cam ve sütun tırtıkları)
+
+Araç: `tools/normcheck.cpp` (`build/normcheck valtorre.vkit [gövde#]`). Ölçüm tarihi: 20 Aralık 2026.
+
+## Yöntem
+
+- Araç kurulur; boya, cam ve süs (krom, siyah plastik, ızgara, karbon, alüminyum) yüzeylerindeki her üçgenin üç köşesine bakılır.
+- Köşenin normali kendi üçgeninin yüzünden 25 dereceden fazla sapıyorsa o köşe **eğik** sayılır: o üçgen olduğundan farklı eğimde gölgelenir. Büyük cam üçgenlerinde ve kıvrık kenarlarda bu, yansımada diş diş görünen tırtık demektir.
+- Sonuç, eğik köşelerin bu yüzeylerin alanı içindeki payı (üçgen alanı × eğik köşe sayısı / 3).
+- Her gövde fabrika hâlinde ve bütün oran ayarları en üstte ve en altta, LOD0–3'te kurulur.
+
+## Sonuç (fabrika hâli, LOD0 / LOD1 / LOD2 / LOD3, yüzde)
+
+| Gövde | Önce | Şimdi | Şimdi, uç ayarlarda LOD0 (en kötüsü) |
+|---|---|---|---|
+| Sferza | 4.56 / 4.69 / 5.93 / 8.40 | 0.47 / 0.60 / 1.23 / 3.39 | 0.48 |
+| Gemma | 9.14 / 9.18 / 9.89 / 8.22 | 0.12 / 0.16 / 0.68 / 2.45 | 0.12 |
+| Ondina | 8.93 / 8.95 / 9.42 / 7.92 | 0.11 / 0.16 / 0.54 / 2.11 | 0.11 |
+| Lucerna | 7.43 / 7.49 / 7.95 / 6.97 | 0.10 / 0.13 / 0.52 / 2.57 | 0.10 |
+| Solenne | 7.23 / 7.27 / 8.00 / 7.22 | 0.07 / 0.11 / 0.64 / 2.46 | 0.11 |
+| Sovrana | 8.31 / 8.35 / 8.45 / 7.63 | 0.07 / 0.12 / 0.50 / 2.08 | 0.08 |
+| Rocca | 7.08 / 7.11 / 7.36 / 6.83 | 0.09 / 0.12 / 0.55 / 2.35 | 0.09 |
+| Corteo | 6.68 / 6.70 / 6.99 / 6.31 | 0.05 / 0.08 / 0.38 / 1.87 | 0.05 |
+| Strale | 7.21 / 7.25 / 7.07 / 6.30 | 0.10 / 0.14 / 0.51 / 2.14 | 0.11 |
+
+Kalan küçük pay gerçekten keskin kenarlardan (45 dereceye yakın kırılmalar) ve LOD2–3'te sadeleştirilmiş üçgenlerden geliyor; LOD3 araç ekranda küçükken kullanıldığı için orada tırtık seçilmiyor. Oran ayarları sonucu değiştirmiyor: bükme normalleri birlikte dönüştürüyor.
+
+Önizlemedeki ikinci neden (üst üste binen camların üçgen sırasıyla karıştırılması) bir ölçümle değil, yakın planlarla kontrol edildi: `docs/img/sutun_once_sonra.png` ve `docs/img/sutun_uc_ayarlar.png`.

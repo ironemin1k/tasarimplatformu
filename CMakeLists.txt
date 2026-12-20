@@ -25,13 +25,15 @@ add_executable(vgcli tools/vgcli.cpp)
 target_link_libraries(vgcli vehgen)
 
 # ---- tools: kit builder (authored glTF cars -> valtorre.vkit) and intersection check
-option(VG_BUILD_KIT_TOOLS "Build kitbuild and isect_kit" ON)
+option(VG_BUILD_KIT_TOOLS "Build kitbuild, isect_kit and normcheck" ON)
 if(VG_BUILD_KIT_TOOLS)
   file(GLOB MESHOPT_SRC third_party/meshoptimizer/*.cpp)
   add_executable(kitbuild tools/kitbuild.cpp core/vk_spec.cpp core/vk_kit.cpp core/vk_io.cpp ${MESHOPT_SRC})
   target_include_directories(kitbuild PRIVATE core)
   add_executable(isect_kit tools/isect_kit.cpp)
   target_link_libraries(isect_kit vehgen)
+  add_executable(normcheck tools/normcheck.cpp)
+  target_link_libraries(normcheck vehgen)
 endif()
 
 if(VG_BUILD_EDITOR)

@@ -233,8 +233,11 @@ vec3 fresnelR(float c, vec3 f0, float r) { return f0 + (max(vec3(1.0 - r), f0) -
 float D_GGX(float nh, float a) { float a2 = a * a; float d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.14159 * d * d); }
 void main() {
     vec3 N = normalize(vN);
-    if (!gl_FrontFacing) N = -N;
     vec3 V = normalize(uCam - vP);
+    // double sided: turn the smooth normal towards the viewer. Going by the triangle's winding
+    // instead flipped single triangles whose winding disagrees with their neighbours, which
+    // showed as teeth in the reflections on glass and trim.
+    if (dot(N, V) < 0.0) N = -N;
     float nv = max(dot(N, V), 1e-3);
     float rough = clamp(uRough, 0.03, 1.0);
     vec3 base = uBase;
@@ -768,9 +771,18 @@ void Renderer::render(int w, int h, const Camera& cam, const RenderSettings& rs,
     drawParts(progPBR_, false, rs, false, false);
     // transparent
     glDisable(GL_CULL_FACE);
+    // Glass is drawn as its nearest layer only: a depth-only pass first, then colour where the
+    // depth matches. Blending every pane in index order made overlapping panes (door glass under
+    // a pillar, the two faces of a thick pane) flicker between layers triangle by triangle, which
+    // showed as teeth along the pillars.
+    glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+    drawParts(progPBR_, true, rs, false, false);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthFunc(GL_LEQUAL);
     glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE);
     drawParts(progPBR_, true, rs, false, false);
     glDepthMask(GL_TRUE); glDisable(GL_BLEND);
+    glDepthFunc(GL_LESS);
 
     // ---- resolve + bloom + post
     glBindFramebuffer(GL_READ_FRAMEBUFFER, msFBO_); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resFBO_);

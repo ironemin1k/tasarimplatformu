@@ -38,3 +38,4 @@ jobs:
       - run: build/vgcli valtorre.vkit 3 0 && build/vulkan_sample valtorre.vkit presets/lucerna.vveh out.png 2
       # parts must not be pushed into each other by the proportion bend or by rim swaps
       - run: build/isect_kit valtorre.vkit 3
+      - run: build/normcheck valtorre.vkit

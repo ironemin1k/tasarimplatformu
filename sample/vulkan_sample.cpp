@@ -157,8 +157,14 @@ int main(int argc, char** argv) {
     VkGraphicsPipelineCreateInfo gp{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO};
     gp.stageCount = 2; gp.pStages = st; gp.pVertexInputState = &vin; gp.pInputAssemblyState = &ia; gp.pViewportState = &vps;
     gp.pRasterizationState = &rs; gp.pMultisampleState = &ms; gp.pDepthStencilState = &ds; gp.pColorBlendState = &cbs; gp.layout = layout; gp.renderPass = rp;
-    VkPipeline opaque, blend;
+    VkPipeline opaque, glassDepth, blend;
     VK(vkCreateGraphicsPipelines(gDev, VK_NULL_HANDLE, 1, &gp, nullptr, &opaque));
+    // glass, step 1: depth only. Step 2 then colours only the nearest pane (depth test <=),
+    // so overlapping panes (a door window under the pillar, both faces of a thick pane) do not
+    // blend in triangle order, which flickers from triangle to triangle.
+    cb.colorWriteMask = 0;
+    VK(vkCreateGraphicsPipelines(gDev, VK_NULL_HANDLE, 1, &gp, nullptr, &glassDepth));
+    cb.colorWriteMask = 0xF;
     cb.blendEnable = VK_TRUE; cb.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA; cb.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
     cb.colorBlendOp = VK_BLEND_OP_ADD; cb.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE; cb.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA; cb.alphaBlendOp = VK_BLEND_OP_ADD;
     ds.depthWriteEnable = VK_FALSE;
@@ -178,7 +184,7 @@ int main(int argc, char** argv) {
     PC pc{}; mul(proj, view, pc.viewProj);
     pc.cam[0] = eye[0]; pc.cam[1] = eye[1]; pc.cam[2] = eye[2];
 
-    // ---- 6. record: draw opaque submeshes, then transparent ones (glass, lenses)
+    // ---- 6. record: draw opaque submeshes, then transparent ones (glass, lenses), nearest pane only
     VkCommandPoolCreateInfo cpi{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO}; cpi.queueFamilyIndex = qfi;
     VkCommandPool pool; VK(vkCreateCommandPool(gDev, &cpi, nullptr, &pool));
     VkCommandBufferAllocateInfo cai{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO}; cai.commandPool = pool; cai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY; cai.commandBufferCount = 1;
@@ -191,12 +197,12 @@ int main(int argc, char** argv) {
     VkDeviceSize off = 0;
     vkCmdBindVertexBuffers(cmd, 0, 1, &vb.b, &off);
     vkCmdBindIndexBuffer(cmd, ib.b, 0, VK_INDEX_TYPE_UINT32);
-    for (int pass = 0; pass < 2; ++pass) {
-        vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pass ? blend : opaque);
+    for (int pass = 0; pass < 3; ++pass) {   // opaque, glass depth, glass colour
+        vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pass == 0 ? opaque : (pass == 1 ? glassDepth : blend));
         for (auto& sm : all.submeshes) {
             const vg::Material& m = mesh.materials[sm.material];
             bool tr = (m.flags & vg::MF_TRANSPARENT) != 0;
-            if (tr != (pass == 1)) continue;
+            if (tr != (pass >= 1)) continue;
             pc.base[0] = m.base[0]; pc.base[1] = m.base[1]; pc.base[2] = m.base[2]; pc.base[3] = tr ? m.opacity : 1.f;
             pc.params[0] = m.metallic; pc.params[1] = m.roughness; pc.params[2] = m.clearcoat;
             pc.params[3] = (m.flags & (vg::MF_LIGHT_DRL | vg::MF_LIGHT_TAIL)) ? 1.f : 0.f;   // daytime lights on

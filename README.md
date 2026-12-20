@@ -1,6 +1,6 @@
 # Valtorre Araç Stüdyosu
 
-Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 44 bayt** olur. Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 18,7 MB) kurar.
+Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 44 bayt** olur. Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 20,7 MB) kurar.
 
 ![Editör](docs/img/editor_govde.png)
 
@@ -37,6 +37,19 @@ Kısaca:
 - Jant ile kaliper: 9 gövde × 12 jant = 108 kombinasyonun hepsinde 0.
 - Yerden yükseklik aralığı her gövde için kütüphane kurulurken lastiğe karşı 5 mm adımlarla denenip saklanıyor.
 
+## Ön cam ve sütun birleşimleri
+
+Sütun, ön cam ve kapı üstü birleşimlerinde görülen tırtıkların iki nedeni vardı, ikisi de düzeltildi:
+
+- **Yüzey normalleri:** Blender modellerinde kalın camların ve kıvrık panel kenarlarının kenar köşeleri, yüzle kenardaki ince duvar arasında paylaşılıyordu. Bu köşelerin normali 30–50 derece duvara doğru eğikti; yansımalar büyük üçgenleri diş diş gösteriyordu. `tools/kitbuild.cpp` artık normalleri yüzlerden yeniden hesaplıyor (camda 30, diğer malzemelerde 45 derecelik kırılma açısıyla); açının üstünde ayrılan köşe ayrı tepe noktası alıyor. Şekil değişmiyor, yalnızca gölgelendirme.
+- **Önizlemede cam sırası:** Üst üste binen camlar (sütun camının altındaki kapı camı, kalın camın iki yüzü) üçgen sırasıyla karıştırılıyordu; sonuç üçgenden üçgene değişiyordu. Editör ve Vulkan örneği artık önce camın derinliğini yazıp yalnızca en öndeki cam katmanını boyuyor. Kendi motorunda camı sıralı çizmiyorsan aynısını yapmanı öneririm.
+
+`tools/normcheck.cpp` her gövdeyi fabrika hâlinde ve bütün oranlar en uçtayken, 4 LOD'da kurar ve boya, cam ve süslerde normali kendi üçgeninden 25 dereceden fazla sapan köşeleri sayar. LOD0'da bu oran %4,6–9,2'den %0,05–0,5'e indi; tablo [docs/olcum.md](docs/olcum.md) içinde.
+
+![Sütun ve kapı üstü birleşimi: önce ve şimdi](docs/img/sutun_once_sonra.png)
+
+![Aynı birleşim bütün oranlar en büyük ve en küçükken](docs/img/sutun_uc_ayarlar.png)
+
 ## Editör
 
 | Sekme | Ne yapar |
@@ -56,9 +69,9 @@ Alt çubuk: Stüdyo / Toscana / Gece ışığı, farlar, fren lambası, kapı-ka
 | | Boyut |
 |---|---|
 | `.vveh` araç tarifi | **42–44 bayt** |
-| `valtorre.vkit` ortak kütüphane | **18,7 MB** (9 gövde + 12 jant, her biri 4 LOD; oyunla bir kez gelir) |
-| `.vmesh` pişmiş araç (Lucerna, LOD0) | 2,2 MB (kütüphaneyi kullanmak istemeyen motorlar için) |
-| `.glb` (Lucerna, LOD0) | 16 MB (Blender'da incelemek için) |
+| `valtorre.vkit` ortak kütüphane | **20,7 MB** (9 gövde + 12 jant, her biri 4 LOD; oyunla bir kez gelir) |
+| `.vmesh` pişmiş araç (Lucerna, LOD0) | 2,3 MB (kütüphaneyi kullanmak istemeyen motorlar için) |
+| `.glb` (Lucerna, LOD0) | 17 MB (Blender'da incelemek için) |
 
 | Gövde | LOD0 | LOD1 | LOD2 | LOD3 |
 |---|---|---|---|---|
@@ -130,6 +143,7 @@ build/vulkan_sample valtorre.vkit presets/solenne.vveh solenne.png 1
 ```
 build/kitbuild <araba_tasarim klasörü> valtorre.vkit
 build/isect_kit valtorre.vkit [gövde#] [--visible]
+build/normcheck valtorre.vkit [gövde#]
 ```
 
 ## Derleme
@@ -142,7 +156,7 @@ cmake --build build --config Release
 cmake -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --build build-win
 ```
 
-Kökteki `AracStudyosu.exe`, MinGW ile statik derlenmiş sürümdür (yalnızca Windows'un kendi DLL'lerini kullanır). `.github/workflows/build.yml` her push'ta Windows (MSVC) ve Linux derlemesini yapar, exe'yi Türkçe karakterli bir klasörde yazılımsal OpenGL ile açar ve Linux'ta kesişme ölçümünü çalıştırır.
+Kökteki `AracStudyosu.exe`, MinGW ile statik derlenmiş sürümdür (yalnızca Windows'un kendi DLL'lerini kullanır). `.github/workflows/build.yml` her push'ta Windows (MSVC) ve Linux derlemesini yapar, exe'yi Türkçe karakterli bir klasörde yazılımsal OpenGL ile açar ve Linux'ta kesişme ve normal ölçümünü çalıştırır.
 
 ## Şu anki durum (dürüst)
 
