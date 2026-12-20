@@ -448,6 +448,109 @@ static size_t carveWheels(Geo& g, const std::vector<WheelEnv>& env) {
     return dropped;
 }
 
+
+// ------------------------------------------------------------------ layers of the source models
+// Some trims and decals of the Blender models lie on another surface at less than half a
+// millimetre (number plate bands, door recess inserts, chrome on paint, dashboard trims). A depth
+// buffer cannot keep such layers apart at a distance: they flicker (z-fighting). Every connected
+// piece of one material that overlaps another surface this closely is moved as a whole 1 mm
+// further to the side it already lies on, along its own normals, so its shape stays exactly the
+// same. Only pieces that share no corner with any other material move; a piece welded to its
+// neighbours would open a crack (those are counted and left alone).
+struct LayerStats { size_t pieces = 0, moved = 0, welded = 0; };
+static LayerStats separateLayers(std::map<std::string, BPart>& parts) {
+    LayerStats st;
+    const float kClose = 0.0005f, kMove = 0.001f, kCell = 0.03f;
+    struct K { long long x, y, z; bool operator==(const K& o) const { return x == o.x && y == o.y && z == o.z; } };
+    struct KH { size_t operator()(const K& k) const { return size_t(k.x * 73856093LL ^ k.y * 19349663LL ^ k.z * 83492791LL); } };
+    auto key = [](V3 p) { return K{std::llround(p.x * 1e5), std::llround(p.y * 1e5), std::llround(p.z * 1e5)}; };
+    std::vector<Geo*> geos;
+    for (auto& kv : parts) for (auto& g : kv.second.geo) if (!g.second.idx.empty()) geos.push_back(&g.second);
+    // which geos use each corner position
+    std::unordered_map<K, uint64_t, KH> owners;   // bit set of geo ids (first 64; more share a bucket)
+    for (size_t gi = 0; gi < geos.size(); ++gi) for (auto& v : geos[gi]->pos) owners[key(v)] |= 1ull << (gi % 64);
+    // triangle grid
+    struct TR { uint32_t g, i; };
+    std::unordered_map<K, std::vector<TR>, KH> grid;
+    auto cellOf = [&](float x) { return (long long)std::floor(x / kCell); };
+    for (size_t gi = 0; gi < geos.size(); ++gi) {
+        Geo& g = *geos[gi];
+        for (uint32_t i = 0; i + 2 < g.idx.size(); i += 3) {
+            V3 a = g.pos[g.idx[i]], b = g.pos[g.idx[i + 1]], c = g.pos[g.idx[i + 2]];
+            long long x0 = cellOf(std::min({a.x, b.x, c.x}) - kClose), x1 = cellOf(std::max({a.x, b.x, c.x}) + kClose);
+            long long y0 = cellOf(std::min({a.y, b.y, c.y}) - kClose), y1 = cellOf(std::max({a.y, b.y, c.y}) + kClose);
+            long long z0 = cellOf(std::min({a.z, b.z, c.z}) - kClose), z1 = cellOf(std::max({a.z, b.z, c.z}) + kClose);
+            if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > 4096) continue;
+            for (long long x = x0; x <= x1; ++x) for (long long y = y0; y <= y1; ++y) for (long long z = z0; z <= z1; ++z) grid[{x, y, z}].push_back({uint32_t(gi), i});
+        }
+    }
+    auto triN = [](const Geo& g, uint32_t i) {
+        V3 a = g.pos[g.idx[i]], b = g.pos[g.idx[i + 1]], c = g.pos[g.idx[i + 2]];
+        V3 e1 = b - a, e2 = c - a;
+        V3 n{e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z, e1.x * e2.y - e1.y * e2.x};
+        float l = std::sqrt(dot(n, n));
+        return l > 1e-12f ? n * (1.f / l) : V3{0, 0, 0};
+    };
+    auto inside = [](V3 p, V3 a, V3 b, V3 c, V3 n) {
+        V3 v[3] = {a, b, c};
+        for (int e = 0; e < 3; ++e) {
+            V3 ed = v[(e + 1) % 3] - v[e], q = p - v[e];
+            V3 cr{ed.y * q.z - ed.z * q.y, ed.z * q.x - ed.x * q.z, ed.x * q.y - ed.y * q.x};
+            if (dot(cr, n) < 0) return false;
+        }
+        return true;
+    };
+    for (size_t gi = 0; gi < geos.size(); ++gi) {
+        Geo& g = *geos[gi];
+        // connected pieces by shared indices
+        std::vector<uint32_t> par(g.pos.size()); for (uint32_t i = 0; i < par.size(); ++i) par[i] = i;
+        std::function<uint32_t(uint32_t)> find = [&](uint32_t x) { while (par[x] != x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+        // also join corners at the same position (normal seams split corners within a material)
+        std::unordered_map<K, uint32_t, KH> firstAt;
+        for (uint32_t i = 0; i < g.pos.size(); ++i) { auto it = firstAt.emplace(key(g.pos[i]), i).first; par[find(i)] = find(it->second); }
+        for (uint32_t i = 0; i + 2 < g.idx.size(); i += 3) { par[find(g.idx[i + 1])] = find(g.idx[i]); par[find(g.idx[i + 2])] = find(g.idx[i]); }
+        std::map<uint32_t, int> votes;   // piece root -> +front / -back samples
+        for (uint32_t i = 0; i + 2 < g.idx.size(); i += 3) {
+            V3 a = g.pos[g.idx[i]], b = g.pos[g.idx[i + 1]], c = g.pos[g.idx[i + 2]], n = triN(g, i);
+            if (dot(n, n) == 0) continue;
+            V3 pts[4] = {(a + b + c) * (1.f / 3.f), a * 0.6f + b * 0.2f + c * 0.2f, a * 0.2f + b * 0.6f + c * 0.2f, a * 0.2f + b * 0.2f + c * 0.6f};
+            for (V3 p : pts) {
+                auto it = grid.find({cellOf(p.x), cellOf(p.y), cellOf(p.z)});
+                if (it == grid.end()) continue;
+                for (const TR& t : it->second) {
+                    if (t.g == gi) continue;
+                    const Geo& o = *geos[t.g];
+                    V3 on = triN(o, t.i);
+                    if (std::fabs(dot(on, n)) < 0.95f) continue;
+                    V3 oa = o.pos[o.idx[t.i]];
+                    float d = dot(p - oa, on);
+                    if (std::fabs(d) > kClose) continue;
+                    if (!inside(p, oa, o.pos[o.idx[t.i + 1]], o.pos[o.idx[t.i + 2]], on)) continue;
+                    // side relative to our own normal: >0 we lie in front of the other surface
+                    float side = d * (dot(on, n) > 0 ? 1.f : -1.f);
+                    votes[find(g.idx[i])] += side >= 0 ? 1 : -1;
+                    break;
+                }
+            }
+        }
+        if (votes.empty()) continue;
+        // corners of each piece; a piece is welded if any corner is shared with another geo
+        std::map<uint32_t, std::vector<uint32_t>> corners;
+        for (uint32_t i = 0; i < g.pos.size(); ++i) { uint32_t r = find(i); if (votes.count(r)) corners[r].push_back(i); }
+        for (auto& kv : votes) {
+            ++st.pieces;
+            auto shared = [&](uint32_t i) { return (owners[key(g.pos[i])] & ~(1ull << (gi % 64))) != 0; };
+            bool welded = false;
+            for (uint32_t i : corners[kv.first]) if (shared(i)) { welded = true; break; }
+            float dir = kv.second >= 0 ? 1.f : -1.f;
+            if (welded) { ++st.welded; continue; }
+            for (uint32_t i : corners[kv.first]) g.pos[i] = g.pos[i] + g.nrm[i] * (dir * kMove);
+            ++st.moved;
+        }
+    }
+    return st;
+}
+
 struct WheelDef { std::string name; std::vector<Material> mats; std::map<int, Geo> rim; float radius, zmin, zmax; };
 static std::vector<WheelDef> g_wheels;
 
@@ -551,7 +654,18 @@ static bool buildBody(const std::string& root, int bi, std::vector<uint8_t>& blo
         int clamped = 0;
         for (auto& sk : seatGeo) {
             for (auto& kv : sk.second) {
-                if (floorY < 1e8f) for (auto& p : kv.second.pos) if (p.y < floorY) { p.y = floorY; ++clamped; }
+                std::vector<char> cut(kv.second.pos.size(), 0);
+                if (floorY < 1e8f) for (size_t i = 0; i < kv.second.pos.size(); ++i) { V3& p = kv.second.pos[i]; if (p.y < floorY) { p.y = floorY; cut[i] = 1; ++clamped; } }
+                // faces flattened entirely onto the floor would lie in the floor's own plane and
+                // flicker through it: dropped (the floor covers them)
+                std::vector<uint32_t> keep;
+                for (size_t i = 0; i + 2 < kv.second.idx.size(); i += 3) {
+                    uint32_t a = kv.second.idx[i], b = kv.second.idx[i + 1], c = kv.second.idx[i + 2];
+                    bool flat = std::fabs(kv.second.pos[a].y - floorY) < 0.0015f && std::fabs(kv.second.pos[b].y - floorY) < 0.0015f && std::fabs(kv.second.pos[c].y - floorY) < 0.0015f;
+                    if (flat && (cut[a] || cut[b] || cut[c])) continue;
+                    keep.insert(keep.end(), {a, b, c});
+                }
+                kv.second.idx.swap(keep);
                 parts[sk.first].geo[kv.first].append(kv.second);
             }
         }
@@ -649,6 +763,11 @@ static bool buildBody(const std::string& root, int bi, std::vector<uint8_t>& blo
             }
         }
         if (dropped) std::printf("  %s: ic mekandan tekerlek icine giren %zu ucgen kesildi (%zu ucgenlik malzemelerde)\n", def.name, dropped, total);
+    }
+    // ---- layers of the source model (see separateLayers)
+    {
+        LayerStats ls = separateLayers(parts);
+        std::printf("  %s: ust uste binen katman parcalari %zu, 1 mm ayrilan %zu, kaynakli (dokunulmadi) %zu\n", def.name, ls.pieces, ls.moved, ls.welded);
     }
     // ---- anchors
     float anchors[A_COUNT] = {};

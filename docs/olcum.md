@@ -67,31 +67,49 @@ Yöntem ve hata tanımları README'nin "Tarama testi" bölümünde. Komut: `buil
 | Gövde | Durum | Hata | En kötü kenar oranı | En büyük ek yeri açılması | Yeni kesişme |
 |---|---|---|---|---|---|
 | Sferza | 53 | 0 | 1,89x | 0,074 mm | 0 cm² |
-| Gemma | 53 | 0 | 2,42x | 0,072 mm | 0 cm² |
-| Ondina | 53 | 0 | 2,91x | 0,065 mm | 0 cm² |
-| Lucerna | 53 | 0 | 2,13x | 0,059 mm | 0 cm² |
-| Solenne | 53 | 0 | 3,16x | 0,060 mm | 0 cm² |
-| Sovrana | 53 | 0 | 2,66x | 0,056 mm | 0 cm² |
-| Rocca | 53 | 0 | 2,76x | 0,062 mm | 0 cm² |
-| Corteo | 53 | 0 | 2,91x | 0,066 mm | 0 cm² |
-| Strale | 53 | 0 | 1,99x | 0,060 mm | 0 cm² |
+| Gemma | 53 | 0 | 2,40x | 0,072 mm | 0 cm² |
+| Ondina | 53 | 0 | 2,92x | 0,065 mm | 0 cm² |
+| Lucerna | 53 | 0 | 2,14x | 0,055 mm | 0 cm² |
+| Solenne | 53 | 0 | 3,17x | 0,060 mm | 0 cm² |
+| Sovrana | 53 | 0 | 2,62x | 0,069 mm | 0 cm² |
+| Rocca | 53 | 0 | 2,76x | 0,075 mm | 0 cm² |
+| Corteo | 53 | 0 | 2,94x | 0,061 mm | 0 cm² |
+| Strale | 53 | 0 | 1,96x | 0,060 mm | 0 cm² |
 
 LOD2, 2 rastgele ayar (CI ile aynı): 459 durum, 0 hata.
 
 # Fabrika gövdelerinin denetimi
 
+## Titreyen katmanlar
+
+Komut: `build/audit valtorre.vkit --zfight`. İki farklı malzemenin 0,5 mm'den yakın üst üste durduğu, dışarıdan görünen alan (64 yön ortalaması, 1400 piksellik ortografik derinlik, iki katman).
+
+| Gövde | Önce (3e0a7aa) | Sonra |
+|---|---|---|
+| Sferza | 80,2 cm² | 74,2 cm² |
+| Gemma | 88,9 cm² | 70,2 cm² |
+| Ondina | 87,1 cm² | 70,2 cm² |
+| Lucerna | 101,2 cm² | 75,8 cm² |
+| Solenne | 94,2 cm² | 65,0 cm² |
+| Sovrana | 125,6 cm² | 99,6 cm² |
+| Rocca | 74,7 cm² | 55,4 cm² |
+| Corteo | 146,7 cm² | 95,6 cm² |
+| Strale | 374,4 cm² | 62,9 cm² |
+
+## Kesişme çizgileri
+
 Komut: `build/audit valtorre.vkit --lod 0` ve `--lod 1`. 160 yönden dışarıdan görünen kesişme noktaları (3+ isabet, 4 cm kümeler), ince (0,05 mm altı) ve alansız üçgenler.
 
-| Gövde | LOD0 nokta | LOD1 nokta | LOD0 ince / alansız |
+| Gövde | LOD0 nokta | LOD1 nokta (3e0a7aa kütüphanesi) | LOD0 ince / alansız |
 |---|---|---|---|
-| Sferza | 242 | 265 | 3897 / 473 |
-| Gemma | 367 | 346 | 374 / 79 |
-| Ondina | 347 | 379 | 368 / 75 |
-| Lucerna | 348 | 347 | 180 / 127 |
-| Solenne | 309 | 313 | 329 / 168 |
-| Sovrana | 366 | 360 | 450 / 207 |
-| Rocca | 332 | 354 | 296 / 161 |
-| Corteo | 483 | 469 | 329 / 288 |
-| Strale | 283 | 277 | 495 / 177 |
+| Sferza | 278 | 265 | 4143 / 561 |
+| Gemma | 359 | 346 | 339 / 74 |
+| Ondina | 352 | 379 | 314 / 69 |
+| Lucerna | 356 | 347 | 190 / 121 |
+| Solenne | 331 | 313 | 366 / 166 |
+| Sovrana | 390 | 360 | 244 / 139 |
+| Rocca | 312 | 354 | 279 / 119 |
+| Corteo | 454 | 469 | 266 / 116 |
+| Strale | 285 | 277 | 226 / 78 |
 
 Bu noktalar Blender modellerinin kendi dikişleri (kapı sacı × girinti, boya × çıta, krom × boya); bölge sürgüleri bunları büyütmüyor (tarama testi "yeni kesişme" 0). Kaynakta düzeltilmeleri gerekiyor.

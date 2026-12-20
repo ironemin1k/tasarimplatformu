@@ -44,3 +44,4 @@ jobs:
       - run: build/sweep valtorre.vkit 2 2
       # factory bodies: defects that are in the source models themselves (informational)
       - run: build/audit valtorre.vkit --lod 1
+      - run: build/audit valtorre.vkit --zfight

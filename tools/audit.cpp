@@ -1,3 +1,5 @@
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "../third_party/stb_image_write.h"
 // audit - lists the defects of every factory body in the kit, the way a viewer outside the car
 // would meet them:
 //   crossing spots  places where two parts pass through each other and the crossing can be
@@ -21,12 +23,14 @@
 #include <vector>
 using namespace vg;
 
+static std::vector<std::string> g_matOf;
 static isect::Soup soupOf(const VehicleMesh& m, std::vector<char>& seeThrough) {
     isect::Soup soup;
     auto add = [&](const Part& p, bool mir, const float* off, const std::string& tag) {
         for (auto& sm : p.submeshes) {
             const Material& mt = m.materials[sm.material];
             int ob = soup.addObject(tag + p.name + "/" + mt.name);
+            g_matOf.push_back(mt.name);
             seeThrough.push_back((mt.flags & MF_TRANSPARENT) != 0 || mt.role == R_GLASS);
             for (uint32_t i = 0; i < sm.indexCount; i += 3) {
                 isect::Tri t; t.obj = ob;
@@ -46,6 +50,82 @@ static isect::Soup soupOf(const VehicleMesh& m, std::vector<char>& seeThrough) {
     return soup;
 }
 
+
+// Areas where two different materials lie within `gap` of each other in depth, both at the front:
+// the renderer cannot tell which is in front, so they flicker (z-fighting) or show the wrong
+// layer. Orthographic depth with two layers per pixel, from views above the ground. Returns the
+// average flagged area per view in cm2, and per material pair.
+static double zfight(const isect::Soup& s, const std::vector<char>& see, const std::vector<std::string>& matOf,
+                     std::map<std::string, double>& byPair, int views = 64, int res = 1400, float gap = 0.0005f) {
+    std::vector<int> mid(s.names.size());
+    std::map<std::string, int> ids;
+    for (size_t i = 0; i < s.names.size(); ++i) { auto it = ids.emplace(matOf[i], int(ids.size())).first; mid[i] = it->second; }
+    std::vector<std::string> mname(ids.size()); for (auto& kv : ids) mname[kv.second] = kv.first;
+    float mn[3] = {1e9f, 1e9f, 1e9f}, mx[3] = {-1e9f, -1e9f, -1e9f};
+    for (auto& t : s.tris) for (auto& v : t.v) { float c[3] = {v.x, v.y, v.z}; for (int a = 0; a < 3; a++) { mn[a] = std::min(mn[a], c[a]); mx[a] = std::max(mx[a], c[a]); } }
+    isect::P3 ctr = {(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2};
+    float rad = 0.5f * std::sqrt((mx[0]-mn[0])*(mx[0]-mn[0]) + (mx[1]-mn[1])*(mx[1]-mn[1]) + (mx[2]-mn[2])*(mx[2]-mn[2]));
+    double pix = (2 * rad / res) * 100; pix *= pix;   // cm2 per pixel
+    std::vector<float> z1((size_t)res * res), z2((size_t)res * res); std::vector<int> m1((size_t)res * res), m2((size_t)res * res);
+    double total = 0; int used = 0;
+    for (int vi = 0; vi < views; vi++) {
+        float yy = 1 - 2 * (vi + 0.5f) / views, rr = std::sqrt(std::max(0.f, 1 - yy * yy)), ph = vi * 2.39996323f;
+        isect::P3 d = {rr * std::cos(ph), yy, rr * std::sin(ph)};
+        const char* zdir = std::getenv("ZDIR");
+        if (zdir) { if (vi) break; std::sscanf(zdir, "%f,%f,%f", &d.x, &d.y, &d.z); float l0 = std::sqrt(isect::dt(d, d)); d = {d.x / l0, d.y / l0, d.z / l0}; }
+        if (d.y > 0.09f) continue;
+        ++used;
+        isect::P3 up = std::fabs(d.y) > 0.9f ? isect::P3{1, 0, 0} : isect::P3{0, 1, 0};
+        isect::P3 ax = isect::crs(up, d); float l = std::sqrt(isect::dt(ax, ax)); ax = {ax.x / l, ax.y / l, ax.z / l};
+        isect::P3 ay = isect::crs(d, ax);
+        std::fill(z1.begin(), z1.end(), 1e9f); std::fill(z2.begin(), z2.end(), 1e9f); std::fill(m1.begin(), m1.end(), -1); std::fill(m2.begin(), m2.end(), -1);
+        for (auto& t : s.tris) {
+            if (see[t.obj]) continue;
+            int m = mid[t.obj];
+            float u[3], v[3], z[3];
+            for (int k = 0; k < 3; k++) { isect::P3 q = isect::sub(t.v[k], ctr); u[k] = (isect::dt(q, ax) / rad * 0.5f + 0.5f) * res; v[k] = (isect::dt(q, ay) / rad * 0.5f + 0.5f) * res; z[k] = isect::dt(q, d); }
+            int x0 = std::max(0, (int)std::floor(std::min({u[0], u[1], u[2]}))), x1 = std::min(res - 1, (int)std::ceil(std::max({u[0], u[1], u[2]})));
+            int y0 = std::max(0, (int)std::floor(std::min({v[0], v[1], v[2]}))), y1 = std::min(res - 1, (int)std::ceil(std::max({v[0], v[1], v[2]})));
+            float area = (u[1] - u[0]) * (v[2] - v[0]) - (u[2] - u[0]) * (v[1] - v[0]);
+            if (std::fabs(area) < 1e-9f) continue;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++) {
+                    float px = x + 0.5f, py = y + 0.5f;
+                    float w0 = ((u[1] - px) * (v[2] - py) - (u[2] - px) * (v[1] - py)) / area;
+                    float w1 = ((u[2] - px) * (v[0] - py) - (u[0] - px) * (v[2] - py)) / area;
+                    float w2 = 1 - w0 - w1;
+                    if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+                    float zz = w0 * z[0] + w1 * z[1] + w2 * z[2];
+                    size_t i = (size_t)y * res + x;
+                    if (zz < z1[i]) {
+                        if (m != m1[i]) { z2[i] = z1[i]; m2[i] = m1[i]; }
+                        z1[i] = zz; m1[i] = m;
+                    } else if (m != m1[i] && zz < z2[i]) { z2[i] = zz; m2[i] = m; }
+                }
+        }
+        if (const char* png = std::getenv("ZMAP")) {
+            // picture: car in grey by depth, flickering pixels red
+            std::vector<unsigned char> img((size_t)res * res * 3, 24);
+            for (int y = 0; y < res; ++y) for (int x = 0; x < res; ++x) {
+                size_t i = (size_t)y * res + x, o = ((size_t)(res - 1 - y) * res + x) * 3;
+                if (z1[i] > 1e8f) continue;
+                unsigned char g = (unsigned char)std::max(40.f, std::min(200.f, 120 - z1[i] / rad * 80));
+                img[o] = img[o + 1] = img[o + 2] = g;
+                if (m2[i] >= 0 && z2[i] - z1[i] < gap) { img[o] = 255; img[o + 1] = 30; img[o + 2] = 30; }
+            }
+            stbi_write_png(png, res, res, 3, img.data(), res * 3);
+        }
+        for (size_t i = 0; i < z1.size(); ++i)
+            if (m2[i] >= 0 && z2[i] - z1[i] < gap) {
+                total += pix;
+                std::string a = mname[m1[i]], b = mname[m2[i]]; if (a > b) std::swap(a, b);
+                byPair[a + " x " + b] += pix;
+            }
+    }
+    for (auto& kv : byPair) kv.second /= std::max(1, used);
+    return total / std::max(1, used);
+}
+
 struct Spot { std::string pair; float c[3] = {0, 0, 0}; int hits = 0; float lo[3], hi[3]; };
 
 int main(int argc, char** argv) {
@@ -53,11 +133,12 @@ int main(int argc, char** argv) {
     std::string err;
     auto kit = loadKitFile(argv[1], &err);
     if (!kit) { std::fprintf(stderr, "%s\n", err.c_str()); return 2; }
-    int only = -1; GenOptions o; o.lod = 0; FILE* csv = nullptr; bool strict = false;
+    int only = -1; GenOptions o; o.lod = 0; FILE* csv = nullptr; bool strict = false, zf = false;
     for (int i = 2; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--lod") && i + 1 < argc) o.lod = std::atoi(argv[++i]);
         else if (!std::strcmp(argv[i], "--csv") && i + 1 < argc) csv = std::fopen(argv[++i], "w");
         else if (!std::strcmp(argv[i], "--strict")) strict = true;
+        else if (!std::strcmp(argv[i], "--zfight")) zf = true;
         else only = std::atoi(argv[i]);
     }
     if (csv) std::fprintf(csv, "body,pair,hits,x,y,z,size_cm\n");
@@ -82,7 +163,18 @@ int main(int argc, char** argv) {
             }
         // visible crossings, grouped into spots
         std::vector<char> see;
+        g_matOf.clear();
         isect::Soup s = soupOf(m, see);
+        if (zf) {
+            std::map<std::string, double> zp;
+            double a = zfight(s, see, g_matOf, zp);
+            std::vector<std::pair<double, std::string>> v; for (auto& kv : zp) v.push_back({kv.second, kv.first});
+            std::sort(v.rbegin(), v.rend());
+            std::printf("%-8s ayni derinlikte iki malzeme (titreme): %.1f cm2 / gorunum\n", kitBodyName(*kit, b), a);
+            for (size_t i = 0; i < v.size() && i < 8; ++i) std::printf("      %7.2f cm2  %s\n", v[i].first, v[i].second.c_str());
+            std::fflush(stdout);
+            continue;
+        }
         auto r = isect::count(s, 0.03f, 0.0005f, false);
         // views from above the ground only (up to 5 degrees below the horizon: the car is seen
         // from a low camera, never from under the floor)

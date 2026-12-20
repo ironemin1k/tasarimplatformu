@@ -1,6 +1,6 @@
 # Valtorre Araç Stüdyosu
 
-Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 66 bayt** olur. Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 20,7 MB) kurar.
+Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 66 bayt** olur. Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 20,3 MB) kurar.
 
 ![Editör: araca tıklanan bölge turuncu yanar, sürgüleri solda açılır](docs/img/editor_bolgeler.png)
 
@@ -68,17 +68,17 @@ Sonuç (LOD1, 4 rastgele ayarla gövde başına 53 durum, toplam 477 durum):
 
 | Gövde | Durum | Hata | En kötü kenar oranı | En büyük ek yeri açılması | Yeni kesişme | Modelin üst üste binen yüzeylerinde |
 |---|---|---|---|---|---|---|
-| Sferza | 53 | 0 | 1,89x | 0,074 mm | 0 cm² | 1244 cm² |
-| Gemma | 53 | 0 | 2,42x | 0,072 mm | 0 cm² | 1189 cm² |
-| Ondina | 53 | 0 | 2,91x | 0,065 mm | 0 cm² | 1421 cm² |
-| Lucerna | 53 | 0 | 2,13x | 0,059 mm | 0 cm² | 698 cm² |
-| Solenne | 53 | 0 | 3,16x | 0,060 mm | 0 cm² | 790 cm² |
-| Sovrana | 53 | 0 | 2,66x | 0,056 mm | 0 cm² | 787 cm² |
-| Rocca | 53 | 0 | 2,76x | 0,062 mm | 0 cm² | 551 cm² |
-| Corteo | 53 | 0 | 2,91x | 0,066 mm | 0 cm² | 725 cm² |
-| Strale | 53 | 0 | 1,99x | 0,060 mm | 0 cm² | 1841 cm² |
+| Sferza | 53 | 0 | 1,89x | 0,074 mm | 0 cm² | 966 cm² |
+| Gemma | 53 | 0 | 2,40x | 0,072 mm | 0 cm² | 840 cm² |
+| Ondina | 53 | 0 | 2,92x | 0,065 mm | 0 cm² | 898 cm² |
+| Lucerna | 53 | 0 | 2,14x | 0,055 mm | 0 cm² | 639 cm² |
+| Solenne | 53 | 0 | 3,17x | 0,060 mm | 0 cm² | 693 cm² |
+| Sovrana | 53 | 0 | 2,62x | 0,069 mm | 0 cm² | 757 cm² |
+| Rocca | 53 | 0 | 2,76x | 0,075 mm | 0 cm² | 491 cm² |
+| Corteo | 53 | 0 | 2,94x | 0,061 mm | 0 cm² | 501 cm² |
+| Strale | 53 | 0 | 1,96x | 0,060 mm | 0 cm² | 368 cm² |
 
-En kötü kenar oranı, bir kenarın fabrikadaki boyuna göre en çok ne kadar uzadığı ya da kısaldığı (3,16x = kenar 0,32 katına kısalmış); sınır 3x ve 0,3x. CI aynı testi LOD2'de 2 rastgele ayarla her gönderimde koşuyor (459 durum, 0 hata).
+En kötü kenar oranı, bir kenarın fabrikadaki boyuna göre en çok ne kadar uzadığı ya da kısaldığı (Solenne'deki 3,17x: kenar 0,32 katına kısalmış); sınır 3x ve 0,3x. CI aynı testi LOD2'de 2 rastgele ayarla her gönderimde koşuyor (459 durum, 0 hata).
 
 Bu sonuca giden iki düzeltme:
 
@@ -87,25 +87,47 @@ Bu sonuca giden iki düzeltme:
 
 ## Fabrika gövdelerinin denetimi
 
-`tools/audit.cpp` her gövdeyi fabrika hâlinde kurar ve dışarıdan, yerin üstünden bakan 160 yönden görünen kesişme noktalarını yer yer listeler (4 cm'den yakın isabetler bir nokta sayılır). Ayrıca 0,05 mm'den ince ve alansız üçgenleri sayar.
+`tools/audit.cpp` her gövdeyi fabrika hâlinde kurar ve iki tür hatayı ölçer.
 
-Sonuç (LOD0):
+**Titreyen katmanlar** (`--zfight`): iki farklı malzemenin aynı yerde yarım milimetreden yakın üst üste durduğu yüzeyler. Derinlik tamponu bunları birbirinden ayıramaz; oyunda uzaktan bakınca titrer ya da alttaki renk yer yer üste çıkar (plaka bandı, kapı ve bagaj çıtaları, krom süsler, koltuk tabanları). Yerin üstünden bakan 64 yönden, her yönde kaç cm² böyle göründüğü:
 
-| Gövde | Üçgen | Dışarıdan görünen kesişme noktası | İnce üçgen | Alansız üçgen |
+| Gövde | Önce | Sonra |
+|---|---|---|
+| Sferza | 80 cm² | 74 cm² |
+| Gemma | 89 cm² | 70 cm² |
+| Ondina | 87 cm² | 70 cm² |
+| Lucerna | 101 cm² | 76 cm² |
+| Solenne | 94 cm² | 65 cm² |
+| Sovrana | 126 cm² | 100 cm² |
+| Rocca | 75 cm² | 55 cm² |
+| Corteo | 147 cm² | 96 cm² |
+| Strale | 374 cm² | 63 cm² |
+| **Toplam** | **1173 cm²** | **669 cm²** (%43 az) |
+
+![Titreyen katmanlar kırmızı: Gemma ve Strale, önce ve sonra](docs/img/titreme_once_sonra.png)
+
+Düzeltme `tools/kitbuild.cpp` içinde, kütüphane kurulurken:
+
+- Başka bir yüzeyin yarım milimetre yakınında duran her serbest parça (plaka bandı, çıta, süs, yazı) bütün hâlinde, zaten durduğu tarafa 1 mm kaydırılır. Parça kendi normali boyunca kaydığı için şekli değişmez. 9 gövdede 647 parça kaydı.
+- Komşusuna köşeden kaynaklı parçalar kaydırılmaz, çünkü kayınca aralarında çatlak açılır (9 gövdede 295 parça). Kalan titreme alanının çoğu bunlar: kapı kenarlarında kapı sacı, kapı içi kaplama ve siyah girinti aynı yüzeyde birleşiyor.
+- Strale'de koltuk tabanları kabin tabanına bastırılınca tabanla aynı düzlemde kalıyordu; o yüzeyler artık atılıyor (taban zaten örtüyor).
+- Tekerleğe giren taban halısı kesiliyor (yukarıda).
+
+**Kesişme çizgileri** (varsayılan): bir yüzeyin diğerine açıyla girdiği, dışarıdan görünen çizgiler. 160 yönden bakılıyor, 4 cm'den yakın isabetler bir nokta sayılıyor:
+
+| Gövde | Üçgen | Görünen kesişme noktası | İnce üçgen | Alansız üçgen |
 |---|---|---|---|---|
-| Sferza | 630.236 | 242 | 3897 | 473 |
-| Gemma | 379.616 | 367 | 374 | 79 |
-| Ondina | 381.712 | 347 | 368 | 75 |
-| Lucerna | 442.117 | 348 | 180 | 127 |
-| Solenne | 510.542 | 309 | 329 | 168 |
-| Sovrana | 473.126 | 366 | 450 | 207 |
-| Rocca | 410.348 | 332 | 296 | 161 |
-| Corteo | 481.283 | 483 | 329 | 288 |
-| Strale | 377.077 | 283 | 495 | 177 |
+| Sferza | 630.236 | 278 | 4143 | 561 |
+| Gemma | 379.616 | 359 | 339 | 74 |
+| Ondina | 381.712 | 352 | 314 | 69 |
+| Lucerna | 441.633 | 356 | 190 | 121 |
+| Solenne | 510.542 | 331 | 366 | 166 |
+| Sovrana | 472.846 | 390 | 244 | 139 |
+| Rocca | 410.348 | 312 | 279 | 119 |
+| Corteo | 481.283 | 454 | 266 | 116 |
+| Strale | 361.759 | 285 | 226 | 78 |
 
-En sık görülen çiftler: kapı sacı × kapı girintisi (siyah), ön panel yumuşak kaplama × boya, boya × siyah bel çıtası, krom × boya (Lucerna, Solenne, Sovrana), Sferza'da cam × tavan döşemesi. Her noktanın yeri ve parça adları `build/audit valtorre.vkit --csv denetim.csv` ile çıkıyor.
-
-Bu hataların kaynağı Blender modelleri: kapı sacının kıvrık kenarı iç kaplamayı ve girinti parçasını kesiyor, cam çıtaları gövde boyasına gömülü, Corteo'da bel çizgisindeki bakır şerit siyah çıtayla aynı yüzeyde duruyor. Yakın plan görüntülerde çoğu görünmüyor, ama ölçü sıfır değil. Bunları modelleri üreten Blender aracında (parça kenarlarını birbirinden en az 1–2 mm geri çekerek) düzeltmek bir sonraki iş.
+Bunların çoğu çıta kenarının boyaya, kapı sacının girintiye açıyla girdiği yerler; görüntüde temiz bir çizgi olarak çıkıyorlar ve titremiyorlar. Bunları da ayırmak için kesişen köşeleri 1 mm geri itmeyi denedim: sayı %35–48 düştü, ama yakın planda boyada göçükler ve krom çıtalarda tırtıklar çıktı. Görüntüyü bozduğu için bu yolu bıraktım; bunlar ancak Blender'da parça kenarları elle düzeltilerek sıfırlanır.
 
 ## İç içe geçme ölçümü
 
@@ -150,7 +172,7 @@ Alt çubuk: Stüdyo / Toscana / Gece ışığı, farlar, fren lambası, kapı-ka
 | | Boyut |
 |---|---|
 | `.vveh` araç tarifi | **64–66 bayt** |
-| `valtorre.vkit` ortak kütüphane | **20,7 MB** (9 gövde + 12 jant, her biri 4 LOD; oyunla bir kez gelir) |
+| `valtorre.vkit` ortak kütüphane | **20,3 MB** (9 gövde + 12 jant, her biri 4 LOD; oyunla bir kez gelir) |
 | `.vmesh` pişmiş araç (Lucerna, LOD0) | 2,3 MB (kütüphaneyi kullanmak istemeyen motorlar için) |
 | `.glb` (Lucerna, LOD0) | 17 MB (Blender'da incelemek için) |
 
@@ -252,7 +274,7 @@ Hazır olanlar:
 
 Henüz AAA seviyesinde olmayanlar:
 - Gövdeler 9 modelden biri olmak zorunda; iki gövdenin önünü ve arkasını birleştirmek gibi parça karıştırma yok. Oranlar ±%8–15, bölge sürgüleri gövdeye göre 3–33 cm aralığında; daha büyük değişiklik, gerilme sınırını aşıp yüzeyleri katlayabileceği için kapalı.
-- Fabrika modellerinin kendisinde hâlâ kesişen yüzeyler var: denetim her gövdede dışarıdan görünebilen 240–480 nokta buluyor (yukarıda). Kaynağı Blender aracı; düzeltmesi sıradaki iş.
+- Fabrika modellerinde titreyen üst üste katmanların %43'ü kütüphane kurulurken ayrılıyor; kalan, birbirine kaynaklı kapı kenarı parçaları. Çıtaların boyaya açıyla girdiği çizgiler (her gövdede 280–450 nokta) olduğu gibi duruyor; görüntüde temiz, ama sıfırlanması Blender'da elle düzeltme ister.
 - İç mekân sade: koltuklar ve torpido basit formlar. Sferza dışındaki modellerde motor bölmesi yok.
 - Doku (texture) yok; Sferza'daki dikiş, ekran ve ızgara ağı dokuları kütüphanede ortalama renge indirgendi. Kir, hasar, çıkartma yok.
 - Önizlemede ekran-uzayı gölge (AO) yok; asıl görüntü senin motorunun ışıklandırmasına bağlı.
