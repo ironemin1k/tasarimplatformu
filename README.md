@@ -4,6 +4,8 @@ Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkl
 
 ![Editör](docs/img/editor_basla.png)
 
+![Kapılar, kaput ve bagaj açık](docs/img/kapilar_acik.png)
+
 ## Hemen aç (Windows, tek tık)
 
 1. GitHub'da **Code → Download ZIP** ile indir ve bir klasöre aç.
@@ -109,14 +111,14 @@ Kökteki `AracStudyosu.exe`, MinGW ile statik derlenmiş sürümdür (yalnızca 
 ## Şu anki durum (dürüst)
 
 Hazır olanlar:
-- Gerçek açılan kapılar, kaput, bagaj (menteşe ekseniyle), gerçek panel boşlukları, çift katmanlı kapı.
+- Gerçek açılan kapılar, kaput, bagaj (menteşe ekseniyle), gerçek panel boşlukları, çift katmanlı kapı, motor bölmesi.
 - Kesilmiş cam açıklıkları ve çerçeveleri, ışık cepleri, projektör mercekleri, LED çerçeve, ızgara desenleri (petek, çıta, ağ, elmas), menfezler, plakalar, yakıt kapağı.
 - Delikli fren diski, kaliper, desenli lastik, 7 jant tasarımı; iç mekânda koltuk, torpido, direksiyon, konsol.
 - Clear-coat'lu PBR boya, metalik pul, iki renk, çamurluk kaplamaları; 4 LOD.
 
 Henüz AAA seviyesinde olmayanlar:
 - Gövde formu parametrik kesitlerden çıktığı için yüzey dili sade; gerçek bir otomobil tasarımcısının elle verdiği keskin karakter çizgileri, iç bükey yüzeyler ve karmaşık tampon formları yok.
-- İç mekân basit bloklardan oluşuyor; motor bölmesi boş.
+- İç mekân ve motor bölmesi basit bloklardan oluşuyor.
 - Doku (texture) yok; kir, hasar, çıkartma ve logo yok.
 - Önizleme ekranında ekran-uzayı gölge (AO) ve gerçek zamanlı yansıma yok; asıl görüntü kalitesi senin motorunun ışıklandırmasına bağlı.
 - Windows exe bu ortamda çalıştırılarak denenmedi (yalnızca derlendi); aynı kod Linux'ta çalıştırılarak test edildi.

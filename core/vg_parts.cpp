@@ -453,6 +453,27 @@ void buildAttachments(Builder& B, const Spec& s, const Layout& L, const BodyInfo
         (void)fp; (void)fn; (void)p; (void)tp; (void)tn;
     }
 
+    // ---- engine bay (seen when the hood opens): engine cover, strut towers, battery, coolant tank
+    if (L.xHF - L.xC > 0.55f) {
+        int pb = B.part("engine_bay", PK_STATIC, MIR_NONE);
+        float xm = (L.xC + L.xHF) * 0.5f;
+        float zTop = info.prof.at(info.prof.zt, xm) - 0.10f;
+        float len = std::min(0.55f, (L.xHF - L.xC) * 0.55f);
+        float zb0 = L.zW - 0.05f;
+        float hgt = std::max(0.08f, zTop - zb0);
+        roundBox(B, pb, M_TRIM_MATTE, V3(xm, 0, zb0 + hgt * 0.5f), V3(len * 0.5f, L.hw * 0.36f, hgt * 0.5f), 0.05f, 6);
+        roundBox(B, pb, M_TRIM_GLOSS, V3(xm, 0, zb0 + hgt + 0.012f), V3(len * 0.42f, L.hw * 0.30f, 0.02f), 0.02f, 6);
+        roundBox(B, pb, M_CHROME, V3(xm + len * 0.25f, 0, zb0 + hgt + 0.034f), V3(0.05f, L.hw * 0.18f, 0.004f), 0.003f, 2);
+        for (float sy : {-1.f, 1.f}) {
+            std::vector<V2> tower = {{0.0f, 0.03f}, {0.07f, 0.03f}, {0.09f, 0.0f}, {0.10f, -0.25f}};
+            LatheOpts o; o.segs = 20;
+            lathe(B, pb, M_UNDERBODY, tower, V3(L.xF - 0.02f, sy * (L.yW - 0.18f), zTop - 0.02f), V3(0, 0, 1), o);
+        }
+        roundBox(B, pb, M_INT_DARK, V3(L.xC + 0.18f, L.hw * 0.55f, zTop - 0.10f), V3(0.12f, 0.09f, 0.09f), 0.015f, 4);
+        roundBox(B, pb, M_PLATE, V3(L.xC + 0.20f, -L.hw * 0.55f, zTop - 0.09f), V3(0.07f, 0.06f, 0.08f), 0.03f, 4);
+        roundBox(B, pb, M_UNDERBODY, V3(xm, 0, zb0 - 0.05f), V3((L.xHF - L.xC) * 0.5f, L.hw * 0.75f, 0.01f), 0.008f, 2);
+    }
+
     // ---- interior
     if (opt.interior) {
         int pi = B.part("interior", PK_STATIC, MIR_SAME);
