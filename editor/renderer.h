@@ -22,7 +22,11 @@ struct RenderSettings {
     bool floorReflection = true;
     float wheelSteer = 0;
     bool wire = false;
+    float highlight = 0;    // 0..1 tint on vertices marked with uv.x = 1 (the picked region)
 };
+
+// ray through a window pixel (px, py in [0, w) x [0, h), top-left origin)
+void cameraRay(const Camera& cam, float w, float h, float px, float py, float origin[3], float dir[3]);
 
 class Renderer {
 public:

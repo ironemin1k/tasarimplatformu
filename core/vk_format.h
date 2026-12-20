@@ -37,6 +37,12 @@ enum KitAnchor : int {
     A_GAP_IN_F, A_GAP_IN_R,    // free space inside the tyre (to liner, suspension)
     A_GROUND,                  // lowest body point above the ground
     A_RIDE_DOWN, A_RIDE_UP,    // how far the body may move down / up against the tyres (tested)
+    // v2: landmarks for region shaping, measured on the glass, paint and lamps
+    A_WS_BOT_Z, A_WS_BOT_Y, A_WS_TOP_Z, A_WS_TOP_Y,   // windscreen: base (cowl) and top
+    A_RW_TOP_Z, A_RW_BOT_Z, A_RW_BOT_Y,               // rear window: top and base
+    A_HOOD_Y, A_DECK_Y,                                // hood and rear deck height on the centre line
+    A_LAMP_F_X, A_LAMP_F_Y, A_LAMP_F_Z,                // left headlamp centre
+    A_LAMP_R_X, A_LAMP_R_Y, A_LAMP_R_Z,                // left tail lamp centre
     A_COUNT
 };
 

@@ -91,6 +91,9 @@ struct App {
     std::vector<std::string> saved;
     int activePreset = 0;
     unsigned randSeed = 1234;
+    int region = -1;            // picked region (RegionId), -1 none
+    double regionT = -10;       // when it was picked (highlight pulse)
+    bool regionScroll = false;  // scroll the region list to the picked region once
 };
 static App A;
 
@@ -172,6 +175,11 @@ static bool paramSlider(int pid, const char* labelOverride = nullptr) {
     float v = A.spec.get(pid);
     char val[48];
     if (pi.enumCount > 0) std::snprintf(val, sizeof(val), "%s", pi.enumNames[A.spec.geti(pid)]);
+    else if (pid >= P_REGION_FIRST) {
+        float cm = v * shapeTravel(*A.kit, A.spec, pid) * 100.f;
+        if (std::fabs(v) < 0.004f) std::snprintf(val, sizeof(val), "fabrika");
+        else std::snprintf(val, sizeof(val), "%+.1f cm", cm);
+    }
     else if (std::strcmp(pi.unit, "m") == 0) std::snprintf(val, sizeof(val), "%+.0f mm", v * 1000);
     else if (std::strcmp(pi.unit, "%") == 0) std::snprintf(val, sizeof(val), "%+.1f%%", v * 100);
     else std::snprintf(val, sizeof(val), "%.0f%%", 100.f * (v - pi.minV) / (pi.maxV - pi.minV));
@@ -191,8 +199,13 @@ static bool paramSlider(int pid, const char* labelOverride = nullptr) {
         A.spec.setNorm(pid, n);
         ch = before != n;
     }
-    if (ImGui::IsItemActivated()) { pushUndo(); }
+    if (ImGui::IsItemActivated()) {
+        pushUndo();
+        int r = paramRegion(pid);
+        if (r >= 0 && r != A.region && pid >= P_REGION_FIRST) { A.region = r; A.regionT = glfwGetTime(); A.dirty = true; }
+    }
     if (ImGui::IsItemActive()) A.editingSlider = true;
+    if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0) && pid >= P_REGION_FIRST) { pushUndo(); A.spec.set(pid, 0.f); ch = true; }
     ImGui::PopStyleVar();
     if (pi.tip && pi.tip[0] && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", pi.tip);
     ImGui::PopID();
@@ -364,6 +377,47 @@ static void tabStart() {
     if (ImGui::Button("Rastgele bir Valtorre üret", ImVec2(-1, 34 * A.ui))) randomize();
 }
 
+static void tabRegions() {
+    sectionTitle("Bölgeler", "Araçta bir yere tıkla: o bölge turuncu yanar ve sürgüleri burada açılır. Sürgüye çift tıklamak fabrika haline döndürür.");
+    float sc = shapeScale(*A.kit, A.spec);
+    if (sc < 0.999f) {
+        ImGui::PushStyleColor(ImGuiCol_Text, kAccent);
+        ImGui::TextWrapped("Bu kadar ayar birlikte gövdeyi katlayacak kadar büktüğü için hepsi birlikte %%%.0f'e indirildi. Gövde yine kusursuz kalır.", sc * 100);
+        ImGui::PopStyleColor();
+    }
+    // the picked region first, the rest below it in body order
+    std::vector<int> order;
+    if (A.region >= 0) order.push_back(A.region);
+    for (int r = 0; r < RG_COUNT; ++r) if (r != A.region) order.push_back(r);
+    for (int r : order) {
+        int n = 0; const int* ps = regionParams(r, &n);
+        bool sel = r == A.region;
+        ImGui::PushID(r);
+        if (sel) ImGui::PushStyleColor(ImGuiCol_Header, kAccentDim);
+        if (A.regionScroll && sel) { ImGui::SetNextItemOpen(true); }
+        else if (A.regionScroll) ImGui::SetNextItemOpen(false);
+        bool open = ImGui::CollapsingHeader(regionName(r), sel ? ImGuiTreeNodeFlags_DefaultOpen : 0);
+        if (sel) ImGui::PopStyleColor();
+        if (ImGui::IsItemClicked() && r != A.region) { A.region = r; A.regionT = glfwGetTime(); A.dirty = true; }
+        if (open) {
+            for (int i = 0; i < n; ++i) {
+                const ParamInfo& pi = paramInfo(ps[i]);
+                if (pi.enumCount < 0) continue;   // body / rim design: picked on their own tabs
+                if (pi.enumCount > 0) paramChips(ps[i]); else paramSlider(ps[i]);
+            }
+            if (r == RG_WHEELS) { if (ImGui::Button("Jant tasarımı seç", ImVec2(-1, 0))) A.tab = 3; }
+            bool any = false;
+            for (int i = 0; i < n; ++i) if (ps[i] >= P_REGION_FIRST && std::fabs(A.spec.get(ps[i])) > 0.004f) any = true;
+            if (any && ImGui::Button("Bu bölgeyi fabrika haline döndür", ImVec2(-1, 0))) {
+                pushUndo(); for (int i = 0; i < n; ++i) if (ps[i] >= P_REGION_FIRST) A.spec.set(ps[i], 0.f); changed();
+            }
+            ImGui::Dummy(ImVec2(0, 6 * A.ui));
+        }
+        ImGui::PopID();
+    }
+    A.regionScroll = false;
+}
+
 static void tabShape() {
     sectionTitle("Hızlı oran", "Her tık birkaç oranı birlikte değiştirir.");
     stepRow("Daha sakin", "Daha sportif", "Sportiflik", kSport);
@@ -401,12 +455,19 @@ static void tabColor() {
 
 static void tabAll() {
     sectionTitle("Tüm ayarlar", "Her ayar tek bayt olarak saklanır.");
-    const char* groups[] = {"Oranlar", "Tekerlek", "Renk"};
+    std::vector<const char*> groups = {"Oranlar", "Tekerlek", "Renk"};
+    for (int i = P_REGION_FIRST; i < P_COUNT; ++i) {
+        bool have = false;
+        for (const char* g : groups) if (!std::strcmp(g, paramInfo(i).group)) have = true;
+        if (!have) groups.push_back(paramInfo(i).group);
+    }
     for (const char* g : groups) {
         if (ImGui::CollapsingHeader(g, ImGuiTreeNodeFlags_DefaultOpen)) {
             for (int i = 0; i < P_COUNT; ++i) {
                 if (std::strcmp(paramInfo(i).group, g) != 0 || paramInfo(i).enumCount < 0) continue;
+                ImGui::PushID(i + 1000);
                 if (paramInfo(i).enumCount > 0) paramChips(i); else paramSlider(i);
+                ImGui::PopID();
             }
         }
     }
@@ -433,11 +494,12 @@ static void leftPanel(float W, float H) {
     ImGui::SetNextItemWidth(-1);
     if (ImGui::InputTextWithHint("##name", "Araç adı", A.spec.name, sizeof(A.spec.name))) {}
     // tabs
-    static const char* tabs[] = {"Gövde", "Oranlar", "Tekerlek", "Renk", "Tümü"};
+    static const char* tabs[] = {"Gövde", "Bölgeler", "Oranlar", "Tekerlek", "Renk", "Tümü"};
     {
+        const int nt = 6;
         float avail = ImGui::GetContentRegionAvail().x;
-        float tw = (avail - 4 * 4 * A.ui) / 5;
-        for (int i = 0; i < 5; ++i) {
+        float tw = (avail - (nt - 1) * 4 * A.ui) / nt;
+        for (int i = 0; i < nt; ++i) {
             if (i) ImGui::SameLine(0, 4 * A.ui);
             bool sel = A.tab == i;
             ImGui::PushStyleColor(ImGuiCol_Button, sel ? ImVec4(1, 1, 1, 0.13f) : ImVec4(0, 0, 0, 0));
@@ -454,9 +516,10 @@ static void leftPanel(float W, float H) {
     A.editingSlider = false;
     switch (A.tab) {
     case 0: tabStart(); break;
-    case 1: tabShape(); break;
-    case 2: tabWheels(); break;
-    case 3: tabColor(); break;
+    case 1: tabRegions(); break;
+    case 2: tabShape(); break;
+    case 3: tabWheels(); break;
+    case 4: tabColor(); break;
     default: tabAll(); break;
     }
     ImGui::Dummy(ImVec2(0, 20 * A.ui));
@@ -591,16 +654,50 @@ static void topBar(float W) {
     }
 }
 
+// ------------------------------------------------------------------ picking
+// nearest triangle under the cursor (both sides), its region from the vertex tag
+static int pickRegion(float px, float py, float W, float H) {
+    float o[3], d[3];
+    cameraRay(A.cam, W, H, px, py, o, d);
+    float best = 1e9f; int region = -1;
+    auto test = [&](const Part& p, bool mir, const float* off) {
+        for (size_t i = 0; i + 2 < p.indices.size(); i += 3) {
+            float v[3][3];
+            for (int k = 0; k < 3; ++k) {
+                const float* q = p.verts[p.indices[i + k]].pos;
+                v[k][0] = (mir ? -q[0] : q[0]) + (off ? off[0] : 0); v[k][1] = q[1] + (off ? off[1] : 0); v[k][2] = q[2] + (off ? off[2] : 0);
+            }
+            float e1[3] = {v[1][0] - v[0][0], v[1][1] - v[0][1], v[1][2] - v[0][2]}, e2[3] = {v[2][0] - v[0][0], v[2][1] - v[0][1], v[2][2] - v[0][2]};
+            float pv[3] = {d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]};
+            float det = e1[0] * pv[0] + e1[1] * pv[1] + e1[2] * pv[2];
+            if (std::fabs(det) < 1e-12f) continue;
+            float inv = 1.f / det, tv[3] = {o[0] - v[0][0], o[1] - v[0][1], o[2] - v[0][2]};
+            float u = (tv[0] * pv[0] + tv[1] * pv[1] + tv[2] * pv[2]) * inv;
+            if (u < 0 || u > 1) continue;
+            float qv[3] = {tv[1] * e1[2] - tv[2] * e1[1], tv[2] * e1[0] - tv[0] * e1[2], tv[0] * e1[1] - tv[1] * e1[0]};
+            float w = (d[0] * qv[0] + d[1] * qv[1] + d[2] * qv[2]) * inv;
+            if (w < 0 || u + w > 1) continue;
+            float t = (e2[0] * qv[0] + e2[1] * qv[1] + e2[2] * qv[2]) * inv;
+            if (t > 1e-3f && t < best) { best = t; region = int(p.verts[p.indices[i]].uv[1] + 0.5f); }
+        }
+    };
+    for (auto& p : A.mesh.parts) test(p, false, nullptr);
+    for (int k = 0; k < 4; ++k)
+        for (auto& p : (A.mesh.wheels[k].front || A.mesh.wheelRear.empty()) ? A.mesh.wheel : A.mesh.wheelRear) test(p, A.mesh.wheels[k].leftSide, A.mesh.wheels[k].pos);
+    return region;
+}
+
 // ------------------------------------------------------------------ main
 static void regenerateIfNeeded() {
     bool dragging = A.editingSlider || ImGui::IsMouseDown(0);
-    int want = dragging ? 1 : 0;
+    int want = dragging ? 2 : 0;   // light level while a slider moves, full detail when it stops
     if (!A.dirty && A.shownLod == want) return;
     if (!A.dirty && A.shownLod <= want) return;
     GenOptions o; o.lod = want;
     auto t0 = std::chrono::high_resolution_clock::now();
     A.mesh = assemble(*A.kit, A.spec, o);
     A.genMs = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
+    if (A.region >= 0) markRegion(A.mesh, A.region);
     A.R.setVehicle(A.mesh);
     A.shownLod = want;
     A.dirty = false;
@@ -619,6 +716,7 @@ static void updateStats() {
 }
 
 int main(int argc, char** argv) {
+    std::vector<std::string> shotSets;   // "id=value" for screenshots
     std::string shotPath; int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900; bool selfTest = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -628,6 +726,8 @@ int main(int argc, char** argv) {
         else if (a == "--size" && i + 2 < argc) { W0 = std::atoi(argv[++i]); H0 = std::atoi(argv[++i]); }
         else if (a == "--env" && i + 1 < argc) A.rs.env = std::atoi(argv[++i]);
         else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
+        else if (a == "--region" && i + 1 < argc) { A.region = std::atoi(argv[++i]); A.regionScroll = true; }
+        else if (a == "--set" && i + 1 < argc) shotSets.push_back(argv[++i]);
     }
     if (!glfwInit()) return 1;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -712,6 +812,11 @@ int main(int argc, char** argv) {
     A.spec = factorySpec(*A.kit, shotPreset >= 0 ? shotPreset : 0);
     A.activePreset = A.spec.geti(P_BODY);
     if (shotTab >= 0) A.tab = shotTab;
+    for (auto& kv : shotSets) {
+        auto e = kv.find('=');
+        if (e == std::string::npos) continue;
+        for (int p = 0; p < P_COUNT; ++p) if (kv.substr(0, e) == paramInfo(p).id) A.spec.set(p, float(std::atof(kv.c_str() + e + 1)));
+    }
     A.camGoal = A.cam;
 
     if (selfTest) {   // exercises the export / load / photo paths and exits
@@ -726,7 +831,19 @@ int main(int argc, char** argv) {
         takePhoto(); std::printf("%s\n", A.toast.c_str());
         applySteps(kSport, 1); std::printf("sportif adım: tavan %+.3f\n", A.spec.get(P_ROOF));
         randomize(); std::printf("rastgele: %s\n", A.spec.name);
-        return 0;
+        // picking: a ray through the middle of the car must find a region
+        A.spec = factorySpec(*A.kit, 3); A.dirty = true; regenerateIfNeeded();
+        A.cam.shiftX = 0;
+        int hits = 0;
+        for (int i = 0; i < 9; ++i) {
+            int r = pickRegion(W0 * (0.35f + 0.04f * i), H0 * 0.55f, float(W0), float(H0));
+            std::printf("seçim %d: %s\n", i, r >= 0 ? regionName(r) : "-");
+            hits += r >= 0;
+        }
+        A.spec.set(P_NOSE_H, 1.f); A.spec.set(P_FLARE_R, -1.f);
+        std::printf("bölge sürgüleri: burun %+.1f cm, arka çamurluk %+.1f cm, ölçek %.2f\n", A.spec.get(P_NOSE_H) * shapeTravel(*A.kit, A.spec, P_NOSE_H) * 100,
+                    A.spec.get(P_FLARE_R) * shapeTravel(*A.kit, A.spec, P_FLARE_R) * 100, shapeScale(*A.kit, A.spec));
+        return hits >= 5 ? 0 : 3;
     }
     int frame = 0;
     double last = now();
@@ -743,6 +860,16 @@ int main(int argc, char** argv) {
             if (ImGui::IsMouseDragging(1)) { A.camGoal.target[1] = clampf(A.camGoal.target[1] + io.MouseDelta.y * 0.004f, 0.1f, 2.0f); }
             if (io.MouseWheel != 0) A.camGoal.dist = clampf(A.camGoal.dist * std::pow(0.9f, io.MouseWheel), 2.2f, 20.f);
             if (ImGui::IsMouseDoubleClicked(0)) A.camGoal = Camera();
+            // a click (no drag) on the car opens that region's sliders
+            if (ImGui::IsMouseReleased(0) && io.MouseDragMaxDistanceSqr[0] < 16.f * A.ui * A.ui) {
+                int r = pickRegion(io.MousePos.x, io.MousePos.y, io.DisplaySize.x, io.DisplaySize.y);
+                if (r >= 0) {
+                    if (r != A.region) A.dirty = true;
+                    A.region = r; A.regionT = now(); A.regionScroll = true;
+                    if (A.tab != 1) A.tab = 1;
+                    say(std::string(regionName(r)) + " seçildi");
+                } else if (A.region >= 0) { A.region = -1; A.dirty = true; }
+            }
         }
         if (!io.WantCaptureKeyboard) {
             bool ctrl = io.KeyCtrl;
@@ -760,6 +887,11 @@ int main(int argc, char** argv) {
         float ka = 1 - std::exp(-dt * 4.f);
         A.rs.doors += (A.doorGoal - A.rs.doors) * ka; A.rs.hood += (A.hoodGoal - A.rs.hood) * ka; A.rs.trunk += (A.trunkGoal - A.rs.trunk) * ka;
         if (!shotPath.empty()) { A.cam = A.camGoal; A.rs.doors = A.doorGoal; }
+        {   // picked region: a short pulse, then a steady soft tint while its tab is open
+            double age = now() - A.regionT;
+            float pulse = age < 0.9 ? float(0.5 + 0.5 * std::cos(age * 3.14159 * 2.2)) : 0.f;
+            A.rs.highlight = A.region < 0 ? 0.f : (A.tab == 1 ? 0.45f + 0.55f * pulse : 0.f);
+        }
 
         leftPanel(float(W), float(H));
         rightPanel(float(W), float(H));

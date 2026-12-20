@@ -39,3 +39,8 @@ jobs:
       # parts must not be pushed into each other by the proportion bend or by rim swaps
       - run: build/isect_kit valtorre.vkit 3
       - run: build/normcheck valtorre.vkit
+      # region sliders: every slider at both ends, all together, checkerboard and random mixes;
+      # fails on folds, torn seams, stretched faces and new intersections (LOD2 to keep CI short)
+      - run: build/sweep valtorre.vkit 2 2
+      # factory bodies: defects that are in the source models themselves (informational)
+      - run: build/audit valtorre.vkit --lod 1

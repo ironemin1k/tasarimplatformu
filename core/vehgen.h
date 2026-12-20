@@ -57,6 +57,7 @@ struct Part {
     float pivot[3] = {0, 0, 0};       // hinge point (doors/hood/trunk)
     float axis[3] = {0, 1, 0};        // hinge axis
     float openAngle = 0;              // radians to fully open (sign included)
+    std::vector<float> restPos;       // xyz per vertex before shaping (GenOptions::keepRest only)
 };
 
 struct WheelInstance { float pos[3]; bool leftSide; bool front; };
@@ -93,7 +94,14 @@ enum ParamId : int {
     P_WHEEL, P_WHEEL_SIZE, P_TRACK,                 // wheels
     P_PAINT_R, P_PAINT_G, P_PAINT_B, P_FINISH,      // paint
     P_RIM_COLOR, P_CALIPER, P_BRIGHT, P_GLASS_TINT, P_INTERIOR,
-    P_COUNT
+    // region shaping (v3): each one a smooth local move of the whole car, see vk_shape.h
+    P_NOSE_H, P_NOSE_W, P_NOSE_RAKE, P_HOOD_H, P_HOOD_DOME,
+    P_WS_RAKE, P_RW_RAKE, P_ROOF_CROWN, P_TUMBLE,
+    P_SHOULDER, P_SCULPT, P_SILL, P_FLARE_F, P_FLARE_R,
+    P_DECK_H, P_TAIL_W, P_TAIL_RAKE, P_TAIL_LIFT,
+    P_HEAD_Y, P_HEAD_SIZE, P_TAILL_Y, P_TAILL_SIZE,
+    P_COUNT,
+    P_REGION_FIRST = P_NOSE_H, P_REGION_COUNT = P_COUNT - P_NOSE_H
 };
 struct ParamInfo {
     const char* id;        // stable ascii id
@@ -117,7 +125,7 @@ struct Spec {
     void  set(int id, float value);
     void  seti(int id, int v);
     void  setNorm(int id, float n01);
-    float norm(int id) const { return q[id] / 255.f; }
+    float norm(int id) const;   // 0..1 along the slider
 };
 // .vveh v2: "VVEH", ver=2, count, q[count], nameLen, name, crc16
 std::vector<uint8_t> saveSpec(const Spec& s);
@@ -125,6 +133,28 @@ bool loadSpec(const uint8_t* data, size_t size, Spec& out, std::string* err = nu
 bool saveSpecFile(const Spec& s, const char* path);
 bool loadSpecFile(const char* path, Spec& out, std::string* err = nullptr);
 std::string specToText(const Spec& s);
+
+// ---------------------------------------------------------------- regions (picking + slider groups)
+// Every vertex of an assembled car carries its region in uv[1] (as a float id);
+// a click on the car finds the region and the editor opens its sliders.
+enum RegionId : int {
+    RG_NOSE, RG_HOOD, RG_HEADLAMPS, RG_GREENHOUSE, RG_REAR_GLASS, RG_SIDES,
+    RG_FENDER_F, RG_FENDER_R, RG_TAIL, RG_TAILLAMPS, RG_WHEELS, RG_INTERIOR,
+    RG_COUNT
+};
+const char* regionName(int r);
+// sliders of a region (ParamId values), count in *n
+const int* regionParams(int r, int* n);
+// region of a parameter (-1 for colours and choices that are not tied to a place)
+int paramRegion(int param);
+// mark the vertices of region r in uv[0] (1 inside, 0 outside) for highlighting
+void markRegion(VehicleMesh& m, int r);
+// the combined slider scale used for the last assembly of this spec (1 = no scaling)
+float shapeScale(const Kit& kit, const Spec& s);
+// combined stretch of the region sliders before scaling (0 = factory; scaled down above 0.7)
+float shapeStretch(const Kit& kit, const Spec& s);
+// how far (m) a region slider moves the body at full travel on this spec's body
+float shapeTravel(const Kit& kit, const Spec& s, int param);
 
 // colour palettes used by enum params
 int paletteCount(int param);                         // P_RIM_COLOR, P_CALIPER, P_INTERIOR
@@ -141,6 +171,11 @@ struct GenOptions {
     int lod = 0;              // 0 = en detaylı, 3 = en hafif
     bool interior = true;
     bool underbody = true;
+    // region sliders and proportions bend the body; triangles that would be bent more than
+    // this (chord error, metres, at LOD0; doubled per level) are split so a flat triangle
+    // never cuts through its neighbour. 0 = no splitting.
+    float refineTol = 0.0001f;
+    bool keepRest = false;    // tests: fill Part::restPos with the factory position of every vertex
 };
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt = GenOptions());
 

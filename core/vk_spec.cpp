@@ -1,4 +1,4 @@
-// vk_spec.cpp - recipe parameters, quantization, .vveh v2, colour palettes
+// vk_spec.cpp - recipe parameters, quantization, .vveh v3, colour palettes
 #include "vehgen.h"
 #include <algorithm>
 #include <cmath>
@@ -20,6 +20,7 @@ static const char* E_INT[] = {"Fabrika", "Siyah", "Konyak", "Bordo", "Krem", "Gr
 #define C(id, lab, grp, mn, mx, df, unit, tip) {id, lab, grp, mn, mx, df, 0, nullptr, unit, tip}
 #define E(id, lab, grp, df, arr, tip) {id, lab, grp, 0, float(sizeof(arr) / sizeof(arr[0]) - 1), df, int(sizeof(arr) / sizeof(arr[0])), arr, "", tip}
 #define K(id, lab, grp, tip) {id, lab, grp, 0, 255, 0, -1, nullptr, "", tip}
+#define R(id, lab, grp, tip) {id, lab, grp, -1.f, 1.f, 0, 0, nullptr, "", tip}
 
 // Ranges are what the authored bodies take without parts meeting; the
 // assembler clamps further per body (wheel clearances).
@@ -43,15 +44,41 @@ static const ParamInfo kParams[P_COUNT] = {
     E("bright", "Krom süsler", "Renk", 0, E_BRIGHT, "Cam çıtaları, ızgara ve süs parçaları"),
     C("glass_tint", "Cam koyuluğu", "Renk", 0.f, 1.f, 0.f, "", ""),
     E("interior", "Döşeme", "Renk", 0, E_INT, ""),
+    // region shaping: -1..1, 0 = the factory body. Travel per body comes from the field (vk_shape.cpp)
+    R("nose_h", "Burun yüksekliği", "Burun", "Ön tamponla kaput ucu arasını indirir ya da kaldırır"),
+    R("nose_w", "Burun genişliği", "Burun", "Ön tekerleğin önünü daraltır ya da genişletir"),
+    R("nose_rake", "Burun eğimi", "Burun", "Burnun yüzünü öne ya da geriye yatırır"),
+    R("hood_h", "Kaput yüksekliği", "Kaput", "Kaputun orta kısmı, çamurluk kenarları yerinde kalır"),
+    R("hood_dome", "Kaput kubbesi", "Kaput", "Kaputun ortasında şişkinlik ya da çukur"),
+    R("ws_rake", "Ön cam eğimi", "Ön cam ve tavan", "Ön cam ve A sütunu birlikte yatar ya da dikleşir"),
+    R("rw_rake", "Arka cam eğimi", "Arka cam", "Arka cam ve C sütunu birlikte yatar ya da dikleşir"),
+    R("roof_crown", "Tavan kavisi", "Ön cam ve tavan", "Tavanın ortası yükselir ya da düzleşir"),
+    R("tumble", "Kabin daralması", "Ön cam ve tavan", "Camların içe doğru eğimi (yukarı doğru daralma)"),
+    R("shoulder", "Omuz çizgisi", "Yanlar", "Bel çizgisinin altındaki omuz dışa çıkar ya da içe girer"),
+    R("sculpt", "Kapı oyuğu", "Yanlar", "Kapıların ortasında içe doğru oyuk ya da şişkinlik"),
+    R("sill", "Eşik yüksekliği", "Yanlar", "Kapı altındaki eşik kalkar ya da iner"),
+    R("flare_f", "Ön çamurluk şişkinliği", "Ön çamurluk", "Ön teker kemeri etrafındaki gövde dışa çıkar"),
+    R("flare_r", "Arka çamurluk şişkinliği", "Arka çamurluk", "Arka teker kemeri etrafındaki gövde dışa çıkar"),
+    R("deck_h", "Bagaj yüksekliği", "Bagaj ve kuyruk", "Arka cam altındaki bagaj kapağı kalkar ya da iner"),
+    R("tail_w", "Kuyruk genişliği", "Bagaj ve kuyruk", "Arka tekerleğin arkasını daraltır ya da genişletir"),
+    R("tail_rake", "Kuyruk eğimi", "Bagaj ve kuyruk", "Arka yüzü geriye ya da öne yatırır"),
+    R("tail_lift", "Kuyruk yüksekliği", "Bagaj ve kuyruk", "Arka tamponla bagaj ucunu kaldırır ya da indirir"),
+    R("head_y", "Far yüksekliği", "Farlar", "Farlar ve çevresi yukarı ya da aşağı"),
+    R("head_size", "Far boyu", "Farlar", "Farlar ve çevresi büyür ya da küçülür"),
+    R("taill_y", "Stop yüksekliği", "Stoplar", "Stoplar ve çevresi yukarı ya da aşağı"),
+    R("taill_size", "Stop boyu", "Stoplar", "Stoplar ve çevresi büyür ya da küçülür"),
 };
 #undef C
 #undef E
 #undef K
+#undef R
 
 const ParamInfo& paramInfo(int id) { return kParams[id]; }
 int paramCount() { return P_COUNT; }
 
+static bool centred(const ParamInfo& p) { return p.enumCount == 0 && p.minV == -p.maxV && p.defV == 0; }
 static uint8_t quant(const ParamInfo& p, float v) {
+    if (centred(p)) return uint8_t(std::lround(clampf(v / p.maxV, -1.f, 1.f) * 127.f + 128.f));   // 128 is exactly 0
     if (p.enumCount != 0) return uint8_t(clampf(std::round(v), 0.f, p.enumCount > 0 ? float(p.enumCount - 1) : 255.f));
     float n = clamp01((v - p.minV) / (p.maxV - p.minV));
     return uint8_t(std::lround(n * 255.f));
@@ -65,14 +92,21 @@ Spec::Spec() {
 float Spec::get(int id) const {
     const ParamInfo& p = kParams[id];
     if (p.enumCount != 0) return float(q[id]);
+    if (centred(p)) return clampf((int(q[id]) - 128) / 127.f, -1.f, 1.f) * p.maxV;
     return p.minV + (p.maxV - p.minV) * (q[id] / 255.f);
 }
 int Spec::geti(int id) const { return int(q[id]); }
+float Spec::norm(int id) const {
+    const ParamInfo& p = kParams[id];
+    if (p.enumCount != 0) return q[id] / 255.f;
+    return clamp01((get(id) - p.minV) / (p.maxV - p.minV));
+}
 void Spec::set(int id, float v) { q[id] = quant(kParams[id], v); }
 void Spec::seti(int id, int v) { q[id] = uint8_t(std::max(0, std::min(255, v))); }
 void Spec::setNorm(int id, float n) {
     const ParamInfo& p = kParams[id];
     if (p.enumCount > 0) q[id] = uint8_t(clampf(std::round(n * (p.enumCount - 1)), 0, float(p.enumCount - 1)));
+    else if (centred(p)) q[id] = quant(p, p.minV + (p.maxV - p.minV) * clamp01(n));
     else q[id] = uint8_t(std::lround(clamp01(n) * 255.f));
 }
 
@@ -113,7 +147,7 @@ static uint16_t crc16(const uint8_t* d, size_t n) {
     }
     return c;
 }
-static const uint8_t kVersion = 2;
+static const uint8_t kVersion = 3;   // 3: region sliders (a v2 file opens with them at 0)
 
 std::vector<uint8_t> saveSpec(const Spec& s) {
     std::vector<uint8_t> b = {'V', 'V', 'E', 'H', kVersion, uint8_t(P_COUNT)};

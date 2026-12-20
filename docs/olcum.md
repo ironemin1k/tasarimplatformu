@@ -59,3 +59,39 @@ Araç: `tools/normcheck.cpp` (`build/normcheck valtorre.vkit [gövde#]`). Ölç�
 Kalan küçük pay gerçekten keskin kenarlardan (45 dereceye yakın kırılmalar) ve LOD2–3'te sadeleştirilmiş üçgenlerden geliyor; LOD3 araç ekranda küçükken kullanıldığı için orada tırtık seçilmiyor. Oran ayarları sonucu değiştirmiyor: bükme normalleri birlikte dönüştürüyor.
 
 Önizlemedeki ikinci neden (üst üste binen camların üçgen sırasıyla karıştırılması) bir ölçümle değil, yakın planlarla kontrol edildi: `docs/img/sutun_once_sonra.png` ve `docs/img/sutun_uc_ayarlar.png`.
+
+# Bölge sürgüleri tarama testi (sürüm 3)
+
+Yöntem ve hata tanımları README'nin "Tarama testi" bölümünde. Komut: `build/sweep valtorre.vkit 4 1` (LOD1, gövde başına 49 sabit + 4 rastgele ayar).
+
+| Gövde | Durum | Hata | En kötü kenar oranı | En büyük ek yeri açılması | Yeni kesişme |
+|---|---|---|---|---|---|
+| Sferza | 53 | 0 | 1,89x | 0,074 mm | 0 cm² |
+| Gemma | 53 | 0 | 2,42x | 0,072 mm | 0 cm² |
+| Ondina | 53 | 0 | 2,91x | 0,065 mm | 0 cm² |
+| Lucerna | 53 | 0 | 2,13x | 0,059 mm | 0 cm² |
+| Solenne | 53 | 0 | 3,16x | 0,060 mm | 0 cm² |
+| Sovrana | 53 | 0 | 2,66x | 0,056 mm | 0 cm² |
+| Rocca | 53 | 0 | 2,76x | 0,062 mm | 0 cm² |
+| Corteo | 53 | 0 | 2,91x | 0,066 mm | 0 cm² |
+| Strale | 53 | 0 | 1,99x | 0,060 mm | 0 cm² |
+
+LOD2, 2 rastgele ayar (CI ile aynı): 459 durum, 0 hata.
+
+# Fabrika gövdelerinin denetimi
+
+Komut: `build/audit valtorre.vkit --lod 0` ve `--lod 1`. 160 yönden dışarıdan görünen kesişme noktaları (3+ isabet, 4 cm kümeler), ince (0,05 mm altı) ve alansız üçgenler.
+
+| Gövde | LOD0 nokta | LOD1 nokta | LOD0 ince / alansız |
+|---|---|---|---|
+| Sferza | 242 | 265 | 3897 / 473 |
+| Gemma | 367 | 346 | 374 / 79 |
+| Ondina | 347 | 379 | 368 / 75 |
+| Lucerna | 348 | 347 | 180 / 127 |
+| Solenne | 309 | 313 | 329 / 168 |
+| Sovrana | 366 | 360 | 450 / 207 |
+| Rocca | 332 | 354 | 296 / 161 |
+| Corteo | 483 | 469 | 329 / 288 |
+| Strale | 283 | 277 | 495 / 177 |
+
+Bu noktalar Blender modellerinin kendi dikişleri (kapı sacı × girinti, boya × çıta, krom × boya); bölge sürgüleri bunları büyütmüyor (tarama testi "yeni kesişme" 0). Kaynakta düzeltilmeleri gerekiyor.

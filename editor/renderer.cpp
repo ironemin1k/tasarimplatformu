@@ -220,6 +220,7 @@ in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vLS; out vec4 frag;
 uniform vec3 uCam, uBase, uEmis; uniform float uMetal, uRough, uCC, uCCR, uFlake, uOpacity, uEmisK;
 uniform samplerCube uSpec; uniform sampler2D uLUT; uniform sampler2DShadow uShadow;
 uniform vec3 uSunDir, uSunCol; uniform float uMaxLod; uniform int uMirrorY; uniform int uTransparent; uniform int uMatKind;
+uniform float uHighlight;
 float hash13(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 hash33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float shadowAt(vec4 ls, float spread) {
@@ -289,6 +290,14 @@ void main() {
         float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
         alpha = clamp(mix(uOpacity, 1.0, fr), 0.0, 1.0);
         col = base * irr * uOpacity * 0.35 + textureLod(uSpec, R, 0.0).rgb * max(fr, 0.06) * 1.3 + uEmis * uEmisK + dspec * uSunCol * nl * 0.25;
+    }
+    // picked region: a warm tint and a soft rim, so the area the sliders move is easy to see
+    float hw = smoothstep(0.15, 0.85, vUV.x) * uHighlight;
+    if (hw > 0.0 && uMirrorY == 0) {
+        vec3 acc = vec3(1.0, 0.42, 0.16);
+        float rim = pow(1.0 - nv, 2.0);
+        col = mix(col, acc * (0.35 + 0.65 * irr), 0.22 * hw) + acc * rim * 0.9 * hw;
+        alpha = max(alpha, 0.35 * hw);
     }
     if (uMirrorY == 1) { float f = exp(vP.y * 3.0) * 0.32; col *= f; }
     // a bad normal must not turn into a black block through bloom
@@ -601,6 +610,7 @@ void Renderer::ensureTargets(int w, int h) {
 
 void Renderer::drawParts(unsigned prog, bool transparentPass, const RenderSettings& rs, bool mirrorY, bool shadowPass) {
     int uModel = U(prog, "uModel");
+    if (!shadowPass) glUniform1f(U(prog, "uHighlight"), rs.highlight);
     auto drawPart = [&](const GPUPart& p, const float* model, bool flip) {
         glUniformMatrix4fv(uModel, 1, GL_FALSE, model);
         bool ff = flip != mirrorY;
@@ -646,6 +656,22 @@ void Renderer::drawParts(unsigned prog, bool transparentPass, const RenderSettin
         }
     }
     glFrontFace(GL_CCW);
+}
+
+void cameraRay(const Camera& cam, float w, float h, float px, float py, float origin[3], float dir[3]) {
+    float tgt[3] = {cam.target[0], cam.target[1], cam.target[2]};
+    float eye[3] = {tgt[0] + cam.dist * std::cos(cam.pitch) * std::sin(cam.yaw), tgt[1] + cam.dist * std::sin(cam.pitch),
+                    tgt[2] + cam.dist * std::cos(cam.pitch) * std::cos(cam.yaw)};
+    float f[3] = {tgt[0] - eye[0], tgt[1] - eye[1], tgt[2] - eye[2]}; v3n(f);
+    float up[3] = {0, 1, 0};
+    float sx[3] = {f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]}; v3n(sx);
+    float u[3] = {sx[1] * f[2] - sx[2] * f[1], sx[2] * f[0] - sx[0] * f[2], sx[0] * f[1] - sx[1] * f[0]};
+    float t = 1.f / std::tan(cam.fov * 3.14159f / 180.f * 0.5f), asp = w / h;
+    float nx = px / w * 2.f - 1.f, ny = 1.f - py / h * 2.f;
+    // the projection's x row carries the lens shift: ndc.x = (t / asp) x - shift on the z = -1 plane
+    float vx = (nx + cam.shiftX) * asp / t, vy = ny / t;
+    for (int i = 0; i < 3; ++i) { origin[i] = eye[i]; dir[i] = sx[i] * vx + u[i] * vy + f[i]; }
+    v3n(dir);
 }
 
 void Renderer::render(int w, int h, const Camera& cam, const RenderSettings& rs, unsigned targetFbo) {

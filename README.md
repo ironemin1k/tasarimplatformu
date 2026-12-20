@@ -1,8 +1,10 @@
 # Valtorre Araç Stüdyosu
 
-Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 44 bayt** olur. Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 20,7 MB) kurar.
+Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 66 bayt** olur. Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 20,7 MB) kurar.
 
-![Editör](docs/img/editor_govde.png)
+![Editör: araca tıklanan bölge turuncu yanar, sürgüleri solda açılır](docs/img/editor_bolgeler.png)
+
+![Lucerna: fabrika, bölge sürgüleriyle alçak ve yatık, dik ve yüksek](docs/img/bolge_ornek.png)
 
 ![Oranlar: aynı Strale kısa, fabrika ve uzun](docs/img/oranlar.png)
 
@@ -26,6 +28,84 @@ Sürüm 2'de araçlar formülle üretilmiyor:
 - **Oranlar tek bir bükmeyle değişir:** ön/arka çıkıntı, dingil mesafesi, genişlik, tavan yüksekliği ve yerden yükseklik bütün araca aynı anda uygulanan, her eksende sürekli artan (tersinir) bir bükmeyle değişir. Böyle bir bükme, birbirine değmeyen iki yüzeyi birbirine değdiremez. Tekerleklerin çevresinde bükmenin eğimi 1 olduğu için teker yuvaları tam yuvarlak kalır.
 - **Jantlar kütüphaneden:** 9 aracın jantı ve 3 mod jant her gövdeye takılabilir; jant o aracın lastiğine ve frenine göre ölçeklenir, kaliperin içine girecekse kol yüzü dışa çekilir.
 - **Renkler:** boya (5 tip), jant, kaliper, krom süsler, cam koyuluğu, döşeme.
+
+## Sürüm 3: bölge bölge düzenleme
+
+Aracın her yeri kendi sürgüleriyle eğilip bükülür. 12 bölge, 22 yeni sürgü (oranlar, tekerlek ve renk ayarları da bölgelerin altında):
+
+| Bölge | Sürgüler |
+|---|---|
+| Burun | yükseklik, genişlik, eğim, ön çıkıntı |
+| Kaput | yükseklik, kubbe |
+| Farlar | yükseklik, boy |
+| Ön cam ve tavan | ön cam eğimi, tavan kavisi, kabin daralması, tavan yüksekliği, cam koyuluğu |
+| Arka cam | arka cam eğimi |
+| Yanlar | omuz çizgisi, kapı oyuğu, eşik yüksekliği, dingil, genişlik, yerden yükseklik |
+| Ön / arka çamurluk | çamurluk şişkinliği, tekerlek dışa açıklığı |
+| Bagaj ve kuyruk | bagaj yüksekliği, kuyruk genişliği, eğimi ve yüksekliği, arka çıkıntı |
+| Stoplar | yükseklik, boy |
+| Tekerlekler, İç mekân | jant çapı, renkler, döşeme |
+
+**Araca tıklayınca:** tıklanan yerin bölgesi turuncu yanar ve sol menüde o bölgenin sürgüleri açılır; menüden de seçilebilir. Sürgünün yanında o gövdede gerçekte kaç santim oynattığı yazar; sürgüye çift tık onu fabrika hâline döndürür.
+
+**Neden bozulmuyor:** Bütün sürgüler aracın tamamına uygulanan tek bir yumuşak kaydırma alanına katkı verir. Boya, cam, çıtalar, farlar, aynalar, kapılar ve iç mekân aynı alanla hareket eder; ayna kapısından, cam çıtası camdan ayrılmaz. Alanın her noktadaki gerilmesi 1'in altında tutulduğu sürece, birbirine değmeyen iki yüzey birbirinin içine giremez ve hiçbir yüzey kendi üstüne katlanamaz (matematiksel olarak: p → p + d(p) eşlemesi bire bir olur). Her gövde açılırken her sürgünün o gövdedeki gerilmesi bir ızgarada ölçülür; sürgünün menzili bu ölçüme göre belirlenir (tek başına en fazla 0,45). Birkaç sürgü aynı yeri birlikte gererse toplam 0,7'yi geçmesin diye hepsi birlikte kısılır ve editör bunu yazar. Lastiklerin çevresinde alan sıfıra iner: teker yuvaları ve tekerlekler yerinde kalır.
+
+**Düz üçgen sorunu:** Kaydırma alanı kavisli, modelin üçgenleri düz. Büyük bir üçgen yalnızca köşelerinden taşınırsa kavisi kesip geçer. `vg::assemble` her kenarın ortasında ve çeyreklerinde alanın kavisini ölçer ve kavisten 0,1 mm'den (LOD0; her LOD'da iki katı) fazla sapan kenarları böler. 25 cm'den uzun kenarlar her durumda bölünür (büyük düz paneller ancak böyle kavise uyar). Karar yalnızca kenarın iki ucuna bağlı olduğu için komşu üçgenler ve komşu parçaların ortak kenarları aynı şekilde bölünür, çatlak açılmaz (açık kenarların toplam uzunluğu ölçülerek doğrulandı). Fabrika hâlinde hiçbir şey bölünmez; Gemma LOD0'da bütün bölge sürgüleri 0,3'teyken üçgen sayısı %15, en uçtayken %45 artar.
+
+## Tarama testi
+
+`tools/sweep.cpp` her gövdeyi 49 ayarla kurar ve fabrika aracıyla üçgen üçgen karşılaştırır: her bölge sürgüsü tek başına −1 ve +1'de, bütün bölge sürgüleri birlikte +1 ve −1'de, bütün sürgüler (oranlar ve jant dahil) en üstte, en altta ve dönüşümlü, ayrıca istenen sayıda rastgele ayar (yarısı rastgele köşeler). Hata sayılanlar:
+
+- **Katlanma:** fabrikada en az 0,5 mm eninde olup yönü 0,2 mm'den fazla dönen üçgen.
+- **Esneme:** kenarı 3 katından uzun ya da 0,3 katından kısa olan üçgen.
+- **Açılma:** fabrikada aynı noktada duran iki köşenin (ek yeri, camın contası) 0,5 mm'den fazla ayrılması.
+- **Yeni kesişme:** iki parçanın fabrikada kesişmedikleri bir yerde birbirinin içinden geçmesi; 1 cm'lik hücrelerle, fabrika gövdesi üzerindeki yerine göre karşılaştırılır. Bir parça çifti için 3 hücre ve üstü hata.
+- **Yer:** gövdenin yere 2 cm'den fazla yaklaşması.
+
+Modelin kendisinde 1 mm'den yakın üst üste duran yüzeyler (ör. kapı sacı ile iç kaplama) her türlü bükmede hangisinin önde kalacağını değiştirir; bunlar ayrı sayılır ve modelin kendi hatası olarak denetimde listelenir.
+
+Sonuç (LOD1, 4 rastgele ayarla gövde başına 53 durum, toplam 477 durum):
+
+| Gövde | Durum | Hata | En kötü kenar oranı | En büyük ek yeri açılması | Yeni kesişme | Modelin üst üste binen yüzeylerinde |
+|---|---|---|---|---|---|---|
+| Sferza | 53 | 0 | 1,89x | 0,074 mm | 0 cm² | 1244 cm² |
+| Gemma | 53 | 0 | 2,42x | 0,072 mm | 0 cm² | 1189 cm² |
+| Ondina | 53 | 0 | 2,91x | 0,065 mm | 0 cm² | 1421 cm² |
+| Lucerna | 53 | 0 | 2,13x | 0,059 mm | 0 cm² | 698 cm² |
+| Solenne | 53 | 0 | 3,16x | 0,060 mm | 0 cm² | 790 cm² |
+| Sovrana | 53 | 0 | 2,66x | 0,056 mm | 0 cm² | 787 cm² |
+| Rocca | 53 | 0 | 2,76x | 0,062 mm | 0 cm² | 551 cm² |
+| Corteo | 53 | 0 | 2,91x | 0,066 mm | 0 cm² | 725 cm² |
+| Strale | 53 | 0 | 1,99x | 0,060 mm | 0 cm² | 1841 cm² |
+
+En kötü kenar oranı, bir kenarın fabrikadaki boyuna göre en çok ne kadar uzadığı ya da kısaldığı (3,16x = kenar 0,32 katına kısalmış); sınır 3x ve 0,3x. CI aynı testi LOD2'de 2 rastgele ayarla her gönderimde koşuyor (459 durum, 0 hata).
+
+Bu sonuca giden iki düzeltme:
+
+- **Büyük düz paneller:** Taban halısı gibi 2 metrelik tek üçgenler, sürgü yalnızca bir köşesini oynattığında eğilip yakınındaki konsolun içinden geçiyordu. Uyarlamalı inceltme bir kenarı ikiye bölünce karşı köşeye yeni uzun kenarlar doğduğu için bu panellerde hiç yakınsamıyordu. Artık 25 cm'den uzun her kenar bölünüyor, ardından eğrilik testi devam ediyor.
+- **Tekerleğe giren halı:** 8 filo gövdesinde taban halısı fabrikada arka lastiğin içine giriyordu (gövde sacı gizlediği için görünmüyordu). Oranlar değişince lastik halıya göre kaydığı için kesişme büyüyordu. `kitbuild` halıyı her lastiğin 3 cm dışına kadar kesiyor. Koltuklar ve kaplamalar kesilmiyor, çünkü pencereden görünüyorlar.
+
+## Fabrika gövdelerinin denetimi
+
+`tools/audit.cpp` her gövdeyi fabrika hâlinde kurar ve dışarıdan, yerin üstünden bakan 160 yönden görünen kesişme noktalarını yer yer listeler (4 cm'den yakın isabetler bir nokta sayılır). Ayrıca 0,05 mm'den ince ve alansız üçgenleri sayar.
+
+Sonuç (LOD0):
+
+| Gövde | Üçgen | Dışarıdan görünen kesişme noktası | İnce üçgen | Alansız üçgen |
+|---|---|---|---|---|
+| Sferza | 630.236 | 242 | 3897 | 473 |
+| Gemma | 379.616 | 367 | 374 | 79 |
+| Ondina | 381.712 | 347 | 368 | 75 |
+| Lucerna | 442.117 | 348 | 180 | 127 |
+| Solenne | 510.542 | 309 | 329 | 168 |
+| Sovrana | 473.126 | 366 | 450 | 207 |
+| Rocca | 410.348 | 332 | 296 | 161 |
+| Corteo | 481.283 | 483 | 329 | 288 |
+| Strale | 377.077 | 283 | 495 | 177 |
+
+En sık görülen çiftler: kapı sacı × kapı girintisi (siyah), ön panel yumuşak kaplama × boya, boya × siyah bel çıtası, krom × boya (Lucerna, Solenne, Sovrana), Sferza'da cam × tavan döşemesi. Her noktanın yeri ve parça adları `build/audit valtorre.vkit --csv denetim.csv` ile çıkıyor.
+
+Bu hataların kaynağı Blender modelleri: kapı sacının kıvrık kenarı iç kaplamayı ve girinti parçasını kesiyor, cam çıtaları gövde boyasına gömülü, Corteo'da bel çizgisindeki bakır şerit siyah çıtayla aynı yüzeyde duruyor. Yakın plan görüntülerde çoğu görünmüyor, ama ölçü sıfır değil. Bunları modelleri üreten Blender aracında (parça kenarlarını birbirinden en az 1–2 mm geri çekerek) düzeltmek bir sonraki iş.
 
 ## İç içe geçme ölçümü
 
@@ -55,12 +135,13 @@ Sütun, ön cam ve kapı üstü birleşimlerinde görülen tırtıkların iki ne
 | Sekme | Ne yapar |
 |---|---|
 | **Gövde** | 9 Valtorre: Sferza, Gemma, Ondina, Lucerna, Solenne, Sovrana, Rocca, Corteo, Strale; rastgele araç |
+| **Bölgeler** | Araca tıkla: o bölge turuncu yanar, sürgüleri açılır. 12 bölge, her birinin kendi sürgüleri; "bu bölgeyi fabrika hâline döndür" |
 | **Oranlar** | "Hızlı oran" düğmeleri (Sportiflik, Boy, Arazi duruşu, Kabin) ve ön çıkıntı, dingil, arka çıkıntı, genişlik, tavan, yerden yükseklik sürgüleri |
 | **Tekerlek** | 12 jant (görselli), jant çapı (lastik dış çapı aynı kalır), dışa açıklık, jant ve kaliper rengi |
 | **Renk** | İtalyan paleti + özel renk, boya tipi, krom süsler, cam koyuluğu, döşeme |
 | **Tümü** | Bütün ayarlar |
 
-Alt çubuk: Stüdyo / Toscana / Gece ışığı, farlar, fren lambası, kapı-kaput-bagaj açma, döndürme, kamera açıları, 1920×1080 fotoğraf. Fare: sol tuş döndür, sağ tuş yükseklik, tekerlek yakınlaştır, çift tık sıfırla. `Ctrl+Z` / `Ctrl+Y` geri al / yinele, `Ctrl+S` kaydet.
+Alt çubuk: Stüdyo / Toscana / Gece ışığı, farlar, fren lambası, kapı-kaput-bagaj açma, döndürme, kamera açıları, 1920×1080 fotoğraf. Fare: araca tek tık bölge seçer, sol tuşla sürükle döndür, sağ tuş yükseklik, tekerlek yakınlaştır, çift tık sıfırla. Sürgü oynarken önizleme LOD2'de, bırakınca LOD0'da kurulur. `Ctrl+Z` / `Ctrl+Y` geri al / yinele, `Ctrl+S` kaydet.
 
 ## Boyutlar ve süreler
 
@@ -68,7 +149,7 @@ Alt çubuk: Stüdyo / Toscana / Gece ışığı, farlar, fren lambası, kapı-ka
 
 | | Boyut |
 |---|---|
-| `.vveh` araç tarifi | **42–44 bayt** |
+| `.vveh` araç tarifi | **64–66 bayt** |
 | `valtorre.vkit` ortak kütüphane | **20,7 MB** (9 gövde + 12 jant, her biri 4 LOD; oyunla bir kez gelir) |
 | `.vmesh` pişmiş araç (Lucerna, LOD0) | 2,3 MB (kütüphaneyi kullanmak istemeyen motorlar için) |
 | `.glb` (Lucerna, LOD0) | 17 MB (Blender'da incelemek için) |
@@ -81,13 +162,13 @@ Alt çubuk: Stüdyo / Toscana / Gece ışığı, farlar, fren lambası, kapı-ka
 | Solenne | 696 bin, 25 ms | 277 bin, 14 ms | 121 bin, 10 ms | 58 bin, 7 ms |
 | Strale | 556 bin, 18 ms | 203 bin, 10 ms | 113 bin, 6 ms | 58 bin, 5 ms |
 
-Süre, kütüphane belleğe açıldıktan sonra aracın kurulması (çözme + bükme + boyama). Kütüphanenin açılması bir kez, ~50 ms. LOD2'den itibaren iç mekân, LOD3'te alt takım düşer.
+Süre, kütüphane belleğe açıldıktan sonra aracın kurulması (çözme + bükme + boyama), fabrika hâlinde. Bölge sürgüleri kullanılınca alanın hesabı ve üçgen bölme eklenir: Gemma LOD0 bütün bölge sürgüleri 0,3'teyken ~270 ms, en uçtayken ~390 ms; LOD1'de 180–340 ms. Kütüphanenin açılması bir kez, ~50 ms. LOD2'den itibaren iç mekân, LOD3'te alt takım düşer.
 
-550 araçlık bir garaj tarif olarak yaklaşık 24 KB tutar.
+550 araçlık bir garaj tarif olarak yaklaşık 36 KB tutar.
 
 ## Oyuna entegrasyon (Vulkan / C++)
 
-`core/` klasöründeki 3 `.cpp` ve 2 başlık dosyasını, `third_party/meshoptimizer/` altındaki `vertexcodec.cpp` ve `indexcodec.cpp` ile birlikte projene ekle (C++17) ya da CMake ile `vehgen` kütüphanesini bağla.
+`core/` klasöründeki 4 `.cpp` ve 4 başlık dosyasını, `third_party/meshoptimizer/` altındaki `vertexcodec.cpp` ve `indexcodec.cpp` ile birlikte projene ekle (C++17) ya da CMake ile `vehgen` kütüphanesini bağla.
 
 ```cpp
 #include "vehgen.h"
@@ -96,7 +177,7 @@ Süre, kütüphane belleğe açıldıktan sonra aracın kurulması (çözme + b�
 std::shared_ptr<vg::Kit> kit = vg::loadKitFile("valtorre.vkit");
 
 vg::Spec spec;
-vg::loadSpecFile("araclar/Valtorre Lucerna.vveh", spec);   // ~44 bayt
+vg::loadSpecFile("araclar/Valtorre Lucerna.vveh", spec);   // ~66 bayt
 
 vg::GenOptions opt;
 opt.lod = 0;                                   // 0 en detaylı ... 3 en hafif
@@ -105,6 +186,7 @@ vg::VehicleMesh car = vg::assemble(*kit, spec, opt);   // birkaç ms; iş parça
 // Kolay yol: tek vertex/index tamponu, malzemeye göre alt parçalar
 vg::Part all = vg::flatten(car);
 //   all.verts   -> vg::Vertex { float pos[3], nrm[3], uv[2]; }  (32 bayt, VkBuffer'a doğrudan)
+//                  uv[1] = bölge kimliği (vg::RegionId: burun, kaput, ... hasar bölgesi olarak kullanılabilir), uv[0] = 0
 //   all.indices -> uint32
 //   all.submeshes[i] = { material, firstIndex, indexCount }  -> vkCmdDrawIndexed
 //   car.materials[material] -> PBR değerleri (renk, metallic, roughness, clearcoat, opaklık, ışık türü)
@@ -130,9 +212,9 @@ build/vulkan_sample valtorre.vkit presets/solenne.vveh solenne.png 1
 
 ## Dosya formatları
 
-**`.vveh`** (sürüm 2): `"VVEH"`, sürüm, parametre sayısı, her parametre 1 bayt (gövde, 6 oran, jant, jant çapı, dışa açıklık, boya RGB, boya tipi, jant rengi, kaliper, krom süs, cam, döşeme), isim uzunluğu + isim (UTF-8), CRC-16. İlk sürümün (formülle üretilen) dosyaları bu sürümde açılmaz.
+**`.vveh`** (sürüm 3): `"VVEH"`, sürüm, parametre sayısı, her parametre 1 bayt (gövde, 6 oran, jant, jant çapı, dışa açıklık, boya RGB, boya tipi, jant rengi, kaliper, krom süs, cam, döşeme, 22 bölge sürgüsü; bölge sürgülerinde 128 tam olarak fabrika), isim uzunluğu + isim (UTF-8), CRC-16. Sürüm 2 dosyaları açılır, bölge sürgüleri fabrikada kalır. İlk sürümün (formülle üretilen) dosyaları açılmaz.
 
-**`.vkit`**: gövde ve jant blokları; her parça 16 bit konum + 16 bit oktahedral normal olarak kuantize, meshoptimizer'ın vertex/index kodlayıcısıyla sıkıştırılmış, 4 LOD. Ayrıntı: `core/vk_format.h`.
+**`.vkit`** (sürüm 2): gövde ve jant blokları; gövde başına yer işaretleri (bel çizgisi, teker yuvaları, ön ve arka camın alt ve üst kenarı, kaput ve bagaj yüksekliği, far ve stop merkezleri); her parça 16 bit konum + 16 bit oktahedral normal olarak kuantize, meshoptimizer'ın vertex/index kodlayıcısıyla sıkıştırılmış, 4 LOD. Ayrıntı: `core/vk_format.h`.
 
 **`.vmesh`**: tek araç, kuantize ve sıkıştırılmış hazır mesh; okuyucu `vg::loadVMesh()`.
 
@@ -144,6 +226,8 @@ build/vulkan_sample valtorre.vkit presets/solenne.vveh solenne.png 1
 build/kitbuild <araba_tasarim klasörü> valtorre.vkit
 build/isect_kit valtorre.vkit [gövde#] [--visible]
 build/normcheck valtorre.vkit [gövde#]
+build/sweep valtorre.vkit [rastgele ayar sayısı] [lod] [tohum] [--csv sonuc.csv]
+build/audit valtorre.vkit [gövde#] [--lod n] [--csv sonuc.csv]
 ```
 
 ## Derleme
@@ -156,18 +240,19 @@ cmake --build build --config Release
 cmake -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --build build-win
 ```
 
-Kökteki `AracStudyosu.exe`, MinGW ile statik derlenmiş sürümdür (yalnızca Windows'un kendi DLL'lerini kullanır). `.github/workflows/build.yml` her push'ta Windows (MSVC) ve Linux derlemesini yapar, exe'yi Türkçe karakterli bir klasörde yazılımsal OpenGL ile açar ve Linux'ta kesişme ve normal ölçümünü çalıştırır.
+Kökteki `AracStudyosu.exe`, MinGW ile statik derlenmiş sürümdür (yalnızca Windows'un kendi DLL'lerini kullanır). `.github/workflows/build.yml` her push'ta Windows (MSVC) ve Linux derlemesini yapar, exe'yi Türkçe karakterli bir klasörde yazılımsal OpenGL ile açar; Linux'ta kesişme, normal ve tarama testini (her gövde için 51 ayar, LOD2) çalıştırır ve denetimin listesini yazdırır.
 
 ## Şu anki durum (dürüst)
 
 Hazır olanlar:
 - Blender'da kurulmuş 9 gövde; kapılar, kaput ve bagaj menteşe ekseniyle açılıyor.
+- 12 bölge, 22 bölge sürgüsü; araca tıklayınca bölge seçimi. Tarama testi her gövdede tek tek ve birlikte en uç ayarlarda katlanma, açılma ve yeni kesişme arıyor: 9 gövdede 477 durumda 0 hata.
 - Oran değişikliği parçaları birbirine sokmuyor; jant değişimi kaliperle çakışmıyor (ölçüm yukarıda).
 - 4 LOD, her biri hazır; kurulum milisaniyeler.
 
 Henüz AAA seviyesinde olmayanlar:
-- Gövdeler 9 modelden biri olmak zorunda; iki gövdenin önünü ve arkasını birleştirmek gibi parça karıştırma yok. Oranlar ±%8–15 aralığında; bunun dışına çıkmak modelin karakterini bozar.
-- Modellerin kendi içinde, süslerin gövdeye gömüldüğü yerlerde ve kapı iç kaplamasının kapı sacına birleştiği yerlerde tasarım gereği kesişen yüzeyler var (ölçüm sayfasında). Baktığım yakın planlarda temiz birleşim olarak görünüyorlar, ama hepsi tek tek incelenmedi.
+- Gövdeler 9 modelden biri olmak zorunda; iki gövdenin önünü ve arkasını birleştirmek gibi parça karıştırma yok. Oranlar ±%8–15, bölge sürgüleri gövdeye göre 3–33 cm aralığında; daha büyük değişiklik, gerilme sınırını aşıp yüzeyleri katlayabileceği için kapalı.
+- Fabrika modellerinin kendisinde hâlâ kesişen yüzeyler var: denetim her gövdede dışarıdan görünebilen 240–480 nokta buluyor (yukarıda). Kaynağı Blender aracı; düzeltmesi sıradaki iş.
 - İç mekân sade: koltuklar ve torpido basit formlar. Sferza dışındaki modellerde motor bölmesi yok.
 - Doku (texture) yok; Sferza'daki dikiş, ekran ve ızgara ağı dokuları kütüphanede ortalama renge indirgendi. Kir, hasar, çıkartma yok.
 - Önizlemede ekran-uzayı gölge (AO) yok; asıl görüntü senin motorunun ışıklandırmasına bağlı.

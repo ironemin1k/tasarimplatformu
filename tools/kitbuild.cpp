@@ -29,6 +29,7 @@ struct V3 { float x, y, z; };
 static V3 operator-(V3 a, V3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
 static V3 operator+(V3 a, V3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
 static V3 operator*(V3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
+static float dot(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static float len(V3 a) { return std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
 static bool starts(const std::string& s, const char* p) { return s.rfind(p, 0) == 0; }
 static bool has(const std::string& s, const char* p) { return s.find(p) != std::string::npos; }
@@ -378,6 +379,75 @@ static const BodyDef kBodies[] = {
 };
 static const int kBodyCount = int(sizeof(kBodies) / sizeof(kBodies[0]));
 
+
+// ------------------------------------------------------------------ interior out of the wheels
+// Some cabin floors (carpets) of the fleet models reach into the rear wheels; the body hides it
+// at the factory shape, but any proportion change moves the rigid wheel against them. The
+// interior is cut back to outside a cylinder around each tyre: edges near the cylinder are
+// split until short (decision by position only, so the mesh stays closed), then triangles whose
+// centre lies inside are dropped.
+struct WheelEnv { V3 hub; float r, halfW; };
+static bool insideEnv(const std::vector<WheelEnv>& env, V3 p, float grow) {
+    for (auto& e : env) {
+        V3 q = p - e.hub;
+        if (std::fabs(q.x) < e.halfW + grow && std::sqrt(q.y * q.y + q.z * q.z) < e.r + grow) return true;
+    }
+    return false;
+}
+static size_t carveWheels(Geo& g, const std::vector<WheelEnv>& env) {
+    size_t before = g.idx.size() / 3;
+    for (int pass = 0; pass < 12; ++pass) {
+        std::map<std::pair<uint32_t, uint32_t>, uint32_t> mid;
+        auto midOf = [&](uint32_t a, uint32_t b) -> uint32_t {
+            if (a > b) std::swap(a, b);
+            auto it = mid.find({a, b});
+            if (it != mid.end()) return it->second;
+            V3 pa = g.pos[a], pb = g.pos[b], e = pb - pa;
+            uint32_t r = ~0u;
+            if (dot(e, e) > 0.02f * 0.02f) {
+                bool near = false;
+                for (int k = 0; k <= 8 && !near; ++k) near = insideEnv(env, pa + e * (k / 8.f), 0.03f + 0.5f * std::sqrt(dot(e, e)) / 8.f);
+                if (near) {
+                    r = uint32_t(g.pos.size());
+                    g.pos.push_back(pa + e * 0.5f);
+                    V3 n = g.nrm[a] + g.nrm[b]; float l = std::sqrt(dot(n, n));
+                    g.nrm.push_back(l > 1e-9f ? n * (1.f / l) : g.nrm[a]);
+                }
+            }
+            mid[{a, b}] = r;
+            return r;
+        };
+        std::vector<uint32_t> out;
+        size_t nv = g.pos.size();
+        for (size_t i = 0; i + 2 < g.idx.size(); i += 3) {
+            uint32_t v[3] = {g.idx[i], g.idx[i + 1], g.idx[i + 2]};
+            uint32_t m[3] = {midOf(v[0], v[1]), midOf(v[1], v[2]), midOf(v[2], v[0])};
+            int n = (m[0] != ~0u) + (m[1] != ~0u) + (m[2] != ~0u);
+            auto tri = [&](uint32_t a, uint32_t b, uint32_t c) { out.push_back(a); out.push_back(b); out.push_back(c); };
+            if (n == 0) { tri(v[0], v[1], v[2]); continue; }
+            if (n == 3) { tri(v[0], m[0], m[2]); tri(m[0], v[1], m[1]); tri(m[2], m[1], v[2]); tri(m[0], m[1], m[2]); continue; }
+            int r = 0;
+            if (n == 1) { while (m[r] == ~0u) ++r; }
+            else { while (!(m[r] != ~0u && m[(r + 1) % 3] != ~0u)) ++r; }
+            uint32_t a = v[r], b = v[(r + 1) % 3], c = v[(r + 2) % 3], mab = m[r], mbc = m[(r + 1) % 3];
+            if (n == 1) { tri(a, mab, c); tri(mab, b, c); }
+            else { tri(mab, b, mbc); tri(a, mab, mbc); tri(a, mbc, c); }
+        }
+        g.idx.swap(out);
+        if (g.pos.size() == nv) break;
+    }
+    std::vector<uint32_t> keep;
+    size_t dropped = 0;
+    for (size_t i = 0; i + 2 < g.idx.size(); i += 3) {
+        V3 c = (g.pos[g.idx[i]] + g.pos[g.idx[i + 1]] + g.pos[g.idx[i + 2]]) * (1.f / 3.f);
+        if (insideEnv(env, c, 0.f)) { ++dropped; continue; }
+        keep.insert(keep.end(), {g.idx[i], g.idx[i + 1], g.idx[i + 2]});
+    }
+    g.idx.swap(keep);
+    (void)before;
+    return dropped;
+}
+
 struct WheelDef { std::string name; std::vector<Material> mats; std::map<int, Geo> rim; float radius, zmin, zmax; };
 static std::vector<WheelDef> g_wheels;
 
@@ -557,6 +627,29 @@ static bool buildBody(const std::string& root, int bi, std::vector<uint8_t>& blo
         wd.radius = rimR[0]; wd.zmin = rimX0[0]; wd.zmax = rimX1[0];
         g_wheels.push_back(wd);
     }
+    // ---- cabin parts cut back out of the wheels (see carveWheels)
+    {
+        std::vector<WheelEnv> env;
+        for (int k = 0; k < 4; ++k) env.push_back({hubs[k], tyreR[k / 2] + 0.03f, 0.5f * tyreW[k / 2] + 0.03f});
+        size_t dropped = 0, total = 0;
+        for (auto& kv : parts) {
+            if (kv.second.category != KC_INTERIOR) continue;
+            for (auto& g : kv.second.geo) {
+                // only the floor coverings: seats and trims near the arches are visible through
+                // the windows and are left whole
+                const std::string& mn = L.mats[g.first].name;
+                if (mn.find("Carpet") == std::string::npos && mn.find("Floor") == std::string::npos) continue;
+                bool any = false;
+                for (auto& v : g.second.pos) if (insideEnv(env, v, 0.5f)) { any = true; break; }
+                if (!any) continue;
+                total += g.second.idx.size() / 3;
+                size_t d = carveWheels(g.second, env);
+                dropped += d;
+                if (d) std::printf("    %s / %s: %zu\n", kv.first.c_str(), L.mats[g.first].name.c_str(), d);
+            }
+        }
+        if (dropped) std::printf("  %s: ic mekandan tekerlek icine giren %zu ucgen kesildi (%zu ucgenlik malzemelerde)\n", def.name, dropped, total);
+    }
     // ---- anchors
     float anchors[A_COUNT] = {};
     float bmin[3] = {1e9f, 1e9f, 1e9f}, bmax[3] = {-1e9f, -1e9f, -1e9f};
@@ -614,6 +707,84 @@ static bool buildBody(const std::string& root, int bi, std::vector<uint8_t>& blo
         if (!nearWheel) ground = std::min(ground, v.y);
     }
     anchors[A_GROUND] = ground;
+    // ---- landmarks for the region field: windscreen, rear window, hood, deck, lamps
+    {
+        float zMid = 0.5f * (hubs[0].z + hubs[2].z);
+        std::vector<V3> ws, rw;
+        V3 lampF{0, 0, 0}, lampR{0, 0, 0}; double nF = 0, nR = 0;
+        for (auto& kv : parts) {
+            if (kv.second.category != KC_EXTERIOR) continue;
+            for (auto& g : kv.second.geo) {
+                const Material& m = mats[remap[g.first]];
+                bool glass = m.role == R_GLASS;
+                bool head = (m.flags & (MF_LIGHT_HEAD | MF_LIGHT_DRL)) != 0, tail = (m.flags & (MF_LIGHT_TAIL | MF_LIGHT_BRAKE)) != 0;
+                for (size_t i = 0; i < g.second.pos.size(); ++i) {
+                    V3 p = g.second.pos[i], n = g.second.nrm[i];
+                    if (glass && p.y > belt - 0.06f && std::fabs(p.x) < 0.45f) {
+                        if (n.z > 0.35f && p.z > zMid) ws.push_back(p);
+                        if (n.z < -0.08f && n.y > -0.2f && p.z < zMid - 0.2f) rw.push_back(p);
+                    }
+                    if (p.x > 0.05f) {
+                        if (head && p.z > zMid) { lampF = lampF + p; nF += 1; }
+                        if (tail && p.z < zMid) { lampR = lampR + p; nR += 1; }
+                    }
+                }
+            }
+        }
+        auto quant = [](std::vector<float> v, float q) { if (v.empty()) return 0.f; std::sort(v.begin(), v.end()); return v[std::min(v.size() - 1, size_t(q * v.size()))]; };
+        auto ys = [](const std::vector<V3>& v) { std::vector<float> o; for (auto& p : v) o.push_back(p.y); return o; };
+        float wsBY = ws.empty() ? belt : quant(ys(ws), 0.02f), wsTY = ws.empty() ? bmax[1] - 0.05f : quant(ys(ws), 0.98f);
+        float rwBY = rw.empty() ? belt : quant(ys(rw), 0.02f), rwTY = rw.empty() ? bmax[1] - 0.05f : quant(ys(rw), 0.98f);
+        float wsBZ = hubs[0].z - 0.2f, wsTZ = zMid + 0.3f, rwBZ = hubs[2].z + 0.2f, rwTZ = zMid - 0.3f;
+        { std::vector<float> a, b; for (auto& p : ws) { if (p.y < wsBY + 0.04f) a.push_back(p.z); if (p.y > wsTY - 0.04f) b.push_back(p.z); }
+          if (!a.empty()) wsBZ = quant(a, 0.9f); if (!b.empty()) wsTZ = quant(b, 0.1f); }
+        { std::vector<float> a, b; for (auto& p : rw) { if (p.y < rwBY + 0.04f) a.push_back(p.z); if (p.y > rwTY - 0.04f) b.push_back(p.z); }
+          if (!a.empty()) rwBZ = quant(a, 0.1f); if (!b.empty()) rwTZ = quant(b, 0.9f); }
+        // centre-line top profile of the exterior (glass excluded): hood, deck, and the rear
+        // "window" of cars that have none (mid-engine covers)
+        const int NB = 200; float z0p = bmin[2], dzp = (bmax[2] - bmin[2]) / NB;
+        std::vector<float> top(NB, -1e9f);
+        for (auto& kv : parts) {
+            if (kv.second.category != KC_EXTERIOR) continue;
+            for (auto& g : kv.second.geo) {
+                if (mats[remap[g.first]].role == R_GLASS) continue;
+                for (auto& p : g.second.pos) {
+                    if (std::fabs(p.x) > 0.3f) continue;
+                    int k = std::max(0, std::min(NB - 1, int((p.z - z0p) / dzp)));
+                    top[k] = std::max(top[k], p.y);
+                }
+            }
+        }
+        auto topAt = [&](float z) { int k = std::max(0, std::min(NB - 1, int((z - z0p) / dzp))); return top[k]; };
+        if (rw.size() < 60) {
+            // roof ends where the profile falls 4 cm below the roof; the window base where it reaches the belt
+            float roofY = bmax[1];
+            int k = std::max(0, std::min(NB - 1, int((0.5f * (wsTZ + zMid) - z0p) / dzp)));
+            // empty bins (gaps at the centre line) are filled from the bin behind them
+            for (int i = 1; i < NB; ++i) if (top[i] < -1e8f) top[i] = top[i - 1];
+            for (int i = NB - 2; i >= 0; --i) if (top[i] < -1e8f) top[i] = top[i + 1];
+            while (k > 0 && top[k] < roofY - 0.04f - 0.25f * (roofY - belt)) --k;   // reach the roof first
+            while (k > 0 && top[k] > roofY - 0.04f - 0.25f * (roofY - belt)) --k;
+            rwTZ = z0p + dzp * (k + 1);
+            while (k > 0 && top[k] > belt + 0.06f) --k;
+            rwBZ = z0p + dzp * k; rwBY = std::max(belt, top[k]);
+            char b3[160]; std::snprintf(b3, sizeof(b3), "      no rear glass at the centre line: rear window from the roof profile\n"); log += b3;
+        }
+        anchors[A_WS_BOT_Z] = wsBZ; anchors[A_WS_BOT_Y] = wsBY; anchors[A_WS_TOP_Z] = wsTZ; anchors[A_WS_TOP_Y] = wsTY;
+        anchors[A_RW_TOP_Z] = rwTZ; anchors[A_RW_BOT_Z] = rwBZ; anchors[A_RW_BOT_Y] = rwBY;
+        // hood and deck: highest paint near the centre line ahead of the windscreen / behind the rear window
+        float hood = -1e9f, deck = -1e9f;
+        for (float z = wsBZ + 0.10f; z < wsBZ + 0.55f; z += dzp) hood = std::max(hood, topAt(z));
+        for (float z = rwBZ - 0.45f; z < rwBZ - 0.08f; z += dzp) deck = std::max(deck, topAt(z));
+        anchors[A_HOOD_Y] = hood > -1e8f ? std::min(hood, wsBY) : wsBY - 0.05f;
+        anchors[A_DECK_Y] = deck > -1e8f ? std::min(deck, rwBY) : rwBY - 0.05f;
+        if (nF > 0) { lampF = lampF * float(1 / nF); anchors[A_LAMP_F_X] = lampF.x; anchors[A_LAMP_F_Y] = lampF.y; anchors[A_LAMP_F_Z] = lampF.z; }
+        if (nR > 0) { lampR = lampR * float(1 / nR); anchors[A_LAMP_R_X] = lampR.x; anchors[A_LAMP_R_Y] = lampR.y; anchors[A_LAMP_R_Z] = lampR.z; }
+        char b2[400];
+        std::snprintf(b2, sizeof(b2), "      landmarks: ws bot z%.3f y%.3f top z%.3f y%.3f | rw top z%.3f bot z%.3f y%.3f | hood %.3f deck %.3f | lamp F (%.2f %.2f %.2f) R (%.2f %.2f %.2f)\n",
+                      wsBZ, wsBY, wsTZ, wsTY, rwTZ, rwBZ, rwBY, anchors[A_HOOD_Y], anchors[A_DECK_Y], lampF.x, lampF.y, lampF.z, lampR.x, lampR.y, lampR.z);
+        log += b2;
+    }
     // ride height range: move the body against the right-side tyres in 5 mm steps and stop
     // at the first step where a tyre touches a body part it did not touch before
     {
@@ -685,10 +856,12 @@ static bool buildBody(const std::string& root, int bi, std::vector<uint8_t>& blo
     // ---- write
     ByteWriter w;
     w.str(def.name); w.str(def.desc);
+    w.u8(uint8_t(A_COUNT));
     for (float a : anchors) w.f32(a);
     for (int k = 0; k < 4; ++k) { w.f32(hubs[k].x); w.f32(hubs[k].y); w.f32(hubs[k].z); }
     w.f32(tyreR[0]); w.f32(tyreR[1]); w.f32(tyreW[0]); w.f32(tyreW[1]);
     w.f32(rimR[0]); w.f32(rimR[1]); w.f32(rimX0[0]); w.f32(rimX1[0]); w.f32(rimX0[1]); w.f32(rimX1[1]);
+    w.u8(uint8_t(P_COUNT));
     for (int p = 0; p < P_COUNT; ++p) w.u8(fac[p]);
     w.u16(uint16_t(mats.size()));
     for (auto& m : mats) writeMaterial(w, m);
@@ -774,7 +947,7 @@ int main(int argc, char** argv) {
     }
     // container
     ByteWriter out;
-    out.u8('V'); out.u8('K'); out.u8('I'); out.u8('T'); out.u8(1); out.u8(0); out.u8(0); out.u8(0);
+    out.u8('V'); out.u8('K'); out.u8('I'); out.u8('T'); out.u8(2); out.u8(0); out.u8(0); out.u8(0);
     out.u32(uint32_t(bodyBlobs.size())); out.u32(uint32_t(wheelBlobs.size()));
     std::vector<std::vector<uint8_t>> z;
     for (auto* set : {&bodyBlobs, &wheelBlobs}) for (auto& b : *set) z.push_back(lzCompress(b));

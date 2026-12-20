@@ -92,7 +92,7 @@ static inline Result count(const Soup& s, float cell = 0.03f, float eps = 0.0005
         }
         int* B = &bb[i * 6];
         for (int a = 0; a < 3; a++) { B[a] = lo(mn[a]); B[3 + a] = lo(mx[a]); }
-        if ((B[3] - B[0] + 1) * (B[4] - B[1] + 1) * (B[5] - B[2] + 1) > 4096) continue;  // degenerate huge tri
+        if ((B[3] - B[0] + 1) * (B[4] - B[1] + 1) * (B[5] - B[2] + 1) > (1 << 20)) continue;  // broken triangle (kilometres long)
         for (int x = B[0]; x <= B[3]; x++)
             for (int y = B[1]; y <= B[4]; y++)
                 for (int z = B[2]; z <= B[5]; z++) grid[{x, y, z}].push_back((uint32_t)i);
@@ -130,8 +130,11 @@ static inline Result count(const Soup& s, float cell = 0.03f, float eps = 0.0005
 // spread over the sphere. Objects flagged in `seeThrough` (glass) do not
 // occlude. A point counts as visible when it is within `tol` of the front
 // surface in at least one view, i.e. a viewer outside the car can see it.
+// maxUp: skip views that look up at the car more steeply than this (d.y > maxUp); a car stands
+// on the ground, so a viewer below it does not exist. 1 keeps every view.
 static inline std::vector<char> visible(const Soup& s, const std::vector<Result::Hit>& hits,
-                                        const std::vector<char>& seeThrough, int views = 96, int res = 900, float tol = 0.004f) {
+                                        const std::vector<char>& seeThrough, int views = 96, int res = 900, float tol = 0.004f,
+                                        float maxUp = 1.f) {
     std::vector<char> vis(hits.size(), 0);
     float mn[3] = {1e9f, 1e9f, 1e9f}, mx[3] = {-1e9f, -1e9f, -1e9f};
     for (auto& t : s.tris) for (auto& v : t.v) { float c[3] = {v.x, v.y, v.z}; for (int a = 0; a < 3; a++) { mn[a] = std::min(mn[a], c[a]); mx[a] = std::max(mx[a], c[a]); } }
@@ -142,6 +145,7 @@ static inline std::vector<char> visible(const Soup& s, const std::vector<Result:
         // fibonacci sphere
         float yy = 1 - 2 * (vi + 0.5f) / views, rr = std::sqrt(std::max(0.f, 1 - yy * yy)), ph = vi * 2.39996323f;
         P3 d = {rr * std::cos(ph), yy, rr * std::sin(ph)};          // view direction (towards the car)
+        if (d.y > maxUp) continue;
         P3 up = std::fabs(d.y) > 0.9f ? P3{1, 0, 0} : P3{0, 1, 0};
         P3 ax = crs(up, d); float l = std::sqrt(dt(ax, ax)); ax = {ax.x / l, ax.y / l, ax.z / l};
         P3 ay = crs(d, ax);
