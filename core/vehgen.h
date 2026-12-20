@@ -1,6 +1,6 @@
 // vehgen.h - Valtorre Araç Stüdyosu çekirdeği (public API), sürüm 2
 //
-// Araçlar elle kurulmuş parça kütüphanesinden (.vkit) birleştirilir:
+// Araçlar Blender'da kurulmuş parça kütüphanesinden (.vkit) birleştirilir:
 // gövde kabuğu, camlar ve çıtaları, far/stop üniteleri, kapılar, kokpit,
 // tekerlekler ayrı ve temiz parçalar olarak kütüphanede durur. Kullanıcının
 // bir aracı ~40 baytlık bir tarif (.vveh) olarak saklanır: hangi gövde,

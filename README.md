@@ -22,7 +22,7 @@ Gereken tek şey OpenGL 3.3 destekleyen bir ekran kartı. Kaydedilen araçlar ex
 
 Sürüm 2'de araçlar formülle üretilmiyor:
 
-- **Parçalar elle kurulmuş:** 9 Valtorre modeli (Blender) bir kütüphaneye çevrildi. Gövde kabuğu, cam ve çıtaları, far/stop üniteleri, kapılar, kaput, bagaj, kokpit, alt takım, lastik ve fren ayrı parçalar; araba başına 550–780 bin üçgen.
+- **Parçalar Blender modellerinden:** 9 Valtorre modeli bir kütüphaneye çevrildi. Gövde kabuğu, cam ve çıtaları, far/stop üniteleri, kapılar, kaput, bagaj, kokpit, alt takım, lastik ve fren ayrı parçalar; araba başına 550–780 bin üçgen.
 - **Oranlar tek bir bükmeyle değişir:** ön/arka çıkıntı, dingil mesafesi, genişlik, tavan yüksekliği ve yerden yükseklik bütün araca aynı anda uygulanan, her eksende sürekli artan (tersinir) bir bükmeyle değişir. Böyle bir bükme, birbirine değmeyen iki yüzeyi birbirine değdiremez. Tekerleklerin çevresinde bükmenin eğimi 1 olduğu için teker yuvaları tam yuvarlak kalır.
 - **Jantlar kütüphaneden:** 9 aracın jantı ve 3 mod jant her gövdeye takılabilir; jant o aracın lastiğine ve frenine göre ölçeklenir, kaliperin içine girecekse kol yüzü dışa çekilir.
 - **Renkler:** boya (5 tip), jant, kaliper, krom süsler, cam koyuluğu, döşeme.
@@ -147,7 +147,7 @@ Kökteki `AracStudyosu.exe`, MinGW ile statik derlenmiş sürümdür (yalnızca 
 ## Şu anki durum (dürüst)
 
 Hazır olanlar:
-- 9 elle kurulmuş gövde; kapılar, kaput ve bagaj menteşe ekseniyle açılıyor.
+- Blender'da kurulmuş 9 gövde; kapılar, kaput ve bagaj menteşe ekseniyle açılıyor.
 - Oran değişikliği parçaları birbirine sokmuyor; jant değişimi kaliperle çakışmıyor (ölçüm yukarıda).
 - 4 LOD, her biri hazır; kurulum milisaniyeler.
 

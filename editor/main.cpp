@@ -356,7 +356,7 @@ static void imageCards(const char* id, int n, const std::vector<unsigned>& thumb
 }
 
 static void tabStart() {
-    sectionTitle("Gövdeler", "Elle kurulmuş dokuz Valtorre. Birini seç, sonra oranlarını, jantını ve rengini değiştir.");
+    sectionTitle("Gövdeler", "Blender'da kurulmuş dokuz Valtorre. Birini seç, sonra oranlarını, jantını ve rengini değiştir.");
     imageCards("bodies", kitBodyCount(*A.kit), A.thumbs, A.spec.geti(P_BODY), 9.f / 16.f,
                [](int i) { return std::string(kitBodyName(*A.kit, i)); }, [](int i) { return std::string(kitBodyDesc(*A.kit, i)); },
                [](int i) { pushUndo(); A.spec = factorySpec(*A.kit, i); A.activePreset = i; changed(); });

@@ -29,4 +29,4 @@ Araç: `tools/isect_kit.cpp` (`build/isect_kit valtorre.vkit [gövde#] [--visibl
 
 ## Modellerin kendi dikişleri
 
-Elle kurulmuş modellerde parçaların bilerek birbirine gömüldüğü yerler var: krom cam çıtaları gövde sacına, kapı iç kaplaması kapı sacına, ızgara çıtaları ızgara tabanına oturuyor. Bu sayım bunları da kesişme olarak görüyor (fabrika hâlinde araç başına 13.700–33.200 çift, 3.300–14.800 görünen nokta; en çok Lucerna'da krom–boya ve kapı sacı–kapı iç kaplaması). Yakın plan görüntülerde ([yakin_plan.png](img/yakin_plan.png)) bunlar temiz birleşim çizgisi olarak görünüyor, ama hepsi tek tek incelenmedi.
+Blender modellerinde parçaların bilerek birbirine gömüldüğü yerler var: krom cam çıtaları gövde sacına, kapı iç kaplaması kapı sacına, ızgara çıtaları ızgara tabanına oturuyor. Bu sayım bunları da kesişme olarak görüyor (fabrika hâlinde araç başına 13.700–33.200 çift, 3.300–14.800 görünen nokta; en çok Lucerna'da krom–boya ve kapı sacı–kapı iç kaplaması). Yakın plan görüntülerde ([yakin_plan.png](img/yakin_plan.png)) bunlar temiz birleşim çizgisi olarak görünüyor, ama hepsi tek tek incelenmedi.
