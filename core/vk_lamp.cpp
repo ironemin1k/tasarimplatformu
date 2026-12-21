@@ -229,9 +229,12 @@ Loop filletPolygon(const Loop& corners, double r, int n = 12) {
     return pts;
 }
 inline double orient(D2 p, D2 q, D2 r) { return (q.a - p.a) * (r.b - p.b) - (q.b - p.b) * (r.a - p.a); }
+// a clear crossing only: segments that just touch (an orientation within rounding of zero)
+// do not count, so the answer does not depend on the last bit of a sine or cosine
 bool segCross(D2 a, D2 b, D2 c, D2 d) {
+    const double e = 1e-14;
     double o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b);
-    return o1 * o2 < 0 && o3 * o4 < 0;
+    return ((o1 > e && o2 < -e) || (o1 < -e && o2 > e)) && ((o3 > e && o4 < -e) || (o3 < -e && o4 > e));
 }
 bool simpleLoop(const Loop& L) {
     size_t n = L.size();
@@ -380,6 +383,8 @@ Loop geodesicSpine(const Loop& loop, double step = 0.006) {
 }
 
 // thick pen line: centre line, widths at the control points, end cuts
+// why the last stroke() failed, for a clearer message to the user
+thread_local const char* gStrokeWhy = "";
 bool stroke(const Loop& ctrl, const std::vector<double>& widths, const std::vector<double>& bends, double capIn, double capOut,
             double round_, Loop& loopOut, Loop& spineOut, double step = 0.003) {
     double wmax = *std::max_element(widths.begin(), widths.end());
@@ -433,12 +438,12 @@ bool stroke(const Loop& ctrl, const std::vector<double>& widths, const std::vect
         c.ok = true; return c;
     };
     D2 pe, Te; atLength(C, sEnd, pe, Te); double we = width(sEnd);
-    Cap ce = cap(sEnd, Te, we, capOut); if (!ce.ok) return false;
+    Cap ce = cap(sEnd, Te, we, capOut); if (!ce.ok) { gStrokeWhy = "dış uç bu kesim açısına göre çok dar"; return false; }
     D2 ps, Ts; atLength(C, sStart, ps, Ts); double ws = width(sStart);
-    Cap cs = cap(sStart, Ts * -1.0, ws, capIn); if (!cs.ok) return false;
+    Cap cs = cap(sStart, Ts * -1.0, ws, capIn); if (!cs.ok) { gStrokeWhy = "iç uç bu kesim açısına göre çok dar"; return false; }
     double leftEnd = sEnd + capOut * we / 2 - ce.tl, rightEnd = sEnd - capOut * we / 2 - ce.tr;
     double rightStart = sStart - capIn * ws / 2 + cs.tl, leftStart = sStart + capIn * ws / 2 + cs.tr;
-    if (leftEnd <= leftStart + 0.01 || rightEnd <= rightStart + 0.01) return false;
+    if (leftEnd <= leftStart + 0.01 || rightEnd <= rightStart + 0.01) { gStrokeWhy = "far boyuna göre uçlar çok geniş"; return false; }
     int nL = std::max(4, int((leftEnd - leftStart) / step)), nR = std::max(4, int((rightEnd - rightStart) / step));
     Loop loop;
     for (int k = 0; k <= nL; ++k) loop.push_back(side(leftStart + (leftEnd - leftStart) * k / nL, +1));
@@ -448,7 +453,7 @@ bool stroke(const Loop& ctrl, const std::vector<double>& widths, const std::vect
     for (size_t k = 1; k + 1 < cs.aL.size(); ++k) loop.push_back(cs.aL[k]);
     for (size_t k = 1; k + 1 < cs.aR.size(); ++k) loop.push_back(cs.aR[k]);
     loop = resample(loop, step, true);
-    if (!simpleLoop(loop)) return false;
+    if (!simpleLoop(loop)) { gStrokeWhy = "kenar çizgisi kendini kesiyor"; return false; }
     double m0 = sStart + 0.35 * ws, m1 = sEnd - 0.35 * we;
     int n = std::max(8, int((m1 - m0) / 0.004));
     spineOut.clear();
@@ -492,6 +497,7 @@ bool freeLoop(const std::vector<P2>& pts, double rmin, Loop& out) {
 
 // ================================================================== outlines
 static bool makePods(const LampSpec& s, std::vector<Pod>& pods, std::string* err) {
+    gStrokeWhy = "";
     auto g = [&](int p) { return double(s.shape[p]); };
     pods.clear();
     double L = g(LS_UZUNLUK);
@@ -597,7 +603,10 @@ static bool makePods(const LampSpec& s, std::vector<Pod>& pods, std::string* err
     }
     default: break;
     }
-    if (pods.empty()) { if (err && err->empty()) *err = "Bu ayarlarla şekil kendini kesiyor; bir sürgüyü geri al"; return false; }
+    if (pods.empty()) {
+        if (err && err->empty()) *err = std::string("Bu ayarlarla şekil kurulamıyor (") + gStrokeWhy + "); bir sürgüyü geri al";
+        return false;
+    }
     // scale, centre
     double k = s.scale > 0.05f ? s.scale : 1.0;
     double mn[2] = {1e9, 1e9}, mx[2] = {-1e9, -1e9};
