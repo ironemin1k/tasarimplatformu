@@ -487,18 +487,20 @@ def compute_bays(b, d, st, is_hatch):
         PK_STATIC, lambda u, v: front_point(b, lerp(0.50, 0.92, 0.5 * (u + 1)), lerp(0.58, 0.88, 0.5 * (v + 1))),
         (0.20, 0.12, 1.0))
     # the grille never overlaps the bumper bay (0.05-0.33)
-    glo, ghi = (0.44, 0.83) if d["style"] != "supercar" else (0.36, 0.60)
+    glo, ghi = (0.47, 0.84) if d["style"] != "supercar" else (0.46, 0.68)
     bays["BAY_GRILLE"] = make_patch_from_fn(
         PK_STATIC, lambda u, v: front_point(b, 0.42 * u, lerp(glo, ghi, 0.5 * (v + 1))), (0.0, 0.05, 1.0))
     bays["BAY_BUMPER_F"] = make_patch_from_fn(
-        PK_STATIC, lambda u, v: front_point(b, 0.88 * u, lerp(0.05, 0.33, 0.5 * (v + 1))), (0.0, -0.05, 1.0))
+        PK_STATIC, lambda u, v: front_point(b, 0.88 * u, lerp(0.05, 0.32, 0.5 * (v + 1))), (0.0, -0.05, 1.0))
     bays["BAY_BUMPER_R"] = make_patch_from_fn(
-        PK_STATIC, lambda u, v: rear_point(b, 0.86 * u, lerp(0.06, 0.36, 0.5 * (v + 1))), (0.0, -0.10, -1.0))
+        PK_STATIC, lambda u, v: rear_point(b, 0.86 * u, lerp(0.06, 0.30 if b.gate else 0.36, 0.5 * (v + 1))), (0.0, -0.10, -1.0))
+    # a tailgate that comes down the rear face carries the lamps with it
+    pk_rear = PK_TRUNK if b.gate else PK_STATIC
     bays["BAY_TAILLAMP"] = make_patch_from_fn(
-        PK_STATIC, lambda u, v: rear_point(b, lerp(0.46, 0.90, 0.5 * (u + 1)), lerp(0.52, 0.74, 0.5 * (v + 1))),
+        pk_rear, lambda u, v: rear_point(b, lerp(0.46, 0.90, 0.5 * (u + 1)), lerp(0.52, 0.74, 0.5 * (v + 1))),
         (0.18, 0.08, -1.0))
     bays["BAY_TAILBAR"] = make_patch_from_fn(
-        PK_STATIC, lambda u, v: rear_point(b, 0.88 * u, lerp(0.54, 0.72, 0.5 * (v + 1))), (0.0, 0.06, -1.0))
+        pk_rear, lambda u, v: rear_point(b, 0.88 * u, lerp(0.54, 0.72, 0.5 * (v + 1))), (0.0, 0.06, -1.0))
 
     def top(x, z):
         return (float(x), float(b.top_y(np.array([abs(x)]), np.array([z]))[0]), float(z))
@@ -509,7 +511,7 @@ def compute_bays(b, d, st, is_hatch):
 
     def hood(u, v):
         z = lerp(z_hr, z_hf, lerp(0.18, 0.78, 0.5 * (v + 1)))
-        return top(0.56 * u * (float(b.x_e(z)) - 0.06), z)
+        return top(0.40 * u * (float(b.x_e(z)) - 0.06), z)
     bays["BAY_HOOD"] = make_patch_from_fn(PK_HOOD, hood, (0.0, 1.0, 0.15))
 
     def deck(u, v):

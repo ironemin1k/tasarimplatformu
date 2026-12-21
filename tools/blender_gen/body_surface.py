@@ -101,13 +101,25 @@ class Body:
             m = 0.5 * (z_A + z_C)
             z_A, z_C = m + 0.15, m - 0.15
         dl = D["d_ledge"]
-        y_ax_f = min(max(D["y_fender_f"], D["y_hf"]), D["y_belt_f"] - dl)
         y_ax_r = max(D["y_fender_r"], min(D["y_belt_r"] - dl, D["y_tt"] + 0.10))
         y_ax_r = min(y_ax_r, D["y_belt_r"] - dl + 0.0)
-        zs = [self.z_rc, self.zR, z_C, z_A, self.zF, self.z_fc]
-        ys = [D["y_tt"], y_ax_r, D["y_belt_r"] - dl, D["y_belt_f"] - dl, y_ax_f, D["y_hf"]]
+        zs = [self.z_rc, self.zR, z_C, z_A]
+        ys = [D["y_tt"], y_ax_r, D["y_belt_r"] - dl, D["y_belt_f"] - dl]
         self.ye_curve = Pchip(zs, ys)
         self.z_A, self.z_C = z_A, z_C
+        # Hood line: one convex power curve from the cowl to the nose tip. Measured cars keep 97-100 % of the
+        # belt height above the front axle and lose the rest progressively towards the nose; a line that dives
+        # behind the axle and then runs flat reads as a crushed nose.
+        self.hl = (z_A, D["y_belt_f"] - dl, float(self.ye_curve.m[-1]), D["z_nose"] - z_A, D["y_hf"], D["hood_pow"])
+
+        # ---- character line under the shoulder: a soft crease that the light catches from lamp to lamp.
+        # It keeps clear of the arches; without room above them it fades out.
+        zz = np.linspace(self.zF - D["Raf"], self.zF + D["Raf"], 41)
+        cl = [float(np.min(self.y_e(zz) - self._arch_y(0, zz)))]
+        zz = np.linspace(self.zR - D["Rar"], self.zR + D["Rar"], 41)
+        cl.append(float(np.min(self.y_e(zz) - self._arch_y(1, zz))))
+        self.crease_off = min(max(0.52 * min(cl), 0.045), 0.092)
+        self.crease_k = D["crease"] * float(sstep((self.crease_off - 0.040) / 0.035))
 
         # ---- lower edge
         zs = [self.z_rc, self.zR, 0.0, self.zF, self.z_fc]
@@ -116,14 +128,55 @@ class Body:
 
         self._prof_cache = {}
         self._sec_cache = {}
+        self._build_shoulder()
         self.front = EndChart(self, +1)
         self.rear = EndChart(self, -1)
         self._build_edge_loop()
         self._build_centerline()
+        self._build_gate()
+
+    # ------------------------------------------------------------------ tailgate
+    def _build_gate(self):
+        """Hatchback / SUV tailgates run over the rear edge and down the rear face to the bumper. The side
+        shut line crosses the seam between TOP and REAR at a fixed half width x; `phis` are the seam samples
+        that both charts must share there. `c` converts a step in x into a distance along the skin."""
+        self.gate = None
+        if not self.d["gate_rear"]:
+            return
+        x = 0.90 * float(self.sh_x[0])
+        ph = np.linspace(0.0, 1.0, 1500)
+        P = np.array([self.rear.points(p, np.array([1.0]))[0] for p in ph])
+        s = arclen(P)
+        i = int(np.argmin(np.abs(P[:, 0] - x)))
+        c = float(np.clip(abs(P[i + 3, 0] - P[i - 3, 0]) / (s[i + 3] - s[i - 3]), 0.55, 1.0))
+        self.gate = dict(x=x, c=c, tau=0.425, z=float(P[i, 2]))
+
+    def gate_phis(self, gap):
+        """phi of the two edges of the tailgate's side gap on the rear edge."""
+        ph = np.linspace(0.0, 1.0, 3000)
+        xs = np.array([self.rear.points(p, np.array([1.0]))[0][0] for p in ph])
+        g = self.gate
+        return [float(np.interp(-(g["x"] - k * g["c"] * gap / 2), -xs, ph)) for k in (1, -1)]
 
     # ------------------------------------------------------------------ side chart
     def y_e(self, z):
-        return self.ye_curve(np.clip(z, self.z_rc, self.z_fc))
+        """Shoulder height. Ahead of the front corner it continues as the height of the hood's outer edge."""
+        z = np.asarray(z, float)
+        zA, yA, mA, Lz, yN, p = self.hl
+        dz = np.maximum(z - zA, 0.0)
+        hood = yA + mA * dz - (yA + mA * Lz - yN) * (dz / Lz) ** p
+        return np.where(z > zA, hood, self.ye_curve(np.clip(z, self.z_rc, zA)))
+
+    def _arch_y(self, axle, z):
+        D = self.d
+        zh, yh, R = (self.zF, D["rf"], D["Raf"]) if axle == 0 else (self.zR, D["rr"], D["Rar"])
+        p = 2.0 + 1.4 * D["arch_trap"]
+        return yh + R * np.maximum(1.0 - np.minimum(np.abs(z - zh) / R, 1.0) ** p, 0.0) ** (1.0 / p)
+
+    def crown(self, z):
+        """Transverse crown (centre above shoulder) of the hood / deck at z."""
+        wh, wd = self.zone(z)
+        return self.d["hood_crown"] * wh + self.d["deck_crown"] * wd
 
     def y_low(self, z):
         return self.yl_curve(np.clip(z, self.z_rc, self.z_fc))
@@ -156,14 +209,19 @@ class Body:
         hb = np.minimum(0.15, 0.34 * h)
         ht = np.minimum(0.060, 0.20 * h)
         ins_b = D["undercut"] * eroll((yl + hb - y) / hb)
-        ins_t = D["r_top"] * eroll((y - (ye - ht)) / ht)
+        # the shoulder roll ends tangent to the crowned hood, not flat: a flat end would leave a groove
+        # between fender and hood
+        m = 2.0 * self.crown(z) / D["w_base"] * D["r_top"] / ht
+        ins_t = D["r_top"] * eroll(np.clip((y - (ye - ht)) / ht, 0.0, 1.0) / np.sqrt(1.0 + m * m))
+        uc = y - (ye - self.crease_off)
+        ins_t = ins_t + self.crease_k * 0.5 * (uc + np.sqrt(uc * uc + 0.009 ** 2))
         # body-side section: widest at ~40 % of the flank height, tucking in towards the shoulder
         s = np.clip((y - yl) / h, 0.0, 1.0)
         A = D.get("side_bulge", 0.026)
         barrel = A * np.clip(1.0 - ((s - 0.40) / 0.60) ** 2, 0.0, 1.0) - A
         wy = sstep((y - yl) / (0.30 * h))                    # flares fade out on the rocker
         fl = 0.0
-        for axle, amp, fw in ((0, D["flare_f"], 0.20), (1, D["flare_r"], 0.26)):
+        for axle, amp, fw in ((0, D["flare_f"], 0.27), (1, D["flare_r"], 0.33)):
             r, R = self.arch_dist(axle, z, y)
             fl = fl + amp * (1.0 - sstep((r - 1.0) * R / fw))
         zm = 0.5 * (self.zF + self.zR) + 0.05 * D["WB"]
@@ -177,7 +235,7 @@ class Body:
         if p is not None:
             return p
         yl, ye = float(self.y_low(z)), float(self.y_e(z))
-        n = 170
+        n = 240
         t = 0.5 - 0.5 * np.cos(np.linspace(0.0, np.pi, n))
         ys = yl + (ye - yl) * t
         xs = self.X(np.full(n, z), ys)
@@ -207,11 +265,14 @@ class Body:
         return float(self.X(np.array([z]), np.array([ye]))[0]), ye
 
     # ------------------------------------------------------------------ edge loop and TOP sections
+    def _build_shoulder(self):
+        self.sh_z = np.linspace(self.z_rc, self.z_fc, 900)
+        self.sh_x = np.array([self.E(z)[0] for z in self.sh_z])
+
     def _build_edge_loop(self):
         fz, fx = self.front.top_edge_plan()          # z ascending from z_fc to nose
         rz, rx = self.rear.top_edge_plan()           # z descending from z_rc to tail
-        zs = np.linspace(self.z_rc, self.z_fc, 900)
-        sx = np.array([self.E(z)[0] for z in zs])
+        zs, sx = self.sh_z, self.sh_x
         Z = np.concatenate([rz[::-1][:-1], zs, fz[1:]])
         Xe = np.concatenate([rx[::-1][:-1], sx, fx[1:]])
         self.edge_z, self.edge_x = Z, Xe
@@ -223,15 +284,6 @@ class Body:
     def x_e(self, z):
         return np.interp(z, self.edge_z, self.edge_x)
 
-    def d_edge(self, x, z):
-        lat = self.x_e(z) - x
-        big = 10.0
-        fz = np.where(x <= self.fe_x[-1], np.interp(x, self.fe_x, self.fe_z), big + z)
-        rz = np.where(x <= self.re_x[-1], np.interp(x, self.re_x, self.re_z), z - big)
-        d = smin(lat, fz - z, 0.06)
-        d = smin(d, z - rz, 0.06)
-        return np.maximum(d, 0.0)
-
     def zone(self, z):
         D = self.d
         wh = sstep((z - (D["z_cowl"] - 0.30)) / 0.30)
@@ -239,15 +291,23 @@ class Body:
         tot = np.maximum(1.0, wh + wd)
         return wh / tot, wd / tot
 
+    def x_sh(self, z):
+        """Shoulder half width; constant ahead of / behind the corners (reference width of the crown)."""
+        return np.interp(z, self.sh_z, self.sh_x)
+
     def H(self, x, z):
         D = self.d
+        x = np.abs(x)
         wh, wd = self.zone(z)
         wc = 1.0 - wh - wd
-        dl = D["d_ledge"] * wc + 0.008 * wh + 0.008 * wd
-        wr = 0.036 * wc + 0.15 * wh + 0.12 * wd
-        crown = D["hood_crown"] * wh + 0.022 * wd
-        dd = self.d_edge(x, z)
-        return self.y_e(z) + dl * sstep(dd / wr) + crown * sstep(dd / 0.55)
+        q = np.minimum(x / self.x_sh(z), 1.0)
+        y = self.y_e(z) + self.crown(z) * (1.0 - q * q)
+        y = y + D["d_ledge"] * wc * sstep((self.x_sh(z) - x) / 0.036)
+        # raised centre of the hood: two soft lines that converge from the screen corners to the grille
+        t = np.clip((z - self.z_A) / (D["z_nose"] - self.z_A), 0.0, 1.0)
+        qd = 0.66 - 0.20 * t
+        dome = D["hood_dome"] * (1.0 - 0.45 * t) * sstep((z - self.z_A + 0.10) / 0.30)
+        return y + dome * sstep((qd + 0.05 - q) / 0.10)
 
     def gh_taper(self, z):
         D = self.d
@@ -310,8 +370,7 @@ class Body:
         n = max(24, int(xe / 0.0018))
         xs = np.linspace(0.0, xe, n)
         y, h, gt, yw, ghw = self.top_y(xs, z, parts=True)
-        ye = float(self.y_e(z))
-        y[-1] = ye
+        y[-1] = float(self.H(np.array([xe]), z)[0]) if (z > self.z_fc or z < self.z_rc) else float(self.y_e(z))
         pts = np.stack([xs, y], axis=1)
         u = arclen(pts)
         # key points: rail (glass top meets wall) and belt (wall meets ledge)
@@ -376,28 +435,38 @@ class EndChart:
         D = body.d
         if sgn > 0:
             self.z_end = body.z_fc
-            self.z_tip = D["z_nose"]
-            self.y_bot_c, self.y_top_c = D["y_chin"], D["y_hf"]
+            self.z_tip = D["z_nose"] - D["prow"]
+            self.y_bot_c = D["y_chin"]
             self.r_top, self.r_bot = D["r_top_f"], D["r_chin"]
             self.rake, self.bow, self.face = D["front_rake"], D["bow_f"], D["front_face"]
-            self.tau_bump = 0.42
+            self.prow = D["prow"]
+            self.tau_bump, self.step, self.t_step = 0.32, D["bumper_step"], (0.33, 0.44)
         else:
             self.z_end = body.z_rc
             self.z_tip = D["z_tail"]
-            self.y_bot_c, self.y_top_c = D["y_tail_bot"], D["y_tt"]
+            self.y_bot_c = D["y_tail_bot"]
             self.r_top, self.r_bot = D["r_top_r"], D["r_val"]
             self.rake, self.bow, self.face = D["rear_rake"], D["bow_r"], D["rear_face"]
-            self.tau_bump = 0.38
+            self.prow = 0.0
+            self.tau_bump, self.step, self.t_step = 0.36, 0.8 * D["bumper_step"], ((0.31, 0.40) if D["gate_rear"] else (0.37, 0.47))
         # the face must stay ahead of the corner start: scale the insets down if the overhang is short
         room = abs(self.z_tip - self.z_end) - 0.10
-        need = self.r_top + self.rake + self.bow
-        if need > 0.75 * room:
-            k = max(0.2, 0.75 * room / need)
+        need = self.r_top + self.rake + self.bow + self.step
+        if need > 0.85 * room:
+            k = max(0.2, 0.85 * room / need)
             self.r_top *= k
             self.rake *= k
             self.bow *= k
+            self.step *= k
         self.yl_end = float(body.y_low(self.z_end))
         self.ye_end = float(body.y_e(self.z_end))
+        # The top edge lies on the hood / deck surface: its height is read from there, and the roll above the
+        # face ends tangent to the surface's own slope, so hood and nose meet without a shelf or a dent.
+        z1 = self.z_tip - sgn * (self.r_top + self.rake + self.step)
+        self.y_top_c = float(body.H(np.array([0.0]), z1)[0])
+        y2 = float(body.H(np.array([0.0]), z1 - sgn * 0.02)[0])
+        self.top_slope = max(0.0, (y2 - self.y_top_c) / 0.02)
+        self.top_phi = None
         # corner share of the parameter from the geometry at mid height
         P = self._plan(np.array([0.5]))
         lc = np.linalg.norm(P["Pf"] - P["Ps"]) * 1.12
@@ -405,21 +474,26 @@ class EndChart:
         self.phi_c = float(lc / (lc + lf))
         self._cache = {}
         self.S_ref = float(lc + lf)
+        ph = np.linspace(0.0, 1.0, 400)
+        q = np.array([self.points(p, np.array([1.0]))[0] for p in ph])
+        yt = np.array([float(body.H(np.array([a[0]]), float(a[2]))[0]) for a in q])
+        yt[0] = self.ye_end
+        self.top_phi = (ph, yt)
 
     def y_side(self, tau):
         return self.yl_end + (self.ye_end - self.yl_end) * tau
-
-    def y_face(self, tau):
-        return self.y_bot_c + (self.y_top_c - self.y_bot_c) * tau
 
     def _zc(self, tau):
         """Face centre z at tau (bumper most forward at tau_bump, rolls under at the bottom, back at the top)."""
         h = max(self.y_top_c - self.y_bot_c, 0.1)
         tb = min(0.13 / h, 0.30)
         tt = min(0.11 / h, 0.28)
-        ins = self.r_bot * eroll((tb - tau) / tb) + self.r_top * eroll((tau - (1.0 - tt)) / tt)
+        ins = self.r_bot * eroll((tb - tau) / tb) + self.r_top * eroll(
+            np.clip((tau - (1.0 - tt)) / tt, 0.0, 1.0) / math.hypot(1.0, self.top_slope * self.r_top / (tt * h)))
         ins = ins + self.rake * np.clip((tau - self.tau_bump) / (1.0 - self.tau_bump), 0, 1) ** 2
         ins = ins + 0.025 * np.clip((self.tau_bump - tau) / self.tau_bump, 0, 1) ** 2
+        # the bumper stands proud of the upper face: one soft horizontal shoulder across the nose
+        ins = ins + self.step * sstep((tau - self.t_step[0]) / (self.t_step[1] - self.t_step[0]))
         return self.z_tip - self.sgn * ins
 
     def _plan(self, tau):
@@ -456,8 +530,18 @@ class EndChart:
             t = (phi - self.phi_c) / (1.0 - self.phi_c)
             x = P["xff"] * (1.0 - t)
             z = P["zc"] - self.sgn * self.bow * (1.0 - t) ** 2
+        if self.prow:
+            # the centre of the nose stands forward between the two hood lines and carries the grille
+            q = x / self.b.sh_x[-1]
+            w = sstep((tau - self.t_step[0]) / (self.t_step[1] - self.t_step[0]))
+            z = z + self.sgn * self.prow * w * sstep((0.51 - q) / 0.10)
         bl = sstep(phi / max(self.phi_c, 1e-3))
-        y = self.y_side(tau) * (1.0 - bl) + self.y_face(tau) * bl
+        yb = self.yl_end * (1.0 - bl) + self.y_bot_c * bl
+        if self.top_phi is None:
+            yt = self.ye_end * (1.0 - bl) + self.y_top_c * bl
+        else:
+            yt = float(np.interp(phi, *self.top_phi))
+        y = yb + (yt - yb) * tau
         return np.stack([x, y, z], axis=1)
 
     def profile(self, phi):

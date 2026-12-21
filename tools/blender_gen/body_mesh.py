@@ -15,6 +15,7 @@ import math
 import numpy as np
 from chart_mesher import Chart, resample_polyline, pip
 from body_surface import sstep, smin, arclen
+from body_features import GAP
 
 
 # ----------------------------------------------------------------------------------------- helpers
@@ -211,8 +212,9 @@ class BodyMesher:
         pts[-1] = [*b.E(z), z]
         return vs, pts
 
-    def _end_top_samples(self, ec):
-        """Top edge of an end chart, phi 0 -> 1, sampled at ~hc 3D spacing. Returns phis, pts."""
+    def _end_top_samples(self, ec, special=()):
+        """Top edge of an end chart, phi 0 -> 1, sampled at ~hc 3D spacing (plus the special phis, exactly).
+        Returns phis, pts."""
         ph = np.linspace(0.0, 1.0, 1200)
         P = np.array([ec.points(p, np.array([1.0]))[0] for p in ph])
         s = arclen(P)
@@ -220,6 +222,10 @@ class BodyMesher:
         st = np.linspace(0.0, s[-1], n + 1)
         phis = np.interp(st, s, ph)
         phis[0], phis[-1] = 0.0, 1.0
+        if len(special):
+            tol = 0.35 * self.hc / s[-1]
+            keep = [p for p in phis if min(abs(p - q) for q in special) > tol or p in (0.0, 1.0)]
+            phis = np.array(sorted(set(keep) | set(special)))
         pts = np.array([ec.points(p, np.array([1.0]))[0] for p in phis])
         pts[-1][0] = 0.0
         return phis, pts
@@ -425,7 +431,8 @@ class BodyMesher:
         colF = self._column_samples(b.z_fc)
         colR = self._column_samples(b.z_rc)
         fe = self._end_top_samples(b.front)
-        re = self._end_top_samples(b.rear)
+        self.gate_phis = b.gate_phis(GAP) if b.gate else []
+        re = self._end_top_samples(b.rear, self.gate_phis)
         # make the three-chart corner points identical
         fe[1][0] = sh_pts[-1]; colF[1][-1] = sh_pts[-1]
         re[1][0] = sh_pts[0]; colR[1][-1] = sh_pts[0]
@@ -445,7 +452,9 @@ def build_half(body, h=0.024, hc=0.012):
     sp = [st["z_df"], st["z_dr"]] + ([st["z_B"]] if st["z_B"] is not None else [])
     ms.add_special_z([z + s * bf.GAP / 2 for z in sp for s in (-1, 1)])
     charts = ms.build_charts()
-    bf.top_features(body, ms.top, st, body.d["style"])
+    bf.top_features(body, ms.top, st, body.d["style"], ms)
+    if body.gate:
+        bf.rear_features(body, ms.rear, ms)
     bf.side_features(body, ms.side, st, ms)
     allP, allT, allL = [], [], []
     base = 0

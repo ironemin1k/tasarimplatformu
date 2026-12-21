@@ -3,7 +3,7 @@
 # 12 standalone 3D wheel rims, and 44 conformal 3D modular parts into <out_dir>.
 #
 # Usage:
-#   blender.exe --background --factory-startup --python tools/blender_gen/generate_all.py -- <out_dir> [--only slug]
+#   blender.exe --background --factory-startup --python tools/blender_gen/generate_all.py -- <out_dir> [--only slug | --mods-only]
 
 import sys
 import os
@@ -34,6 +34,8 @@ def main():
     os.makedirs(bodies_dir, exist_ok=True)
 
     for cfg in ARCHETYPES:
+        if "--mods-only" in args:
+            break
         if only and cfg["slug"] != only:
             continue
         glb_p = os.path.join(bodies_dir, f"{cfg['slug']}.glb")

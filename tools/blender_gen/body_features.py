@@ -134,6 +134,31 @@ def resample(pts, closed, h):
     return np.stack([np.interp(t, s, P[:, 0]), np.interp(t, s, P[:, 1])], axis=1)
 
 
+def clip_line(pts, inside, snaps):
+    """Runs of an open or closed polyline where inside(p) > 0. The ends are moved to the zero crossing, and
+    onto the nearest snap point (an existing seam vertex) when one is closer than 6 mm."""
+    f = [inside(p) for p in pts]
+
+    def cross(a, b):
+        fa, fb = f[a], f[b]
+        t = fa / (fa - fb) if fa != fb else 0.5
+        q = np.asarray(pts[a]) + (np.asarray(pts[b]) - np.asarray(pts[a])) * t
+        k = min(snaps, key=lambda s: float(np.hypot(*(np.asarray(s) - q))))
+        return np.asarray(k, float) if np.hypot(*(np.asarray(k) - q)) < 0.006 else q
+    runs, cur = [], []
+    for k in range(len(pts)):
+        if f[k] > 0:
+            if not cur and k > 0:
+                cur.append(cross(k - 1, k))
+            cur.append(pts[k])
+        elif cur:
+            cur.append(cross(k - 1, k))
+            runs.append(np.array(cur)); cur = []
+    if cur:
+        runs.append(np.array(cur))
+    return [r for r in runs if len(r) >= 3]
+
+
 # ----------------------------------------------------------------------------------- stations
 def stations(body):
     """Door / panel stations along z for a resolved body."""
@@ -152,7 +177,7 @@ def stations(body):
 
 
 # ----------------------------------------------------------------------------------- TOP chart
-def top_features(body, chart, st, style):
+def top_features(body, chart, st, style, mesher=None):
     b = body
     D = b.d
     is_hatch = D["is_hatch"]
@@ -218,7 +243,13 @@ def top_features(body, chart, st, style):
     # panels
     s_side, s_front, s_rear = 0.060, 0.035, 0.035
     Gh = smin(smin(ES - s_side, eF - s_front, 0.06), -sWH - 0.08, 0.05)
-    if is_hatch:
+    if b.gate:
+        # over the rear edge: only the backlight frame and the side shut line bound it here
+        g = b.gate
+        c = g["c"] + (1.0 - g["c"]) * np.clip((Z - g["z"]) / 0.08, 0.0, 1.0)
+        lat = (g["x"] - X) / c
+        Gtr = smin(smin(sB + 0.05, sd(smax(yw, Hh, 0.02) - Bk) - 0.015, 0.04), lat, 0.05)
+    elif is_hatch:
         Gtr = smin(smin(smin(sB + 0.05, sBy - 0.015, 0.04), ES - s_side, 0.05), eR - s_rear, 0.05)
     else:
         Gtr = smin(smin(ES - s_side, eR - s_rear, 0.06), -sBH - 0.06, 0.05)
@@ -252,7 +283,23 @@ def top_features(body, chart, st, style):
     for lab, g in Gp:
         add(g, 0.0); add(g, FRIT)
     add(Gh, GAP / 2); add(Gh, -GAP / 2)
-    add(Gtr, GAP / 2); add(Gtr, -GAP / 2)
+    if b.gate:
+        snaps = []
+        for ph in mesher.gate_phis:
+            q = b.rear.points(ph, np.array([1.0]))[0]
+            snaps.append((float(b.ell(q[2])), b.top_u_at_x(float(q[2]), float(q[0]))))
+
+        def ahead_of_edge(p):
+            z = float(b.z_of_ell(p[0]))
+            return z - float(np.interp(b.top_x_at_u(z, p[1]), b.re_x, b.re_z)) if p[0] > l0 else p[0] - l0
+        for lvl in (GAP / 2, -GAP / 2):
+            for pts, closed in G.contours(Gtr, lvl):
+                for run in clip_line(pts, ahead_of_edge, snaps):
+                    r = resample(run, False, chart.hc)
+                    r[0], r[-1] = run[0], run[-1]
+                    lines.append((r, False))
+    else:
+        add(Gtr, GAP / 2); add(Gtr, -GAP / 2)
     add(Gdz, 0.0, zclip=(z_dr - 0.03, z_df + 0.03))
     # door cut lines across the ledge: shoulder -> past the belt line
     cuts = [z_df, z_dr] + ([z_B] if z_B is not None else [])
@@ -306,6 +353,40 @@ def top_features(body, chart, st, style):
         return lab
     chart.label_fn = label_fn
     return G
+
+
+# ----------------------------------------------------------------------------------- REAR chart
+def rear_features(body, chart, mesher):
+    """Lower part of the tailgate: down the rear face at constant width, across above the bumper."""
+    b = body
+    ec, g = b.rear, b.gate
+    S = ec.S_ref
+    A = np.linspace(0.0, S, int(math.ceil(S / STEP)) + 1)
+    Vmax = max(ec.profile(p)[1][-1] for p in np.linspace(0.0, 1.0, 30))
+    Bv = np.arange(0.0, Vmax + 0.05, STEP)
+    G = FieldGrid(A, Bv)
+    F = np.empty((len(A), len(Bv)))
+    for i, a in enumerate(A):
+        pts, vv, tau = ec.profile(min(a / S, 1.0))
+        x = np.interp(Bv, vv, pts[:, 0])
+        y = np.interp(Bv, vv, pts[:, 1]) + np.maximum(Bv - vv[-1], 0.0)
+        yg = float(np.interp(g["tau"], tau, pts[:, 1]))
+        F[i] = smin((g["x"] - x) / g["c"], y - yg, 0.07)
+    snaps = [(ph * S, ec.profile(ph)[1][-1]) for ph in mesher.gate_phis]
+    for lvl in (GAP / 2, -GAP / 2):
+        for pts, closed in G.contours(F, lvl):
+            for run in clip_line(pts, lambda p: ec.profile(min(p[0] / S, 1.0))[1][-1] - p[1], snaps):
+                r = resample(run, False, chart.hc)
+                r[0], r[-1] = run[0], run[-1]
+                chart.add_line(r, closed=False, resample=False)
+
+    def label_fn(c):
+        f = G.sample(F, c)
+        lab = np.full(len(c), "body", dtype=object)
+        lab[f > -GAP / 2] = "gap"
+        lab[f > GAP / 2] = "trunk"
+        return lab
+    chart.label_fn = label_fn
 
 
 # ----------------------------------------------------------------------------------- SIDE chart

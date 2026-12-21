@@ -105,21 +105,52 @@ def resolve(cfg):
     # front top edge (hood leading edge): at least 0.06 above the bumper beam zone, below the cowl
     d["y_hf"] = clamp(cfg["hood_front_y"], d["y_chin"] + 0.30, d["y_belt_f"] - 0.05)
     # fender above the arch: the shoulder must clear the arch opening by >= 7 cm of metal
-    d["y_fender_f"] = max(arch_top_f + 0.075, min(d["y_belt_f"] - 0.02, d["y_hf"] + 0.06))
+    d["y_fender_f"] = max(arch_top_f + (0.062 if st == "supercar" else 0.075), min(d["y_belt_f"] - 0.02, d["y_hf"] + 0.06))
     d["y_fender_r"] = max(arch_top_r + 0.075, d["y_belt_r"] - 0.03)
     if d["y_fender_f"] > d["y_belt_f"] - d["d_ledge"]:
         notes.append("belt_f raised to clear front arch")
         d["y_belt_f"] = d["y_fender_f"] + d["d_ledge"] + 0.01
         d["y_belt_r"] = max(d["y_belt_r"], d["y_belt_f"])
     d["y_tt"] = clamp(cfg["deck_tip_y"], d["y_tail_bot"] + 0.30, d["y_belt_r"] + 0.02)
-    d["hood_crown"] = clamp(cfg.get("roof_crown", 0.04) * 0.75, 0.018, 0.040)
+    d["hood_crown"] = clamp(cfg.get("roof_crown", 0.04) * 0.95, 0.030, 0.048)
+    d["deck_crown"] = 0.026 if st not in ("offroad",) else 0.018
+    d["hood_pow"] = {"supercar": 1.55, "offroad": 2.4, "suv": 1.9}.get(st, 1.75)
+    d["hood_dome"] = {"supercar": 0.008, "fastback_gt": 0.012, "fastback": 0.009, "offroad": 0.010}.get(st, 0.007)
+    d["crease"] = {"offroad": 0.10, "suv": 0.20, "supercar": 0.22}.get(st, 0.24)
+    d["bumper_step"] = {"offroad": 0.030, "suv": 0.022, "supercar": 0.012}.get(st, 0.016)
 
     # ---- 4. greenhouse (all stations derived from angles, so the glass always reads as a car)
     d["is_hatch"] = st in ("hatch", "suv", "offroad", "fastback", "fastback_gt")
+    d["gate_rear"] = st in ("hatch", "suv", "offroad")         # tailgate reaches down the rear face
     d["H_roof"] = H
     dash = clamp(cfg["dash_to_axle"], 0.18 if st == "supercar" else 0.26, 0.60)
     d["z_cowl"] = d["zF"] - dash
     d["y_cowl"] = d["y_belt_f"] - (0.015 if st != "offroad" else 0.0)
+    # the hood line (see Body.y_e) must leave at least 6-7 cm of metal over the whole front arch: raise the nose
+    # first, then the belt, until it does
+    p = 2.0 + 1.4 * d["arch_trap"]
+    raised = False
+    for _ in range(80):
+        zA, yA, Lz = d["z_cowl"], d["y_belt_f"] - d["d_ledge"], d["z_nose"] - d["z_cowl"]
+        worst, at = 9.0, 0.0
+        for k in range(-20, 21):
+            f = k / 20.0
+            za = d["zF"] + f * Raf
+            ya = rf + Raf * max(0.0, 1.0 - abs(f) ** p) ** (1.0 / p)
+            yh = yA - (yA - d["y_hf"]) * (max(0.0, za - zA) / Lz) ** d["hood_pow"]
+            if yh - ya < worst:
+                worst, at = yh - ya, f
+        if worst >= (0.058 if st == "supercar" else 0.070):
+            break
+        raised = True
+        if at > 0.0 and d["y_hf"] < d["y_belt_f"] - 0.10:
+            d["y_hf"] += 0.01
+        else:
+            d["y_belt_f"] += 0.01
+            d["y_belt_r"] = max(d["y_belt_r"], d["y_belt_f"])
+    if raised:
+        notes.append(f"nose/belt raised over the front arch: y_hf {d['y_hf']:.2f}, belt {d['y_belt_f']:.2f}")
+        d["y_cowl"] = d["y_belt_f"] - (0.015 if st != "offroad" else 0.0)
     ws = fit("ws_rake", math.degrees(math.atan2(cfg["ws_len"], max(0.2, H - d["y_cowl"]))), S["ws"][0], S["ws"][1])
     d["ws_rake"] = ws
     d["z_hdr"] = d["z_cowl"] - (H - d["y_cowl"]) * math.tan(math.radians(ws))
@@ -128,7 +159,7 @@ def resolve(cfg):
     roof_lo, roof_hi = S["roof_L"][0] * L, S["roof_L"][1] * L
     bl = fit("bl_rake", math.degrees(math.atan2(cfg["rw_len"], max(0.2, H - cfg["deck_front_y"]))), S["bl"][0], S["bl"][1])
     deck = {"sedan": 0.185, "fastback": 0.085, "fastback_gt": 0.090, "supercar": 0.17,
-            "hatch": 0.030, "suv": 0.030, "offroad": 0.022}[st] * L
+            "hatch": 0.021, "suv": 0.020, "offroad": 0.017}[st] * L
     if d["is_hatch"] and st not in ("fastback", "fastback_gt"):
         y_blb = d["y_tt"] + 0.02
     elif st in ("fastback", "fastback_gt"):
@@ -154,26 +185,27 @@ def resolve(cfg):
     d["tumble"] = fit("tumble", math.degrees(math.atan(max(0.05, 1.0 - cfg["tumblehome"]) * 1.25)), S["tumble"][0], S["tumble"][1])
     d["roof_crown"] = clamp(cfg["roof_crown"], 0.025, 0.055)
     d["ws_wrap"] = 0.10 if st not in ("offroad",) else 0.03
-    d["bk_wrap"] = 0.07 if st not in ("offroad", "suv") else 0.03
+    d["bk_wrap"] = 0.08 if st not in ("offroad",) else 0.045
     d["gh_taper_f"] = 0.06 if st in ("supercar", "fastback", "fastback_gt") else 0.035
     d["gh_taper_r"] = 0.09 if st in ("supercar", "fastback_gt") else 0.04
 
     # ---- 5. plan view and ends
-    d["z_fc"] = d["zF"] + Raf + 0.08
+    d["z_fc"] = d["zF"] + Raf + 0.05
     d["z_rc"] = d["zR"] - Rar - 0.08
     soft = {"supercar": 0.55, "fastback": 0.50, "fastback_gt": 0.42, "sedan": 0.45, "hatch": 0.45, "suv": 0.40, "offroad": 0.22}[st]
-    d["front_face"] = 1.0 - soft * 0.75        # fraction of half width that is front face (rest is corner)
+    d["front_face"] = 1.0 - soft * 0.88        # fraction of half width that is front face (rest is corner)
+    d["prow"] = {"supercar": 0.010, "fastback_gt": 0.022, "suv": 0.018, "offroad": 0.020}.get(st, 0.016)
     d["rear_face"] = 1.0 - soft * 0.65
-    d["bow_f"] = clamp(cfg["nose_curve"] * 0.45, 0.03, 0.14)
-    d["bow_r"] = clamp(cfg["tail_curve"] * 0.40, 0.02, 0.10)
-    d["taper_f"] = clamp((1.0 - cfg["plan_taper_f"]) * d["w_base"] * 0.55, 0.01, 0.09)
+    d["bow_f"] = clamp(cfg["nose_curve"] * 0.55, 0.04, 0.17)
+    d["bow_r"] = clamp(cfg["tail_curve"] * 0.40, 0.02, 0.05 if d["gate_rear"] else 0.10)
+    d["taper_f"] = clamp((1.0 - cfg["plan_taper_f"]) * d["w_base"] * 0.62, 0.01, 0.10)
     d["taper_r"] = clamp((1.0 - cfg["plan_taper_r"]) * d["w_base"] * 0.55, 0.01, 0.09)
     d["r_top_f"] = {"supercar": 0.12, "fastback": 0.08, "fastback_gt": 0.07, "sedan": 0.065, "hatch": 0.065, "suv": 0.055, "offroad": 0.03}[st]
-    d["r_top_r"] = {"supercar": 0.10, "fastback": 0.08, "fastback_gt": 0.07, "sedan": 0.07, "hatch": 0.05, "suv": 0.05, "offroad": 0.03}[st]
+    d["r_top_r"] = {"supercar": 0.10, "fastback": 0.08, "fastback_gt": 0.07, "sedan": 0.07, "hatch": 0.032, "suv": 0.032, "offroad": 0.025}[st]
     d["r_chin"] = 0.07 if st not in ("offroad",) else 0.04
     d["r_val"] = 0.08 if st not in ("offroad",) else 0.04
     d["front_rake"] = {"supercar": 0.16, "fastback": 0.12, "fastback_gt": 0.08, "sedan": 0.10, "hatch": 0.10, "suv": 0.08, "offroad": 0.02}[st]
-    d["rear_rake"] = {"supercar": 0.05, "fastback": 0.05, "fastback_gt": 0.03, "sedan": 0.05, "hatch": 0.03, "suv": 0.03, "offroad": 0.01}[st]
+    d["rear_rake"] = {"supercar": 0.05, "fastback": 0.05, "fastback_gt": 0.03, "sedan": 0.05, "hatch": 0.018, "suv": 0.018, "offroad": 0.01}[st]
 
     d["side_bulge"] = {"supercar": 0.030, "fastback": 0.028, "fastback_gt": 0.028, "sedan": 0.024, "hatch": 0.024, "suv": 0.022, "offroad": 0.010}[st]
 
