@@ -6,6 +6,7 @@
 #include "backends/imgui_impl_glfw.h"
 #include "backends/imgui_impl_opengl3.h"
 #include "renderer.h"
+#include "../core/vk_lamp.h"
 #include "platform.h"
 #include "fonts_embedded.h"
 #include <memory>
@@ -473,8 +474,11 @@ static void tabAll() {
     }
 }
 
+static float gShotScroll = -1;   // screenshots: scroll the left panel
+#include "far_sekmesi.inc"
+
 static void leftPanel(float W, float H) {
-    float pw = 392 * A.ui, m = 14 * A.ui;
+    float pw = 430 * A.ui, m = 14 * A.ui;
     ImGui::SetNextWindowPos(ImVec2(m, m));
     ImGui::SetNextWindowSize(ImVec2(pw, H - 2 * m));
     ImGui::Begin("##left", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
@@ -494,12 +498,16 @@ static void leftPanel(float W, float H) {
     ImGui::SetNextItemWidth(-1);
     if (ImGui::InputTextWithHint("##name", "Araç adı", A.spec.name, sizeof(A.spec.name))) {}
     // tabs
-    static const char* tabs[] = {"Gövde", "Bölgeler", "Oranlar", "Tekerlek", "Renk", "Tümü"};
+    static const char* tabs[] = {"Gövde", "Bölgeler", "Oranlar", "Tekerlek", "Renk", "Tümü", "Far"};
     {
-        const int nt = 6;
+        const int nt = 7;
         float avail = ImGui::GetContentRegionAvail().x;
-        float tw = (avail - (nt - 1) * 4 * A.ui) / nt;
+        // widths follow the words, so no tab name is cut
+        float sum = 0, tws[nt];
+        for (int i = 0; i < nt; ++i) { tws[i] = ImGui::CalcTextSize(tabs[i]).x + 10 * A.ui; sum += tws[i]; }
+        float k = (avail - (nt - 1) * 4 * A.ui) / sum;
         for (int i = 0; i < nt; ++i) {
+            float tw = tws[i] * k;
             if (i) ImGui::SameLine(0, 4 * A.ui);
             bool sel = A.tab == i;
             ImGui::PushStyleColor(ImGuiCol_Button, sel ? ImVec4(1, 1, 1, 0.13f) : ImVec4(0, 0, 0, 0));
@@ -513,6 +521,7 @@ static void leftPanel(float W, float H) {
     }
     ImGui::Separator();
     ImGui::BeginChild("##scroll", ImVec2(0, 0), 0, 0);
+    if (gShotScroll >= 0) ImGui::SetScrollY(gShotScroll * A.ui);
     A.editingSlider = false;
     switch (A.tab) {
     case 0: tabStart(); break;
@@ -520,6 +529,7 @@ static void leftPanel(float W, float H) {
     case 2: tabShape(); break;
     case 3: tabWheels(); break;
     case 4: tabColor(); break;
+    case 6: tabLamp(); break;
     default: tabAll(); break;
     }
     ImGui::Dummy(ImVec2(0, 20 * A.ui));
@@ -533,6 +543,7 @@ static void rightPanel(float W, float H) {
     ImGui::SetNextWindowPos(ImVec2(W - pw - m, m));
     ImGui::SetNextWindowSize(ImVec2(pw, 0));
     ImGui::Begin("##right", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
+    if (A.tab == 6) { rightPanelLamp(); ImGui::End(); return; }
     ImGui::PushFont(A.fHead, A.fHead->LegacySize); ImGui::TextUnformatted("Oyuna aktar"); ImGui::PopFont();
     auto vv = saveSpec(A.spec);
     ImGui::PushFont(A.fHead, A.fHead->LegacySize * 1.9f);
@@ -589,7 +600,7 @@ static void rightPanel(float W, float H) {
 }
 
 static void bottomBar(float W, float H) {
-    float left = 392 * A.ui + 28 * A.ui, right = 300 * A.ui + 28 * A.ui;
+    float left = 430 * A.ui + 28 * A.ui, right = 300 * A.ui + 28 * A.ui;
     float bw = W - left - right;
     ImGui::SetNextWindowPos(ImVec2(left + bw * 0.5f, H - 14 * A.ui), 0, ImVec2(0.5f, 1.0f));
     ImGui::SetNextWindowSize(ImVec2(0, 0));
@@ -616,7 +627,10 @@ static void bottomBar(float W, float H) {
     static const CamP cams[] = {{"Ön ¾", 0.78f, 0.14f, 7.6f}, {"Yan", 1.5708f, 0.05f, 8.6f}, {"Arka ¾", -2.35f, 0.16f, 7.6f}, {"Üst", 0.6f, 1.2f, 8.5f}};
     for (auto& c : cams) {
         ImGui::SameLine(0, 6 * A.ui);
-        if (ImGui::Button(c.n)) { A.camGoal.yaw = c.yaw; A.camGoal.pitch = c.pitch; A.camGoal.dist = c.dist; }
+        if (ImGui::Button(c.n)) {
+            A.camGoal.yaw = c.yaw; A.camGoal.pitch = c.pitch;
+            if (A.tab != 6) A.camGoal.dist = c.dist;   // the lamp keeps its own distance
+        }
     }
     ImGui::SameLine(0, 18 * A.ui);
     if (ImGui::Button("Fotoğraf")) takePhoto();
@@ -625,21 +639,24 @@ static void bottomBar(float W, float H) {
 
 static void topBar(float W) {
     // undo / redo / stats floating at top centre of the viewport
-    float left = 392 * A.ui + 28 * A.ui, right = 300 * A.ui + 28 * A.ui;
+    float left = 430 * A.ui + 28 * A.ui, right = 300 * A.ui + 28 * A.ui;
     ImGui::SetNextWindowPos(ImVec2(left + (W - left - right) * 0.5f, 14 * A.ui), 0, ImVec2(0.5f, 0));
     ImGui::SetNextWindowBgAlpha(0.55f);
     ImGui::Begin("##top", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
-    ImGui::BeginDisabled(A.undo.empty());
-    if (ImGui::Button("Geri al")) { A.redo.push_back(A.spec); A.spec = A.undo.back(); A.undo.pop_back(); changed(); }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(A.redo.empty());
-    if (ImGui::Button("Yinele")) { A.undo.push_back(A.spec); A.spec = A.redo.back(); A.redo.pop_back(); changed(); }
-    ImGui::EndDisabled();
-    ImGui::SameLine(0, 14 * A.ui);
+    if (A.tab != 6) {
+        ImGui::BeginDisabled(A.undo.empty());
+        if (ImGui::Button("Geri al")) { A.redo.push_back(A.spec); A.spec = A.undo.back(); A.undo.pop_back(); changed(); }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(A.redo.empty());
+        if (ImGui::Button("Yinele")) { A.undo.push_back(A.spec); A.spec = A.redo.back(); A.redo.pop_back(); changed(); }
+        ImGui::EndDisabled();
+        ImGui::SameLine(0, 14 * A.ui);
+    }
     ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4 * A.ui);
-    ImGui::Text("%s · %.0f ms · %zu üçgen", A.spec.name, A.genMs, A.mesh.triangleCount());
+    if (A.tab == 6) ImGui::Text("Far: %s · %.0f ms", L.spec.name, L.ms);
+    else ImGui::Text("%s · %.0f ms · %zu üçgen", A.spec.name, A.genMs, A.mesh.triangleCount());
     ImGui::PopStyleColor();
     ImGui::End();
     if (now() - A.toastT < 3.0) {
@@ -689,6 +706,12 @@ static int pickRegion(float px, float py, float W, float H) {
 
 // ------------------------------------------------------------------ main
 static void regenerateIfNeeded() {
+    if (A.tab == 6) {   // the lamp workshop owns the view
+        if (!L.shown) { L.carCam = A.camGoal; if (L.built) lampCamera(false); }
+        lampUpdate();
+        return;
+    }
+    if (L.shown) { L.shown = false; A.dirty = true; A.shownLod = -1; A.camGoal = L.carCam; }
     bool dragging = A.editingSlider || ImGui::IsMouseDown(0);
     int want = dragging ? 2 : 0;   // light level while a slider moves, full detail when it stops
     if (!A.dirty && A.shownLod == want) return;
@@ -717,6 +740,7 @@ static void updateStats() {
 
 int main(int argc, char** argv) {
     std::vector<std::string> shotSets;   // "id=value" for screenshots
+    int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f;
     std::string shotPath; int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900; bool selfTest = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -728,6 +752,11 @@ int main(int argc, char** argv) {
         else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
         else if (a == "--region" && i + 1 < argc) { A.region = std::atoi(argv[++i]); A.regionScroll = true; }
         else if (a == "--set" && i + 1 < argc) shotSets.push_back(argv[++i]);
+        else if (a == "--far" && i + 1 < argc) shotLamp = std::atoi(argv[++i]);
+        else if (a == "--far-seed" && i + 1 < argc) shotLampSeed = std::atoi(argv[++i]);
+        else if (a == "--lights") A.rs.lightsOn = true;
+        else if (a == "--scroll" && i + 1 < argc) gShotScroll = float(std::atof(argv[++i]));
+        else if (a == "--yaw" && i + 1 < argc) shotYaw = float(std::atof(argv[++i]));
     }
     if (!glfwInit()) return 1;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -748,6 +777,7 @@ int main(int argc, char** argv) {
     A.outDir = exeDir() + "/araclar";
     makeDir(A.outDir);
     refreshSaved();
+    lampRefreshSaved();
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -818,6 +848,9 @@ int main(int argc, char** argv) {
         for (int p = 0; p < P_COUNT; ++p) if (kv.substr(0, e) == paramInfo(p).id) A.spec.set(p, float(std::atof(kv.c_str() + e + 1)));
     }
     A.camGoal = A.cam;
+    if (shotLamp >= 0) { L.spec = lampTemplate(shotLamp); L.tmpl = shotLamp; }
+    else if (shotLampSeed >= 0) L.spec = randomLamp(uint32_t(shotLampSeed));
+    else { L.spec = lampTemplate(6); L.tmpl = 6; }
 
     if (selfTest) {   // exercises the export / load / photo paths and exits
         std::printf("klasör: %s\n", A.outDir.c_str());
@@ -843,7 +876,17 @@ int main(int argc, char** argv) {
         A.spec.set(P_NOSE_H, 1.f); A.spec.set(P_FLARE_R, -1.f);
         std::printf("bölge sürgüleri: burun %+.1f cm, arka çamurluk %+.1f cm, ölçek %.2f\n", A.spec.get(P_NOSE_H) * shapeTravel(*A.kit, A.spec, P_NOSE_H) * 100,
                     A.spec.get(P_FLARE_R) * shapeTravel(*A.kit, A.spec, P_FLARE_R) * 100, shapeScale(*A.kit, A.spec));
-        return hits >= 5 ? 0 : 3;
+        // lamp workshop: build, save, load, glb
+        int lampOk = 0;
+        for (int i = 0; i < lampTemplateCount(); ++i) { LampBuild b; std::string e; lampOk += buildLamp(lampTemplate(i), b, &e) ? 1 : 0; }
+        std::printf("far şablonları: %d / %d kuruldu\n", lampOk, lampTemplateCount());
+        L.spec = lampTemplate(1); lampSave(); std::printf("%s\n", A.toast.c_str());
+        lampRefreshSaved();
+        if (!L.saved.empty()) { L.spec = lampTemplate(2); lampLoad(L.saved[0]); std::printf("%s -> %s\n", A.toast.c_str(), L.spec.name); }
+        lampExportGlb(); std::printf("%s\n", A.toast.c_str());
+        L.spec = lampTemplate(3); lampToFree(); lampUpdate(); std::printf("serbest çizime çevrildi: %zu parça, %zu nokta, hata: %s\n", L.spec.points.size(),
+                                                          L.spec.points.empty() ? size_t(0) : L.spec.points[0].size(), L.err.empty() ? "yok" : L.err.c_str());
+        return (hits >= 5 && lampOk == lampTemplateCount() && L.err.empty()) ? 0 : 3;
     }
     int frame = 0;
     double last = now();
@@ -858,10 +901,11 @@ int main(int argc, char** argv) {
         if (!io.WantCaptureMouse) {
             if (ImGui::IsMouseDragging(0)) { A.camGoal.yaw -= io.MouseDelta.x * 0.006f; A.camGoal.pitch = clampf(A.camGoal.pitch + io.MouseDelta.y * 0.004f, -0.05f, 1.45f); A.turntable = false; }
             if (ImGui::IsMouseDragging(1)) { A.camGoal.target[1] = clampf(A.camGoal.target[1] + io.MouseDelta.y * 0.004f, 0.1f, 2.0f); }
-            if (io.MouseWheel != 0) A.camGoal.dist = clampf(A.camGoal.dist * std::pow(0.9f, io.MouseWheel), 2.2f, 20.f);
-            if (ImGui::IsMouseDoubleClicked(0)) A.camGoal = Camera();
+            bool lampView = A.tab == 6;
+            if (io.MouseWheel != 0) A.camGoal.dist = clampf(A.camGoal.dist * std::pow(0.9f, io.MouseWheel), lampView ? 0.25f : 2.2f, lampView ? 4.f : 20.f);
+            if (ImGui::IsMouseDoubleClicked(0)) { if (lampView) lampCamera(false); else A.camGoal = Camera(); }
             // a click (no drag) on the car opens that region's sliders
-            if (ImGui::IsMouseReleased(0) && io.MouseDragMaxDistanceSqr[0] < 16.f * A.ui * A.ui) {
+            if (!lampView && ImGui::IsMouseReleased(0) && io.MouseDragMaxDistanceSqr[0] < 16.f * A.ui * A.ui) {
                 int r = pickRegion(io.MousePos.x, io.MousePos.y, io.DisplaySize.x, io.DisplaySize.y);
                 if (r >= 0) {
                     if (r != A.region) A.dirty = true;
@@ -873,9 +917,13 @@ int main(int argc, char** argv) {
         }
         if (!io.WantCaptureKeyboard) {
             bool ctrl = io.KeyCtrl;
-            if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Z) && !A.undo.empty()) { A.redo.push_back(A.spec); A.spec = A.undo.back(); A.undo.pop_back(); changed(); }
-            if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Y) && !A.redo.empty()) { A.undo.push_back(A.spec); A.spec = A.redo.back(); A.redo.pop_back(); changed(); }
-            if (ctrl && ImGui::IsKeyPressed(ImGuiKey_S)) exportVveh();
+            if (A.tab == 6) {
+                if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Z) && !L.undo.empty()) { L.redo.push_back(L.spec); L.spec = L.undo.back(); L.undo.pop_back(); lampChanged(); }
+                if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Y) && !L.redo.empty()) { L.undo.push_back(L.spec); L.spec = L.redo.back(); L.redo.pop_back(); lampChanged(); }
+                if (ctrl && ImGui::IsKeyPressed(ImGuiKey_S)) lampSave();
+            } else if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Z) && !A.undo.empty()) { A.redo.push_back(A.spec); A.spec = A.undo.back(); A.undo.pop_back(); changed(); }
+            if (A.tab != 6 && ctrl && ImGui::IsKeyPressed(ImGuiKey_Y) && !A.redo.empty()) { A.undo.push_back(A.spec); A.spec = A.redo.back(); A.redo.pop_back(); changed(); }
+            if (A.tab != 6 && ctrl && ImGui::IsKeyPressed(ImGuiKey_S)) exportVveh();
         }
         if (A.turntable) A.camGoal.yaw += dt * 0.35f;
         float k = 1 - std::exp(-dt * 9.f);
@@ -883,10 +931,14 @@ int main(int argc, char** argv) {
         A.cam.yaw += (A.camGoal.yaw - A.cam.yaw) * k;
         A.cam.pitch += (A.camGoal.pitch - A.cam.pitch) * k;
         A.cam.dist += (A.camGoal.dist - A.cam.dist) * k;
-        A.cam.target[1] += (A.camGoal.target[1] - A.cam.target[1]) * k;
+        for (int i = 0; i < 3; ++i) A.cam.target[i] += (A.camGoal.target[i] - A.cam.target[i]) * k;
+        A.cam.fov += (A.camGoal.fov - A.cam.fov) * k;
         float ka = 1 - std::exp(-dt * 4.f);
         A.rs.doors += (A.doorGoal - A.rs.doors) * ka; A.rs.hood += (A.hoodGoal - A.rs.hood) * ka; A.rs.trunk += (A.trunkGoal - A.rs.trunk) * ka;
-        if (!shotPath.empty()) { A.cam = A.camGoal; A.rs.doors = A.doorGoal; }
+        if (!shotPath.empty()) {
+            if (shotYaw > -99.f) A.camGoal.yaw = shotYaw;
+            A.cam = A.camGoal; A.rs.doors = A.doorGoal;
+        }
         {   // picked region: a short pulse, then a steady soft tint while its tab is open
             double age = now() - A.regionT;
             float pulse = age < 0.9 ? float(0.5 + 0.5 * std::cos(age * 3.14159 * 2.2)) : 0.f;
@@ -901,7 +953,7 @@ int main(int argc, char** argv) {
         updateStats();
 
         {
-            float left = 392 * A.ui + 28 * A.ui, right = 300 * A.ui + 28 * A.ui;
+            float left = 430 * A.ui + 28 * A.ui, right = 300 * A.ui + 28 * A.ui;
             float cx = (left + (W - right)) * 0.5f;
             A.cam.shiftX = (cx / W) * 2.f - 1.f;
         }

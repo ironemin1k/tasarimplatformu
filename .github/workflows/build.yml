@@ -18,10 +18,14 @@ jobs:
           Copy-Item valtorre.vkit "test/Araç tasarım platformu/"
           $exe = Resolve-Path "test/Araç tasarım platformu/AracStudyosu.exe"
           Start-Process -FilePath $exe -ArgumentList "--shot","ci_editor.png","--size","1600","900" -Wait -WorkingDirectory (Split-Path $exe)
-          Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -WorkingDirectory (Split-Path $exe)
+          Start-Process -FilePath $exe -ArgumentList "--shot","ci_far.png","--size","1600","900","--tab","6","--far","7" -Wait -WorkingDirectory (Split-Path $exe)
+          $st = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru -WorkingDirectory (Split-Path $exe)
+          if ($st.ExitCode -ne 0) { throw "self test failed: $($st.ExitCode)" }
           Get-ChildItem -Recurse "test" | Select-Object FullName, Length
           if (!(Test-Path "test/Araç tasarım platformu/ci_editor.png")) { throw "editor did not produce a screenshot" }
           if (!(Test-Path "test/Araç tasarım platformu/araclar/Valtorre Sferza.vveh")) { throw "export self test failed" }
+          if (!(Test-Path "test/Araç tasarım platformu/ci_far.png")) { throw "headlamp workshop did not produce a screenshot" }
+          if (!(Get-ChildItem "test/Araç tasarım platformu/araclar/farlar" -Filter *.vfar)) { throw "headlamp save self test failed" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -29,6 +33,7 @@ jobs:
           path: |
             build/Release/AracStudyosu.exe
             test/**/ci_editor.png
+            test/**/ci_far.png
   linux:
     runs-on: ubuntu-latest
     steps:
@@ -45,3 +50,6 @@ jobs:
       # factory bodies: defects that are in the source models themselves (informational)
       - run: build/audit valtorre.vkit --lod 1
       - run: build/audit valtorre.vkit --zfight
+      # headlamp workshop: templates, random lamps and mixes must build clean (no part crossing
+      # another, closed lens/housing/parts, a low beam in every lamp)
+      - run: build/lamptest 120 1 lamps && build/farcli sablon:6 far.glb kaporta
