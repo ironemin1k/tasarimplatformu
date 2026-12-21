@@ -71,10 +71,14 @@ def look(loc, target, lens=85):
     cam_d.dof.focus_distance = (Vector(target) - Vector(loc)).length
 
 
-def show(only):
+def show(only, extra=()):
     for c in ('Headlamp_L', 'Headlamp_R', 'Grille'):
         for o in bpy.data.collections[c].objects:
             o.hide_render = c not in only
+    for c in ('Bays', 'Mock_Body'):
+        if c in bpy.data.collections:
+            for o in bpy.data.collections[c].objects:
+                o.hide_render = o.name not in extra
     floor.hide_render = False
 
 
@@ -93,8 +97,11 @@ def shot(fn):
 # place modules like a car's nose: lamps at +-0.58 m, 0.10 m up; grille between them, lower
 root_L.location = (0, 0.58, 0.10); root_R.location = (0, -0.58, 0.10)
 gr = bpy.data.objects['MOD_Grille']; gr.location = (0.02, 0, -0.02)
+# body pockets and mock body panels sit where their module sits
+for nm, at in (('Bay_Headlamp_L', root_L), ('Mock_Body_Headlamp', root_L), ('Bay_Grille', gr), ('Mock_Body_Grille', gr)):
+    if nm in bpy.data.objects: bpy.data.objects[nm].location = at.location
 
-which = os.environ.get('SHOTS', 'far,far_yanik,far_yakin,izgara,izgara_yakin,on')
+which = os.environ.get('SHOTS', 'far,far_yanik,far_yakin,izgara,izgara_yakin,on,far_yuvada,far_sokuk,izgara_yuvada')
 lamps([])
 if 'far' in which.split(','):
     show(['Headlamp_L']); look((0.80, 1.22, 0.24), (-0.05, 0.60, 0.10), 58); shot('far.png')
@@ -113,3 +120,11 @@ if 'izgara_yakin' in which.split(','):
 if 'on' in which.split(','):
     lamps(['Lamp_DRL'])
     show(['Headlamp_L', 'Headlamp_R', 'Grille']); look((2.6, 1.15, 0.55), (0, 0, 0.03), 60); shot('on_dizilim.png')
+if 'far_yuvada' in which.split(','):
+    lamps(['Lamp_DRL'])
+    show(['Headlamp_L'], ('Bay_Headlamp_L', 'Mock_Body_Headlamp')); look((0.85, 1.25, 0.30), (-0.04, 0.60, 0.09), 55); shot('far_yuvada.png')
+    lamps([])
+if 'far_sokuk' in which.split(','):
+    show([], ('Bay_Headlamp_L', 'Mock_Body_Headlamp')); look((0.85, 1.25, 0.30), (-0.04, 0.60, 0.09), 55); shot('far_sokuk.png')
+if 'izgara_yuvada' in which.split(','):
+    show(['Grille'], ('Bay_Grille', 'Mock_Body_Grille')); look((1.55, 0.75, 0.36), (0.0, 0.03, -0.02), 55); shot('izgara_yuvada.png')

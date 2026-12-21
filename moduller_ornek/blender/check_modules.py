@@ -17,7 +17,9 @@ def say(s=''):
 mods = {}
 for c in bpy.data.collections:
     obs = [o for o in c.objects if o.type == 'MESH']
-    if obs: mods[c.name] = obs
+    if obs and c.name not in ('Mock_Body',): mods[c.name] = obs
+# body pockets (open surfaces by design: their rim is the cut line the body is welded to)
+OPEN_OK = {'Bays'}
 
 bad = 0
 for cname, obs in mods.items():
@@ -46,12 +48,14 @@ for cname, obs in mods.items():
                 i = vs.index(e.verts[0])
                 d.append(vs[(i + 1) % len(vs)] == e.verts[1])
             if d[0] == d[1]: flip += 1
-        bad += open_e + nonman + zero + flip
+        bad += (0 if cname in OPEN_OK else open_e) + nonman + zero + flip
         say(f'| {o.name} | {tris} | {open_e} | {nonman} | {zero} | {flip} |')
         trees[o.name] = (BVHTree.FromBMesh(bm), [v.co.copy() for v in bm.verts])
         bm.free(); ev.to_mesh_clear()
     say(f'| **Toplam** | **{total}** | | | | |')
     say('')
+    if cname in OPEN_OK:     # each pocket sits in its own module frame: not compared with each other
+        say(''); continue
     # pairwise intersections
     names = list(trees)
     hits = []
@@ -77,6 +81,29 @@ for cname, obs in mods.items():
         say(f'- {a} ↔ {b}: {d * 1000:.2f} mm')
     say('')
 
+# pockets against the modules they hold
+def mesh_tree(o):
+    ev = o.evaluated_get(dg); me = ev.to_mesh()
+    bm = bmesh.new(); bm.from_mesh(me); bm.transform(o.matrix_world); bmesh.ops.triangulate(bm, faces=bm.faces)
+    t = (BVHTree.FromBMesh(bm), [v.co.copy() for v in bm.verts]); bm.free(); ev.to_mesh_clear(); return t
+if 'Bays' in bpy.data.collections:
+    say('## Yuvalar (gövde tarafı) ve içlerindeki modüller')
+    say('')
+    say('| Yuva | Modül | Kesişen üçgen çifti | En küçük aralık | Yuva derinliği |')
+    say('|---|---|---|---|---|')
+    for b in bpy.data.collections['Bays'].objects:
+        if b.type != 'MESH': continue
+        tb, vb = mesh_tree(b)
+        hits = 0; gap = 1e9
+        for o in bpy.data.collections[b['for_module']].objects:
+            if o.type != 'MESH': continue
+            to, vo = mesh_tree(o)
+            hits += len(tb.overlap(to))
+            gap = min(gap, min(tb.find_nearest(v)[3] for v in vo[::2]), min(to.find_nearest(v)[3] for v in vb))
+        depth = -min(v.x for v in vb)
+        bad += hits
+        say(f'| {b.name} | {b["for_module"]} | {hits} | {gap * 1000:.2f} mm | {depth * 1000:.0f} mm |')
+    say('')
 say(f'Toplam sorun: {bad}')
 if out:
     open(out, 'w').write('\n'.join(lines) + '\n')

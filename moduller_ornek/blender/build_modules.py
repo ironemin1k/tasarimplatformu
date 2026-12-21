@@ -272,20 +272,37 @@ def lens():
 
 
 # ---- housing: a cup from a flange 1.5 mm behind the lens to the back plate, 2 mm wall
+HK = 10
+
+
+def housing_ring(s, t, k, K=HK):
+    """inner surface of the housing: ring k of K from the flange (0) to the back plate (K)"""
+    return _ring_point(s, t, k, K)
+
+
 def housing():
-    K = 10                         # rings from the flange to the back
+    K = HK                         # rings from the flange to the back
     bp = border_params(); L = len(bp)
     verts, faces, midx = [], [], []
-    def ring_point(s, t, k):
-        f = k / K
-        y0, z0 = outline(s, t, grow=0.004)
-        x0 = face_x(y0, z0) - 0.0045
-        y1, z1 = outline(s, t, shrink=0.86, cz=0.004)
-        u = (y1 - Y0) / (Y1 - Y0)
-        x1 = -0.150 - 0.055 * max(u, 0) ** 2
-        # wall bulges a little so the cup is not a straight frustum
-        w = f ** 1.4
-        return Vector((x0 + (x1 - x0) * f, y0 + (y1 - y0) * w, z0 + (z1 - z0) * w))
+    ring_point = lambda s, t, k: _ring_point(s, t, k, K)
+    return _housing(K, bp, L, verts, faces, midx, ring_point)
+
+
+def _ring_point(s, t, k, K):
+    f = k / K
+    # flange 1.5 mm inside the lens outline: the lens covers it (black print on its edge) and
+    # the body's cut edge can come up to the lens with a small even gap
+    y0, z0 = outline(s, t, grow=-0.0015)
+    x0 = face_x(y0, z0) - 0.0045
+    y1, z1 = outline(s, t, shrink=0.86, cz=0.004)
+    u = (y1 - Y0) / (Y1 - Y0)
+    x1 = -0.150 - 0.055 * max(u, 0) ** 2
+    # wall bulges a little so the cup is not a straight frustum
+    w = f ** 1.4
+    return Vector((x0 + (x1 - x0) * f, y0 + (y1 - y0) * w, z0 + (z1 - z0) * w))
+
+
+def _housing(K, bp, L, verts, faces, midx, ring_point):
     for k in range(K + 1):
         for (s, t) in bp:
             verts.append(ring_point(s, t, k))
@@ -595,6 +612,137 @@ for r in range(5):
 emb_plate = make_obj('Grille_EmblemPlate', plate_v, plate_f, [M['Emblem_Enamel']], col=G, sharp_deg=60)
 solidify_away(emb_plate, 0.0015, Vector((-1, 0, 0)))
 
+
+# ================================================================== BAYS (the body side)
+# What the body needs so the modules sit IN it, not on it: the body surface is cut along a cut line
+# a few millimetres outside the module's visible edge, the cut edge turns inwards (lip), and a pocket
+# (lamp tub / grille duct) wraps the module's back with a few millimetres of air. These are body
+# parts: bay_headlamp_L.glb and bay_grille.glb, plus every cut line in bays.json.
+# Mock body panels around each bay are built for the renders only.
+import json
+BAYS = coll('Bays')
+MOCK = coll('Mock_Body')
+M['Body_Paint'] = principled('Body_Paint', (0.010, 0.032, 0.029), metallic=0.55, rough=0.30, coat=1.0)   # Valtorre green
+M['Bay_Liner'] = principled('Bay_Liner', (0.018, 0.018, 0.020), rough=0.75)
+
+GAP_LAMP = 0.0034      # visible gap from the lens rim to the body's cut edge
+GAP_GRILLE = 0.0035    # from the grille frame's side to the cut edge
+
+
+def offset_loop(pts, d):
+    """offset a closed counter-clockwise (y, z) loop outwards by d"""
+    n = len(pts); out = []
+    for i in range(n):
+        a, b = pts[i - 1], pts[(i + 1) % n]
+        ty, tz = b[0] - a[0], b[1] - a[1]
+        l = math.hypot(ty, tz) or 1.0
+        out.append((pts[i][0] + tz / l * d, pts[i][1] - ty / l * d))
+    return out
+
+
+def ring_mesh(rings, cap_from=None, mats_per_band=None):
+    """quad bands between equal-length closed rings (lists of Vector); returns verts, faces, mat ids"""
+    L = len(rings[0]); verts = [v for r in rings for v in r]; faces = []; mid = []
+    for k in range(len(rings) - 1):
+        for q in range(L):
+            q1 = (q + 1) % L
+            faces.append((k * L + q, k * L + q1, (k + 1) * L + q1, (k + 1) * L + q))
+            mid.append(mats_per_band[k] if mats_per_band else 0)
+    return verts, faces, mid
+
+
+def orient_into(ob, inside_dir):
+    """make the faces of an open pocket face its cavity (single-sided rendering in the game)"""
+    me = ob.data
+    n = sum((p.normal * p.area for p in me.polygons if p.material_index == 1), Vector())
+    if n.dot(inside_dir) < 0:
+        bm = bmesh.new(); bm.from_mesh(me)
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        bm.to_mesh(me); bm.free()
+        me.set_sharp_from_angle(angle=math.radians(40))
+
+
+def cap_rings(last, xfun, n=8):
+    """rings shrinking from `last` to its centre, x from xfun(y, z)"""
+    cy = sum(v.y for v in last) / len(last); cz = sum(v.z for v in last) / len(last)
+    rings = []
+    for r in range(1, n + 1):
+        f = 1 - r / n
+        f = max(f, 0.02)    # innermost ring stays a tiny loop (no degenerate faces)
+        rings.append([Vector((xfun(cy + (v.y - cy) * f, cz + (v.z - cz) * f), cy + (v.y - cy) * f, cz + (v.z - cz) * f)) for v in last])
+    return rings
+
+
+# ---- headlamp bay
+bp = border_params()
+lens_edge = [outline(s, t) for (s, t) in bp]
+cut = offset_loop(lens_edge, GAP_LAMP + 0.0006)
+cut_lamp = [Vector((face_x(y, z), y, z)) for (y, z) in cut]
+rings = [cut_lamp]
+for k in range(HK + 1):
+    f = k / HK
+    inner = [housing_ring(s, t, k) for (s, t) in bp]
+    off = offset_loop([(v.y, v.z) for v in inner], 0.002 + 0.0045 + 0.002 * f)   # housing wall + air
+    rings.append([Vector((v.x, y, z)) for v, (y, z) in zip(inner, off)])
+back_x = lambda y, z: -0.150 - 0.055 * max((y - Y0) / (Y1 - Y0), 0) ** 2 - 0.008
+rings.append([Vector((back_x(v.y, v.z), v.y, v.z)) for v in rings[-1]])
+rings += cap_rings(rings[-1], back_x)
+v, f, mid = ring_mesh(rings, mats_per_band=[0] + [1] * (len(rings) - 2))
+# close the tiny innermost loop with a fan to its centre
+c0 = len(v); last = rings[-1]; v.append(sum(last, Vector()) / len(last)); n0 = (len(rings) - 1) * len(last)
+for q in range(len(last)):
+    f.append((n0 + q, n0 + (q + 1) % len(last), c0)); mid.append(1)
+bay_lamp = make_obj('Bay_Headlamp_L', v, f, [M['Body_Paint'], M['Bay_Liner']], mid, col=BAYS, sharp_deg=40)
+orient_into(bay_lamp, Vector((1, 0, 0)))
+bay_lamp['for_module'] = 'Headlamp_L'
+
+# mock body around the lamp: rings from the cut line outwards, on the same surface
+mock = [cut_lamp]
+for d in (0.006, 0.015, 0.03, 0.05, 0.075, 0.10):
+    o = offset_loop(cut, d)
+    mock.append([Vector((face_x(y, z), y, z)) for (y, z) in o])
+v, f, mid = ring_mesh(mock)
+make_obj('Mock_Body_Headlamp', v, f, [M['Body_Paint']], col=MOCK, sharp_deg=60)
+
+# ---- grille bay
+gcl = grille_outline()
+gcut = offset_loop(gcl, 0.0065 + GAP_GRILLE)
+cut_grille = [Vector((gx(y), y, z)) for (y, z) in gcut]
+rings = [cut_grille] + [[Vector((gx(y) - d, y, z)) for (y, z) in gcut] for d in (0.006, 0.014, 0.024, 0.036, 0.048, 0.056)]
+gback = lambda y, z: gx(y) - 0.056
+rings += cap_rings(rings[-1], gback)
+v, f, mid = ring_mesh(rings, mats_per_band=[0] + [1] * (len(rings) - 2))
+c0 = len(v); last = rings[-1]; v.append(sum(last, Vector()) / len(last)); n0 = (len(rings) - 1) * len(last)
+for q in range(len(last)):
+    f.append((n0 + q, n0 + (q + 1) % len(last), c0)); mid.append(1)
+bay_grille = make_obj('Bay_Grille', v, f, [M['Body_Paint'], M['Bay_Liner']], mid, col=BAYS, sharp_deg=40)
+orient_into(bay_grille, Vector((1, 0, 0)))
+bay_grille['for_module'] = 'Grille'
+mock = [cut_grille]
+for d in (0.006, 0.015, 0.03, 0.05, 0.075, 0.10):
+    o = offset_loop(gcut, d)
+    mock.append([Vector((gx(y), y, z)) for (y, z) in o])
+v, f, mid = ring_mesh(mock)
+make_obj('Mock_Body_Grille', v, f, [M['Body_Paint']], col=MOCK, sharp_deg=60)
+
+
+def cut_info(pts, gap, depth, note):
+    return {'points_blender': [[round(c, 6) for c in p] for p in pts],
+            'points_gltf': [[round(p.x, 6), round(p.z, 6), round(-p.y, 6)] for p in pts],
+            'count': len(pts), 'gap_to_module_m': gap, 'pocket_depth_m': depth,
+            'lip_m': 'first band of the pocket mesh (body colour), the rest is the dark liner', 'note': note}
+
+
+BAYS_JSON = {
+    'frame': 'module frame: origin = centre of the bay opening on the body surface; Blender +X forward, +Z up, +Y car left. '
+             'glTF: +Y up, +Z car left, -X forward. Loops run counter-clockwise seen from the front.',
+    'BAY_HEADLAMP': cut_info(cut_lamp, GAP_LAMP, round(-min(v.co.x for v in bay_lamp.data.vertices), 4),
+                             'Left lamp. Right lamp: mirror Y (and reverse the loop). Cut the body along points; the edge '
+                             'turns in along bay_headlamp_L.glb (first band body colour, rest dark liner).'),
+    'BAY_GRILLE': cut_info(cut_grille, GAP_GRILLE, round(-min(v.co.x for v in bay_grille.data.vertices), 4),
+                           'Symmetric. The grille frame stands 12 mm proud of the body surface, half its depth inside.'),
+}
+
 # ------------------------------------------------------------------ module roots, export
 for c, root_name in ((H, 'MOD_Headlamp_L'), (G, 'MOD_Grille')):
     root = bpy.data.objects.new(root_name, None)
@@ -620,4 +768,9 @@ def export(colname, fn):
 
 export('Headlamp_L', 'headlamp_L.glb')
 export('Grille', 'grille.glb')
+for nm, fn in (('Bay_Headlamp_L', 'bay_headlamp_L.glb'), ('Bay_Grille', 'bay_grille.glb')):
+    bpy.ops.object.select_all(action='DESELECT'); bpy.data.objects[nm].select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, fn), use_selection=True, export_apply=True,
+                              export_yup=True, export_extras=True, export_format='GLB')
+json.dump(BAYS_JSON, open(os.path.join(OUT, 'bays.json'), 'w'), indent=1)
 print('built', OUT)

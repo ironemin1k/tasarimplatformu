@@ -1,5 +1,14 @@
 # Ölçüm (blender/check_modules.py)
 
+## Bays
+
+| Parça | Üçgen | Açık kenar | Çok yüzlü kenar | Alansız yüz | Ters yüz |
+|---|---|---|---|---|---|
+| Bay_Headlamp_L | 7380 | 180 | 0 | 0 | 0 |
+| Bay_Grille | 6525 | 225 | 0 | 0 | 0 |
+| **Toplam** | **13905** | | | | |
+
+
 ## Grille
 
 | Parça | Üçgen | Açık kenar | Çok yüzlü kenar | Alansız yüz | Ters yüz |
@@ -50,7 +59,14 @@ En küçük aralıklar:
 - Lamp_Turn_Front_L ↔ Headlamp_TurnCarrier_L: 0.82 mm
 - Headlamp_Proj1_L_Reflector ↔ Headlamp_Proj1_L_Shroud: 1.00 mm
 - Headlamp_Proj2_L_Reflector ↔ Headlamp_Proj2_L_Shroud: 1.00 mm
+- Headlamp_Lens_L ↔ Headlamp_Housing_L: 1.12 mm
 - Headlamp_Proj1_L_Shroud ↔ Headlamp_Proj1_L_Glass: 1.40 mm
-- Headlamp_Proj2_L_Shroud ↔ Headlamp_Proj2_L_Glass: 1.40 mm
+
+## Yuvalar (gövde tarafı) ve içlerindeki modüller
+
+| Yuva | Modül | Kesişen üçgen çifti | En küçük aralık | Yuva derinliği |
+|---|---|---|---|---|
+| Bay_Headlamp_L | Headlamp_L | 0 | 2.70 mm | 206 mm |
+| Bay_Grille | Grille | 0 | 1.66 mm | 135 mm |
 
 Toplam sorun: 0
