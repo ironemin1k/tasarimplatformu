@@ -4,6 +4,8 @@ Bu klasör, gövdelerin far ve ızgara yuvalarına takılacak iki örnek modül 
 
 Modüller gövdenin **içine** oturur, üstüne yapıştırılmaz: far yaklaşık 20 cm, ızgara 13,5 cm derin. Gövde yüzeyi yuvada kesilir, kesik kenar içe döner ve arkasında modülü saran bir oyuk (far tası, ızgara kanalı) vardır. Far çarpışmada düşerse arkada boya duvarı değil, bu koyu oyuk görünür.
 
+Karıştırılabilir far kataloğu ve tohumdan far üreten araç: [far_uretici/](far_uretici/README.md).
+
 ![Far gövdedeki yuvasında](img/far_yuvada.jpg)
 ![Far sökülmüş: gövdedeki oyuk](img/far_sokuk.jpg)
 
