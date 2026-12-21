@@ -269,7 +269,13 @@ static Verdict judge(const Base& b, const Flat& f) {
             float depth = lmax > 0 ? -dp / l0 / lmax : 0;   // metres the fold reaches past the opposite edge
             v.slivers++;
             v.maxFold = std::max(v.maxFold, depth);
-            if (depth > 0.0002f && !sliver) v.flipped++;
+            if (depth > 0.0002f && !sliver) {
+                v.flipped++;
+                if (std::getenv("SWEEP_DEBUG")) {   // where the fold is: factory position and part
+                    const float* a = &f.rest[3 * T[0]];
+                    std::printf("    fold %.2f mm at (%.3f %.3f %.3f) %s\n", depth * 1000, a[0], a[1], a[2], f.objName[f.triObj[t]].c_str());
+                }
+            }
         }
         for (int e = 0; e < 3; ++e) {
             const float *a0 = &f.rest[3 * T[e]], *b0 = &f.rest[3 * T[(e + 1) % 3]];

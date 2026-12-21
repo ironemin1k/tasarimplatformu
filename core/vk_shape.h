@@ -25,6 +25,7 @@ struct ShapeBody {               // what the field needs to know about a body
     const float* anchors;        // KitAnchor values
     float hubs[4][3];
     float tyreR[2], tyreW[2];
+    bool hasBays = false;        // v3+: lamps/grille use conformal fascia bays, never radial sheetmetal balloons
 };
 
 

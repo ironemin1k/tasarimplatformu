@@ -1,6 +1,6 @@
 # Valtorre Araç Stüdyosu
 
-Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 66 bayt** olur. Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 20,3 MB) kurar.
+Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 66 bayt** olur. Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 13,8 MB) kurar.
 
 ![Editör: araca tıklanan bölge turuncu yanar, sürgüleri solda açılır](docs/img/editor_bolgeler.png)
 
@@ -24,7 +24,7 @@ Gereken tek şey OpenGL 3.3 destekleyen bir ekran kartı. Kaydedilen araçlar ex
 
 Sürüm 2'de araçlar formülle üretilmiyor:
 
-- **Parçalar Blender modellerinden:** 9 Valtorre modeli bir kütüphaneye çevrildi. Gövde kabuğu, cam ve çıtaları, far/stop üniteleri, kapılar, kaput, bagaj, kokpit, alt takım, lastik ve fren ayrı parçalar; araba başına 550–780 bin üçgen.
+- **Gövdeler kendi üreticimizden:** 9 gövde `tools/blender_gen/` ile analitik, tek parça bir yüzeyden üretiliyor. Oranlar gerçek araçlardan ölçülen sınırlar içinde kendini düzelten bir çözücüden geçiyor; cam, kapı, kaput ve bagaj çizgileri kısıtlı üçgenlemeyle düzgün eğriler; paneller 10 mm sac kalınlığında ve kenarları kapalı; iç mekân dolu. Yöntem ve oran tablosu: [docs/oranlar.md](docs/oranlar.md). Gövde, cam, kapılar, kaput, bagaj, kokpit, alt takım, lastik ve fren ayrı parçalar; modüllerle birlikte araba başına 230–350 bin üçgen (LOD0).
 - **Oranlar tek bir bükmeyle değişir:** ön/arka çıkıntı, dingil mesafesi, genişlik, tavan yüksekliği ve yerden yükseklik bütün araca aynı anda uygulanan, her eksende sürekli artan (tersinir) bir bükmeyle değişir. Böyle bir bükme, birbirine değmeyen iki yüzeyi birbirine değdiremez. Tekerleklerin çevresinde bükmenin eğimi 1 olduğu için teker yuvaları tam yuvarlak kalır.
 - **Jantlar kütüphaneden:** 9 aracın jantı ve 3 mod jant her gövdeye takılabilir; jant o aracın lastiğine ve frenine göre ölçeklenir, kaliperin içine girecekse kol yüzü dışa çekilir.
 - **Renkler:** boya (5 tip), jant, kaliper, krom süsler, cam koyuluğu, döşeme.
@@ -172,7 +172,7 @@ Alt çubuk: Stüdyo / Toscana / Gece ışığı, farlar, fren lambası, kapı-ka
 | | Boyut |
 |---|---|
 | `.vveh` araç tarifi | **64–66 bayt** |
-| `valtorre.vkit` ortak kütüphane | **20,3 MB** (9 gövde + 12 jant, her biri 4 LOD; oyunla bir kez gelir) |
+| `valtorre.vkit` ortak kütüphane | **13,8 MB** (9 gövde + 12 jant + 44 modül, her biri 4 LOD; oyunla bir kez gelir) |
 | `.vmesh` pişmiş araç (Lucerna, LOD0) | 2,3 MB (kütüphaneyi kullanmak istemeyen motorlar için) |
 | `.glb` (Lucerna, LOD0) | 17 MB (Blender'da incelemek için) |
 
@@ -267,15 +267,15 @@ Kökteki `AracStudyosu.exe`, MinGW ile statik derlenmiş sürümdür (yalnızca 
 ## Şu anki durum (dürüst)
 
 Hazır olanlar:
-- Blender'da kurulmuş 9 gövde; kapılar, kaput ve bagaj menteşe ekseniyle açılıyor.
-- 12 bölge, 22 bölge sürgüsü; araca tıklayınca bölge seçimi. Tarama testi her gövdede tek tek ve birlikte en uç ayarlarda katlanma, açılma ve yeni kesişme arıyor: 9 gövdede 477 durumda 0 hata.
+- Prosedürel üretilen 9 gövde (sedan, fastback, GT, süper spor, hatchback, SUV, arazi); kapılar, kaput ve bagaj/bagaj kapağı menteşe ekseniyle açılıyor, açılan kapağın altında kapalı motor bölmesi ve bagaj havuzu var.
+- 12 bölge, 22 bölge sürgüsü; araca tıklayınca bölge seçimi. Tarama testi her gövdede tek tek ve birlikte en uç ayarlarda katlanma, açılma ve yeni kesişme arıyor (`build/sweep valtorre.vkit 20`): 801 durumda 41 hata. Gövde sacında katlanma, açılma veya tekerlek çakışması yok; hataların 37'si far/stop/ızgara modüllerinin kendi katmanları arasında (lamba gövdesinde tek bir üçgende en çok 3 mm katlanma, lens ile yuva arasında birkaç cm²), 4'ü Gemma'da tavan en kavisli ayardayken tavan spoylerinin kaba üçgenlerinin tavana değmesi.
 - Oran değişikliği parçaları birbirine sokmuyor; jant değişimi kaliperle çakışmıyor (ölçüm yukarıda).
 - 4 LOD, her biri hazır; kurulum milisaniyeler.
 
 Henüz AAA seviyesinde olmayanlar:
 - Gövdeler 9 modelden biri olmak zorunda; iki gövdenin önünü ve arkasını birleştirmek gibi parça karıştırma yok. Oranlar ±%8–15, bölge sürgüleri gövdeye göre 3–33 cm aralığında; daha büyük değişiklik, gerilme sınırını aşıp yüzeyleri katlayabileceği için kapalı.
 - Fabrika modellerinde titreyen üst üste katmanların %43'ü kütüphane kurulurken ayrılıyor; kalan, birbirine kaynaklı kapı kenarı parçaları. Çıtaların boyaya açıyla girdiği çizgiler (her gövdede 280–450 nokta) olduğu gibi duruyor; görüntüde temiz, ama sıfırlanması Blender'da elle düzeltme ister.
-- İç mekân sade: koltuklar ve torpido basit formlar. Sferza dışındaki modellerde motor bölmesi yok.
+- İç mekân sade: koltuklar, torpido, gösterge, orta ekran, konsol, direksiyon ve tavan döşemesi var ama basit formlarda. Motor bölmesi motorsuz, koyu bir havuz.
 - Doku (texture) yok; Sferza'daki dikiş, ekran ve ızgara ağı dokuları kütüphanede ortalama renge indirgendi. Kir, hasar, çıkartma yok.
 - Önizlemede ekran-uzayı gölge (AO) yok; asıl görüntü senin motorunun ışıklandırmasına bağlı.
 - Windows exe'si GitHub CI'da yazılımsal OpenGL ile açılıp kaydetme/fotoğraf testinden geçti; gerçek bir ekran kartında bizzat denenmedi.

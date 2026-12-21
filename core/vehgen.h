@@ -1,12 +1,12 @@
-// vehgen.h - Valtorre Araç Stüdyosu çekirdeği (public API), sürüm 2
+// vehgen.h - Valtorre Araç Stüdyosu çekirdeği (public API), sürüm 4
 //
-// Araçlar Blender'da kurulmuş parça kütüphanesinden (.vkit) birleştirilir:
-// gövde kabuğu, camlar ve çıtaları, far/stop üniteleri, kapılar, kokpit,
-// tekerlekler ayrı ve temiz parçalar olarak kütüphanede durur. Kullanıcının
-// bir aracı ~40 baytlık bir tarif (.vveh) olarak saklanır: hangi gövde,
-// oranlar (uzunluk, dingil, genişlik, tavan, yerden yükseklik), hangi jant,
-// renkler. Oranlar tüm araca tek bir yumuşak ve tersinir bükme olarak
-// uygulanır; bu bükme parçaları birbirinin içine sokamaz.
+// Araçlar Blender'da temiz SubD kontrol kafesleriyle kurulmuş parça kütüphanesinden (.vkit v3)
+// birleştirilir: 9 ana gövde arketipi + yüzeye uyumlu (conformal bay) modüler parçalar
+// (farlar, ızgaralar, ön/arka tamponlar, stoplar, kaput havalandırma/scoop, spoyler, aynalar, jantlar).
+// Kullanıcının aracı ~75 baytlık bir tarif (.vveh v4) olarak saklanır.
+// Kendi kendini ayarlayan otomotiv kısıt çözücüsü (kaput-çamurluk kilidi, otomatik iz genişliği,
+// çamurluk/davlumbaz koruması ve çakışmasız ön/arka yüz yuva yerleşimi) tüm sürgü kombinasyonlarında
+// katlanma, çatlak ve iç içe geçmeyi matematiksel olarak engeller.
 //
 // Bağımlılık yok (kütüphane okuyucu için meshoptimizer'ın çözücüsü dahil),
 // C++17. Koordinatlar: metre, +Y yukarı, araç +Z yönüne bakar, sol taraf +X
@@ -27,7 +27,7 @@ enum MatFlag : uint32_t {
 };
 // What the recipe may recolour
 enum MatRole : int {
-    R_NONE, R_PAINT, R_RIM, R_RIM_ACCENT, R_CALIPER, R_BRIGHT, R_GLASS, R_LEATHER, R_INT_TRIM, R_ROLE_COUNT
+    R_NONE, R_PAINT, R_RIM, R_RIM_ACCENT, R_CALIPER, R_BRIGHT, R_GLASS, R_LEATHER, R_INT_TRIM, R_BODY_TRIM, R_ROLE_COUNT
 };
 struct Material {
     std::string name;
@@ -65,7 +65,7 @@ struct Socket { std::string name; float pos[3]; };   // exhaust, lights, camera,
 
 struct VehicleMesh {
     std::vector<Material> materials;
-    std::vector<Part> parts;             // body-attached parts (body, doors, hood, ...)
+    std::vector<Part> parts;             // body-attached parts (body, doors, hood, modular parts, ...)
     std::vector<Part> wheel;             // front wheel at origin (right side): rotating + fixed parts
     std::vector<Part> wheelRear;         // rear wheel (may differ in size)
     WheelInstance wheels[4];
@@ -76,8 +76,20 @@ struct VehicleMesh {
     size_t vertexCount() const;
 };
 
-// ---------------------------------------------------------------- part library (.vkit)
-struct Kit;   // opaque; holds the compressed library, decodes a body on demand
+// ---------------------------------------------------------------- modular slots & part library (.vkit)
+enum ModSlot : int {
+    MS_HEADLAMP = 0,   // Far tasarımı
+    MS_GRILLE,         // Ön ızgara tasarımı
+    MS_BUMPER_F,       // Ön tampon / splitter tasarımı
+    MS_BUMPER_R,       // Arka tampon / difüzör tasarımı
+    MS_TAILLAMP,       // Stop lambası tasarımı
+    MS_HOOD,           // Kaput havalandırma / scoop (0 = Düz)
+    MS_SPOILER,        // Arka spoyler / kanat (0 = Yok)
+    MS_MIRROR,         // Yan ayna tasarımı
+    MS_COUNT
+};
+
+struct Kit;   // opaque; holds the compressed library, decodes bodies and modules on demand
 std::shared_ptr<Kit> loadKit(const uint8_t* data, size_t size, std::string* err = nullptr);
 std::shared_ptr<Kit> loadKitFile(const char* path, std::string* err = nullptr);
 int kitBodyCount(const Kit& k);
@@ -85,21 +97,34 @@ const char* kitBodyName(const Kit& k, int i);        // "Sferza"
 const char* kitBodyDesc(const Kit& k, int i);
 int kitWheelCount(const Kit& k);
 const char* kitWheelName(const Kit& k, int i);
+int kitModCount(const Kit& k, int slot);
+const char* kitModName(const Kit& k, int slot, int i);
+int modSlotParam(int slot);                          // ModSlot -> ParamId
+int paramModSlot(int param);                         // ParamId -> ModSlot (-1 if not a modular slot)
 size_t kitByteSize(const Kit& k);
 
 // ---------------------------------------------------------------- recipe (.vveh)
+// NOTE: All discrete choices and colour parameters MUST precede P_REGION_FIRST;
+// everything from P_REGION_FIRST..P_COUNT-1 is a continuous [-1, 1] shaping/layout slider.
 enum ParamId : int {
-    P_BODY,                                         // which body from the kit
-    P_FRONT_OH, P_REAR_OH, P_WHEELBASE, P_WIDTH, P_ROOF, P_RIDE,   // proportions
+    P_BODY,                                         // which body archetype from the kit
+    P_FRONT_OH, P_REAR_OH, P_WHEELBASE, P_WIDTH, P_ROOF, P_RIDE,   // global proportions
     P_WHEEL, P_WHEEL_SIZE, P_TRACK,                 // wheels
     P_PAINT_R, P_PAINT_G, P_PAINT_B, P_FINISH,      // paint
     P_RIM_COLOR, P_CALIPER, P_BRIGHT, P_GLASS_TINT, P_INTERIOR,
-    // region shaping (v3): each one a smooth local move of the whole car, see vk_shape.h
+    P_BODY_TRIM,                                    // lower cladding / aero trim finish
+    // modular part choices (v4): conformal bay-fitted 3D modules from the kit
+    P_HEADLAMP, P_GRILLE, P_BUMPER_F, P_BUMPER_R,
+    P_TAILLAMP, P_HOOD_MOD, P_SPOILER, P_MIRROR,
+    // region & silhouette shaping + conformal fascia layout sliders ([-1, 1], 0 = factory):
     P_NOSE_H, P_NOSE_W, P_NOSE_RAKE, P_HOOD_H, P_HOOD_DOME,
     P_WS_RAKE, P_RW_RAKE, P_ROOF_CROWN, P_TUMBLE,
     P_SHOULDER, P_SCULPT, P_SILL, P_FLARE_F, P_FLARE_R,
     P_DECK_H, P_TAIL_W, P_TAIL_RAKE, P_TAIL_LIFT,
-    P_HEAD_Y, P_HEAD_SIZE, P_TAILL_Y, P_TAILL_SIZE,
+    P_DASH_AXLE, P_ROOFLINE, P_RAKE, P_PLAN_TAPER,
+    P_HEAD_Y, P_HEAD_SIZE, P_HEAD_X, P_HEAD_SLANT,
+    P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y,
+    P_TAILL_Y, P_TAILL_SIZE, P_TAILL_X,
     P_COUNT,
     P_REGION_FIRST = P_NOSE_H, P_REGION_COUNT = P_COUNT - P_NOSE_H
 };
@@ -108,7 +133,7 @@ struct ParamInfo {
     const char* label;     // Türkçe etiket
     const char* group;
     float minV, maxV, defV;
-    int enumCount;         // >0 -> discrete choice (enumNames may be null for kit-defined lists)
+    int enumCount;         // >0 -> fixed enum; <0 -> kit-defined list (-1 body, -2 wheel, -(10+slot) mod)
     const char* const* enumNames;
     const char* unit;
     const char* tip;
@@ -127,7 +152,7 @@ struct Spec {
     void  setNorm(int id, float n01);
     float norm(int id) const;   // 0..1 along the slider
 };
-// .vveh v2: "VVEH", ver=2, count, q[count], nameLen, name, crc16
+// .vveh v4 (loads v2 and v3 transparently with new params at factory defaults)
 std::vector<uint8_t> saveSpec(const Spec& s);
 bool loadSpec(const uint8_t* data, size_t size, Spec& out, std::string* err = nullptr);
 bool saveSpecFile(const Spec& s, const char* path);
@@ -136,14 +161,14 @@ std::string specToText(const Spec& s);
 
 // ---------------------------------------------------------------- regions (picking + slider groups)
 // Every vertex of an assembled car carries its region in uv[1] (as a float id);
-// a click on the car finds the region and the editor opens its sliders.
+// a click on the car finds the region and the editor opens its sliders + modular parts.
 enum RegionId : int {
     RG_NOSE, RG_HOOD, RG_HEADLAMPS, RG_GREENHOUSE, RG_REAR_GLASS, RG_SIDES,
     RG_FENDER_F, RG_FENDER_R, RG_TAIL, RG_TAILLAMPS, RG_WHEELS, RG_INTERIOR,
     RG_COUNT
 };
 const char* regionName(int r);
-// sliders of a region (ParamId values), count in *n
+// sliders/choices of a region (ParamId values), count in *n
 const int* regionParams(int r, int* n);
 // region of a parameter (-1 for colours and choices that are not tied to a place)
 int paramRegion(int param);
@@ -157,13 +182,13 @@ float shapeStretch(const Kit& kit, const Spec& s);
 float shapeTravel(const Kit& kit, const Spec& s, int param);
 
 // colour palettes used by enum params
-int paletteCount(int param);                         // P_RIM_COLOR, P_CALIPER, P_INTERIOR
+int paletteCount(int param);                         // P_RIM_COLOR, P_CALIPER, P_INTERIOR, P_BODY_TRIM
 const char* paletteName(int param, int i);
 void paletteColor(int param, int i, float srgb[3]);
 int finishCount();
 const char* finishName(int i);
 
-// factory look of each body (paint, wheels) as a recipe
+// factory look of each body (paint, wheels, default matched modules) as a recipe
 Spec factorySpec(const Kit& k, int body);
 
 // ---------------------------------------------------------------- assembly
@@ -174,7 +199,7 @@ struct GenOptions {
     // region sliders and proportions bend the body; triangles that would be bent more than
     // this (chord error, metres, at LOD0; doubled per level) are split so a flat triangle
     // never cuts through its neighbour. 0 = no splitting.
-    float refineTol = 0.0001f;
+    float refineTol = 0.00015f;
     bool keepRest = false;    // tests: fill Part::restPos with the factory position of every vertex
 };
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt = GenOptions());

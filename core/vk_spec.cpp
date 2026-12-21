@@ -1,4 +1,4 @@
-// vk_spec.cpp - recipe parameters, quantization, .vveh v3, colour palettes
+// vk_spec.cpp - recipe parameters, quantization, .vveh v4 (backwards compatible with v2/v3), colour palettes
 #include "vehgen.h"
 #include <algorithm>
 #include <cmath>
@@ -16,65 +16,97 @@ static const char* E_RIMC[] = {"Fabrika", "Parlak siyah", "Gümüş", "Antrasit"
 static const char* E_CAL[] = {"Fabrika", "Kırmızı", "Sarı", "Turuncu", "Mavi", "Yeşil", "Siyah"};
 static const char* E_BRIGHT[] = {"Krom", "Parlak siyah", "Saten siyah", "Füme krom", "Saten alüminyum"};
 static const char* E_INT[] = {"Fabrika", "Siyah", "Konyak", "Bordo", "Krem", "Gri", "Lacivert"};
+static const char* E_TRIM[] = {"Fabrika", "Saten siyah", "Parlak siyah", "Gövde rengi", "Antrasit karbon", "Alüminyum koruma"};
 
 #define C(id, lab, grp, mn, mx, df, unit, tip) {id, lab, grp, mn, mx, df, 0, nullptr, unit, tip}
 #define E(id, lab, grp, df, arr, tip) {id, lab, grp, 0, float(sizeof(arr) / sizeof(arr[0]) - 1), df, int(sizeof(arr) / sizeof(arr[0])), arr, "", tip}
-#define K(id, lab, grp, tip) {id, lab, grp, 0, 255, 0, -1, nullptr, "", tip}
+#define KB(id, lab, grp, code, tip) {id, lab, grp, 0, 255, 0, code, nullptr, "", tip}
 #define R(id, lab, grp, tip) {id, lab, grp, -1.f, 1.f, 0, 0, nullptr, "", tip}
 
-// Ranges are what the authored bodies take without parts meeting; the
-// assembler clamps further per body (wheel clearances).
+// Proportion ranges are widened over v2/v3 because the new self-adjusting automotive constraint
+// solver couples track width, wheelhouse clearance, hood/fender profiles and pillar geometry.
 static const ParamInfo kParams[P_COUNT] = {
-    K("body", "Gövde", "Gövde", "Kütüphanedeki temel araç"),
-    C("front_overhang", "Ön çıkıntı", "Oranlar", -0.15f, 0.15f, 0, "%", "Ön tekerlek önünde kalan kısmın boyu"),
-    C("rear_overhang", "Arka çıkıntı", "Oranlar", -0.15f, 0.15f, 0, "%", "Arka tekerlek arkasında kalan kısmın boyu"),
-    C("wheelbase", "Dingil mesafesi", "Oranlar", -0.08f, 0.08f, 0, "%", "Kabinin boyu, kapılar da uzar"),
-    C("width", "Genişlik", "Oranlar", -0.05f, 0.06f, 0, "%", "Tekerlekler dahil tüm araç"),
-    C("roof", "Tavan yüksekliği", "Oranlar", -0.08f, 0.10f, 0, "%", "Bel çizgisinin üstü: camlar ve tavan"),
-    C("ride", "Yerden yükseklik", "Oranlar", -0.03f, 0.05f, 0, "m", "Gövde tekerleklere göre iner ya da kalkar"),
-    K("wheel", "Jant", "Tekerlek", "Kütüphanedeki jant tasarımı"),
-    C("rim_size", "Jant çapı", "Tekerlek", 0.0f, 0.10f, 0, "%", "Lastik dış çapı aynı kalır, yanak incelir"),
-    C("track", "Tekerlek dışa açıklığı", "Tekerlek", 0.0f, 0.015f, 0, "m", "Çamurluk çizgisine kadar"),
+    KB("body", "Gövde", "Gövde", -1, "Kütüphanedeki temel gövde arketipi"),
+    C("front_overhang", "Ön çıkıntı", "Oranlar", -0.22f, 0.24f, 0, "%", "Ön aksın önünde kalan burun uzunluğu"),
+    C("rear_overhang", "Arka çıkıntı", "Oranlar", -0.22f, 0.26f, 0, "%", "Arka aksın arkasında kalan kuyruk uzunluğu"),
+    C("wheelbase", "Dingil mesafesi", "Oranlar", -0.14f, 0.16f, 0, "%", "Ön ve arka tekerlek merkezleri arası mesafe"),
+    C("width", "Genişlik", "Oranlar", -0.08f, 0.10f, 0, "%", "Tekerlek iz genişliğiyle otomatik senkronlu gövde eni"),
+    C("roof", "Tavan yüksekliği", "Oranlar", -0.12f, 0.14f, 0, "%", "Bel çizgisinin üstündeki kabin ve cam yüksekliği"),
+    C("ride", "Sürüş yüksekliği", "Oranlar", -0.045f, 0.075f, 0, "m", "Tekerleklere göre gövde basıklığı / arazi yüksekliği"),
+    KB("wheel", "Jant", "Tekerlek", -2, "Kütüphanedeki jant tasarımı"),
+    C("rim_size", "Jant çapı", "Tekerlek", -0.06f, 0.14f, 0, "%", "Lastik dış çapı korunur; yanak kalınlaşır ya da incelir"),
+    C("track", "Tekerlek dışa açıklığı", "Tekerlek", -0.012f, 0.020f, 0, "m", "Otomatik çamurluk hizasına ek ince ofset (stance)"),
     C("paint_r", "Boya R", "Renk", 0.f, 1.f, 0.55f, "", ""),
     C("paint_g", "Boya G", "Renk", 0.f, 1.f, 0.05f, "", ""),
     C("paint_b", "Boya B", "Renk", 0.f, 1.f, 0.04f, "", ""),
     E("finish", "Boya tipi", "Renk", 1, E_FIN, ""),
     E("rim_color", "Jant rengi", "Renk", 0, E_RIMC, ""),
     E("caliper", "Kaliper", "Renk", 0, E_CAL, ""),
-    E("bright", "Krom süsler", "Renk", 0, E_BRIGHT, "Cam çıtaları, ızgara ve süs parçaları"),
+    E("bright", "Krom süsler", "Renk", 0, E_BRIGHT, "Cam çıtaları, ızgara çerçevesi ve parlak detaylar"),
     C("glass_tint", "Cam koyuluğu", "Renk", 0.f, 1.f, 0.f, "", ""),
     E("interior", "Döşeme", "Renk", 0, E_INT, ""),
-    // region shaping: -1..1, 0 = the factory body. Travel per body comes from the field (vk_shape.cpp)
-    R("nose_h", "Burun yüksekliği", "Burun", "Ön tamponla kaput ucu arasını indirir ya da kaldırır"),
-    R("nose_w", "Burun genişliği", "Burun", "Ön tekerleğin önünü daraltır ya da genişletir"),
-    R("nose_rake", "Burun eğimi", "Burun", "Burnun yüzünü öne ya da geriye yatırır"),
-    R("hood_h", "Kaput yüksekliği", "Kaput", "Kaputun orta kısmı, çamurluk kenarları yerinde kalır"),
-    R("hood_dome", "Kaput kubbesi", "Kaput", "Kaputun ortasında şişkinlik ya da çukur"),
+    E("body_trim", "Alt kaplama / Aero", "Renk", 0, E_TRIM, "Marşpiyel, dodik, splitter ve difüzör yüzeyi"),
+    // Conformal modular part slots (enumCount = -(10 + ModSlot))
+    KB("headlamp", "Far tasarımı", "Parçalar", -10, "Ön yüzeye otomatik oturan 3B çok katmanlı far modülü"),
+    KB("grille", "Ön ızgara tasarımı", "Parçalar", -11, "Ön burun yuvasına uyumlu 3B ızgara modülü"),
+    KB("bumper_f", "Ön tampon / Splitter", "Parçalar", -12, "Alt hava girişi, splitter veya koruma barı"),
+    KB("bumper_r", "Arka tampon / Difüzör", "Parçalar", -13, "Arka difüzör, egzoz çıkışı veya koruma plakası"),
+    KB("taillamp", "Stop tasarımı", "Parçalar", -14, "Arka yüzeye otomatik oturan 3B stop modülü"),
+    KB("hood_mod", "Kaput detayı / Scoop", "Parçalar", -15, "Kaput üstü hava girişi, çift scoop veya panjur"),
+    KB("spoiler", "Arka spoyler / Kanat", "Parçalar", -16, "Bagaj ya da tavan üstü aerodinamik kanat"),
+    KB("mirror", "Yan ayna tasarımı", "Parçalar", -17, "Kapıyla birlikte açılan yan ayna tipi"),
+    // Region & silhouette shaping + conformal fascia layout sliders ([-1, 1], 0 = factory)
+    R("nose_h", "Burun yüksekliği", "Burun", "Ön tampon ve kaput ucu birlikte kalkar ya da iner (çamurlukla kilitli)"),
+    R("nose_w", "Burun genişliği", "Burun", "Ön tekerleğin önündeki burun daralır ya da genişler"),
+    R("nose_rake", "Burun eğimi", "Burun", "Ön yüzü köpekbalığı burnu gibi öne ya da geriye yatırır"),
+    R("hood_h", "Kaput yüksekliği", "Kaput", "Kaput ve çamurluk kedi yolu uyumlu yükselir ya da alçalır"),
+    R("hood_dome", "Kaput kubbesi", "Kaput", "Kaputun orta güç kubbesi (power dome)"),
     R("ws_rake", "Ön cam eğimi", "Ön cam ve tavan", "Ön cam ve A sütunu birlikte yatar ya da dikleşir"),
     R("rw_rake", "Arka cam eğimi", "Arka cam", "Arka cam ve C sütunu birlikte yatar ya da dikleşir"),
-    R("roof_crown", "Tavan kavisi", "Ön cam ve tavan", "Tavanın ortası yükselir ya da düzleşir"),
-    R("tumble", "Kabin daralması", "Ön cam ve tavan", "Camların içe doğru eğimi (yukarı doğru daralma)"),
-    R("shoulder", "Omuz çizgisi", "Yanlar", "Bel çizgisinin altındaki omuz dışa çıkar ya da içe girer"),
-    R("sculpt", "Kapı oyuğu", "Yanlar", "Kapıların ortasında içe doğru oyuk ya da şişkinlik"),
-    R("sill", "Eşik yüksekliği", "Yanlar", "Kapı altındaki eşik kalkar ya da iner"),
-    R("flare_f", "Ön çamurluk şişkinliği", "Ön çamurluk", "Ön teker kemeri etrafındaki gövde dışa çıkar"),
-    R("flare_r", "Arka çamurluk şişkinliği", "Arka çamurluk", "Arka teker kemeri etrafındaki gövde dışa çıkar"),
-    R("deck_h", "Bagaj yüksekliği", "Bagaj ve kuyruk", "Arka cam altındaki bagaj kapağı kalkar ya da iner"),
-    R("tail_w", "Kuyruk genişliği", "Bagaj ve kuyruk", "Arka tekerleğin arkasını daraltır ya da genişletir"),
-    R("tail_rake", "Kuyruk eğimi", "Bagaj ve kuyruk", "Arka yüzü geriye ya da öne yatırır"),
-    R("tail_lift", "Kuyruk yüksekliği", "Bagaj ve kuyruk", "Arka tamponla bagaj ucunu kaldırır ya da indirir"),
-    R("head_y", "Far yüksekliği", "Farlar", "Farlar ve çevresi yukarı ya da aşağı"),
-    R("head_size", "Far boyu", "Farlar", "Farlar ve çevresi büyür ya da küçülür"),
-    R("taill_y", "Stop yüksekliği", "Stoplar", "Stoplar ve çevresi yukarı ya da aşağı"),
-    R("taill_size", "Stop boyu", "Stoplar", "Stoplar ve çevresi büyür ya da küçülür"),
+    R("roof_crown", "Tavan kavisi", "Ön cam ve tavan", "Tavanın boyuna ve enine kubbe kavisi"),
+    R("tumble", "Kabin daralması (Tumblehome)", "Ön cam ve tavan", "Yan camların yukarı doğru içe yatma açısı"),
+    R("shoulder", "Omuz çizgisi (Tornado)", "Yanlar", "Bel çizgisi altındaki omuz ve arka kalça kaslanması"),
+    R("sculpt", "Kapı oyuğu", "Yanlar", "Kapıların alt/orta yüzeyindeki ışık yakalayıcı iç bükeylik"),
+    R("sill", "Marşpiyel yüksekliği", "Yanlar", "Kapı altındaki eşik/marşpiyel hattı"),
+    R("flare_f", "Ön çamurluk şişkinliği", "Ön çamurluk", "Ön çamurluk kemeri dışa genişler (teker izi otomatik uyum sağlar)"),
+    R("flare_r", "Arka çamurluk şişkinliği", "Arka çamurluk", "Arka çamurluk/kalça kemeri dışa genişler (teker izi otomatik uyum sağlar)"),
+    R("deck_h", "Bagaj yüksekliği", "Bagaj ve kuyruk", "Arka bagaj/omuz yüksekliği"),
+    R("tail_w", "Kuyruk genişliği", "Bagaj ve kuyruk", "Arka tekerleğin arkasındaki kuyruk genişliği"),
+    R("tail_rake", "Kuyruk eğimi", "Bagaj ve kuyruk", "Arka panelin öne ya da geriye yatıklığı"),
+    R("tail_lift", "Kuyruk alt yüksekliği", "Bagaj ve kuyruk", "Arka tampon çıkış açısı ve yüksekliği"),
+    // Smart silhouette sliders
+    R("dash_axle", "Kaput / Aks oranı (Dash-to-Axle)", "Oranlar", "A sütunu ve kabini geriye çekip arkadan itiş uzun kaput oranı verir"),
+    R("roofline", "Tavan akışı (Sedan / Fastback)", "Arka cam", "Arka tavan ve C sütununu dik sedan ile akıcı fastback arasında dönüştürür"),
+    R("rake", "Kama duruşu (Wedge eğimi)", "Oranlar", "Gövde bel hattına öne doğru sportif eğim verir"),
+    R("plan_taper", "Üstten burun/kuyruk daralması", "Oranlar", "Üstten bakışta köşe daralması (wrap-around vs köşeli duruş)"),
+    // Conformal fascia bay layout sliders (zero sheetmetal distortion!)
+    R("head_y", "Far yüksekliği", "Farlar", "Farları kaportayı bozmadan ön yüzey boyunca yukarı/aşağı kaydırır"),
+    R("head_size", "Far boyutu", "Farlar", "Far modülünü kaportayı şişirmeden büyütür ya da küçültür"),
+    R("head_x", "Far açıklığı", "Farlar", "Farları ızgaraya yaklaştırır ya da çamurluk köşelerine açar"),
+    R("head_slant", "Far kaş eğimi", "Farlar", "Farlara agresif içe/dışa eğim verir"),
+    R("grille_w", "Izgara genişliği", "Burun", "Ön ızgarayı genişletir ya da daraltır (farlarla çakışmayı otomatik önler)"),
+    R("grille_h", "Izgara yüksekliği", "Burun", "Ön ızgarayı dikeyde büyütür ya da inceltir"),
+    R("grille_y", "Izgara dikey konumu", "Burun", "Ön ızgarayı burun üzerinde yukarı/aşağı kaydırır"),
+    R("taill_y", "Stop yüksekliği", "Stoplar", "Stopları arka yüzey boyunca yukarı/aşağı kaydırır"),
+    R("taill_size", "Stop boyutu", "Stoplar", "Stop modülünü arka yüzey üzerinde büyütür ya da küçültür"),
+    R("taill_x", "Stop açıklığı", "Stoplar", "Stopları merkeze yaklaştırır ya da dış köşelere açar"),
 };
 #undef C
 #undef E
-#undef K
+#undef KB
 #undef R
 
 const ParamInfo& paramInfo(int id) { return kParams[id]; }
 int paramCount() { return P_COUNT; }
+
+int modSlotParam(int slot) {
+    if (slot < 0 || slot >= MS_COUNT) return -1;
+    return P_HEADLAMP + slot;
+}
+int paramModSlot(int param) {
+    if (param >= P_HEADLAMP && param < P_HEADLAMP + MS_COUNT) return param - P_HEADLAMP;
+    return -1;
+}
 
 static bool centred(const ParamInfo& p) { return p.enumCount == 0 && p.minV == -p.maxV && p.defV == 0; }
 static uint8_t quant(const ParamInfo& p, float v) {
@@ -121,11 +153,14 @@ static const Pal kCal[] = {{"Fabrika", {0, 0, 0}}, {"Kırmızı", {0.72f, 0.05f,
 static const Pal kInt[] = {{"Fabrika", {0, 0, 0}}, {"Siyah", {0.05f, 0.05f, 0.055f}}, {"Konyak", {0.42f, 0.22f, 0.11f}},
                            {"Bordo", {0.32f, 0.06f, 0.07f}}, {"Krem", {0.78f, 0.72f, 0.62f}}, {"Gri", {0.36f, 0.36f, 0.37f}},
                            {"Lacivert", {0.08f, 0.11f, 0.22f}}};
+static const Pal kTrim[] = {{"Fabrika", {0, 0, 0}}, {"Saten siyah", {0.05f, 0.05f, 0.055f}}, {"Parlak siyah", {0.02f, 0.02f, 0.025f}},
+                            {"Gövde rengi", {0, 0, 0}}, {"Antrasit karbon", {0.12f, 0.125f, 0.135f}}, {"Alüminyum koruma", {0.64f, 0.66f, 0.68f}}};
 static const Pal* palette(int param, int* n) {
     switch (param) {
     case P_RIM_COLOR: *n = int(sizeof(kRim) / sizeof(kRim[0])); return kRim;
     case P_CALIPER: *n = int(sizeof(kCal) / sizeof(kCal[0])); return kCal;
     case P_INTERIOR: *n = int(sizeof(kInt) / sizeof(kInt[0])); return kInt;
+    case P_BODY_TRIM: *n = int(sizeof(kTrim) / sizeof(kTrim[0])); return kTrim;
     default: *n = 0; return nullptr;
     }
 }
@@ -138,7 +173,7 @@ void paletteColor(int param, int i, float srgb[3]) {
 int finishCount() { return int(sizeof(E_FIN) / sizeof(E_FIN[0])); }
 const char* finishName(int i) { return (i >= 0 && i < finishCount()) ? E_FIN[i] : ""; }
 
-// ------------------------------------------------------------------ .vveh
+// ------------------------------------------------------------------ .vveh (v4, backwards compatible with v2 and v3)
 static uint16_t crc16(const uint8_t* d, size_t n) {
     uint16_t c = 0xFFFF;
     for (size_t i = 0; i < n; ++i) {
@@ -147,7 +182,19 @@ static uint16_t crc16(const uint8_t* d, size_t n) {
     }
     return c;
 }
-static const uint8_t kVersion = 3;   // 3: region sliders (a v2 file opens with them at 0)
+static const uint8_t kVersion = 4;
+
+// Legacy v3 had 41 params: 0..18 identical to v4's 0..18, and 19..40 were the 22 region sliders:
+// P_NOSE_H..P_TAIL_LIFT (18 sliders) + P_HEAD_Y, P_HEAD_SIZE, P_TAILL_Y, P_TAILL_SIZE (4 sliders).
+static int mapV3Param(int idx) {
+    if (idx < 19) return idx;
+    if (idx < 19 + 18) return P_NOSE_H + (idx - 19);
+    if (idx == 37) return P_HEAD_Y;
+    if (idx == 38) return P_HEAD_SIZE;
+    if (idx == 39) return P_TAILL_Y;
+    if (idx == 40) return P_TAILL_SIZE;
+    return -1;
+}
 
 std::vector<uint8_t> saveSpec(const Spec& s) {
     std::vector<uint8_t> b = {'V', 'V', 'E', 'H', kVersion, uint8_t(P_COUNT)};
@@ -165,14 +212,44 @@ bool loadSpec(const uint8_t* d, size_t n, Spec& out, std::string* err) {
     if (n < 9 || std::memcmp(d, "VVEH", 4) != 0) return fail("VVEH dosyası değil");
     uint16_t c = crc16(d, n - 2);
     if ((d[n - 2] | (d[n - 1] << 8)) != c) return fail("CRC hatası (dosya bozuk)");
-    if (d[4] < 2) return fail("Bu dosya eski, formülle üretilen sürümden (v1); yeni kütüphaneyle açılamaz");
-    if (d[4] > kVersion) return fail("Daha yeni bir sürümle kaydedilmiş");
+    uint8_t ver = d[4];
+    if (ver < 2) return fail("Bu dosya eski, formülle üretilen sürümden (v1); yeni kütüphaneyle açılamaz");
+    if (ver > kVersion) return fail("Daha yeni bir sürümle kaydedilmiş");
     int cnt = d[5];
     if (size_t(6 + cnt + 1) > n - 2) return fail("Kısa dosya");
     Spec s;
-    for (int i = 0; i < cnt && i < P_COUNT; ++i) {
-        s.q[i] = d[6 + i];
-        if (kParams[i].enumCount > 0 && s.q[i] >= kParams[i].enumCount) s.q[i] = uint8_t(kParams[i].enumCount - 1);
+    if (ver <= 3) {
+        // v2 had 19 params (0..18), v3 had 41 params (remapped cleanly to v4 slots)
+        for (int i = 0; i < cnt; ++i) {
+            int dst = mapV3Param(i);
+            if (dst < 0 || dst >= P_COUNT) continue;
+            if (ver == 2 && (dst == P_FRONT_OH || dst == P_REAR_OH || dst == P_WHEELBASE || dst == P_WIDTH || dst == P_ROOF || dst == P_RIDE || dst == P_WHEEL_SIZE || dst == P_TRACK)) {
+                // v2 had narrower slider ranges; preserve exact physical value!
+                static const float v2Min[10] = {0, -0.15f, -0.15f, -0.08f, -0.05f, -0.08f, -0.03f, 0, 0.0f, 0.0f};
+                static const float v2Max[10] = {0,  0.15f,  0.15f,  0.08f,  0.06f,  0.10f,  0.05f, 0, 0.10f, 0.015f};
+                float phys = (dst <= P_RIDE && dst != P_RIDE)
+                    ? ((int(d[6 + i]) - 128) / 127.f) * v2Max[dst]
+                    : v2Min[dst] + (v2Max[dst] - v2Min[dst]) * (d[6 + i] / 255.f);
+                s.set(dst, phys);
+            } else if (ver == 3 && dst <= P_TRACK && dst != P_BODY && dst != P_WHEEL) {
+                static const float v3Min[10] = {0, -0.15f, -0.15f, -0.08f, -0.05f, -0.08f, -0.03f, 0, 0.0f, 0.0f};
+                static const float v3Max[10] = {0,  0.15f,  0.15f,  0.08f,  0.06f,  0.10f,  0.05f, 0, 0.10f, 0.015f};
+                bool ctr = (v3Min[dst] == -v3Max[dst]);
+                float phys = ctr ? clampf((int(d[6 + i]) - 128) / 127.f, -1.f, 1.f) * v3Max[dst]
+                                 : v3Min[dst] + (v3Max[dst] - v3Min[dst]) * (d[6 + i] / 255.f);
+                s.set(dst, phys);
+            } else {
+                s.q[dst] = d[6 + i];
+            }
+            if (kParams[dst].enumCount > 0 && s.q[dst] >= kParams[dst].enumCount)
+                s.q[dst] = uint8_t(kParams[dst].enumCount - 1);
+        }
+    } else {
+        for (int i = 0; i < cnt && i < P_COUNT; ++i) {
+            s.q[i] = d[6 + i];
+            if (kParams[i].enumCount > 0 && s.q[i] >= kParams[i].enumCount)
+                s.q[i] = uint8_t(kParams[i].enumCount - 1);
+        }
     }
     size_t nl = d[6 + cnt];
     if (6 + cnt + 1 + nl > n - 2) return fail("İsim alanı bozuk");

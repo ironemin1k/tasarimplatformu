@@ -1,4 +1,5 @@
-// vk_kit.cpp - .vkit reader, proportion bend and vehicle assembly
+// vk_kit.cpp - .vkit v1..v3 reader, self-adjusting automotive proportion solver,
+// conformal C1 fascia bay mapper, and vehicle assembly
 #include "vehgen.h"
 #include "vk_format.h"
 #include "vk_shape.h"
@@ -32,8 +33,10 @@ struct KBody {
     float hubs[4][3];
     float tyreR[2], tyreW[2], rimR[2], rimX0[2], rimX1[2];
     uint8_t factory[P_COUNT];
-    bool hasShape = false;              // kit v2+: windscreen, deck, lamp landmarks for the region field
-    mutable std::vector<float> shapeL;  // per-slider stretch at full travel, measured on first use
+    bool hasShape = false;
+    bool hasBays = false;
+    BayPatch bays[BAY_COUNT];
+    mutable std::vector<float> shapeL;
     std::vector<Material> mats;
     std::vector<Socket> sockets;
     std::vector<KPart> parts;
@@ -44,10 +47,19 @@ struct KWheel {
     std::vector<Material> mats;
     KPart rim;
 };
+struct KMod {
+    std::string name;
+    int slot = 0;
+    uint8_t flags = 0;
+    float refSpanU = 1.f, refSpanV = 1.f, refDepth = 0.03f;
+    std::vector<Material> mats;
+    std::vector<KPart> parts;
+};
 struct Kit {
     std::vector<std::vector<uint8_t>> blobs;   // decompressed
     std::vector<KBody> bodies;
     std::vector<KWheel> wheels;
+    std::vector<KMod> mods[MS_COUNT];
     size_t fileSize = 0;
 };
 
@@ -79,13 +91,20 @@ std::shared_ptr<Kit> loadKit(const uint8_t* d, size_t n, std::string* err) {
     auto fail = [&](const char* m) { if (err) *err = m; return std::shared_ptr<Kit>(); };
     if (n < 16 || std::memcmp(d, "VKIT", 4) != 0) return fail("VKIT dosyası değil");
     int kver = d[4];
-    if (kver < 1 || kver > 2) return fail("Bilinmeyen kütüphane sürümü");
+    if (kver < 1 || kver > 3) return fail("Bilinmeyen kütüphane sürümü");
+    int fileSlots = (kver >= 3) ? d[5] : 0;
     ByteReader hr(d, n); hr.i = 8;
     uint32_t nb = hr.u32(), nw = hr.u32();
-    if (nb > 256 || nw > 1024) return fail("Kütüphane başlığı bozuk");
+    if (nb > 256 || nw > 1024 || fileSlots > 32) return fail("Kütüphane başlığı bozuk");
+    uint32_t modCounts[32] = {};
+    uint32_t totalMods = 0;
+    for (int s = 0; s < fileSlots; ++s) { modCounts[s] = hr.u16(); totalMods += modCounts[s]; }
+    if (totalMods > 4096) return fail("Modül sayısı geçersiz");
+
     auto kit = std::make_shared<Kit>();
     kit->fileSize = n;
-    for (uint32_t k = 0; k < nb + nw; ++k) {
+    uint32_t totalBlobs = nb + nw + totalMods;
+    for (uint32_t k = 0; k < totalBlobs; ++k) {
         uint32_t off = hr.u32(), sz = hr.u32(), raw = hr.u32();
         if (hr.bad || size_t(off) + sz > n) return fail("Kütüphane kısa veya bozuk");
         std::vector<uint8_t> b;
@@ -106,7 +125,19 @@ std::shared_ptr<Kit> loadKit(const uint8_t* d, size_t n, std::string* err) {
         B.rimR[0] = r.f32(); B.rimR[1] = r.f32(); B.rimX0[0] = r.f32(); B.rimX1[0] = r.f32(); B.rimX0[1] = r.f32(); B.rimX1[1] = r.f32();
         int nf = kver >= 2 ? r.u8() : 19;
         { Spec def; std::memcpy(B.factory, def.q, P_COUNT); }
-        for (int i = 0; i < nf; ++i) { uint8_t f = r.u8(); if (i < P_COUNT) B.factory[i] = f; }
+        if (kver <= 2) {
+            // Legacy v1/v2 kits stored 19 or 41 factory bytes; keep 0..18 and leave new v4 sliders at 128 (0)
+            for (int i = 0; i < nf; ++i) { uint8_t f = r.u8(); if (i < 19) B.factory[i] = f; }
+        } else {
+            for (int i = 0; i < nf; ++i) { uint8_t f = r.u8(); if (i < P_COUNT) B.factory[i] = f; }
+        }
+        if (kver >= 3) {
+            int nbay = r.u8();
+            for (int i = 0; i < nbay; ++i) {
+                BayPatch bp = readBayPatch(r);
+                if (i < BAY_COUNT) { B.bays[i] = bp; if (bp.valid) B.hasBays = true; }
+            }
+        }
         int nm = r.u16();
         for (int i = 0; i < nm && !r.bad; ++i) B.mats.push_back(readMaterial(r));
         int ns = r.u16();
@@ -127,6 +158,22 @@ std::shared_ptr<Kit> loadKit(const uint8_t* d, size_t n, std::string* err) {
         if (np < 1 || !readPart(r, W.rim) || r.bad) return fail("Jant verisi bozuk");
         kit->wheels.push_back(std::move(W));
     }
+    uint32_t blobIdx = nb + nw;
+    for (int s = 0; s < fileSlots; ++s) {
+        for (uint32_t m = 0; m < modCounts[s]; ++m, ++blobIdx) {
+            auto& b = kit->blobs[blobIdx];
+            ByteReader r(b.data(), b.size());
+            KMod M;
+            M.name = r.str(); M.slot = r.u8(); M.flags = r.u8();
+            M.refSpanU = r.f32(); M.refSpanV = r.f32(); M.refDepth = r.f32();
+            int nm = r.u16();
+            for (int i = 0; i < nm && !r.bad; ++i) M.mats.push_back(readMaterial(r));
+            int np = r.u16();
+            for (int i = 0; i < np && !r.bad; ++i) { KPart p; if (!readPart(r, p)) break; M.parts.push_back(std::move(p)); }
+            if (r.bad) return fail("Modül verisi bozuk");
+            if (s < MS_COUNT) kit->mods[s].push_back(std::move(M));
+        }
+    }
     return kit;
 }
 
@@ -145,15 +192,26 @@ const char* kitBodyName(const Kit& k, int i) { return (i >= 0 && i < kitBodyCoun
 const char* kitBodyDesc(const Kit& k, int i) { return (i >= 0 && i < kitBodyCount(k)) ? k.bodies[i].desc.c_str() : ""; }
 int kitWheelCount(const Kit& k) { return int(k.wheels.size()); }
 const char* kitWheelName(const Kit& k, int i) { return (i >= 0 && i < kitWheelCount(k)) ? k.wheels[i].name.c_str() : ""; }
+int kitModCount(const Kit& k, int slot) { return (slot >= 0 && slot < MS_COUNT) ? int(k.mods[slot].size()) : 0; }
+const char* kitModName(const Kit& k, int slot, int i) {
+    return (slot >= 0 && slot < MS_COUNT && i >= 0 && i < int(k.mods[slot].size())) ? k.mods[slot][i].name.c_str() : "";
+}
 size_t kitByteSize(const Kit& k) { return k.fileSize; }
+
+static ShapeBody makeShapeBody(const KBody& B) {
+    ShapeBody sb{};
+    sb.anchors = B.anchors;
+    sb.hasBays = B.hasBays;
+    std::memcpy(sb.hubs, B.hubs, sizeof(sb.hubs));
+    for (int a = 0; a < 2; ++a) { sb.tyreR[a] = B.tyreR[a]; sb.tyreW[a] = B.tyreW[a]; }
+    return sb;
+}
 
 float shapeScale(const Kit& k, const Spec& s) {
     if (k.bodies.empty()) return 1;
     const KBody& B = k.bodies[std::min<int>(s.geti(P_BODY), int(k.bodies.size()) - 1)];
     if (!B.hasShape) return 1;
-    ShapeBody sb{}; sb.anchors = B.anchors;
-    std::memcpy(sb.hubs, B.hubs, sizeof(sb.hubs));
-    for (int a = 0; a < 2; ++a) { sb.tyreR[a] = B.tyreR[a]; sb.tyreW[a] = B.tyreW[a]; }
+    ShapeBody sb = makeShapeBody(B);
     if (B.shapeL.empty()) B.shapeL = ShapeField::measure(sb);
     float vals[P_REGION_COUNT];
     for (int i = 0; i < P_REGION_COUNT; ++i) vals[i] = s.get(P_REGION_FIRST + i);
@@ -164,9 +222,7 @@ float shapeTravel(const Kit& k, const Spec& s, int param) {
     if (k.bodies.empty() || param < P_REGION_FIRST || param >= P_COUNT) return 0;
     const KBody& B = k.bodies[std::min<int>(s.geti(P_BODY), int(k.bodies.size()) - 1)];
     if (!B.hasShape) return 0;
-    ShapeBody sb{}; sb.anchors = B.anchors;
-    std::memcpy(sb.hubs, B.hubs, sizeof(sb.hubs));
-    for (int a = 0; a < 2; ++a) { sb.tyreR[a] = B.tyreR[a]; sb.tyreW[a] = B.tyreW[a]; }
+    ShapeBody sb = makeShapeBody(B);
     if (B.shapeL.empty()) B.shapeL = ShapeField::measure(sb);
     return ShapeField::travel(B.shapeL, param - P_REGION_FIRST);
 }
@@ -174,9 +230,7 @@ float shapeStretch(const Kit& k, const Spec& s) {
     if (k.bodies.empty()) return 0;
     const KBody& B = k.bodies[std::min<int>(s.geti(P_BODY), int(k.bodies.size()) - 1)];
     if (!B.hasShape) return 0;
-    ShapeBody sb{}; sb.anchors = B.anchors;
-    std::memcpy(sb.hubs, B.hubs, sizeof(sb.hubs));
-    for (int a = 0; a < 2; ++a) { sb.tyreR[a] = B.tyreR[a]; sb.tyreW[a] = B.tyreW[a]; }
+    ShapeBody sb = makeShapeBody(B);
     if (B.shapeL.empty()) B.shapeL = ShapeField::measure(sb);
     float vals[P_REGION_COUNT];
     for (int i = 0; i < P_REGION_COUNT; ++i) vals[i] = s.get(P_REGION_FIRST + i);
@@ -202,7 +256,6 @@ static bool decodeMesh(const KMesh& m, int lod, Part& out) {
     if (meshopt_decodeVertexBuffer(qv.data(), m.nv, sizeof(QVertex), m.vb, m.vbLen) != 0) return false;
     out.indices.resize(L.ic);
     if (meshopt_decodeIndexBuffer(out.indices.data(), L.ic, sizeof(uint32_t), L.ib, L.ibLen) != 0) return false;
-    // keep only referenced vertices (LODs use a subset)
     std::vector<uint32_t> remap(m.nv, ~0u);
     out.verts.clear();
     for (auto& i : out.indices) {
@@ -221,14 +274,10 @@ static bool decodeMesh(const KMesh& m, int lod, Part& out) {
 }
 
 // ------------------------------------------------------------------ proportion bend
-// A separable, strictly increasing map (x, y, z) -> (sx*x, g(y), f(z)). Because
-// each axis map is monotone, the bend is one-to-one: two surfaces that do not
-// touch before the bend cannot touch after it. Around the axles f has slope 1,
-// so the wheel arches keep their exact shape.
 struct Bend {
     float sx = 1;
-    float z0 = 0, dz = 1; std::vector<float> fz, sz;   // tables over z
-    float y0 = 0, dy = 1; std::vector<float> gy, sy;   // tables over y
+    float z0 = 0, dz = 1; std::vector<float> fz, sz;
+    float y0 = 0, dy = 1; std::vector<float> gy, sy;
     float rideDy = 0;
     static float smooth(float a, float b, float x) {
         float t = (x - a) / (b - a); t = t < 0 ? 0 : (t > 1 ? 1 : t);
@@ -242,7 +291,6 @@ struct Bend {
         for (int i = 0; i < N; ++i) S[i] = slope(lo + od * i);
         F[0] = 0;
         for (int i = 1; i < N; ++i) F[i] = F[i - 1] + 0.5f * (S[i - 1] + S[i]) * od;
-        // shift so that anchor maps to anchorValue
         float t = (anchor - lo) / od; int k = std::max(0, std::min(N - 2, int(t))); float fr = t - k;
         float fa = F[k] + (F[k + 1] - F[k]) * fr;
         for (auto& f : F) f += anchorValue - fa;
@@ -267,10 +315,10 @@ struct Bend {
             if (l > 0) { n[0] /= l; n[1] /= l; n[2] /= l; }
         }
     }
-    void slopes(const float p[3], float D[3]) const {      // diagonal Jacobian at point p
+    void slopes(const float p[3], float D[3]) const {
         D[0] = sx; look(gy, sy, y0, dy, p[1], &D[1]); look(fz, sz, z0, dz, p[2], &D[2]);
     }
-    void applyDir(const float p[3], float a[3]) const {   // tangent direction at point p
+    void applyDir(const float p[3], float a[3]) const {
         float dfz, dgy;
         look(fz, sz, z0, dz, p[2], &dfz);
         look(gy, sy, y0, dy, p[1], &dgy);
@@ -286,11 +334,11 @@ static float s2l(float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.
 static void applyFinish(Material& m, int finish) {
     m.flags &= ~uint32_t(MF_FLAKES); m.flakes = 0;
     switch (finish) {
-    case 0: m.metallic = 0.0f; m.roughness = 0.26f; m.clearcoat = 1; m.clearcoatRoughness = 0.02f; break;            // parlak
-    case 1: m.metallic = 0.70f; m.roughness = 0.32f; m.clearcoat = 1; m.clearcoatRoughness = 0.02f; m.flakes = 0.6f; m.flags |= MF_FLAKES; break;
-    case 2: m.metallic = 0.45f; m.roughness = 0.30f; m.clearcoat = 1; m.clearcoatRoughness = 0.02f; m.flakes = 1.0f; m.flags |= MF_FLAKES; break;
-    case 3: m.metallic = 0.20f; m.roughness = 0.62f; m.clearcoat = 0; break;                                           // mat
-    default: m.metallic = 0.35f; m.roughness = 0.44f; m.clearcoat = 0.35f; m.clearcoatRoughness = 0.28f; break;       // saten
+    case 0: m.metallic = 0.0f; m.roughness = 0.24f; m.clearcoat = 1; m.clearcoatRoughness = 0.02f; break;            // parlak
+    case 1: m.metallic = 0.72f; m.roughness = 0.30f; m.clearcoat = 1; m.clearcoatRoughness = 0.02f; m.flakes = 0.6f; m.flags |= MF_FLAKES; break;
+    case 2: m.metallic = 0.48f; m.roughness = 0.28f; m.clearcoat = 1; m.clearcoatRoughness = 0.02f; m.flakes = 1.0f; m.flags |= MF_FLAKES; break;
+    case 3: m.metallic = 0.22f; m.roughness = 0.62f; m.clearcoat = 0; break;                                           // mat
+    default: m.metallic = 0.38f; m.roughness = 0.42f; m.clearcoat = 0.35f; m.clearcoatRoughness = 0.26f; break;       // saten
     }
 }
 
@@ -341,10 +389,25 @@ static void recolour(std::vector<Material>& mats, const Spec& s) {
             int c = s.geti(P_INTERIOR);
             if (c == 0) break;
             float rgb[3]; paletteColor(P_INTERIOR, c, rgb);
-            // keep the authored contrast between main and secondary leather
             float lum = 0.2126f * m.base[0] + 0.7152f * m.base[1] + 0.0722f * m.base[2];
             float k = lum < 0.02f ? 0.45f : 1.0f;
             for (int i = 0; i < 3; ++i) m.base[i] = s2l(rgb[i]) * k;
+            break;
+        }
+        case R_BODY_TRIM: {
+            int c = s.geti(P_BODY_TRIM);
+            if (c == 0) break;
+            if (c == 3) {   // body-colour matched lower trim!
+                for (int i = 0; i < 3; ++i) m.base[i] = paint[i];
+                applyFinish(m, s.geti(P_FINISH));
+                break;
+            }
+            float rgb[3]; paletteColor(P_BODY_TRIM, c, rgb);
+            for (int i = 0; i < 3; ++i) m.base[i] = s2l(rgb[i]);
+            m.metallic = (c == 5) ? 0.85f : (c == 4 ? 0.25f : 0.05f);
+            m.roughness = (c == 2) ? 0.10f : (c == 5 ? 0.28f : (c == 4 ? 0.34f : 0.52f));
+            m.clearcoat = (c == 2 || c == 4) ? 0.9f : 0.f;
+            m.clearcoatRoughness = 0.04f;
             break;
         }
         default: break;
@@ -353,14 +416,8 @@ static void recolour(std::vector<Material>& mats, const Spec& s) {
 }
 
 // ------------------------------------------------------------------ refinement + mapping
-// The shaping map F (region field, then the proportion bend) is smooth but not linear, so a
-// flat triangle mapped by its corners leaves the curved surface F would give it. Edges whose
-// chord error, estimated from the change of F's Jacobian along the edge, exceeds tol are
-// split (passes rounds at most). The decision depends only on the two end positions, so
-// neighbouring triangles and coincident edges of neighbouring parts split the same way: no
-// cracks. Afterwards every vertex is mapped and its normal transformed by J^-T.
 using MapFn = std::function<void(const float*, float*, float*)>;
-static const float kMaxEdge = 0.25f;   // p -> F(p), J (row-major 3x3)
+static const float kMaxEdge = 0.25f;
 static void mapPart(Part& p, const MapFn& FJ, float tol, int passes, std::vector<float>& rest) {
     std::vector<float> M, J;
     auto evalFrom = [&](size_t from) {
@@ -368,12 +425,10 @@ static void mapPart(Part& p, const MapFn& FJ, float tol, int passes, std::vector
         for (size_t i = from; i < p.verts.size(); ++i) FJ(p.verts[i].pos, &M[3 * i], &J[9 * i]);
     };
     evalFrom(0);
-    size_t fresh = 0;   // vertices from this index on came from the last pass: only edges that touch them are tested again
+    size_t fresh = 0;
     for (int pass = 0; tol > 0 && pass < passes; ++pass) {
         size_t nv0 = p.verts.size();
-        // edges of this pass, grouped by their lower vertex (CSR): edge id = slot
         std::vector<uint32_t> start(nv0 + 1, 0), adj;
-        // after the first pass only edges that touch a vertex of the last pass can split
         auto live = [&](uint32_t a, uint32_t b) { return pass == 0 || std::max(a, b) >= fresh; };
         for (size_t i = 0; i < p.indices.size(); i += 3)
             for (int e = 0; e < 3; ++e) { uint32_t a = p.indices[i + e], b = p.indices[i + (e + 1) % 3]; if (live(a, b)) start[std::min(a, b) + 1]++; }
@@ -382,60 +437,54 @@ static void mapPart(Part& p, const MapFn& FJ, float tol, int passes, std::vector
         { std::vector<uint32_t> fill(start.begin(), start.end() - 1);
           for (size_t i = 0; i < p.indices.size(); i += 3)
               for (int e = 0; e < 3; ++e) { uint32_t a = p.indices[i + e], b = p.indices[i + (e + 1) % 3]; if (live(a, b)) adj[fill[std::min(a, b)]++] = std::max(a, b); } }
-        std::vector<uint32_t> result(adj.size(), 0xFFFFFFFEu);   // 0xFFFFFFFE: not decided yet
+        std::vector<uint32_t> result(adj.size(), 0xFFFFFFFEu);
         auto midOf = [&](uint32_t a, uint32_t b) -> uint32_t {
-            if (a > b) std::swap(a, b);   // same result from both triangles of the edge
+            if (a > b) std::swap(a, b);
             if (!live(a, b)) return ~0u;
             uint32_t id = start[a];
-            while (adj[id] != b) ++id;   // the first slot that holds b (duplicates share it)
+            while (adj[id] != b) ++id;
             if (result[id] != 0xFFFFFFFEu) return result[id];
             uint32_t r = ~0u;
             if (pass == 0 || b >= fresh) {
-            // compute in an order fixed by position, not by index: duplicated vertices of a seam
-            // then reach exactly the same decision, bit for bit
-            uint32_t ea = a, eb = b;
-            {
-                const float *qa = p.verts[a].pos, *qb = p.verts[b].pos;
-                if (qb[0] < qa[0] || (qb[0] == qa[0] && (qb[1] < qa[1] || (qb[1] == qa[1] && qb[2] < qa[2])))) std::swap(ea, eb);
-            }
-            const float *pa = p.verts[ea].pos, *pb = p.verts[eb].pos, *Ja = &J[9 * ea], *Jb = &J[9 * eb], *Ma = &M[3 * ea], *Mb = &M[3 * eb];
-            float e[3] = {pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]};
-            float len2 = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
-            // very long edges always split: a single bisection of a big panel only creates new
-            // long edges to the opposite corner, so the adaptive test alone never converges there
-            bool split = len2 > kMaxEdge * kMaxEdge;
-            if (!split && len2 > 16.f * tol * tol) {    // shorter edges cannot bend by tol
-                // midpoint: its distance from the chord, and the slope change on each half
-                float pm[3] = {pa[0] + 0.5f * e[0], pa[1] + 0.5f * e[1], pa[2] + 0.5f * e[2]}, Mm[3], Jm[9];
-                FJ(pm, Mm, Jm);
-                float err = 0, h1 = 0, h2 = 0;
-                for (int r2 = 0; r2 < 3; ++r2) {
-                    float c = Mm[r2] - 0.5f * (Ma[r2] + Mb[r2]); err += c * c;
-                    float u = (Jm[3 * r2] - Ja[3 * r2]) * e[0] + (Jm[3 * r2 + 1] - Ja[3 * r2 + 1]) * e[1] + (Jm[3 * r2 + 2] - Ja[3 * r2 + 2]) * e[2];
-                    float w = (Jb[3 * r2] - Jm[3 * r2]) * e[0] + (Jb[3 * r2 + 1] - Jm[3 * r2 + 1]) * e[1] + (Jb[3 * r2 + 2] - Jm[3 * r2 + 2]) * e[2];
-                    h1 += u * u; h2 += w * w;
+                uint32_t ea = a, eb = b;
+                {
+                    const float *qa = p.verts[a].pos, *qb = p.verts[b].pos;
+                    if (qb[0] < qa[0] || (qb[0] == qa[0] && (qb[1] < qa[1] || (qb[1] == qa[1] && qb[2] < qa[2])))) std::swap(ea, eb);
                 }
-                // half-edge chord error ~ |dJ (e/2)| / 8
-                split = err > tol * tol || h1 > 256.f * tol * tol || h2 > 256.f * tol * tol;
-                if (!split && len2 > 0.15f * 0.15f) {   // long edges: also the quarter points
-                    for (float t : {0.25f, 0.75f}) {
-                        float pq[3] = {pa[0] + t * e[0], pa[1] + t * e[1], pa[2] + t * e[2]}, Mq[3], Jq[9];
-                        FJ(pq, Mq, Jq);
-                        float eq = 0;
-                        for (int r2 = 0; r2 < 3; ++r2) { float c = Mq[r2] - ((1 - t) * Ma[r2] + t * Mb[r2]); eq += c * c; }
-                        if (eq > tol * tol) { split = true; break; }
+                const float *pa = p.verts[ea].pos, *pb = p.verts[eb].pos, *Ja = &J[9 * ea], *Jb = &J[9 * eb], *Ma = &M[3 * ea], *Mb = &M[3 * eb];
+                float e[3] = {pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]};
+                float len2 = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+                bool split = len2 > kMaxEdge * kMaxEdge;
+                if (!split && len2 > 16.f * tol * tol) {
+                    float pm[3] = {pa[0] + 0.5f * e[0], pa[1] + 0.5f * e[1], pa[2] + 0.5f * e[2]}, Mm[3], Jm[9];
+                    FJ(pm, Mm, Jm);
+                    float err = 0, h1 = 0, h2 = 0;
+                    for (int r2 = 0; r2 < 3; ++r2) {
+                        float c = Mm[r2] - 0.5f * (Ma[r2] + Mb[r2]); err += c * c;
+                        float u = (Jm[3 * r2] - Ja[3 * r2]) * e[0] + (Jm[3 * r2 + 1] - Ja[3 * r2 + 1]) * e[1] + (Jm[3 * r2 + 2] - Ja[3 * r2 + 2]) * e[2];
+                        float w = (Jb[3 * r2] - Jm[3 * r2]) * e[0] + (Jb[3 * r2 + 1] - Jm[3 * r2 + 1]) * e[1] + (Jb[3 * r2 + 2] - Jm[3 * r2 + 2]) * e[2];
+                        h1 += u * u; h2 += w * w;
+                    }
+                    split = err > tol * tol || h1 > 256.f * tol * tol || h2 > 256.f * tol * tol;
+                    if (!split && len2 > 0.15f * 0.15f) {
+                        for (float t : {0.25f, 0.75f}) {
+                            float pq[3] = {pa[0] + t * e[0], pa[1] + t * e[1], pa[2] + t * e[2]}, Mq[3], Jq[9];
+                            FJ(pq, Mq, Jq);
+                            float eq = 0;
+                            for (int r2 = 0; r2 < 3; ++r2) { float c = Mq[r2] - ((1 - t) * Ma[r2] + t * Mb[r2]); eq += c * c; }
+                            if (eq > tol * tol) { split = true; break; }
+                        }
                     }
                 }
-            }
-            if (split) {
-                const Vertex &va = p.verts[ea], &vb = p.verts[eb];
-                Vertex v = va;
-                for (int c = 0; c < 3; ++c) { v.pos[c] = 0.5f * (va.pos[c] + vb.pos[c]); v.nrm[c] = va.nrm[c] + vb.nrm[c]; }
-                float l = std::sqrt(v.nrm[0] * v.nrm[0] + v.nrm[1] * v.nrm[1] + v.nrm[2] * v.nrm[2]);
-                if (l > 1e-12f) for (float& c : v.nrm) c /= l; else std::memcpy(v.nrm, va.nrm, sizeof(v.nrm));
-                r = uint32_t(p.verts.size());
-                p.verts.push_back(v);
-            }
+                if (split) {
+                    const Vertex &va = p.verts[ea], &vb = p.verts[eb];
+                    Vertex v = va;
+                    for (int c = 0; c < 3; ++c) { v.pos[c] = 0.5f * (va.pos[c] + vb.pos[c]); v.nrm[c] = va.nrm[c] + vb.nrm[c]; }
+                    float l = std::sqrt(v.nrm[0] * v.nrm[0] + v.nrm[1] * v.nrm[1] + v.nrm[2] * v.nrm[2]);
+                    if (l > 1e-12f) for (float& c : v.nrm) c /= l; else std::memcpy(v.nrm, va.nrm, sizeof(v.nrm));
+                    r = uint32_t(p.verts.size());
+                    p.verts.push_back(v);
+                }
             }
             result[id] = r;
             return r;
@@ -448,7 +497,7 @@ static void mapPart(Part& p, const MapFn& FJ, float tol, int passes, std::vector
             for (uint32_t i = sm.firstIndex; i < sm.firstIndex + sm.indexCount; i += 3) {
                 uint32_t v[3] = {p.indices[i], p.indices[i + 1], p.indices[i + 2]};
                 if (pass > 0 && v[0] < fresh && v[1] < fresh && v[2] < fresh) { idx.push_back(v[0]); idx.push_back(v[1]); idx.push_back(v[2]); continue; }
-                uint32_t m[3] = {midOf(v[0], v[1]), midOf(v[1], v[2]), midOf(v[2], v[0])};   // m[e] on edge v[e] -> v[e+1]
+                uint32_t m[3] = {midOf(v[0], v[1]), midOf(v[1], v[2]), midOf(v[2], v[0])};
                 int n = (m[0] != ~0u) + (m[1] != ~0u) + (m[2] != ~0u);
                 auto tri = [&](uint32_t a, uint32_t b, uint32_t c) { idx.push_back(a); idx.push_back(b); idx.push_back(c); };
                 if (n == 0) { tri(v[0], v[1], v[2]); continue; }
@@ -456,7 +505,7 @@ static void mapPart(Part& p, const MapFn& FJ, float tol, int passes, std::vector
                     tri(v[0], m[0], m[2]); tri(m[0], v[1], m[1]); tri(m[2], m[1], v[2]); tri(m[0], m[1], m[2]);
                     continue;
                 }
-                int r = 0;   // rotate so that edge 0 is split and, for two splits, edge 1 too
+                int r = 0;
                 if (n == 1) { while (m[r] == ~0u) ++r; }
                 else { while (!(m[r] != ~0u && m[(r + 1) % 3] != ~0u)) ++r; }
                 uint32_t a = v[r], b = v[(r + 1) % 3], c = v[(r + 2) % 3], mab = m[r], mbc = m[(r + 1) % 3];
@@ -477,7 +526,6 @@ static void mapPart(Part& p, const MapFn& FJ, float tol, int passes, std::vector
         Vertex& v = p.verts[i];
         std::memcpy(&rest[3 * i], v.pos, 12);
         const float* A = &J[9 * i];
-        // normal: inverse transpose = cofactor matrix (the determinant only scales)
         float C[9] = {A[4] * A[8] - A[5] * A[7], A[5] * A[6] - A[3] * A[8], A[3] * A[7] - A[4] * A[6],
                       A[2] * A[7] - A[1] * A[8], A[0] * A[8] - A[2] * A[6], A[1] * A[6] - A[0] * A[7],
                       A[1] * A[5] - A[2] * A[4], A[2] * A[3] - A[0] * A[5], A[0] * A[4] - A[1] * A[3]};
@@ -489,6 +537,52 @@ static void mapPart(Part& p, const MapFn& FJ, float tol, int passes, std::vector
     }
 }
 
+// ------------------------------------------------------------------ conformal bay layout & mapping
+struct BayLayout {
+    float cu = 0, cv = 0;           // translation in normalized bay UV
+    float su = 1, sv = 1, sw = 1;   // scale in U, V, normal depth W
+    float kuv = 0, kvu = 0;         // shear (e.g. headlamp angry/classic slant: v' += kvu * u)
+    bool isIdentity() const {
+        return std::fabs(cu) < 1e-5f && std::fabs(cv) < 1e-5f &&
+               std::fabs(su - 1.f) < 1e-5f && std::fabs(sv - 1.f) < 1e-5f && std::fabs(sw - 1.f) < 1e-5f &&
+               std::fabs(kuv) < 1e-5f && std::fabs(kvu) < 1e-5f;
+    }
+};
+
+// Maps a vertex from normalized bay coordinates (u, v, w) onto the curved C1 BayPatch S(u', v') + w' N(u', v')
+static void evalBayPoint(const BayPatch& bay, const BayLayout& lay, const float uvw[3], const float n_uvw[3],
+                         float outP[3], float outN[3]) {
+    float u = lay.cu + lay.su * uvw[0] + lay.kuv * uvw[1];
+    float v = lay.cv + lay.kvu * uvw[0] + lay.sv * uvw[1];
+    float w = lay.sw * uvw[2];
+    float S[3], N[3], dSu[3], dSv[3];
+    bay.eval(u, v, S, N, dSu, dSv);
+    for (int c = 0; c < 3; ++c) outP[c] = S[c] + w * N[c];
+    if (outN && n_uvw) {
+        // Columns of Jacobian B = [dP/du_0, dP/dv_0, dP/dw_0]
+        float b0[3], b1[3], b2[3];
+        for (int c = 0; c < 3; ++c) {
+            b0[c] = lay.su * dSu[c] + lay.kvu * dSv[c];
+            b1[c] = lay.kuv * dSu[c] + lay.sv * dSv[c];
+            b2[c] = lay.sw * N[c];
+        }
+        // Cofactor matrix of B (rows = b1 x b2, b2 x b0, b0 x b1 in column convention -> B^-T * det)
+        float c0[3] = {b1[1] * b2[2] - b1[2] * b2[1], b1[2] * b2[0] - b1[0] * b2[2], b1[0] * b2[1] - b1[1] * b2[0]};
+        float c1[3] = {b2[1] * b0[2] - b2[2] * b0[1], b2[2] * b0[0] - b2[0] * b0[2], b2[0] * b0[1] - b2[1] * b0[0]};
+        float c2[3] = {b0[1] * b1[2] - b0[2] * b1[1], b0[2] * b1[0] - b0[0] * b1[2], b0[0] * b1[1] - b0[1] * b1[0]};
+        float det = b0[0] * c0[0] + b0[1] * c0[1] + b0[2] * c0[2];
+        float sgn = det < 0 ? -1.f : 1.f;
+        float n[3] = {
+            (c0[0] * n_uvw[0] + c1[0] * n_uvw[1] + c2[0] * n_uvw[2]) * sgn,
+            (c0[1] * n_uvw[0] + c1[1] * n_uvw[1] + c2[1] * n_uvw[2]) * sgn,
+            (c0[2] * n_uvw[0] + c1[2] * n_uvw[1] + c2[2] * n_uvw[2]) * sgn
+        };
+        float l = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+        if (l > 1e-12f) { outN[0] = n[0] / l; outN[1] = n[1] / l; outN[2] = n[2] / l; }
+        else { outN[0] = N[0]; outN[1] = N[1]; outN[2] = N[2]; }
+    }
+}
+
 // ------------------------------------------------------------------ assembly
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     VehicleMesh out;
@@ -497,32 +591,53 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     const KWheel* W = kit.wheels.empty() ? nullptr : &kit.wheels[std::min<int>(s.geti(P_WHEEL), int(kit.wheels.size()) - 1)];
     const float* A = B.anchors;
 
-    // ---- bend
-    Bend bend;
-    bend.sx = 1 + s.get(P_WIDTH);
+    // ---- 1. Self-adjusting global proportion solver (keeps ratios within believable automotive envelopes)
     float zF = B.hubs[0][2], zR = B.hubs[2][2], aF = A[A_ARCH_F], aR = A[A_ARCH_R];
+    float DW = std::max(0.45f, B.tyreR[0] + B.tyreR[1]);
+    float baseWB = std::max(1.5f, zF - zR);
+    float baseFOH = std::max(0.3f, A[A_NOSE_Z] - zF);
+    float baseROH = std::max(0.3f, zR - A[A_TAIL_Z]);
+    float baseH = std::max(0.9f, A[A_ROOF_Y]);
+    float belt = A[A_BELT_Y];
+
+    float kW = 1.f + s.get(P_WHEELBASE);
+    float kF = 1.f + s.get(P_FRONT_OH);
+    float kR = 1.f + s.get(P_REAR_OH);
+    float kRoof = 1.f + s.get(P_ROOF);
+
+    // Enforce golden wheelbase-to-wheel-diameter envelope [3.20, 4.70]
+    float midSpan = std::max(0.25f, baseWB - 2.f * (aF + aR) * 0.5f);
+    float targetWB = baseWB + (kW - 1.f) * midSpan;
+    float minWB = 3.20f * DW, maxWB = 4.70f * DW;
+    if (targetWB < minWB) kW = 1.f + (minWB - baseWB) / midSpan;
+    if (targetWB > maxWB) kW = 1.f + (maxWB - baseWB) / midSpan;
+
+    // Enforce roof-height-to-wheel-diameter envelope [1.56, 2.72]
+    float greenH = std::max(0.20f, baseH - belt);
+    float targetH = belt + greenH * kRoof;
+    if (targetH < 1.56f * DW) kRoof = std::max(0.75f, (1.56f * DW - belt) / greenH);
+    if (targetH > 2.72f * DW) kRoof = std::min(1.30f, (2.72f * DW - belt) / greenH);
+
+    Bend bend;
+    bend.sx = 1.f + s.get(P_WIDTH);
     const float band = 0.16f;
-    float kF = 1 + s.get(P_FRONT_OH), kR = 1 + s.get(P_REAR_OH), kW = 1 + s.get(P_WHEELBASE);
     auto zSlope = [&](float z) {
         float front = Bend::smooth(zF + aF, zF + aF + band, z);
-        float rear = 1 - Bend::smooth(zR - aR - band, zR - aR, z);
-        float mid = Bend::smooth(zR + aR, zR + aR + band, z) * (1 - Bend::smooth(zF - aF - band, zF - aF, z));
-        return 1 + (kF - 1) * front + (kR - 1) * rear + (kW - 1) * mid;
+        float rear = 1.f - Bend::smooth(zR - aR - band, zR - aR, z);
+        float mid = Bend::smooth(zR + aR, zR + aR + band, z) * (1.f - Bend::smooth(zF - aF - band, zF - aF, z));
+        return 1.f + (kF - 1.f) * front + (kR - 1.f) * rear + (kW - 1.f) * mid;
     };
-    Bend::build(bend.fz, bend.sz, A[A_TAIL_Z] - 0.6f, A[A_NOSE_Z] + 0.6f, 0.5f * (zF + zR), 0.5f * (zF + zR), zSlope, bend.z0, bend.dz);
-    float kRoof = 1 + s.get(P_ROOF), belt = A[A_BELT_Y];
-    auto ySlope = [&](float y) { return 1 + (kRoof - 1) * Bend::smooth(belt - 0.04f, belt + 0.12f, y); };
-    Bend::build(bend.gy, bend.sy, -0.3f, A[A_ROOF_Y] + 0.6f, 0, 0, ySlope, bend.y0, bend.dy);
-    // ride height: lowering is limited by the space above the tyres and under the body
-    float ride = s.get(P_RIDE);
-    ride = std::max(-A[A_RIDE_DOWN], std::min(A[A_RIDE_UP], ride));   // tested against the tyres when the kit was built
-    bend.rideDy = ride;
+    Bend::build(bend.fz, bend.sz, A[A_TAIL_Z] - 0.7f, A[A_NOSE_Z] + 0.7f, 0.5f * (zF + zR), 0.5f * (zF + zR), zSlope, bend.z0, bend.dz);
+    auto ySlope = [&](float y) { return 1.f + (kRoof - 1.f) * Bend::smooth(belt - 0.04f, belt + 0.12f, y); };
+    Bend::build(bend.gy, bend.sy, -0.3f, A[A_ROOF_Y] + 0.7f, 0, 0, ySlope, bend.y0, bend.dy);
 
-    // ---- region field (before the bend: shapes the authored body, the bend then sets proportions)
-    ShapeBody sb{};
-    sb.anchors = A;
-    std::memcpy(sb.hubs, B.hubs, sizeof(sb.hubs));
-    for (int a = 0; a < 2; ++a) { sb.tyreR[a] = B.tyreR[a]; sb.tyreW[a] = B.tyreW[a]; }
+    float ride = s.get(P_RIDE);
+    ride = std::max(-A[A_RIDE_DOWN], std::min(A[A_RIDE_UP], ride));
+    bend.rideDy = ride;
+    (void)baseFOH; (void)baseROH;
+
+    // ---- 2. Coupled region & silhouette field
+    ShapeBody sb = makeShapeBody(B);
     ShapeField field;
     if (B.hasShape) {
         float vals[P_REGION_COUNT];
@@ -530,36 +645,75 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         if (B.shapeL.empty()) B.shapeL = ShapeField::measure(sb);
         field.build(sb, vals, &B.shapeL);
     }
-    bool shaped = !field.empty() || bend.sx != 1 || kF != 1 || kR != 1 || kW != 1 || kRoof != 1;
+    bool shaped = !field.empty() || bend.sx != 1.f || kF != 1.f || kR != 1.f || kW != 1.f || kRoof != 1.f || bend.rideDy != 0.f;
 
-    // ---- materials: body, then wheel design
+    // ---- 3. Materials: body, wheel, and active modular parts
     out.materials = B.mats;
     size_t wheelMatBase = out.materials.size();
     if (W) out.materials.insert(out.materials.end(), W->mats.begin(), W->mats.end());
+
+    const KMod* chosenMods[MS_COUNT] = {};
+    size_t modMatBase[MS_COUNT] = {};
+    if (B.hasBays) {
+        for (int slot = 0; slot < MS_COUNT; ++slot) {
+            if (kit.mods[slot].empty()) continue;
+            int idx = std::max(0, std::min(s.geti(modSlotParam(slot)), int(kit.mods[slot].size()) - 1));
+            const KMod& M = kit.mods[slot][idx];
+            if (M.flags & MODF_EMPTY) continue;
+            chosenMods[slot] = &M;
+            modMatBase[slot] = out.materials.size();
+            out.materials.insert(out.materials.end(), M.mats.begin(), M.mats.end());
+        }
+    }
     recolour(out.materials, s);
 
-    // ---- body parts
+    // Track host hinges in rest space (before shaping) so modular hood/spoiler/mirror parts inherit exact hinges!
+    struct HingeInfo { bool found = false; int kind = PK_STATIC; float pivot[3] = {}, axis[3] = {0, 1, 0}, openAngle = 0; };
+    HingeInfo hoodHinge, trunkHinge, doorLHinge, doorRHinge;
     for (const KPart& kp : B.parts) {
-        if (kp.category >= 3) continue;   // wheel parts below
+        if (kp.kind == PK_HOOD && !hoodHinge.found) {
+            hoodHinge = {true, PK_HOOD, {kp.pivot[0], kp.pivot[1], kp.pivot[2]}, {kp.axis[0], kp.axis[1], kp.axis[2]}, kp.openAngle};
+        } else if (kp.kind == PK_TRUNK && !trunkHinge.found) {
+            trunkHinge = {true, PK_TRUNK, {kp.pivot[0], kp.pivot[1], kp.pivot[2]}, {kp.axis[0], kp.axis[1], kp.axis[2]}, kp.openAngle};
+        } else if (kp.kind == PK_DOOR) {
+            if (kp.name.find("Door_F_L") != std::string::npos)
+                doorLHinge = {true, PK_DOOR, {kp.pivot[0], kp.pivot[1], kp.pivot[2]}, {kp.axis[0], kp.axis[1], kp.axis[2]}, kp.openAngle};
+            else if (kp.name.find("Door_F_R") != std::string::npos)
+                doorRHinge = {true, PK_DOOR, {kp.pivot[0], kp.pivot[1], kp.pivot[2]}, {kp.axis[0], kp.axis[1], kp.axis[2]}, kp.openAngle};
+        }
+    }
+
+    auto transformHinge = [&](Part& p) {
+        float pv[3] = {p.pivot[0], p.pivot[1], p.pivot[2]};
+        field.applyDir(pv, p.axis);
+        field.apply(p.pivot, nullptr);
+        float pv2[3] = {p.pivot[0], p.pivot[1], p.pivot[2]};
+        bend.applyDir(pv2, p.axis);
+        bend.apply(p.pivot, nullptr);
+    };
+
+    auto mapFnBody = [&](const float* q, float* o, float* Jo) {
+        float d[3], G[9], D[3];
+        field.eval(q, d, G);
+        for (int c = 0; c < 3; ++c) o[c] = q[c] + d[c];
+        bend.slopes(o, D);
+        for (int r = 0; r < 3; ++r) for (int c = 0; c < 3; ++c) Jo[3 * r + c] = D[r] * (G[3 * r + c] + (r == c ? 1.f : 0.f));
+        bend.apply(o, nullptr);
+    };
+
+    float tol = opt.refineTol > 0 ? opt.refineTol * float(1 << std::min(3, std::max(0, opt.lod))) : 0;
+
+    // ---- 4. Body parts
+    for (const KPart& kp : B.parts) {
+        if (kp.category >= 3) continue;
         if (kp.category == KC_INTERIOR && !opt.interior) continue;
         if (kp.category == KC_UNDERBODY && !opt.underbody) continue;
         Part p;
         if (!decodeMesh(kp.mesh, opt.lod, p)) continue;
         p.name = kp.name; p.kind = kp.kind; p.openAngle = kp.openAngle;
-        // region of every vertex from its factory position (refined vertices take their own)
-        auto mapFn = [&](const float* q, float* o, float* Jo) {
-            float d[3], G[9], D[3];
-            field.eval(q, d, G);
-            for (int c = 0; c < 3; ++c) o[c] = q[c] + d[c];
-            bend.slopes(o, D);
-            for (int r = 0; r < 3; ++r) for (int c = 0; c < 3; ++c) Jo[3 * r + c] = D[r] * (G[3 * r + c] + (r == c ? 1.f : 0.f));
-            bend.apply(o, nullptr);
-        };
         std::vector<float> rest;
         if (shaped) {
-            // finer on the detailed levels: refineTol at LOD0, doubling per level
-            float tol = opt.refineTol > 0 ? opt.refineTol * float(1 << std::min(3, std::max(0, opt.lod))) : 0;
-            mapPart(p, mapFn, tol, 16, rest);
+            mapPart(p, mapFnBody, tol, 16, rest);
         } else {
             rest.resize(p.verts.size() * 3);
             for (size_t i = 0; i < p.verts.size(); ++i) std::memcpy(&rest[3 * i], p.verts[i].pos, 12);
@@ -572,41 +726,180 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         if (opt.keepRest) p.restPos.swap(rest);
         std::memcpy(p.pivot, kp.pivot, sizeof(p.pivot));
         std::memcpy(p.axis, kp.axis, sizeof(p.axis));
-        float pv[3] = {p.pivot[0], p.pivot[1], p.pivot[2]};
-        field.applyDir(pv, p.axis);
-        field.apply(p.pivot, nullptr);
-        float pv2[3] = {p.pivot[0], p.pivot[1], p.pivot[2]};
-        bend.applyDir(pv2, p.axis);
-        bend.apply(p.pivot, nullptr);
+        transformHinge(p);
         out.parts.push_back(std::move(p));
     }
 
-    // ---- wheels: tyre + brake from the body, rim from the chosen design
-    float rimK = 1 + s.get(P_WHEEL_SIZE);
-    float track = s.get(P_TRACK);
+    // ---- 5. Conformal modular parts (v3+ kits): collision-free layout solver + C1 surface patch + global diffeomorphism
+    if (B.hasBays) {
+        float gw = s.get(P_GRILLE_W), gh = s.get(P_GRILLE_H), gy = s.get(P_GRILLE_Y);
+        float hs = s.get(P_HEAD_SIZE), hy = s.get(P_HEAD_Y), hx = s.get(P_HEAD_X), hsl = s.get(P_HEAD_SLANT);
+        float ts = s.get(P_TAILL_SIZE), ty = s.get(P_TAILL_Y), tx = s.get(P_TAILL_X);
+
+        // Self-adjusting front fascia clearance: widening the grille pushes the inner headlamp bound
+        // outward automatically so headlamps and grille surround never touch!
+        float headAutoOut = std::max(0.f, gw) * 0.14f + std::max(0.f, hs) * 0.06f;
+        float grilleAutoY = std::min(0.f, -std::max(0.f, gh) * 0.05f);
+
+        auto layoutForSlot = [&](int slot, const KMod& M) -> BayLayout {
+            BayLayout L{};
+            switch (slot) {
+            case MS_GRILLE:
+                L.su = 1.f + 0.18f * gw;
+                L.sv = 1.f + 0.18f * gh;
+                L.cv = std::max(-0.14f, std::min(0.16f, 0.14f * gy + grilleAutoY));
+                break;
+            case MS_HEADLAMP:
+                L.su = 1.f + 0.18f * hs;
+                L.sv = 1.f + 0.18f * hs;
+                L.cu = std::max(-0.12f, std::min(0.20f, 0.15f * hx + headAutoOut));
+                L.cv = 0.16f * hy;
+                L.kvu = -0.14f * hsl;   // positive slant tilts inner corner down / outer corner up (aggressive brow!)
+                break;
+            case MS_TAILLAMP:
+                if (M.flags & MODF_FULL_WIDTH) {
+                    L.su = 1.f;
+                    L.sv = 1.f + 0.18f * ts;
+                    L.cv = 0.16f * ty;
+                } else {
+                    L.su = 1.f + 0.18f * ts;
+                    L.sv = 1.f + 0.18f * ts;
+                    L.cu = 0.15f * tx;
+                    L.cv = 0.16f * ty;
+                }
+                break;
+            default:
+                break;
+            }
+            return L;
+        };
+
+        auto regionForSlot = [](int slot) -> int {
+            switch (slot) {
+            case MS_HEADLAMP: return RG_HEADLAMPS;
+            case MS_GRILLE:
+            case MS_BUMPER_F: return RG_NOSE;
+            case MS_BUMPER_R:
+            case MS_SPOILER:  return RG_TAIL;
+            case MS_TAILLAMP: return RG_TAILLAMPS;
+            case MS_HOOD:     return RG_HOOD;
+            case MS_MIRROR:   return RG_GREENHOUSE;
+            default:          return RG_SIDES;
+            }
+        };
+
+        auto bayForSlot = [&](int slot, const KMod& M) -> const BayPatch* {
+            int bid = BAY_GRILLE;
+            switch (slot) {
+            case MS_HEADLAMP: bid = BAY_HEADLAMP; break;
+            case MS_GRILLE:   bid = BAY_GRILLE; break;
+            case MS_BUMPER_F: bid = BAY_BUMPER_F; break;
+            case MS_BUMPER_R: bid = BAY_BUMPER_R; break;
+            case MS_TAILLAMP: bid = ((M.flags & MODF_FULL_WIDTH) && B.bays[BAY_TAILBAR].valid) ? BAY_TAILBAR : BAY_TAILLAMP; break;
+            case MS_HOOD:     bid = BAY_HOOD; break;
+            case MS_SPOILER:
+                if ((M.flags & MODF_ROOF_MOUNT) && B.bays[BAY_SPOILER_ROOF].valid) bid = BAY_SPOILER_ROOF;
+                else if (B.bays[BAY_SPOILER_DECK].valid) bid = BAY_SPOILER_DECK;
+                else bid = BAY_SPOILER_ROOF;
+                break;
+            case MS_MIRROR:   bid = BAY_MIRROR; break;
+            }
+            return B.bays[bid].valid ? &B.bays[bid] : nullptr;
+        };
+
+        BayLayout identLay{};
+        for (int slot = 0; slot < MS_COUNT; ++slot) {
+            const KMod* M = chosenMods[slot];
+            if (!M) continue;
+            const BayPatch* bay = bayForSlot(slot, *M);
+            if (!bay) continue;
+            BayLayout lay = layoutForSlot(slot, *M);
+            bool mirrored = (M->flags & MODF_MIRRORED) != 0 && !(M->flags & MODF_FULL_WIDTH);
+            int reg = regionForSlot(slot);
+
+            for (const KPart& kp : M->parts) {
+                Part baseP;
+                if (!decodeMesh(kp.mesh, opt.lod, baseP)) continue;
+                for (auto& sm : baseP.submeshes) sm.material += int(modMatBase[slot]);
+
+                int sides = mirrored ? 2 : 1;
+                for (int side = 0; side < sides; ++side) {
+                    bool rightSide = (side == 1);
+                    Part p = baseP;
+                    p.name = kp.name + (mirrored ? (rightSide ? "_R" : "_L") : "");
+
+                    // Store factory rest 3D positions (for sweep.cpp keepRest) AND active layout 3D positions
+                    std::vector<float> factoryRest(p.verts.size() * 3);
+                    for (size_t i = 0; i < p.verts.size(); ++i) {
+                        float uvw[3] = {baseP.verts[i].pos[0], baseP.verts[i].pos[1], baseP.verts[i].pos[2]};
+                        float nuvw[3] = {baseP.verts[i].nrm[0], baseP.verts[i].nrm[1], baseP.verts[i].nrm[2]};
+                        float fp[3], fn[3], ap[3], an[3];
+                        evalBayPoint(*bay, identLay, uvw, nuvw, fp, fn);
+                        if (lay.isIdentity()) {
+                            std::memcpy(ap, fp, 12); std::memcpy(an, fn, 12);
+                        } else {
+                            evalBayPoint(*bay, lay, uvw, nuvw, ap, an);
+                        }
+                        if (rightSide) { fp[0] = -fp[0]; ap[0] = -ap[0]; an[0] = -an[0]; }
+                        std::memcpy(&factoryRest[3 * i], fp, 12);
+                        std::memcpy(p.verts[i].pos, ap, 12);
+                        std::memcpy(p.verts[i].nrm, an, 12);
+                    }
+                    if (rightSide) {
+                        for (size_t i = 0; i + 2 < p.indices.size(); i += 3) std::swap(p.indices[i + 1], p.indices[i + 2]);
+                    }
+
+                    // Now deform through the exact same global diffeomorphism (ShapeField + Bend) as the host body!
+                    // Note: tol=0 for compact modular parts avoids adding vertices without factoryRest entries while
+                    // their triangles are already fine (<3-5 cm).
+                    std::vector<float> preShapeRest;
+                    if (shaped) {
+                        mapPart(p, mapFnBody, 0.f, 0, preShapeRest);
+                    }
+                    for (auto& v : p.verts) { v.uv[0] = 0; v.uv[1] = float(reg); }
+                    if (opt.keepRest) p.restPos.swap(factoryRest);
+
+                    // Inherit host hinge so hood scoops open with hood, spoilers with trunk/tailgate, mirrors with front doors!
+                    HingeInfo hi{};
+                    if (bay->hostKind == PK_HOOD && hoodHinge.found) hi = hoodHinge;
+                    else if (bay->hostKind == PK_TRUNK && trunkHinge.found) hi = trunkHinge;
+                    else if (bay->hostKind == PK_DOOR) hi = rightSide ? doorRHinge : doorLHinge;
+
+                    p.kind = hi.found ? hi.kind : PK_STATIC;
+                    std::memcpy(p.pivot, hi.pivot, 12);
+                    std::memcpy(p.axis, hi.axis, 12);
+                    p.openAngle = hi.openAngle;
+                    if (hi.found) transformHinge(p);
+
+                    out.parts.push_back(std::move(p));
+                }
+            }
+        }
+    }
+
+    // ---- 6. Wheels: tyre + brake from the body, rim from the chosen design, self-adjusting track flushness
+    float rimK = 1.f + s.get(P_WHEEL_SIZE);
+    float userTrack = s.get(P_TRACK);
     for (int axle = 0; axle < 2; ++axle) {
         std::vector<Part>& dst = axle == 0 ? out.wheel : out.wheelRear;
         float R = B.tyreR[axle], rimR = B.rimR[axle];
-        // keep the rim clear of the tyre tread
         float kMax = (R - 0.035f) / rimR;
-        float k = std::min(rimK, kMax);
+        float kMin = std::max(0.72f, 0.48f * R / rimR);
+        float k = std::max(kMin, std::min(rimK, kMax));
         for (const KPart& kp : B.parts) {
             if (kp.category != 3 + axle) continue;
             Part p;
             if (!decodeMesh(kp.mesh, opt.lod, p)) continue;
             p.name = kp.name; p.kind = kp.kind;
             if (kp.kind == PK_WHEEL_ROT) {
-                // tyre: radial remap so the bead follows the rim, tread stays
                 for (auto& v : p.verts) {
                     float r = std::sqrt(v.pos[1] * v.pos[1] + v.pos[2] * v.pos[2]);
-                    if (r < 1e-6f || r < rimR * 0.9f) continue;   // brake disc etc. untouched
-                    float t = (R - r) / (R - rimR);
+                    if (r < 1e-6f || r < rimR * 0.9f) continue;
+                    float t = (R - r) / std::max(1e-4f, R - rimR);
                     float r2 = R - t * (R - rimR * k);
                     float sc = r2 / r;
                     v.pos[1] *= sc; v.pos[2] *= sc;
-                    // normal: radial component changes with the sidewall slope; approximate by
-                    // scaling the axial component (sidewall gets shorter, so steeper)
-                    float hs = (R - rimR * k) / (R - rimR);
+                    float hs = (R - rimR * k) / std::max(1e-4f, R - rimR);
                     v.nrm[0] /= std::max(0.3f, hs);
                     float l = std::sqrt(v.nrm[0] * v.nrm[0] + v.nrm[1] * v.nrm[1] + v.nrm[2] * v.nrm[2]);
                     if (l > 1e-12f) for (float& c : v.nrm) c /= l; else { v.nrm[0] = 0; v.nrm[1] = 1; v.nrm[2] = 0; }
@@ -628,9 +921,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                     float l = std::sqrt(v.nrm[0] * v.nrm[0] + v.nrm[1] * v.nrm[1] + v.nrm[2] * v.nrm[2]);
                     if (l > 1e-12f) for (float& c : v.nrm) c /= l; else { v.nrm[0] = 0; v.nrm[1] = 1; v.nrm[2] = 0; }
                 }
-                // a rim made for another car can sit deeper than this car's caliper: pull the
-                // spoke face outwards inside the caliper's radius (monotone along the axle, so the
-                // rim itself cannot fold into itself)
+                // Caliper spoke clearance solver (monotone radial blend)
                 float calR = 0, calX = 1e9f;
                 for (auto& p : dst)
                     if (p.kind == PK_WHEEL_FIXED)
@@ -658,7 +949,6 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 dst.push_back(std::move(rp));
             }
         }
-        // the width bend scales the wheel across too (keeps every lateral gap in proportion)
         for (auto& p : dst)
             for (auto& v : p.verts) {
                 v.pos[0] *= bend.sx; v.nrm[0] /= bend.sx;
@@ -668,15 +958,29 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     }
     out.wheelRadius = B.tyreR[0];
     out.wheelRadiusRear = B.tyreR[1];
-    // hubs: FL FR RL RR (left = +X); renderer mirrors the right-side template for left wheels
+
+    // Self-adjusting wheel track: sample actual outward fender flare displacement above each axle
+    // so flared fenders automatically widen wheel track to keep an athletic flush stance!
+    float autoFlareTrack[2] = {0.f, 0.f};
+    if (!field.empty()) {
+        for (int axle = 0; axle < 2; ++axle) {
+            float probe[3] = {A[A_HALF_W] - 0.04f, B.hubs[axle * 2][1] + B.tyreR[axle] + 0.12f, B.hubs[axle * 2][2]};
+            float d[3], G[9];
+            field.eval(probe, d, G);
+            autoFlareTrack[axle] = std::max(-0.015f, std::min(0.055f, d[0] * bend.sx * 0.80f));
+        }
+    }
     for (int k = 0; k < 4; ++k) {
         int axle = k / 2;
-        float gapOut = A[axle == 0 ? A_GAP_OUT_F : A_GAP_OUT_R];
-        float tr = std::min(track, std::max(0.f, gapOut + 0.004f));
+        float gapOut = A[axle == 0 ? A_GAP_OUT_F : A_GAP_OUT_R] * bend.sx;
+        float gapIn  = A[axle == 0 ? A_GAP_IN_F  : A_GAP_IN_R] * bend.sx;
+        float maxOut = std::max(0.f, gapOut + autoFlareTrack[axle] - 0.004f);
+        float maxIn  = -std::max(0.f, gapIn - 0.010f);
+        float tr = std::max(maxIn, std::min(maxOut, userTrack + autoFlareTrack[axle]));
         float p[3] = {B.hubs[k][0], B.hubs[k][1], B.hubs[k][2]};
         float y = p[1];
         bend.apply(p, nullptr);
-        p[1] = y;   // wheels stay on the ground; only the body moves with ride height
+        p[1] = y;   // wheels stay planted on y=0 ground!
         p[0] += (p[0] > 0 ? tr : -tr);
         WheelInstance& w = out.wheels[k];
         std::memcpy(w.pos, p, sizeof(p));
@@ -686,7 +990,6 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     for (auto s2 : B.sockets) { field.apply(s2.pos, nullptr); bend.apply(s2.pos, nullptr); out.sockets.push_back(s2); }
     for (auto* wp : {&out.wheel, &out.wheelRear})
         for (auto& p : *wp) for (auto& v : p.verts) { v.uv[0] = 0; v.uv[1] = float(RG_WHEELS); }
-    // bounds
     for (int c = 0; c < 3; ++c) { out.bmin[c] = 1e9f; out.bmax[c] = -1e9f; }
     for (auto& p : out.parts) for (auto& v : p.verts) for (int c = 0; c < 3; ++c) { out.bmin[c] = std::min(out.bmin[c], v.pos[c]); out.bmax[c] = std::max(out.bmax[c], v.pos[c]); }
     out.bmin[1] = std::min(out.bmin[1], 0.f);

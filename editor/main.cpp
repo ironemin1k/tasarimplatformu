@@ -1,4 +1,4 @@
-// main.cpp - Valtorre Araç Stüdyosu (editor)
+// main.cpp - Valtorre Araç Stüdyosu (editor v4: modular parts + smart automotive proportions)
 #include "gl_loader.h"
 #include <GLFW/glfw3.h>
 #include "imgui.h"
@@ -97,6 +97,9 @@ struct App {
 };
 static App A;
 
+static constexpr float kLeftPanelW = 424.f;
+static constexpr float kRightPanelW = 300.f;
+
 static double now() { return glfwGetTime(); }
 static void say(const std::string& s) { A.toast = s; A.toastT = now(); }
 
@@ -107,12 +110,13 @@ static void pushUndo() {
 }
 static void changed() { A.dirty = true; A.statsDirty = true; A.lastEdit = now(); }
 
-// ------------------------------------------------------------------ quick shape ("hızlı şekil") steps
+// ------------------------------------------------------------------ quick style ("hızlı karakter") steps
 struct Delta { int p; float d; };
-static const std::vector<Delta> kSport = {{P_ROOF, -0.025f}, {P_RIDE, -0.010f}, {P_WHEEL_SIZE, 0.03f}, {P_WIDTH, 0.012f}, {P_TRACK, 0.004f}};
-static const std::vector<Delta> kSize = {{P_FRONT_OH, 0.04f}, {P_REAR_OH, 0.04f}, {P_WHEELBASE, 0.025f}};
-static const std::vector<Delta> kOff = {{P_RIDE, 0.015f}, {P_ROOF, 0.02f}, {P_WHEEL_SIZE, -0.03f}};
-static const std::vector<Delta> kCab = {{P_WHEELBASE, 0.02f}, {P_FRONT_OH, -0.03f}, {P_REAR_OH, -0.03f}};
+static const std::vector<Delta> kSport = {{P_ROOF, -0.025f}, {P_RIDE, -0.008f}, {P_WHEEL_SIZE, 0.03f}, {P_WIDTH, 0.015f}, {P_TRACK, 0.003f}, {P_RAKE, 0.22f}};
+static const std::vector<Delta> kMuscle = {{P_DASH_AXLE, 0.28f}, {P_ROOFLINE, 0.26f}, {P_FLARE_R, 0.25f}, {P_SHOULDER, 0.22f}, {P_PLAN_TAPER, -0.20f}};
+static const std::vector<Delta> kSize = {{P_FRONT_OH, 0.04f}, {P_REAR_OH, 0.04f}, {P_WHEELBASE, 0.03f}};
+static const std::vector<Delta> kOff = {{P_RIDE, 0.015f}, {P_ROOF, 0.022f}, {P_WHEEL_SIZE, -0.03f}, {P_PLAN_TAPER, -0.20f}};
+static const std::vector<Delta> kCab = {{P_WHEELBASE, 0.025f}, {P_FRONT_OH, -0.03f}, {P_REAR_OH, -0.03f}, {P_DASH_AXLE, -0.22f}};
 
 static void applySteps(const std::vector<Delta>& ds, float sign) {
     pushUndo();
@@ -156,6 +160,26 @@ static bool chips(const char* id, const char* const* names, int n, int* value) {
     return ch;
 }
 
+static bool kitModChips(int pid) {
+    int slot = paramModSlot(pid);
+    if (slot < 0 || !A.kit) return false;
+    int n = kitModCount(*A.kit, slot);
+    if (n <= 0) return false;
+    const ParamInfo& pi = paramInfo(pid);
+    ImGui::TextUnformatted(pi.label);
+    if (pi.tip && pi.tip[0] && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", pi.tip);
+    std::vector<const char*> names(n);
+    for (int i = 0; i < n; ++i) names[i] = kitModName(*A.kit, slot, i);
+    int v = std::max(0, std::min(A.spec.geti(pid), n - 1));
+    if (chips(pi.id, names.data(), n, &v)) {
+        pushUndo();
+        A.spec.seti(pid, v);
+        changed();
+        return true;
+    }
+    return false;
+}
+
 static void sectionTitle(const char* t, const char* sub = nullptr) {
     ImGui::Dummy(ImVec2(0, 4 * A.ui));
     ImGui::PushFont(A.fHead, A.fHead->LegacySize);
@@ -185,7 +209,7 @@ static bool paramSlider(int pid, const char* labelOverride = nullptr) {
     else std::snprintf(val, sizeof(val), "%.0f%%", 100.f * (v - pi.minV) / (pi.maxV - pi.minV));
     ImGui::TextUnformatted(label);
     float tw = ImGui::CalcTextSize(val).x;
-    ImGui::SameLine(ImGui::GetContentRegionAvail().x - tw + ImGui::GetCursorPosX() - ImGui::GetCursorPosX());
+    ImGui::SameLine();
     ImGui::SetCursorPosX(ImGui::GetWindowContentRegionMax().x - tw);
     ImGui::PushStyleColor(ImGuiCol_Text, kMuted); ImGui::TextUnformatted(val); ImGui::PopStyleColor();
     ImGui::SetNextItemWidth(-1);
@@ -195,7 +219,6 @@ static bool paramSlider(int pid, const char* labelOverride = nullptr) {
     bool ch = false;
     float before = n;
     if (ImGui::SliderFloat("##s", &n, 0.f, 1.f, "", ImGuiSliderFlags_NoInput)) {
-        if (ImGui::IsItemActivated() || A.undo.empty() || !A.editingSlider) {}
         A.spec.setNorm(pid, n);
         ch = before != n;
     }
@@ -205,7 +228,7 @@ static bool paramSlider(int pid, const char* labelOverride = nullptr) {
         if (r >= 0 && r != A.region && pid >= P_REGION_FIRST) { A.region = r; A.regionT = glfwGetTime(); A.dirty = true; }
     }
     if (ImGui::IsItemActive()) A.editingSlider = true;
-    if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0) && pid >= P_REGION_FIRST) { pushUndo(); A.spec.set(pid, 0.f); ch = true; }
+    if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0)) { pushUndo(); A.spec.set(pid, pi.defV); ch = true; }
     ImGui::PopStyleVar();
     if (pi.tip && pi.tip[0] && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", pi.tip);
     ImGui::PopID();
@@ -219,6 +242,14 @@ static bool paramChips(int pid) {
     int v = A.spec.geti(pid);
     if (chips(pi.id, pi.enumNames, pi.enumCount, &v)) { pushUndo(); A.spec.set(pid, float(v)); changed(); return true; }
     return false;
+}
+
+static void renderParamControl(int pid) {
+    const ParamInfo& pi = paramInfo(pid);
+    if (paramModSlot(pid) >= 0) kitModChips(pid);
+    else if (pi.enumCount < 0) return;   // body / wheel picked via image cards
+    else if (pi.enumCount > 0) paramChips(pid);
+    else paramSlider(pid);
 }
 
 static bool colorSwatches(const char* id, int pr, float sz) {
@@ -239,7 +270,6 @@ static bool colorSwatches(const char* id, int pr, float sz) {
         ImVec2 c(p.x + sz * 0.5f, p.y + sz * 0.5f);
         bool sel = std::fabs(cr - kPaints[i].r) < 0.01f && std::fabs(cg - kPaints[i].g) < 0.01f && std::fabs(cb - kPaints[i].b) < 0.01f;
         dl->AddCircleFilled(c, sz * 0.5f, ImGui::GetColorU32(ImVec4(kPaints[i].r, kPaints[i].g, kPaints[i].b, 1)), 32);
-        // a soft highlight so swatches read like paint chips, not flat dots
         dl->AddCircleFilled(ImVec2(c.x - sz * 0.14f, c.y - sz * 0.16f), sz * 0.16f, IM_COL32(255, 255, 255, 38), 20);
         dl->AddCircle(c, sz * 0.5f, IM_COL32(255, 255, 255, hov ? 90 : 28), 32, 1.0f * A.ui);
         if (sel) dl->AddCircle(c, sz * 0.5f + 3.5f * A.ui, col32(kAccent), 32, 2.0f * A.ui);
@@ -331,14 +361,19 @@ static void randomize() {
     pushUndo();
     auto rnd = [&]() { A.randSeed = A.randSeed * 1664525u + 1013904223u; return (A.randSeed >> 8) / float(1 << 24); };
     Spec s = factorySpec(*A.kit, int(rnd() * kitBodyCount(*A.kit)) % kitBodyCount(*A.kit));
-    s.seti(P_WHEEL, int(rnd() * kitWheelCount(*A.kit)) % kitWheelCount(*A.kit));
-    for (int p : {P_FRONT_OH, P_REAR_OH, P_WHEELBASE, P_WIDTH, P_ROOF, P_RIDE}) s.setNorm(p, 0.3f + 0.4f * rnd());
-    s.setNorm(P_WHEEL_SIZE, rnd() * 0.6f);
-    for (int p : {P_RIM_COLOR, P_CALIPER, P_BRIGHT}) s.setNorm(p, rnd());
+    if (kitWheelCount(*A.kit) > 0) s.seti(P_WHEEL, int(rnd() * kitWheelCount(*A.kit)) % kitWheelCount(*A.kit));
+    for (int slot = 0; slot < MS_COUNT; ++slot) {
+        int mc = kitModCount(*A.kit, slot);
+        if (mc > 0) s.seti(modSlotParam(slot), int(rnd() * mc) % mc);
+    }
+    for (int p : {P_FRONT_OH, P_REAR_OH, P_WHEELBASE, P_WIDTH, P_ROOF, P_RIDE}) s.setNorm(p, 0.32f + 0.36f * rnd());
+    for (int p : {P_DASH_AXLE, P_ROOFLINE, P_RAKE, P_PLAN_TAPER, P_HEAD_SIZE, P_GRILLE_W, P_GRILLE_H}) s.setNorm(p, 0.28f + 0.44f * rnd());
+    s.setNorm(P_WHEEL_SIZE, 0.25f + rnd() * 0.55f);
+    for (int p : {P_RIM_COLOR, P_CALIPER, P_BRIGHT, P_BODY_TRIM}) s.setNorm(p, rnd());
     const Swatch& sw = kPaints[int(rnd() * 16) % 16];
     s.set(P_PAINT_R, sw.r); s.set(P_PAINT_G, sw.g); s.set(P_PAINT_B, sw.b);
     s.seti(P_FINISH, int(rnd() * finishCount()) % finishCount());
-    std::snprintf(s.name, sizeof(s.name), "Valtorre Prova %03d", int(rnd() * 999));
+    std::snprintf(s.name, sizeof(s.name), "Valtorre Özel %03d", int(rnd() * 999));
     A.spec = s; A.activePreset = s.geti(P_BODY); changed();
 }
 
@@ -369,23 +404,51 @@ static void imageCards(const char* id, int n, const std::vector<unsigned>& thumb
 }
 
 static void tabStart() {
-    sectionTitle("Gövdeler", "Blender'da kurulmuş dokuz Valtorre. Birini seç, sonra oranlarını, jantını ve rengini değiştir.");
+    sectionTitle("Gövde Arketipleri", "Gerçek otomotiv oranlarıyla sıfırdan kurulmuş 9 temel arketip. Birini seç, sonra far, ızgara, tampon, spoyler ve silüetini istediğin araca dönüştür.");
     imageCards("bodies", kitBodyCount(*A.kit), A.thumbs, A.spec.geti(P_BODY), 9.f / 16.f,
                [](int i) { return std::string(kitBodyName(*A.kit, i)); }, [](int i) { return std::string(kitBodyDesc(*A.kit, i)); },
                [](int i) { pushUndo(); A.spec = factorySpec(*A.kit, i); A.activePreset = i; changed(); });
-    sectionTitle("Şans");
-    if (ImGui::Button("Rastgele bir Valtorre üret", ImVec2(-1, 34 * A.ui))) randomize();
+    sectionTitle("Hızlı İlham");
+    if (ImGui::Button("Rastgele özel bir araç tasarla", ImVec2(-1, 34 * A.ui))) randomize();
+}
+
+static void tabParts() {
+    sectionTitle("Ön Yüz: Far, Izgara ve Tampon", "Tüm 3B modüller gövde yüzeyinin eğriliğine otomatik sarılır ve birbirleriyle çakışmaz.");
+    kitModChips(P_HEADLAMP);
+    paramSlider(P_HEAD_SIZE);
+    paramSlider(P_HEAD_Y);
+    paramSlider(P_HEAD_X);
+    paramSlider(P_HEAD_SLANT);
+    ImGui::Separator();
+    kitModChips(P_GRILLE);
+    paramSlider(P_GRILLE_W);
+    paramSlider(P_GRILLE_H);
+    paramSlider(P_GRILLE_Y);
+    ImGui::Separator();
+    kitModChips(P_BUMPER_F);
+
+    sectionTitle("Kaput ve Yan Aynalar");
+    kitModChips(P_HOOD_MOD);
+    kitModChips(P_MIRROR);
+
+    sectionTitle("Arka Yüz: Stop, Difüzör ve Spoyler");
+    kitModChips(P_TAILLAMP);
+    paramSlider(P_TAILL_SIZE);
+    paramSlider(P_TAILL_Y);
+    paramSlider(P_TAILL_X);
+    ImGui::Separator();
+    kitModChips(P_BUMPER_R);
+    kitModChips(P_SPOILER);
 }
 
 static void tabRegions() {
-    sectionTitle("Bölgeler", "Araçta bir yere tıkla: o bölge turuncu yanar ve sürgüleri burada açılır. Sürgüye çift tıklamak fabrika haline döndürür.");
+    sectionTitle("Bölgeler", "Araçta bir yere tıkla: o bölge turuncu yanar, parça seçimleri ve sürgüleri burada açılır. Sürgüye çift tıklamak varsayılana döndürür.");
     float sc = shapeScale(*A.kit, A.spec);
     if (sc < 0.999f) {
         ImGui::PushStyleColor(ImGuiCol_Text, kAccent);
-        ImGui::TextWrapped("Bu kadar ayar birlikte gövdeyi katlayacak kadar büktüğü için hepsi birlikte %%%.0f'e indirildi. Gövde yine kusursuz kalır.", sc * 100);
+        ImGui::TextWrapped("Yüzey sürekliliğini korumak için birleşik bükme otomatik olarak %%%.0f oranında dengelendi.", sc * 100);
         ImGui::PopStyleColor();
     }
-    // the picked region first, the rest below it in body order
     std::vector<int> order;
     if (A.region >= 0) order.push_back(A.region);
     for (int r = 0; r < RG_COUNT; ++r) if (r != A.region) order.push_back(r);
@@ -400,15 +463,11 @@ static void tabRegions() {
         if (sel) ImGui::PopStyleColor();
         if (ImGui::IsItemClicked() && r != A.region) { A.region = r; A.regionT = glfwGetTime(); A.dirty = true; }
         if (open) {
-            for (int i = 0; i < n; ++i) {
-                const ParamInfo& pi = paramInfo(ps[i]);
-                if (pi.enumCount < 0) continue;   // body / rim design: picked on their own tabs
-                if (pi.enumCount > 0) paramChips(ps[i]); else paramSlider(ps[i]);
-            }
-            if (r == RG_WHEELS) { if (ImGui::Button("Jant tasarımı seç", ImVec2(-1, 0))) A.tab = 3; }
+            for (int i = 0; i < n; ++i) renderParamControl(ps[i]);
+            if (r == RG_WHEELS) { if (ImGui::Button("Jant tasarımı seç", ImVec2(-1, 0))) A.tab = 4; }
             bool any = false;
             for (int i = 0; i < n; ++i) if (ps[i] >= P_REGION_FIRST && std::fabs(A.spec.get(ps[i])) > 0.004f) any = true;
-            if (any && ImGui::Button("Bu bölgeyi fabrika haline döndür", ImVec2(-1, 0))) {
+            if (any && ImGui::Button("Bu bölgenin sürgülerini sıfırla", ImVec2(-1, 0))) {
                 pushUndo(); for (int i = 0; i < n; ++i) if (ps[i] >= P_REGION_FIRST) A.spec.set(ps[i], 0.f); changed();
             }
             ImGui::Dummy(ImVec2(0, 6 * A.ui));
@@ -419,17 +478,22 @@ static void tabRegions() {
 }
 
 static void tabShape() {
-    sectionTitle("Hızlı oran", "Her tık birkaç oranı birlikte değiştirir.");
-    stepRow("Daha sakin", "Daha sportif", "Sportiflik", kSport);
-    stepRow("Daha kısa", "Daha uzun", "Boy", kSize);
-    stepRow("Daha alçak", "Daha yüksek", "Arazi duruşu", kOff);
-    stepRow("Kabin kısa", "Kabin uzun", "Kabin", kCab);
-    sectionTitle("Oranlar", "Tüm araç tek parça bükülür: camlar, farlar ve kapılar birlikte uzar, teker yuvaları aynı kalır.");
+    sectionTitle("Hızlı Karakter", "Tek tıkla birbirine bağlı oranları birlikte kaydırır.");
+    stepRow("Daha sakin", "Daha alçak ve geniş", "Sportiflik", kSport);
+    stepRow("Kabin önde", "Uzun kaput & kaslı kalça", "Muscle / GT", kMuscle);
+    stepRow("Asfalt duruşu", "Yüksek arazi duruşu", "Arazi / Overland", kOff);
+    stepRow("Daha kompakt", "Daha uzun", "Boyut", kSize);
+    stepRow("Kabin kısa", "Kabin ferah", "Kabin", kCab);
+
+    sectionTitle("Ana Proporsiyonlar", "Otomotiv altın oran zarfı içinde kilitli: tekerlek iz genişliği ve davlumbazlar otomatik uyum sağlar.");
     for (int p : {P_FRONT_OH, P_WHEELBASE, P_REAR_OH, P_WIDTH, P_ROOF, P_RIDE}) paramSlider(p);
+
+    sectionTitle("Silüet Dönüşümü", "Aynı gövdeyi arkadan itiş uzun kaputlu GT'ye, dik sedana veya akıcı fastback'e dönüştür.");
+    for (int p : {P_DASH_AXLE, P_ROOFLINE, P_RAKE, P_PLAN_TAPER}) paramSlider(p);
 }
 
 static void tabWheels() {
-    sectionTitle("Jant", "Her jant bu aracın lastiğine ve frenine göre ölçeklenir.");
+    sectionTitle("Jant", "12 farklı 3B jant; seçilen aracın lastik çapına ve kaliper derinliğine otomatik uyarlanır.");
     imageCards("wheels", kitWheelCount(*A.kit), A.wheelThumbs, A.spec.geti(P_WHEEL), 0.62f,
                [](int i) { return std::string(kitWheelName(*A.kit, i)); }, nullptr,
                [](int i) { pushUndo(); A.spec.seti(P_WHEEL, i); changed(); });
@@ -449,13 +513,16 @@ static void tabColor() {
     }
     ImGui::SameLine(); ImGui::PushStyleColor(ImGuiCol_Text, kMuted); ImGui::TextUnformatted("Özel renk"); ImGui::PopStyleColor();
     paramChips(P_FINISH);
-    sectionTitle("Süs, cam ve kabin");
-    paramChips(P_BRIGHT); paramSlider(P_GLASS_TINT); paramChips(P_INTERIOR);
+    sectionTitle("Kaplama, süs, cam ve kabin");
+    paramChips(P_BODY_TRIM);
+    paramChips(P_BRIGHT);
+    paramSlider(P_GLASS_TINT);
+    paramChips(P_INTERIOR);
 }
 
 static void tabAll() {
-    sectionTitle("Tüm ayarlar", "Her ayar tek bayt olarak saklanır.");
-    std::vector<const char*> groups = {"Oranlar", "Tekerlek", "Renk"};
+    sectionTitle("Tüm ayarlar", "Her ayar .vveh tarifinde tek bayt olarak saklanır.");
+    std::vector<const char*> groups = {"Parçalar", "Oranlar", "Tekerlek", "Renk"};
     for (int i = P_REGION_FIRST; i < P_COUNT; ++i) {
         bool have = false;
         for (const char* g : groups) if (!std::strcmp(g, paramInfo(i).group)) have = true;
@@ -464,9 +531,10 @@ static void tabAll() {
     for (const char* g : groups) {
         if (ImGui::CollapsingHeader(g, ImGuiTreeNodeFlags_DefaultOpen)) {
             for (int i = 0; i < P_COUNT; ++i) {
-                if (std::strcmp(paramInfo(i).group, g) != 0 || paramInfo(i).enumCount < 0) continue;
+                if (std::strcmp(paramInfo(i).group, g) != 0) continue;
+                if (paramInfo(i).enumCount < 0 && paramModSlot(i) < 0) continue;
                 ImGui::PushID(i + 1000);
-                if (paramInfo(i).enumCount > 0) paramChips(i); else paramSlider(i);
+                renderParamControl(i);
                 ImGui::PopID();
             }
         }
@@ -474,11 +542,10 @@ static void tabAll() {
 }
 
 static void leftPanel(float W, float H) {
-    float pw = 392 * A.ui, m = 14 * A.ui;
+    float pw = kLeftPanelW * A.ui, m = 14 * A.ui;
     ImGui::SetNextWindowPos(ImVec2(m, m));
     ImGui::SetNextWindowSize(ImVec2(pw, H - 2 * m));
     ImGui::Begin("##left", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-    // wordmark
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 p = ImGui::GetCursorScreenPos();
     ImGui::PushFont(A.fHead, A.fHead->LegacySize * 1.25f);
@@ -490,24 +557,22 @@ static void leftPanel(float W, float H) {
     ImGui::TextUnformatted("araç stüdyosu");
     ImGui::PopStyleColor();
     dl->AddLine(ImVec2(p.x, p.y - 4 * A.ui), ImVec2(p.x + 46 * A.ui, p.y - 4 * A.ui), col32(kAccent), 2 * A.ui);
-    // name
     ImGui::SetNextItemWidth(-1);
     if (ImGui::InputTextWithHint("##name", "Araç adı", A.spec.name, sizeof(A.spec.name))) {}
-    // tabs
-    static const char* tabs[] = {"Gövde", "Bölgeler", "Oranlar", "Tekerlek", "Renk", "Tümü"};
+    static const char* tabs[] = {"Gövde", "Parçalar", "Bölgeler", "Oranlar", "Jant", "Renk", "Tümü"};
     {
-        const int nt = 6;
+        const int nt = 7;
         float avail = ImGui::GetContentRegionAvail().x;
-        float tw = (avail - (nt - 1) * 4 * A.ui) / nt;
+        float tw = (avail - (nt - 1) * 3 * A.ui) / nt;
         for (int i = 0; i < nt; ++i) {
-            if (i) ImGui::SameLine(0, 4 * A.ui);
+            if (i) ImGui::SameLine(0, 3 * A.ui);
             bool sel = A.tab == i;
             ImGui::PushStyleColor(ImGuiCol_Button, sel ? ImVec4(1, 1, 1, 0.13f) : ImVec4(0, 0, 0, 0));
             ImGui::PushStyleColor(ImGuiCol_Text, sel ? kInk : kMuted);
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2, 7 * A.ui));
             if (ImGui::Button(tabs[i], ImVec2(tw, 0))) A.tab = i;
             ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-            if (sel) dl->AddLine(ImVec2(a.x + 8 * A.ui, b.y), ImVec2(b.x - 8 * A.ui, b.y), col32(kAccent), 2 * A.ui);
+            if (sel) dl->AddLine(ImVec2(a.x + 6 * A.ui, b.y), ImVec2(b.x - 6 * A.ui, b.y), col32(kAccent), 2 * A.ui);
             ImGui::PopStyleVar(); ImGui::PopStyleColor(2);
         }
     }
@@ -516,10 +581,11 @@ static void leftPanel(float W, float H) {
     A.editingSlider = false;
     switch (A.tab) {
     case 0: tabStart(); break;
-    case 1: tabRegions(); break;
-    case 2: tabShape(); break;
-    case 3: tabWheels(); break;
-    case 4: tabColor(); break;
+    case 1: tabParts(); break;
+    case 2: tabRegions(); break;
+    case 3: tabShape(); break;
+    case 4: tabWheels(); break;
+    case 5: tabColor(); break;
     default: tabAll(); break;
     }
     ImGui::Dummy(ImVec2(0, 20 * A.ui));
@@ -529,7 +595,7 @@ static void leftPanel(float W, float H) {
 }
 
 static void rightPanel(float W, float H) {
-    float pw = 300 * A.ui, m = 14 * A.ui;
+    float pw = kRightPanelW * A.ui, m = 14 * A.ui;
     ImGui::SetNextWindowPos(ImVec2(W - pw - m, m));
     ImGui::SetNextWindowSize(ImVec2(pw, 0));
     ImGui::Begin("##right", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
@@ -541,9 +607,11 @@ static void rightPanel(float W, float H) {
     ImGui::SameLine();
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 14 * A.ui);
     ImGui::TextUnformatted("bayt");
+    int modTotal = 0;
+    for (int s = 0; s < MS_COUNT; ++s) modTotal += kitModCount(*A.kit, s);
     ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
-    ImGui::TextWrapped("Bu aracın tarifi (.vveh): hangi gövde, oranlar, jant ve renkler. Oyun aracı yükleme anında ortak parça kütüphanesinden kurar.");
-    ImGui::TextWrapped("Ortak kütüphane oyunla bir kez gelir: %s, %d gövde, %d jant, 4 LOD.", fmtBytes(kitByteSize(*A.kit)).c_str(), kitBodyCount(*A.kit), kitWheelCount(*A.kit));
+    ImGui::TextWrapped("Bu aracın tarifi (.vveh): gövde, modüler parçalar, oranlar, jant ve renkler. Oyun aracı yükleme anında ortak kütüphaneden kurar.");
+    ImGui::TextWrapped("Ortak kütüphane: %s, %d gövde, %d jant, %d modüler parça, 4 LOD.", fmtBytes(kitByteSize(*A.kit)).c_str(), kitBodyCount(*A.kit), kitWheelCount(*A.kit), modTotal);
     ImGui::PopStyleColor();
     if (ImGui::BeginTable("lods", 3, ImGuiTableFlags_SizingStretchProp)) {
         ImGui::TableSetupColumn("LOD"); ImGui::TableSetupColumn("Üçgen"); ImGui::TableSetupColumn("Kurulum");
@@ -589,7 +657,7 @@ static void rightPanel(float W, float H) {
 }
 
 static void bottomBar(float W, float H) {
-    float left = 392 * A.ui + 28 * A.ui, right = 300 * A.ui + 28 * A.ui;
+    float left = kLeftPanelW * A.ui + 28 * A.ui, right = kRightPanelW * A.ui + 28 * A.ui;
     float bw = W - left - right;
     ImGui::SetNextWindowPos(ImVec2(left + bw * 0.5f, H - 14 * A.ui), 0, ImVec2(0.5f, 1.0f));
     ImGui::SetNextWindowSize(ImVec2(0, 0));
@@ -624,8 +692,7 @@ static void bottomBar(float W, float H) {
 }
 
 static void topBar(float W) {
-    // undo / redo / stats floating at top centre of the viewport
-    float left = 392 * A.ui + 28 * A.ui, right = 300 * A.ui + 28 * A.ui;
+    float left = kLeftPanelW * A.ui + 28 * A.ui, right = kRightPanelW * A.ui + 28 * A.ui;
     ImGui::SetNextWindowPos(ImVec2(left + (W - left - right) * 0.5f, 14 * A.ui), 0, ImVec2(0.5f, 0));
     ImGui::SetNextWindowBgAlpha(0.55f);
     ImGui::Begin("##top", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
@@ -655,7 +722,6 @@ static void topBar(float W) {
 }
 
 // ------------------------------------------------------------------ picking
-// nearest triangle under the cursor (both sides), its region from the vertex tag
 static int pickRegion(float px, float py, float W, float H) {
     float o[3], d[3];
     cameraRay(A.cam, W, H, px, py, o, d);
@@ -690,7 +756,7 @@ static int pickRegion(float px, float py, float W, float H) {
 // ------------------------------------------------------------------ main
 static void regenerateIfNeeded() {
     bool dragging = A.editingSlider || ImGui::IsMouseDown(0);
-    int want = dragging ? 2 : 0;   // light level while a slider moves, full detail when it stops
+    int want = dragging ? 2 : 0;
     if (!A.dirty && A.shownLod == want) return;
     if (!A.dirty && A.shownLod <= want) return;
     GenOptions o; o.lod = want;
@@ -716,15 +782,28 @@ static void updateStats() {
 }
 
 int main(int argc, char** argv) {
-    std::vector<std::string> shotSets;   // "id=value" for screenshots
-    std::string shotPath; int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900; bool selfTest = false;
+    std::vector<std::string> shotSets;
+    std::string shotPath, vvehPath;
+    int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900;
+    bool selfTest = false, noUI = false, customCam = false;
+    float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--shot" && i + 1 < argc) shotPath = argv[++i];
+        else if (a == "--vveh" && i + 1 < argc) vvehPath = argv[++i];
         else if (a == "--tab" && i + 1 < argc) shotTab = std::atoi(argv[++i]);
         else if (a == "--preset" && i + 1 < argc) shotPreset = std::atoi(argv[++i]);
         else if (a == "--size" && i + 2 < argc) { W0 = std::atoi(argv[++i]); H0 = std::atoi(argv[++i]); }
         else if (a == "--env" && i + 1 < argc) A.rs.env = std::atoi(argv[++i]);
+        else if (a == "--yaw" && i + 1 < argc) { cliYaw = float(std::atof(argv[++i])); customCam = true; }
+        else if (a == "--pitch" && i + 1 < argc) { cliPitch = float(std::atof(argv[++i])); customCam = true; }
+        else if (a == "--dist" && i + 1 < argc) { cliDist = float(std::atof(argv[++i])); customCam = true; }
+        else if (a == "--lights") A.rs.lightsOn = true;
+        else if (a == "--brake") A.rs.brake = true;
+        else if (a == "--doors" && i + 1 < argc) A.doorGoal = float(std::atof(argv[++i]));
+        else if (a == "--hood" && i + 1 < argc) A.hoodGoal = float(std::atof(argv[++i]));
+        else if (a == "--trunk" && i + 1 < argc) A.trunkGoal = float(std::atof(argv[++i]));
+        else if (a == "--noui") noUI = true;
         else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
         else if (a == "--region" && i + 1 < argc) { A.region = std::atoi(argv[++i]); A.regionScroll = true; }
         else if (a == "--set" && i + 1 < argc) shotSets.push_back(argv[++i]);
@@ -765,15 +844,14 @@ int main(int argc, char** argv) {
     ImGui_ImplGlfw_InitForOpenGL(A.win, true);
     ImGui_ImplOpenGL3_Init("#version 330");
 
-    // part library next to the exe
-    {   // read through the platform layer: the folder name may hold Turkish letters (UTF-8 on Windows)
+    {
         std::vector<uint8_t> kb;
         if (readFile(exeDir() + "/valtorre.vkit", kb)) A.kit = loadKit(kb.data(), kb.size(), &A.kitError);
+        else if (readFile("valtorre.vkit", kb)) A.kit = loadKit(kb.data(), kb.size(), &A.kitError);
         else A.kitError = "Dosya okunamadı: " + exeDir() + "/valtorre.vkit";
     }
     if (!A.kit) {
         std::fprintf(stderr, "valtorre.vkit: %s\n", A.kitError.c_str());
-        // keep the window up with a readable message instead of vanishing
         while (!glfwWindowShouldClose(A.win) && shotPath.empty()) {
             glfwPollEvents();
             ImGui_ImplOpenGL3_NewFrame(); ImGui_ImplGlfw_NewFrame(); ImGui::NewFrame();
@@ -791,15 +869,16 @@ int main(int argc, char** argv) {
         }
         return 2;
     }
+
     // body and wheel thumbnails
-    {
+    if (!noUI) {
         Camera tc; tc.yaw = 0.80f; tc.pitch = 0.10f; tc.dist = 8.4f; tc.fov = 30.f; tc.target[1] = 0.62f;
         GenOptions o; o.lod = 1;
         for (int i = 0; i < kitBodyCount(*A.kit); ++i) {
             auto m = assemble(*A.kit, factorySpec(*A.kit, i), o);
             A.thumbs.push_back(A.R.renderThumbnail(m, 400, 225, tc, 0));
         }
-        Spec ws = factorySpec(*A.kit, 3);
+        Spec ws = factorySpec(*A.kit, std::min(3, kitBodyCount(*A.kit) - 1));
         ws.set(P_PAINT_R, 0.30f); ws.set(P_PAINT_G, 0.31f); ws.set(P_PAINT_B, 0.32f);
         for (int w = 0; w < kitWheelCount(*A.kit); ++w) {
             ws.seti(P_WHEEL, w);
@@ -809,7 +888,12 @@ int main(int argc, char** argv) {
             A.wheelThumbs.push_back(A.R.renderThumbnail(m, 400, 248, wc, 0));
         }
     }
+
     A.spec = factorySpec(*A.kit, shotPreset >= 0 ? shotPreset : 0);
+    if (!vvehPath.empty()) {
+        std::vector<uint8_t> vb; std::string verr;
+        if (readFile(vvehPath, vb)) loadSpec(vb.data(), vb.size(), A.spec, &verr);
+    }
     A.activePreset = A.spec.geti(P_BODY);
     if (shotTab >= 0) A.tab = shotTab;
     for (auto& kv : shotSets) {
@@ -817,9 +901,10 @@ int main(int argc, char** argv) {
         if (e == std::string::npos) continue;
         for (int p = 0; p < P_COUNT; ++p) if (kv.substr(0, e) == paramInfo(p).id) A.spec.set(p, float(std::atof(kv.c_str() + e + 1)));
     }
+    if (customCam) { A.cam.yaw = cliYaw; A.cam.pitch = cliPitch; A.cam.dist = cliDist; }
     A.camGoal = A.cam;
 
-    if (selfTest) {   // exercises the export / load / photo paths and exits
+    if (selfTest) {
         std::printf("klasör: %s\n", A.outDir.c_str());
         exportVveh(); std::printf("%s\n", A.toast.c_str());
         exportVmesh(); std::printf("%s\n", A.toast.c_str());
@@ -831,7 +916,6 @@ int main(int argc, char** argv) {
         takePhoto(); std::printf("%s\n", A.toast.c_str());
         applySteps(kSport, 1); std::printf("sportif adım: tavan %+.3f\n", A.spec.get(P_ROOF));
         randomize(); std::printf("rastgele: %s\n", A.spec.name);
-        // picking: a ray through the middle of the car must find a region
         A.spec = factorySpec(*A.kit, 3); A.dirty = true; regenerateIfNeeded();
         A.cam.shiftX = 0;
         int hits = 0;
@@ -845,6 +929,7 @@ int main(int argc, char** argv) {
                     A.spec.get(P_FLARE_R) * shapeTravel(*A.kit, A.spec, P_FLARE_R) * 100, shapeScale(*A.kit, A.spec));
         return hits >= 5 ? 0 : 3;
     }
+
     int frame = 0;
     double last = now();
     while (!glfwWindowShouldClose(A.win)) {
@@ -854,19 +939,17 @@ int main(int argc, char** argv) {
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
         int W, H; glfwGetFramebufferSize(A.win, &W, &H);
-        // camera input
         if (!io.WantCaptureMouse) {
             if (ImGui::IsMouseDragging(0)) { A.camGoal.yaw -= io.MouseDelta.x * 0.006f; A.camGoal.pitch = clampf(A.camGoal.pitch + io.MouseDelta.y * 0.004f, -0.05f, 1.45f); A.turntable = false; }
             if (ImGui::IsMouseDragging(1)) { A.camGoal.target[1] = clampf(A.camGoal.target[1] + io.MouseDelta.y * 0.004f, 0.1f, 2.0f); }
             if (io.MouseWheel != 0) A.camGoal.dist = clampf(A.camGoal.dist * std::pow(0.9f, io.MouseWheel), 2.2f, 20.f);
             if (ImGui::IsMouseDoubleClicked(0)) A.camGoal = Camera();
-            // a click (no drag) on the car opens that region's sliders
             if (ImGui::IsMouseReleased(0) && io.MouseDragMaxDistanceSqr[0] < 16.f * A.ui * A.ui) {
                 int r = pickRegion(io.MousePos.x, io.MousePos.y, io.DisplaySize.x, io.DisplaySize.y);
                 if (r >= 0) {
                     if (r != A.region) A.dirty = true;
                     A.region = r; A.regionT = now(); A.regionScroll = true;
-                    if (A.tab != 1) A.tab = 1;
+                    if (A.tab != 2) A.tab = 2;
                     say(std::string(regionName(r)) + " seçildi");
                 } else if (A.region >= 0) { A.region = -1; A.dirty = true; }
             }
@@ -879,37 +962,40 @@ int main(int argc, char** argv) {
         }
         if (A.turntable) A.camGoal.yaw += dt * 0.35f;
         float k = 1 - std::exp(-dt * 9.f);
-        // shortest path for yaw
         A.cam.yaw += (A.camGoal.yaw - A.cam.yaw) * k;
         A.cam.pitch += (A.camGoal.pitch - A.cam.pitch) * k;
         A.cam.dist += (A.camGoal.dist - A.cam.dist) * k;
         A.cam.target[1] += (A.camGoal.target[1] - A.cam.target[1]) * k;
         float ka = 1 - std::exp(-dt * 4.f);
         A.rs.doors += (A.doorGoal - A.rs.doors) * ka; A.rs.hood += (A.hoodGoal - A.rs.hood) * ka; A.rs.trunk += (A.trunkGoal - A.rs.trunk) * ka;
-        if (!shotPath.empty()) { A.cam = A.camGoal; A.rs.doors = A.doorGoal; }
-        {   // picked region: a short pulse, then a steady soft tint while its tab is open
+        if (!shotPath.empty()) { A.cam = A.camGoal; A.rs.doors = A.doorGoal; A.rs.hood = A.hoodGoal; A.rs.trunk = A.trunkGoal; }
+        {
             double age = now() - A.regionT;
             float pulse = age < 0.9 ? float(0.5 + 0.5 * std::cos(age * 3.14159 * 2.2)) : 0.f;
-            A.rs.highlight = A.region < 0 ? 0.f : (A.tab == 1 ? 0.45f + 0.55f * pulse : 0.f);
+            A.rs.highlight = A.region < 0 ? 0.f : (A.tab == 2 ? 0.45f + 0.55f * pulse : 0.f);
         }
 
-        leftPanel(float(W), float(H));
-        rightPanel(float(W), float(H));
-        bottomBar(float(W), float(H));
-        topBar(float(W));
+        if (!noUI) {
+            leftPanel(float(W), float(H));
+            rightPanel(float(W), float(H));
+            bottomBar(float(W), float(H));
+            topBar(float(W));
+        }
         regenerateIfNeeded();
-        updateStats();
+        if (!noUI) updateStats();
 
-        {
-            float left = 392 * A.ui + 28 * A.ui, right = 300 * A.ui + 28 * A.ui;
+        if (!noUI) {
+            float left = kLeftPanelW * A.ui + 28 * A.ui, right = kRightPanelW * A.ui + 28 * A.ui;
             float cx = (left + (W - right)) * 0.5f;
             A.cam.shiftX = (cx / W) * 2.f - 1.f;
+        } else {
+            A.cam.shiftX = 0.f;
         }
         ImGui::Render();
         A.R.render(W, H, A.cam, A.rs, 0);
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        if (!noUI) ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         if (!shotPath.empty() && ++frame >= shotFrames) {
-            if (frame == shotFrames) { A.statsDirty = true; A.lastEdit = -10; updateStats(); continue; }
+            if (!noUI && frame == shotFrames) { A.statsDirty = true; A.lastEdit = -10; updateStats(); continue; }
             std::vector<unsigned char> px(size_t(W) * H * 4);
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
             glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, px.data());

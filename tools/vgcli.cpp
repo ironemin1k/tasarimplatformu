@@ -1,5 +1,5 @@
 // vgcli - command line: assemble cars from the kit, print stats, export
-//   vgcli <kit.vkit>                         list bodies and wheels
+//   vgcli <kit.vkit>                         list bodies, wheels and modular parts
 //   vgcli <kit.vkit> <body#|file.vveh> [lod] [outbase]
 #include "../core/vehgen.h"
 #include <chrono>
@@ -14,11 +14,19 @@ int main(int argc, char** argv) {
     auto kit = loadKitFile(argv[1], &err);
     auto t1 = std::chrono::high_resolution_clock::now();
     if (!kit) { std::printf("kit: %s\n", err.c_str()); return 1; }
-    std::printf("kit %.2f MB, load %.0f ms, %d bodies, %d wheels\n", kitByteSize(*kit) / 1048576.0,
-                std::chrono::duration<double, std::milli>(t1 - t0).count(), kitBodyCount(*kit), kitWheelCount(*kit));
+    int modTotal = 0;
+    for (int s = 0; s < MS_COUNT; ++s) modTotal += kitModCount(*kit, s);
+    std::printf("kit %.2f MB, load %.0f ms, %d bodies, %d wheels, %d modular parts\n", kitByteSize(*kit) / 1048576.0,
+                std::chrono::duration<double, std::milli>(t1 - t0).count(), kitBodyCount(*kit), kitWheelCount(*kit), modTotal);
     if (argc < 3) {
-        for (int i = 0; i < kitBodyCount(*kit); ++i) std::printf("  body %d %s - %s\n", i, kitBodyName(*kit, i), kitBodyDesc(*kit, i));
-        for (int i = 0; i < kitWheelCount(*kit); ++i) std::printf("  wheel %d %s\n", i, kitWheelName(*kit, i));
+        for (int i = 0; i < kitBodyCount(*kit); ++i) std::printf("  body %d %-10s - %s\n", i, kitBodyName(*kit, i), kitBodyDesc(*kit, i));
+        for (int i = 0; i < kitWheelCount(*kit); ++i) std::printf("  wheel %2d %s\n", i, kitWheelName(*kit, i));
+        for (int s = 0; s < MS_COUNT; ++s) {
+            int n = kitModCount(*kit, s);
+            if (!n) continue;
+            std::printf("  slot %d (%s): %d options\n", s, paramInfo(modSlotParam(s)).label, n);
+            for (int i = 0; i < n; ++i) std::printf("    [%d] %s\n", i, kitModName(*kit, s, i));
+        }
         return 0;
     }
     Spec s; std::string a = argv[2];
