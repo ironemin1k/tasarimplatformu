@@ -142,14 +142,19 @@ def curvature_spacing(P, s, h_min=H_MIN, h_max=H_MAX, theta=THETA):
     return np.clip(theta / np.maximum(k, 1e-6), h_min, h_max)
 
 
-def adaptive_positions(s, spacing, margin=0.5):
-    """Positions along [s0, s1] distributed with the local spacing; end points excluded."""
+def adaptive_positions(s, spacing, margin=0.5, anchor=None):
+    """Positions along [s0, s1] distributed with the local spacing; end points excluded.
+    anchor: a position that is hit exactly, so neighbouring rows line up along a crease."""
     inv = 1.0 / spacing
     n = np.concatenate([[0.0], np.cumsum(0.5 * (inv[1:] + inv[:-1]) * np.diff(s))])
     N = int(round(n[-1]))
     if N < 2:
         return np.zeros(0), np.zeros(0)
-    k = np.arange(1, N) * (n[-1] / N)
+    if anchor is None:
+        k = np.arange(1, N) * (n[-1] / N)
+    else:
+        na = float(np.interp(anchor, s, n))
+        k = na + np.arange(-int(na), int(n[-1] - na) + 1)
     pos = np.interp(k, n, s)
     sp = np.interp(pos, s, spacing)
     keep = (pos - s[0] > margin * sp) & (s[-1] - pos > margin * sp)
@@ -157,6 +162,17 @@ def adaptive_positions(s, spacing, margin=0.5):
 
 
 # ----------------------------------------------------------------------------------------- builder
+def _cross_unit(a, b):
+    n = np.nan_to_num(np.cross(a, b))                     # the very tip of the nose has no width: the end chart gives it
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+# Normals come from the surface functions, not from the triangles: averaging the faces around a vertex of an
+# irregular mesh leans the normal by up to a degree, and that shows as a comb along every highlight.
+EPS_L = 0.002      # half step along the body, metres
+EPS_A = 0.006      # half step of the cosine parameter across it (about 2 mm)
+
+
 class BodyMesher:
     def __init__(self, body, h=0.024, hc=0.012):
         self.b = body
@@ -180,7 +196,7 @@ class BodyMesher:
         ls = np.linspace(l0, l1, 1500)
         zs = b.z_of_ell(ls)
         sp = np.full(len(ls), 0.016)
-        for fx in (0.0, 0.45, 0.8):
+        for fx in (0.0, 0.2, 0.4, 0.55, 0.7, 0.8, 0.88):
             xx = np.minimum(fx * b.x_gh, b.x_e(zs) - 0.02)
             yy = b.top_y(xx, zs)
             sp = np.minimum(sp, curvature_spacing(np.stack([zs, yy], 1), ls, h_max=0.016))
@@ -247,7 +263,24 @@ class BodyMesher:
                 out[m, 2] = z
             return out
 
+        def nrm(uv):
+            z = uv[:, 0]
+            y = np.empty(len(uv))
+            for q in np.unique(z):
+                m = z == q
+                _, ys, vv = b.side_profile(q)
+                y[m] = np.interp(uv[m, 1], vv, ys)
+            yl, ye = b.y_low(z), b.y_e(z)
+            th = np.arccos(np.clip(1.0 - 2.0 * (y - yl) / (ye - yl), -1.0, 1.0))
+
+            def pt(zz, tt):
+                lo, hi = b.y_low(zz), b.y_e(zz)
+                yy = lo + (hi - lo) * (0.5 - 0.5 * np.cos(np.clip(tt, 0.0, math.pi)))
+                return np.stack([b.X(zz, yy), yy, zz], axis=1)
+            return _cross_unit(pt(z + EPS_L, th) - pt(z - EPS_L, th), pt(z, th + EPS_A) - pt(z, th - EPS_A))
+
         ch = Chart("side", mp, self.h, self.hc)
+        ch.normal_fn = nrm
 
         def pts_fn():
             out, spc = [], []
@@ -322,12 +355,51 @@ class BodyMesher:
                 z = float(b.z_of_ell(l))
                 s = b.section(z)
                 u = np.clip(uv[m, 1], 0.0, s["L"])
-                out[m, 0] = np.interp(u, s["u"], s["x"])
-                out[m, 1] = np.interp(u, s["u"], s["y"])
+                x = np.interp(u, s["u"], s["x"])
+                y = np.interp(u, s["u"], s["y"])
+                out[m, 0] = x
+                # on the surface itself, not on the chord between two samples (the last step belongs to the shoulder)
+                out[m, 1] = np.where(x < s["x"][-2], b.top_y(x, z), y)
                 out[m, 2] = z
             return out
 
+        def nrm(uv):
+            z = np.asarray(b.z_of_ell(uv[:, 0]), float)
+            x = np.empty(len(uv))
+            for q in np.unique(uv[:, 0]):
+                m = uv[:, 0] == q
+                s = b.section(float(b.z_of_ell(q)))
+                x[m] = np.interp(uv[m, 1], s["u"], s["x"])
+            w = np.clip(x / np.maximum(b.x_e(z), 1e-6), 0.0, 1.0)
+
+            def pt(zz, ww):
+                xx = np.clip(ww, 0.0, 1.0) * b.x_e(zz)
+                return np.stack([xx, b.top_y(xx, zz), zz], axis=1)
+            # along the car at constant x: at constant w the point would run sideways where the nose and tail round off
+            zf, zb = z + EPS_L, z - EPS_L
+            along = np.stack([np.zeros_like(x), b.top_y(x, zf) - b.top_y(x, zb), zf - zb], axis=1)
+            return _cross_unit(along, pt(z, w + 0.0025) - pt(z, w - 0.0025))
+
         ch = Chart("top", mp, self.h, self.hc)
+        ch.normal_fn = nrm
+        # The arc length from the centre line grows with the roof, so a line along the car (the belt under the
+        # side glass) runs steeply across the (l, u) plane and triangles would cut it at a slant. The triangles
+        # are made in a plane where the belt sits at its distance from the centre line instead.
+        gl = np.linspace(float(b.ell(b.z_tail_top)), float(b.ell(b.z_nose_top)), 1600)
+        uB = np.empty(len(gl)); xB = np.empty(len(gl))
+        for i, l in enumerate(gl):
+            s = b.section(float(b.z_of_ell(l)))
+            uB[i] = s["uB"]; xB[i] = np.interp(s["uB"], s["u"], s["x"])
+
+        def warp(uv, inv=False):
+            uv = np.asarray(uv, float)
+            a, c = np.interp(uv[:, 0], gl, uB), np.interp(uv[:, 0], gl, xB)
+            if inv:
+                a, c = c, a
+            r = np.where(a > 1e-3, c / np.maximum(a, 1e-3), 1.0)
+            v = np.where(uv[:, 1] < a, uv[:, 1] * r, uv[:, 1] + (c - a))
+            return np.stack([uv[:, 0], v], axis=1)
+        ch.warp = (warp, lambda q: warp(q, True))
 
         def pts_fn():
             rows, rsp = self.rows_l, self.rows_sp
@@ -336,7 +408,7 @@ class BodyMesher:
                 z = float(b.z_of_ell(l))
                 sec = b.section(z)
                 spu = curvature_spacing(np.stack([sec["x"], sec["y"]], 1), sec["u"])
-                pos, ps = adaptive_positions(sec["u"], spu)
+                pos, ps = adaptive_positions(sec["u"], spu, anchor=sec["uB"] if sec["has_gh"] else None)
                 for u, w in zip(pos, ps):
                     out.append((l, u)); spc.append(min(w, q))
             return np.array(out), np.array(spc)
@@ -380,13 +452,27 @@ class BodyMesher:
             ss = uv[:, 0]
             for s in np.unique(ss):
                 m = ss == s
-                pts, vv, _ = ec.profile(min(max(s / S, 0.0), 1.0))
-                v = uv[m, 1]
-                for k in range(3):
-                    out[m, k] = np.interp(v, vv, pts[:, k])
+                ph = min(max(s / S, 0.0), 1.0)
+                _, vv, tt = ec.profile(ph)
+                out[m] = ec.points(ph, np.interp(uv[m, 1], vv, tt))
+            return out
+
+        def nrm(uv):
+            out = np.empty((len(uv), 3))
+            ss = uv[:, 0]
+            for s in np.unique(ss):
+                m = ss == s
+                ph = min(max(s / S, 0.0), 1.0)
+                _, vv, tt = ec.profile(ph)
+                th = np.arccos(np.clip(1.0 - 2.0 * np.interp(uv[m, 1], vv, tt), -1.0, 1.0))
+
+                def at(p, t):
+                    return ec.points(min(max(p, 0.0), 1.0), 0.5 - 0.5 * np.cos(np.clip(t, 0.0, math.pi)))
+                out[m] = _cross_unit(at(ph + EPS_L / S, th) - at(ph - EPS_L / S, th), at(ph, th + EPS_A) - at(ph, th - EPS_A))
             return out
 
         ch = Chart("front" if ec.sgn > 0 else "rear", mp, self.h, self.hc)
+        ch.normal_fn = nrm
 
         def pts_fn():
             out, spc = [], []
@@ -445,7 +531,7 @@ class BodyMesher:
 
 # ----------------------------------------------------------------------------------------- full half body
 def build_half(body, h=0.024, hc=0.012):
-    """Left half of the body: welded vertices (N,3), triangles (M,3), face labels (M,), stations."""
+    """Left half of the body: welded vertices (N,3), triangles (M,3), face labels (M,), stations, charts, surface normals (N,3)."""
     import body_features as bf
     st = bf.stations(body)
     ms = BodyMesher(body, h, hc)
@@ -456,7 +542,7 @@ def build_half(body, h=0.024, hc=0.012):
     if body.gate:
         bf.rear_features(body, ms.rear, ms)
     bf.side_features(body, ms.side, st, ms)
-    allP, allT, allL = [], [], []
+    allP, allT, allL, allN = [], [], [], []
     base = 0
     D = body.d
     cz = 0.5 * (D["z_nose"] + D["z_tail"])
@@ -469,17 +555,39 @@ def build_half(body, h=0.024, hc=0.012):
         out = ctr - np.array([0.0, 0.45 * D["H"], cz])
         if float((n * out).sum()) < 0:
             c.tris = c.tris[:, ::-1].copy()
+        # the surface normals look the way the triangles do
+        tri = c.P[c.tris]
+        fn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        vn = np.zeros_like(c.P)
+        for k in range(3):
+            np.add.at(vn, c.tris[:, k], fn)
+        if float((vn * c.N).sum()) < 0:
+            c.N = -c.N
+        allN.append(c.N)
         allP.append(c.P)
         allT.append(c.tris + base)
         allL.append(c.labels)
         base += len(c.P)
     P = np.vstack(allP)
+    N = np.vstack(allN)
     T = np.vstack(allT)
     L = np.concatenate(allL)
     # weld identical seam vertices
     key = np.round(P * 1e6).astype(np.int64)
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    inv = inv.reshape(-1)
     P = P[first]
-    T = inv.reshape(-1)[T]
+    M = np.zeros_like(P)
+    np.add.at(M, inv, N)                                  # charts meet tangent: the mean of both sides
+    M[np.abs(P[:, 0]) < 1e-6, 0] = 0.0
+    N = M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-12)
+    T = inv[T]
+    # report triangles that run against the surface (needles aside): there should be none
+    fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    ln = np.linalg.norm(fn, axis=1)
+    bad = (ln > 2e-7) & (np.einsum("ij,ij->i", fn, N[T].sum(axis=1)) < 0)
+    if bad.any():
+        c = P[T[bad]].mean(axis=1)
+        print("  mesh: %d turned triangles, e.g. %s" % (int(bad.sum()), np.round(c[0], 3)), flush=True)
     ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])
-    return P, T[ok], L[ok], st, charts
+    return P, T[ok], L[ok], st, charts, N

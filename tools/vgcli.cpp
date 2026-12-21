@@ -35,6 +35,7 @@ int main(int argc, char** argv) {
     GenOptions o; o.lod = argc > 3 ? std::atoi(argv[3]) : 0;
     t0 = std::chrono::high_resolution_clock::now();
     VehicleMesh m = assemble(*kit, s, o);
+    if (std::getenv("VG_WARM")) { t0 = std::chrono::high_resolution_clock::now(); s.set(P_HOOD_H, 0.3f); m = assemble(*kit, s, o); }   // time while a slider moves
     t1 = std::chrono::high_resolution_clock::now();
     double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
     auto vv = saveSpec(s);

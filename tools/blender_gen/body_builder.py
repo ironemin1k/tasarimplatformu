@@ -20,6 +20,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
+from mathutils.kdtree import KDTree
 
 import body_features as bf
 import body_mesh
@@ -34,22 +35,22 @@ SHEET = 0.010
 
 
 # ------------------------------------------------------------------------------------------ mesh helpers
-def half_to_mesh(P, T, mask, mode):
+def half_to_mesh(P, T, mask, mode, N=None):
     """mode 'sym': half + mirror welded on x = 0; 'L': left half; 'R': mirrored copy only."""
     sel = np.nonzero(mask)[0]
     Ts = T[sel]
     used = np.unique(Ts)
     remap = -np.ones(len(P), np.int64)
     remap[used] = np.arange(len(used))
-    V = P[used].copy()
+    V = P[used].copy() if N is None else np.hstack([P[used], N[used]])
     F = remap[Ts]
     if mode == "R":
-        V[:, 0] *= -1.0
+        V[:, 0::3] *= -1.0
         F = F[:, ::-1].copy()
     elif mode == "sym":
         n = len(V)
         V2 = V.copy()
-        V2[:, 0] *= -1.0
+        V2[:, 0::3] *= -1.0
         idx = np.arange(2 * n)
         cen = np.nonzero(np.abs(V[:, 0]) < 1e-7)[0]
         idx[n + cen] = cen
@@ -91,16 +92,24 @@ def make_obj(name, col, V, F, mat_ids, mats_list, parent=None, pivot=(0.0, 0.0, 
     return ob
 
 
-def add_shell(ob, n_base, thickness=SHEET):
-    mod = ob.modifiers.new("Sheet", 'SOLIDIFY')
-    mod.thickness = thickness
-    mod.offset = -1.0
-    mod.use_rim = True
-    mod.use_even_offset = False
-    mod.use_quality_normals = True
-    mod.material_offset = n_base
-    mod.material_offset_rim = 2 * n_base
-    return mod
+def shell(V, N, F, thickness=SHEET):
+    """Closed sheet: outer skin, inner skin along the exact surface normals, rim. Returns V, F, part (0 outer,
+    1 inner, 2 rim). (Blender's Solidify takes its normals from the triangles; a needle there throws the inner
+    skin out through the paint.)"""
+    n = len(V)
+    E = {}
+    for f in F:
+        for k in range(3):
+            E[(int(f[k]), int(f[(k + 1) % 3]))] = 1
+    rim = []
+    for (a, b_) in E:
+        if (b_, a) not in E:
+            rim += [(b_, a, a + n), (b_, a + n, b_ + n)]
+    parts = [np.zeros(len(F), np.int64), np.ones(len(F), np.int64), np.full(len(rim), 2, np.int64)]
+    Fs = [np.asarray(F, np.int64), np.asarray(F, np.int64)[:, ::-1] + n]
+    if rim:
+        Fs.append(np.asarray(rim, np.int64))
+    return np.vstack([V, V - N * thickness]), np.vstack(Fs), np.concatenate(parts)
 
 
 def make_patch_from_fn(host_kind, eval_pt_fn, outward_hint):
@@ -187,7 +196,7 @@ def build_vehicle_archetype(cfg, out_glb_path, out_bays_path):
     for n in notes:
         print(f"  [{cfg['slug']}] solver: {n}", flush=True)
     b = body_surface.Body(d)
-    P, T, L, st, charts = body_mesh.build_half(b)
+    P, T, L, st, charts, N = body_mesh.build_half(b)
     style = d["style"]
     is_hatch = d["is_hatch"]
     four = st["z_B"] is not None
@@ -201,10 +210,9 @@ def build_vehicle_archetype(cfg, out_glb_path, out_bays_path):
         mask = np.isin(L, labels)
         if not mask.any():
             return None
-        V, F, sel = half_to_mesh(P, T, mask, mode)
-        ob = make_obj(name, col, V, F, np.zeros(len(F), np.int64), [paint, inner, gapm], parent, pivot)
-        add_shell(ob, 1)
-        return ob
+        V, F, sel = half_to_mesh(P, T, mask, mode, N)
+        V, F, part = shell(V[:, :3], V[:, 3:], F)
+        return make_obj(name, col, V, F, part, [paint, inner, gapm], parent, pivot)
 
     def glass(name, glab, flab, gmat, mode, parent=None, pivot=(0, 0, 0)):
         mask = np.isin(L, [glab, flab])
@@ -224,6 +232,38 @@ def build_vehicle_archetype(cfg, out_glb_path, out_bays_path):
         return (0.0, float(Q[k, 1]) - 0.012, float(Q[k, 2]) - (0.012 if front else -0.012))
 
     panel("Body", ["body"], "sym", jamb)
+
+    # flange behind every shut line, as on a real door frame: looking into a gap ends on dark metal, not in the cabin
+    gv = np.unique(T[L == "gap"])
+    if len(gv):
+        kd = KDTree(len(gv))
+        for k, i in enumerate(gv):
+            kd.insert(Vector(P[i]), k)
+        kd.balance()
+        dist = np.array([kd.find(Vector(p))[2] for p in P]) - 0.016
+        dist[np.abs(dist) < 1e-4] = 1e-4
+        glassy = np.array([str(l).startswith(("glass", "frit")) for l in L])
+        Q, cut, Tf = [q for q in P - N * (SHEET + 0.0035)], {}, []
+
+        def mid(a, b_):                                    # cut at the distance itself: a straight edge, no teeth
+            k = (min(a, b_), max(a, b_))
+            if k not in cut:
+                t = dist[k[0]] / (dist[k[0]] - dist[k[1]])
+                cut[k] = len(Q)
+                Q.append(Q[k[0]] + (Q[k[1]] - Q[k[0]]) * t)
+            return cut[k]
+        for tri in T[(dist[T] < 0).any(axis=1) & ~glassy]:
+            poly = []
+            for k in range(3):
+                a, b_ = int(tri[k]), int(tri[(k + 1) % 3])
+                if dist[a] < 0:
+                    poly.append(a)
+                if (dist[a] < 0) != (dist[b_] < 0):
+                    poly.append(mid(a, b_))
+            Tf += [(poly[0], poly[k], poly[k + 1]) for k in range(1, len(poly) - 1)]
+        Tf = np.array(Tf, np.int64)
+        V, F, sel = half_to_mesh(np.array(Q), Tf, np.ones(len(Tf), bool), "sym")
+        make_obj("Body_Flange", col, V, F, np.zeros(len(F), np.int64), [gapm])
 
     # hood
     hp = hinge_top(["hood"], front=False)
@@ -261,6 +301,10 @@ def build_vehicle_archetype(cfg, out_glb_path, out_bays_path):
             pe = new_empty(f"Pivot_{base}{suf}", pv, col)
             panel(f"{base}{suf}", [lab], mode, card, pe, pv)
             glass(f"Glass_{base}{suf}", gl, fr, mats["Glass_Side"], mode, pe, pv)
+            zr = (st["z_B"] if four and base == "Door_F" else st["z_dr"]) + 0.155
+            Vh, Fh = door_handle(b, zr, float(b.y_e(zr)) - 0.105, side)
+            make_obj(f"Handle_{base}{suf}", col, Vh, Fh, np.zeros(len(Fh), np.int64),
+                     [mats["Chrome"] if style in ("sedan", "fastback") else paint], pe, pv)
     for side, mode in ((1, "L"), (-1, "R")):
         glass(f"Glass_Quarter{'_L' if side > 0 else '_R'}", "glass_sq", "frit_sq", mats["Glass_Side"], mode)
 
@@ -284,7 +328,7 @@ def build_vehicle_archetype(cfg, out_glb_path, out_bays_path):
     build_engine_bay(col, b, d, st, mats, P, T, L, style)
 
     # ---------------------------------------------------------------- interior
-    cab, ii = build_interior(col, b, st, mats)
+    cab, ii = build_interior(col, b, st, mats, lambda z: tray_y(b, d, z))
 
     # ---------------------------------------------------------------- bays + sockets
     bays = compute_bays(b, d, st, is_hatch)
@@ -312,6 +356,9 @@ def build_vehicle_archetype(cfg, out_glb_path, out_bays_path):
         json.dump({"slug": cfg["slug"], "name": cfg["name"], "desc": cfg["desc"],
                    "default_wheel": cfg["default_wheel"], "default_mods": cfg["default_mods"],
                    "bays": bays}, fh, indent=2)
+
+    # exact normals of the left half (x, y, z, nx, ny, nz per vertex): tools/kitbuild.cpp gives them to the skin
+    np.hstack([P, N]).astype("<f4").tofile(os.path.splitext(out_glb_path)[0] + ".nrm")
 
     os.makedirs(os.path.dirname(out_glb_path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=out_glb_path, export_format='GLB', export_yup=True, export_apply=True,
@@ -369,6 +416,52 @@ def build_liners(col, b, d, mats, x_hub_f, x_hub_r):
             mod.thickness = 0.004
 
 
+def door_handle(b, z0, y0, side):
+    """Flush pull handle: a slim dome that follows the flank, 1.2 mm clear of the sheet. Returns V, F."""
+    RI, SE = 8, 40
+    rows = [(math.sin(0.5 * math.pi * i / RI), math.cos(0.5 * math.pi * i / RI)) for i in range(RI + 1)]
+    q, h = [], []
+    for r, c in rows:
+        for k in range(SE):
+            a = 2.0 * math.pi * k / SE
+            ca, sa = math.cos(a), math.sin(a)
+            q.append((0.095 * r * math.copysign(abs(ca) ** 0.62, ca), 0.0145 * r * math.copysign(abs(sa) ** 0.80, sa)))
+            h.append(0.0012 + 0.0125 * c ** 0.8)
+    q, h = np.array(q), np.array(h)
+    z, y = z0 + q[:, 0], y0 + q[:, 1]
+    e = 0.002
+    xz = (b.X(z + e, y) - b.X(z - e, y)) / (2 * e)
+    xy = (b.X(z, y + e) - b.X(z, y - e)) / (2 * e)
+    n = np.stack([np.ones_like(z), -xy, -xz], axis=1)
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    V = np.stack([b.X(z, y), y, z], axis=1) + n * h[:, None]
+    F = []
+    for i in range(RI):
+        for k in range(SE):
+            p, o = i * SE + k, i * SE + (k + 1) % SE
+            if i:
+                F.append((p, o, o + SE))
+            F.append((p, o + SE, p + SE))
+    V = np.vstack([V[:1], V[SE:]])                                    # the first ring is one point
+    F = np.maximum(np.array(F) - SE + 1, 0)
+    if side < 0:
+        V[:, 0] *= -1.0
+    t = V[F]
+    out = np.einsum("ij,ij->i", np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), np.tile([float(side), 0.0, 0.0], (len(F), 1)))
+    if out.sum() < 0:
+        F = F[:, ::-1]
+    return V, F
+
+
+def tray_y(b, d, z):
+    """Height of the flat under-body tray: level with the sills, rising to the chin and to the tail."""
+    if z > b.z_fc:
+        return lerp(float(b.y_low(b.z_fc)), d["y_chin"], min(1.0, (z - b.z_fc) / max(0.05, d["z_nose"] - b.z_fc))) + 0.015
+    if z < b.z_rc:
+        return lerp(float(b.y_low(b.z_rc)), d["y_tail_bot"], min(1.0, (b.z_rc - z) / max(0.05, b.z_rc - d["z_tail"]))) + 0.015
+    return float(b.y_low(z)) + 0.015
+
+
 def build_undertray(col, b, d, mats, x_hub_f, x_hub_r):
     """Flat floor pan following the lower edge of the body, with wheel cut-outs."""
     pts = []
@@ -383,7 +476,7 @@ def build_undertray(col, b, d, mats, x_hub_f, x_hub_r):
             zh = b.zF if axle == 0 else b.zR
             R = (d["Raf"] if axle == 0 else d["Rar"]) + 0.02
             if abs(z - zh) < R:
-                x = min(x, xh - 0.5 * tw - 0.07)
+                x = min(x, xh - 0.5 * tw - 0.07 - 0.008)
         pts.append((x, z))
     for ph in np.linspace(0.0, 1.0, 30):
         p = b.rear.points(ph, np.array([0.0]))[0]
@@ -396,18 +489,12 @@ def build_undertray(col, b, d, mats, x_hub_f, x_hub_r):
     out = delaunay_2d_cdt(vin, edges, [list(range(n))], 1, 1e-6, True)
     ov, of = out[0], out[2]
 
-    def y_of(z):
-        if z > b.z_fc:
-            return lerp(float(b.y_low(b.z_fc)), d["y_chin"], min(1.0, (z - b.z_fc) / max(0.05, d["z_nose"] - b.z_fc))) + 0.015
-        if z < b.z_rc:
-            return lerp(float(b.y_low(b.z_rc)), d["y_tail_bot"], min(1.0, (b.z_rc - z) / max(0.05, b.z_rc - d["z_tail"]))) + 0.015
-        return float(b.y_low(z)) + 0.015
-
     me = bpy.data.meshes.new("Undertray_Mesh")
-    verts = [tuple(v_bl(v[0], y_of(v[1]), v[1])) for v in ov]
+    verts = [tuple(v_bl(v[0], tray_y(b, d, v[1]), v[1])) for v in ov]
     faces = [tuple(f) for f in of]
     me.from_pydata(verts, [], faces)
     me.materials.append(mats["Undertray"])
+    me.materials.append(mats["Carpet"])        # the inner face is seen through the gaps beside the boot floor
     for p in me.polygons:
         if p.normal.z > 0:
             p.flip()
@@ -415,12 +502,13 @@ def build_undertray(col, b, d, mats, x_hub_f, x_hub_r):
     col.objects.link(ob)
     mod = ob.modifiers.new("Sheet", 'SOLIDIFY')
     mod.thickness = 0.006
+    mod.material_offset = 1
 
 
 def build_engine_bay(col, b, d, st, mats, P, T, L, style):
     """Dark tub under the hood (and under the trunk lid / engine cover) so an opened lid never shows
     the inside of the car or the ground."""
-    def tub(name, za, zb, mat, depth_floor):
+    def tub(name, za, zb, mat, depth_floor, lamp=None):
         xs = []
         for z in np.linspace(za, zb, 8):
             xs.append(float(b.x_e(z)) - 0.10)
@@ -431,12 +519,23 @@ def build_engine_bay(col, b, d, st, mats, P, T, L, style):
             return
         me = bpy.data.meshes.new(name + "_Mesh")
         bm = bmesh.new()
-        c = [(sx * xw, y, z) for z in (za, zb) for y in (ybot, ytop) for sx in (-1, 1)]
-        V = [bm.verts.new(v_bl(*p)) for p in c]
-        # open-top box: floor + 4 walls, normals pointing into the tub
-        quads = [(0, 1, 5, 4), (0, 4, 6, 2), (1, 3, 7, 5), (0, 2, 3, 1), (4, 5, 7, 6)]
-        for q in quads:
-            bm.faces.new([V[i] for i in q])
+        # open-top box over a plan outline; it steps in between the lamp pockets (lamp = inner x, rear z)
+        half = [(xw, za), (xw, zb)]
+        if lamp and lamp[0] < xw and za + 0.05 < lamp[1] < zb:
+            half = [(xw, za), (xw, lamp[1]), (lamp[0], lamp[1]), (lamp[0], zb)]
+        plan = half + [(-x, z) for x, z in reversed(half)]
+        lo = [bm.verts.new(v_bl(x, ybot, z)) for x, z in plan]
+        hi = [bm.verts.new(v_bl(x, ytop, z)) for x, z in plan]
+        n = len(half)
+        for i in range(n - 1):                                   # floor strips
+            if abs(half[i][1] - half[i + 1][1]) > 1e-6:
+                x = min(half[i][0], half[i + 1][0])
+                bm.faces.new([bm.verts.new(v_bl(sx * x, ybot, z)) for sx, z in
+                              ((-1, half[i][1]), (1, half[i][1]), (1, half[i + 1][1]), (-1, half[i + 1][1]))])
+        for i in range(len(plan)):
+            j = (i + 1) % len(plan)
+            bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         for f in bm.faces:
             f.normal_flip()
@@ -450,7 +549,9 @@ def build_engine_bay(col, b, d, st, mats, P, T, L, style):
     mh = L == "hood"
     Q = P[np.unique(T[mh])]
     za, zb = float(Q[:, 2].min()) + 0.02, float(Q[:, 2].max()) - 0.04
-    tub("Underbody_Engine_Bay", za, zb, mats["Plastic_Black_Satin"], d["y_sill"] + 0.10)
+    lb = [front_point(b, s, t) for s in (0.46, 0.71, 0.96) for t in (0.55, 0.72, 0.90)]      # the lamp bay
+    tub("Underbody_Engine_Bay", za, zb, mats["Plastic_Black_Satin"], d["y_sill"] + 0.10,
+        lamp=(min(p[0] for p in lb) - 0.03, min(p[2] for p in lb) - 0.30))
     mt = L == "trunk"
     if mt.any():
         Q = P[np.unique(T[mt])]
@@ -484,12 +585,12 @@ def compute_bays(b, d, st, is_hatch):
     def make_patch_from_fn(host_kind, fn, hint, margin=0.0008):          # noqa: shadow on purpose
         return conform_patch(_raw(host_kind, fn, hint), fn, margin=margin)
     bays["BAY_HEADLAMP"] = make_patch_from_fn(
-        PK_STATIC, lambda u, v: front_point(b, lerp(0.50, 0.92, 0.5 * (u + 1)), lerp(0.58, 0.88, 0.5 * (v + 1))),
+        PK_STATIC, lambda u, v: front_point(b, lerp(0.46, 0.96, 0.5 * (u + 1)), lerp(0.55, 0.90, 0.5 * (v + 1))),
         (0.20, 0.12, 1.0))
-    # the grille never overlaps the bumper bay (0.05-0.33)
-    glo, ghi = (0.47, 0.84) if d["style"] != "supercar" else (0.46, 0.68)
+    # the grille never overlaps the bumper bay (0.05-0.32)
+    glo, ghi = (0.36, 0.86) if d["style"] != "supercar" else (0.36, 0.72)
     bays["BAY_GRILLE"] = make_patch_from_fn(
-        PK_STATIC, lambda u, v: front_point(b, 0.42 * u, lerp(glo, ghi, 0.5 * (v + 1))), (0.0, 0.05, 1.0))
+        PK_STATIC, lambda u, v: front_point(b, 0.44 * u, lerp(glo, ghi, 0.5 * (v + 1))), (0.0, 0.05, 1.0))
     bays["BAY_BUMPER_F"] = make_patch_from_fn(
         PK_STATIC, lambda u, v: front_point(b, 0.88 * u, lerp(0.05, 0.32, 0.5 * (v + 1))), (0.0, -0.05, 1.0))
     bays["BAY_BUMPER_R"] = make_patch_from_fn(
@@ -535,10 +636,10 @@ def compute_bays(b, d, st, is_hatch):
 
     def mirror(u, v):
         # a vertical plane at the door's belt (like a sail panel): x does not follow the shoulder roll,
-        # so the mirror module is never bent over it
-        z = st["z_df"] - 0.13 + 0.07 * u
+        # so the mirror module is never bent over it. It stands at the front corner of the side glass.
+        z = min(st["z_df"] - 0.13, d["z_cowl"] - d["ws_wrap"] - 0.13) + 0.085 * u
         yc = float(b.y_e(z)) - 0.045
-        y = yc + 0.04 * v
+        y = yc + 0.065 + 0.11 * v
         x = float(b.X(np.array([z]), np.array([yc]))[0]) + 0.002
         return (x, y, z)
     bays["BAY_MIRROR"] = make_patch_from_fn(PK_DOOR, mirror, (1.0, 0.15, 0.0))

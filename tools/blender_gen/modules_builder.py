@@ -90,27 +90,26 @@ def circle_ring(cu, cv, ru, rv, w, n=24):
              cv + rv * math.sin(2.0 * math.pi * i / n), w) for i in range(n)]
 
 
-def add_bar_3d(bm, u0, v0, u1, v1, thick_v, w_back, w_front, mat_idx, n_seg=7, arch_w=0.0):
-    """Adds a clean 3D chamfered bar/lightguide/slat from (u0,v0) to (u1,v1)."""
+def add_bar_3d(bm, u0, v0, u1, v1, thick_v, w_back, w_front, mat_idx, n_seg=0, arch_w=0.0):
+    """Bar / lightguide / slat from (u0,v0) to (u1,v1): rounded front, and both ends run out in a round tip that
+    settles onto the skin. Enough sections to follow the curve of the nose without a kink in the reflection."""
     dx, dy = u1 - u0, v1 - v0
     L = math.hypot(dx, dy) + 1e-8
     nx, ny = -dy / L, dx / L
     ht = 0.5 * thick_v
+    tip = min(0.12, 0.22 * L) / L                          # length of the round end, as a share of the bar
+    n = max(6, n_seg, int(math.ceil(L / 0.075)))
+    ts = [tip * (1.0 - math.cos(0.5 * math.pi * k / 4)) for k in range(4)]
+    ts = ts + [tip + (1.0 - 2.0 * tip) * k / n for k in range(n + 1)] + [1.0 - t for t in reversed(ts)]
+    prof = [(-1.0, 0.0), (1.0, 0.0), (0.985, 0.42), (0.88, 0.74), (0.66, 0.93), (0.34, 0.99), (0.0, 1.0),
+            (-0.34, 0.99), (-0.66, 0.93), (-0.88, 0.74), (-0.985, 0.42)]
     secs = []
-    for i in range(n_seg):
-        t = i / (n_seg - 1)
-        cu = u0 + dx * t
-        cv = v0 + dy * t
-        wb = w_back
-        wf = w_front + arch_w * math.sin(math.pi * t)
-        taper = 0.55 if (i == 0 or i == n_seg - 1) else 1.0
-        ring = [
-            (cu - nx * ht * taper, cv - ny * ht * taper, wb),
-            (cu + nx * ht * taper, cv + ny * ht * taper, wb),
-            (cu + nx * ht * 0.78 * taper, cv + ny * ht * 0.78 * taper, wf),
-            (cu - nx * ht * 0.78 * taper, cv - ny * ht * 0.78 * taper, wf),
-        ]
-        secs.append(ring)
+    for t in ts:
+        e = min(1.0, min(t, 1.0 - t) / tip)
+        k = max(0.30, math.sqrt(max(0.0, 1.0 - (1.0 - e) ** 2)))
+        cu, cv = u0 + dx * t, v0 + dy * t
+        wf = w_back + (w_front + arch_w * math.sin(math.pi * t) - w_back) * k
+        secs.append([(cu + nx * ht * k * a, cv + ny * ht * k * a, w_back + (wf - w_back) * b) for a, b in prof])
     add_loft(bm, secs, mat_idx, closed_ring=True, cap_start=True, cap_end=True)
 
 
@@ -328,178 +327,8 @@ def generate_all_modules(out_dir):
 
     mods_dir = os.path.join(out_dir, "mods")
 
-    # =========================================================================
-    # SLOT 0: MS_HEADLAMP (7 multi-layer 3D headlamp modules, mirrored L/R)
-    # =========================================================================
-    headlamps = [
-        ("Modern Matrix LED", "hl_00_matrix.glb", "matrix"),
-        ("Klasik Tek Yuvarlak", "hl_01_round.glb", "single_round"),
-        ("Muscle Çift Yuvarlak", "hl_02_quad_round.glb", "quad_round"),
-        ("İnce Jilet Cyber DRL", "hl_03_blade.glb", "blade"),
-        ("Dörtlü Spor Projektör", "hl_04_quad_pod.glb", "quad_pod"),
-        ("Off-Road Kare LED", "hl_05_offroad.glb", "offroad"),
-        ("Prestij Kristal Kama", "hl_06_prestige.glb", "prestige"),
-    ]
-    for hname, hfile, style in headlamps:
-        def make_hl(obj, bm, mats, st=style):
-            mh = ensure_mat(obj, mats["Lamp_Housing_Dark"])
-            mc = ensure_mat(obj, mats["Chrome"])
-            mdrl = ensure_mat(obj, mats["Lamp_DRL"])
-            mlow = ensure_mat(obj, mats["Lamp_Low"])
-            mhi = ensure_mat(obj, mats["Lamp_High"])
-            mturn = ensure_mat(obj, mats["Lamp_Turn"])
-            mlens = ensure_mat(obj, mats["Lens_Clear"])
-            w0 = 0.0026
-            if st == "matrix":
-                build_housing_tray(bm, 0.0, 0.0, 0.88, 0.56, w0, w0 + 0.016, mh, corner=0.22, slant=0.14)
-                add_projector_pod(bm, -0.34, 0.04, 0.22, 0.30, w0 + 0.004, 0.018, mc, mhi)
-                add_projector_pod(bm,  0.22, 0.06, 0.25, 0.34, w0 + 0.004, 0.020, mc, mlow)
-                # Crisp L-shaped DRL lightguide + turn bar
-                add_bar_3d(bm, -0.74, -0.36, 0.62, -0.32, 0.09, w0 + 0.012, w0 + 0.023, mdrl)
-                add_bar_3d(bm,  0.62, -0.32, 0.78,  0.34, 0.09, w0 + 0.012, w0 + 0.023, mdrl)
-                add_bar_3d(bm, -0.72,  0.36, -0.10, 0.38, 0.07, w0 + 0.012, w0 + 0.021, mturn)
-                add_curved_cover_lens(bm, 0.0, 0.0, 0.87, 0.55, w0 + 0.016, w0 + 0.029, mlens, corner=0.22, slant=0.14)
-            elif st == "single_round":
-                # Heritage / 4x4 deep round bucket + chrome ring + halo DRL + central crystal lens
-                build_housing_tray(bm, 0.0, 0.0, 0.72, 0.78, w0, w0 + 0.018, mh, corner=0.42)
-                add_projector_pod(bm, 0.0, 0.0, 0.48, 0.56, w0 + 0.004, 0.022, mc, mlow)
-                # Glowing Halo DRL ring
-                halo0 = circle_ring(0.0, 0.0, 0.55, 0.64, w0 + 0.016, n=28)
-                halo1 = circle_ring(0.0, 0.0, 0.49, 0.57, w0 + 0.024, n=28)
-                add_loft(bm, [halo0, halo1], mdrl, closed_ring=True)
-                add_bar_3d(bm, 0.52, -0.46, 0.64, 0.46, 0.10, w0 + 0.012, w0 + 0.022, mturn)
-                add_curved_cover_lens(bm, 0.0, 0.0, 0.71, 0.77, w0 + 0.018, w0 + 0.030, mlens, corner=0.42)
-            elif st == "quad_round":
-                # Iconic Muscle Twin-Round buckets (Challenger / Classic GT inspiration!)
-                build_housing_tray(bm, 0.0, 0.0, 0.90, 0.64, w0, w0 + 0.020, mh, corner=0.18)
-                add_projector_pod(bm, -0.42, 0.0, 0.31, 0.44, w0 + 0.004, 0.022, mc, mhi)
-                add_projector_pod(bm,  0.38, 0.0, 0.33, 0.47, w0 + 0.004, 0.022, mc, mlow)
-                for cx in (-0.42, 0.38):
-                    h0 = circle_ring(cx, 0.0, 0.35, 0.49, w0 + 0.018, n=24)
-                    h1 = circle_ring(cx, 0.0, 0.31, 0.43, w0 + 0.024, n=24)
-                    add_loft(bm, [h0, h1], mdrl, closed_ring=True)
-                add_curved_cover_lens(bm, 0.0, 0.0, 0.89, 0.63, w0 + 0.020, w0 + 0.027, mlens, corner=0.18)
-            elif st == "blade":
-                # Razor-thin Supercar / Cyber LED blade
-                build_housing_tray(bm, 0.0, 0.08, 0.92, 0.34, w0, w0 + 0.015, mh, corner=0.16, slant=0.22)
-                add_bar_3d(bm, -0.80, 0.08, 0.82, 0.24, 0.12, w0 + 0.010, w0 + 0.024, mdrl, arch_w=0.003)
-                for px in (-0.36, 0.02, 0.40):
-                    add_projector_pod(bm, px, -0.04 + 0.08 * px, 0.13, 0.16, w0 + 0.004, 0.017, mc, mlow)
-                add_curved_cover_lens(bm, 0.0, 0.08, 0.91, 0.33, w0 + 0.015, w0 + 0.027, mlens, corner=0.16, slant=0.22)
-            elif st == "quad_pod":
-                # 4-Point Sport Jewel Pods
-                build_housing_tray(bm, 0.0, 0.0, 0.88, 0.60, w0, w0 + 0.016, mh, corner=0.24, slant=0.10)
-                for (px, py, mt) in ((-0.38, 0.22, mdrl), (0.34, 0.24, mdrl), (-0.36, -0.20, mhi), (0.36, -0.18, mlow)):
-                    add_bar_3d(bm, px - 0.18, py, px + 0.18, py + 0.03, 0.16, w0 + 0.008, w0 + 0.023, mt)
-                add_curved_cover_lens(bm, 0.0, 0.0, 0.87, 0.59, w0 + 0.016, w0 + 0.029, mlens, corner=0.24, slant=0.10)
-            elif st == "offroad":
-                # Rugged Chamfered Rectangular 4x4 LED Headlamp + Amber Bar
-                build_housing_tray(bm, 0.0, 0.0, 0.86, 0.72, w0, w0 + 0.018, mh, corner=0.14)
-                add_projector_pod(bm, -0.28, 0.08, 0.24, 0.32, w0 + 0.004, 0.020, mc, mhi)
-                add_projector_pod(bm,  0.30, 0.08, 0.26, 0.34, w0 + 0.004, 0.020, mc, mlow)
-                add_bar_3d(bm, -0.70, 0.52, 0.70, 0.52, 0.11, w0 + 0.012, w0 + 0.024, mdrl)
-                add_bar_3d(bm, -0.70, -0.48, 0.70, -0.48, 0.11, w0 + 0.012, w0 + 0.023, mturn)
-                add_curved_cover_lens(bm, 0.0, 0.0, 0.85, 0.71, w0 + 0.018, w0 + 0.028, mlens, corner=0.14)
-            else:  # prestige
-                build_housing_tray(bm, 0.0, 0.0, 0.90, 0.58, w0, w0 + 0.016, mh, corner=0.26, slant=0.12, pinch_top=0.10)
-                add_bar_3d(bm, -0.76, 0.34, 0.74, 0.40, 0.09, w0 + 0.012, w0 + 0.024, mdrl)
-                add_bar_3d(bm, -0.72, -0.34, 0.66, -0.28, 0.07, w0 + 0.012, w0 + 0.022, mdrl)
-                add_projector_pod(bm, -0.42, 0.02, 0.18, 0.24, w0 + 0.004, 0.019, mc, mhi)
-                add_projector_pod(bm,  0.02, 0.04, 0.19, 0.25, w0 + 0.004, 0.020, mc, mlow)
-                add_projector_pod(bm,  0.46, 0.06, 0.19, 0.25, w0 + 0.004, 0.020, mc, mlow)
-                add_curved_cover_lens(bm, 0.0, 0.0, 0.89, 0.57, w0 + 0.016, w0 + 0.029, mlens, corner=0.26, slant=0.12, pinch_top=0.10)
-            return 1
-
-        meta = export_mod_glb(hname, 0, MODF_MIRRORED, os.path.join(mods_dir, hfile), make_hl)
-        manifest["mods"].append(meta)
-
-    # =========================================================================
-    # SLOT 1: MS_GRILLE (7 sculpted 3D grille modules, centre symmetric)
-    # =========================================================================
-    grilles = [
-        ("Yatay Prestij Çıtalar", "gr_00_horiz.glb", "horiz"),
-        ("Spor Petek (Honeycomb)", "gr_01_hex.glb", "hex"),
-        ("Dikey Şelale Barlar", "gr_02_vert.glb", "vert"),
-        ("Gömülü Muscle (Shark-Nose)", "gr_03_muscle.glb", "muscle"),
-        ("Çift Bölmeli (Split Twin)", "gr_04_twin.glb", "twin"),
-        ("Off-Road Koruma Izgarası", "gr_05_offroad.glb", "offroad"),
-        ("Modern Kapalı Aero (EV)", "gr_06_ev.glb", "ev"),
-    ]
-    for gname, gfile, style in grilles:
-        def make_gr(obj, bm, mats, st=style):
-            mback = ensure_mat(obj, mats["Grille_Backing"])
-            mchr = ensure_mat(obj, mats["Chrome"])
-            mgloss = ensure_mat(obj, mats["Plastic_Black_Gloss"])
-            msatin = ensure_mat(obj, mats["Plastic_Black_Satin"])
-            mpaint = ensure_mat(obj, mats["Paint_Body"])
-            w0 = 0.0026
-
-            if st == "twin":
-                for sgn in (-1.0, 1.0):
-                    cx = sgn * 0.48
-                    build_housing_tray(bm, cx, 0.0, 0.41, 0.78, w0, w0 + 0.022, mback, corner=0.26)
-                    # Bright chrome surround bezel
-                    f0 = rounded_rect_ring(cx, 0.0, 0.42, 0.80, w0 + 0.010, corner=0.26, n_side=6)
-                    f1 = rounded_rect_ring(cx, 0.0, 0.40, 0.77, w0 + 0.026, corner=0.26, n_side=6)
-                    f2 = rounded_rect_ring(cx, 0.0, 0.35, 0.70, w0 + 0.022, corner=0.26, n_side=6)
-                    add_loft(bm, [f0, f1, f2], mchr, closed_ring=True)
-                    for k in range(5):
-                        u_bar = cx + (-0.24 + 0.12 * k)
-                        add_bar_3d(bm, u_bar, -0.66, u_bar, 0.66, 0.045, w0 + 0.006, w0 + 0.023, mchr)
-                return 1
-
-            if st == "ev":
-                # Flush painted aero shield + chrome/gloss accent frame + lower cooling slot
-                f0 = rounded_rect_ring(0.0, 0.06, 0.88, 0.72, w0, corner=0.28, n_side=6, pinch_top=-0.08)
-                f1 = rounded_rect_ring(0.0, 0.06, 0.84, 0.68, w0 + 0.018, corner=0.28, n_side=6, pinch_top=-0.08)
-                f2 = rounded_rect_ring(0.0, 0.06, 0.20, 0.16, w0 + 0.022, corner=0.45, n_side=6)
-                add_loft(bm, [f0, f1, f2], mpaint, closed_ring=True, cap_end=True)
-                add_bar_3d(bm, -0.76, -0.72, 0.76, -0.72, 0.14, w0 + 0.003, w0 + 0.016, mgloss)
-                return 1
-
-            pinch = -0.10 if st in ("horiz", "hex") else (0.08 if st == "muscle" else 0.0)
-            cor = 0.16 if st in ("muscle", "offroad") else 0.26
-            depth = 0.028 if st == "muscle" else 0.022
-            build_housing_tray(bm, 0.0, 0.0, 0.90, 0.82, w0, w0 + depth, mback, corner=cor, pinch_top=pinch)
-
-            # Outer sculpted chrome/bright surround frame
-            s_mat = msatin if st == "offroad" else mchr
-            f0 = rounded_rect_ring(0.0, 0.0, 0.92, 0.84, w0 + 0.006, corner=cor, n_side=6, pinch_top=pinch)
-            f1 = rounded_rect_ring(0.0, 0.0, 0.89, 0.81, w0 + depth + 0.006, corner=cor, n_side=6, pinch_top=pinch)
-            f2 = rounded_rect_ring(0.0, 0.0, 0.82, 0.73, w0 + depth, corner=cor, n_side=6, pinch_top=pinch)
-            add_loft(bm, [f0, f1, f2], s_mat, closed_ring=True)
-
-            if st == "horiz":
-                for k in range(5):
-                    vv = -0.52 + 0.26 * k
-                    w_span = 0.78 * (1.0 + 0.08 * vv)
-                    add_bar_3d(bm, -w_span, vv, w_span, vv, 0.065, w0 + 0.008, w0 + 0.025, mchr, arch_w=0.004)
-            elif st == "vert":
-                for k in range(11):
-                    uu = -0.72 + 0.144 * k
-                    add_bar_3d(bm, uu, -0.68, uu, 0.68, 0.048, w0 + 0.008, w0 + 0.025, mchr, arch_w=0.003)
-            elif st == "hex":
-                # Criss-cross 3D diamond/honeycomb sport lattice!
-                for k in range(-5, 6):
-                    u_a = clamp(k * 0.22 - 0.35, -0.78, 0.78)
-                    u_b = clamp(k * 0.22 + 0.35, -0.78, 0.78)
-                    add_bar_3d(bm, u_a, -0.66, u_b, 0.66, 0.036, w0 + 0.008, w0 + 0.019, mgloss)
-                    add_bar_3d(bm, -u_a, -0.66, -u_b, 0.66, 0.036, w0 + 0.008, w0 + 0.019, mgloss)
-            elif st == "muscle":
-                # Deeply recessed Shark-Nose cavity with floating horizontal center spear bar!
-                add_bar_3d(bm, -0.78, 0.0, 0.78, 0.0, 0.09, w0 + 0.010, w0 + 0.026, mchr, arch_w=0.004)
-                for k in (-0.32, 0.32):
-                    add_bar_3d(bm, k, -0.58, k, 0.58, 0.045, w0 + 0.006, w0 + 0.016, mgloss)
-            elif st == "offroad":
-                # 3 Thick rugged Overland bars + vertical slots
-                for vv in (-0.42, 0.0, 0.42):
-                    add_bar_3d(bm, -0.80, vv, 0.80, vv, 0.14, w0 + 0.008, w0 + 0.026, msatin)
-                for uu in (-0.45, 0.0, 0.45):
-                    add_bar_3d(bm, uu, -0.66, uu, 0.66, 0.10, w0 + 0.006, w0 + 0.022, msatin)
-            return 1
-
-        meta = export_mod_glb(gname, 1, MODF_NONE, os.path.join(mods_dir, gfile), make_gr)
-        manifest["mods"].append(meta)
+    # Slots 0 (headlamps) and 1 (grilles) have no meshes here: core/vk_lamp.cpp and core/vk_grille.cpp build them
+    # at run time and cut them into the nose.
 
     # =========================================================================
     # SLOT 2: MS_BUMPER_F (5 lower front bumper / splitter / blade modules)
@@ -818,29 +647,30 @@ def generate_all_modules(out_dir):
             cap_mat = mchr if st == "classic" else mpaint
             # Stalk(s) from door mount (w0) out to mirror housing (w = 0.07..0.18)
             if st == "gt":
-                for dv in (-0.28, 0.16):
-                    s0 = rounded_rect_ring(0.15, dv, 0.24, 0.12, w0, corner=0.35)
-                    s1 = rounded_rect_ring(-0.08, 0.25, 0.18, 0.10, w0 + 0.085, corner=0.35)
+                for dv in (-0.62, -0.40):
+                    s0 = rounded_rect_ring(0.15, dv, 0.26, 0.07, w0, corner=0.35)
+                    s1 = rounded_rect_ring(-0.06, dv + 0.42, 0.20, 0.06, w0 + 0.085, corner=0.35)
                     add_loft(bm, [s0, s1], mgloss, closed_ring=True, cap_start=True)
             else:
-                s0 = rounded_rect_ring(0.18, -0.20, 0.34, 0.22, w0, corner=0.35)
-                s1 = rounded_rect_ring(-0.05, 0.15, 0.24, 0.18, w0 + 0.075, corner=0.35)
+                s0 = rounded_rect_ring(0.12, -0.52, 0.40, 0.17, w0, corner=0.35)
+                s1 = rounded_rect_ring(-0.04, -0.06, 0.28, 0.14, w0 + 0.080, corner=0.35)
                 add_loft(bm, [s0, s1], mchr if st == "classic" else mgloss, closed_ring=True, cap_start=True)
 
             # Sculpted Mirror Cap Housing extending in w (outward +X) from 0.055 to 0.195 m,
             # with aerodynamic nose pointing forward (+u) and mirror glass facing rearward (-u)!
-            hv = 1.15 if st == "suv" else (0.72 if st == "classic" else 0.78)
-            w_end = 0.215 if st == "suv" else (0.165 if st == "classic" else 0.195)
-            cor = 0.42 if st == "classic" else (0.18 if st == "suv" else 0.30)
+            hv = 0.74 if st == "suv" else (0.52 if st == "classic" else 0.58)
+            w_end = 0.255 if st == "suv" else (0.205 if st == "classic" else 0.240)
+            sq = 1.0 if st == "classic" else (0.50 if st == "suv" else 0.68)
 
             # Loft along u from rear mirror glass face (u = -0.55) to aerodynamic front cap tip (u = +0.55)
             def cap_sec(u_val, scale_vw, w_mid):
                 hw = 0.5 * (w_end - 0.055) * scale_vw
                 hvv = hv * scale_vw
                 pts = []
-                for k in range(16):
-                    a = 2.0 * math.pi * k / 16
-                    pts.append((u_val, 0.32 + hvv * math.sin(a), w_mid + hw * math.cos(a)))
+                for k in range(32):
+                    a = 2.0 * math.pi * k / 32
+                    ca, sa = math.cos(a), math.sin(a)          # superellipse: round (1.0) to square (0.5)
+                    pts.append((u_val, 0.26 + hvv * math.copysign(abs(sa) ** sq, sa), w_mid + hw * math.copysign(abs(ca) ** sq, ca)))
                 return pts
 
             w_mid = 0.5 * (0.055 + w_end)
@@ -857,7 +687,7 @@ def generate_all_modules(out_dir):
 
             # Integrated LED Turn Signal strip on front cap (modern aero & SUV mirrors)
             if st in ("aero", "suv"):
-                add_bar_3d(bm, 0.38, 0.28, 0.22, 0.34, 0.14, w_mid - 0.01, w_end + 0.004, mturn)
+                add_bar_3d(bm, 0.30, 0.26, 0.20, 0.27, 0.07, w_mid + 0.02, w_end + 0.003, mturn)
             return 1
 
         meta = export_mod_glb(mname, 7, MODF_MIRRORED, os.path.join(mods_dir, mfile), make_mr)

@@ -216,8 +216,8 @@ def top_features(body, chart, st, style, mesher=None):
 
     # glass
     a_belt = 0.006
-    Gws = smin(smin(sW - 0.045, sWy - 0.050, kc), sWH - 0.0, kc)
-    Gbk = smin(smin(sB - 0.040, sBy - 0.050, kc), sBH - 0.0, kc)
+    Gws = smin(smin(sW - 0.045, sWy - 0.050, kc), sWH - 0.012, kc)          # the glass starts above the rounded foot
+    Gbk = smin(smin(sB - 0.040, sBy - 0.050, kc), sBH - 0.012, kc)
     Gs = smin(sR - 0.030, sBelt - a_belt, kc)
     pieces = []
     z_df, z_dr, z_B = st["z_df"], st["z_dr"], st["z_B"]
@@ -245,10 +245,12 @@ def top_features(body, chart, st, style, mesher=None):
     Gh = smin(smin(ES - s_side, eF - s_front, 0.06), -sWH - 0.08, 0.05)
     if b.gate:
         # over the rear edge: only the backlight frame and the side shut line bound it here
+        # (everything behind the foot of the glass belongs to the gate, right up to the rear edge)
         g = b.gate
         c = g["c"] + (1.0 - g["c"]) * np.clip((Z - g["z"]) / 0.08, 0.0, 1.0)
         lat = (g["x"] - X) / c
-        Gtr = smin(smin(sB + 0.05, sd(smax(yw, Hh, 0.02) - Bk) - 0.015, 0.04), lat, 0.05)
+        frame = smax(sd(smax(yw, Hh, 0.02) - Bk) - 0.015, sd(Hh - Bk) + 0.045, 0.03)
+        Gtr = smin(smin(sB + 0.05, frame, 0.04), lat, 0.05)
     elif is_hatch:
         Gtr = smin(smin(smin(sB + 0.05, sBy - 0.015, 0.04), ES - s_side, 0.05), eR - s_rear, 0.05)
     else:

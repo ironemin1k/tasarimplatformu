@@ -520,7 +520,16 @@ static void rightPanelLamp() {
     ImGui::PushStyleColor(ImGuiCol_Button, kAccent);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1.0f, 0.58f, 0.34f, 1));
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.08f, 0.06f, 0.05f, 1));
-    if (ImGui::Button("Farı kaydet (.vfar)", ImVec2(-1, 36 * A.ui))) lampSave();
+    if (ImGui::Button("Araca tak", ImVec2(-1, 36 * A.ui)) && L.err.empty()) {
+        pushUndo();
+        A.spec.lamp = saveLamp(L.spec);
+        A.spec.seti(P_HEADLAMP, kitModCount(*A.kit, MS_HEADLAMP));
+        changed();
+        A.tab = 1;
+        say(std::string("Far takıldı: ") + L.spec.name);
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Farı bu arabaya takar: sac farın çizgisinden kesilir, far burna göre ölçeklenir ve tarifin içinde saklanır");
+    if (ImGui::Button("Farı kaydet (.vfar)", ImVec2(-1, 0))) lampSave();
     ImGui::PopStyleColor(3);
     if (ImGui::Button("Blender (.glb, sağ + sol)", ImVec2(-1, 0))) lampExportGlb();
     if (ImGui::Button("Klasörü aç", ImVec2(-1, 0))) { makeDir(A.outDir); makeDir(lampDir()); openFolder(lampDir()); }

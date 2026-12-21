@@ -86,7 +86,8 @@ class Body:
         D = d
         self.zF, self.zR = D["zF"], D["zR"]
         self.z_fc, self.z_rc = D["z_fc"], D["z_rc"]
-        self.k_hdr, self.k_rail, self.k_belt = 0.11, 0.065, 0.022
+        self.k_hdr, self.k_rail = 0.11, 0.065
+        self._foot = None
         self.tanA = math.tan(math.radians(D["tumble"]))
         self.sW = 1.0 / math.tan(math.radians(D["ws_rake"]))
         self.sB = 1.0 / math.tan(math.radians(D["bl_rake"]))
@@ -306,8 +307,8 @@ class Body:
         # raised centre of the hood: two soft lines that converge from the screen corners to the grille
         t = np.clip((z - self.z_A) / (D["z_nose"] - self.z_A), 0.0, 1.0)
         qd = 0.66 - 0.20 * t
-        dome = D["hood_dome"] * (1.0 - 0.45 * t) * sstep((z - self.z_A + 0.10) / 0.30)
-        return y + dome * sstep((qd + 0.05 - q) / 0.10)
+        dome = D["hood_dome"] * (1.0 - 0.90 * sstep(t)) * sstep((z - self.z_A + 0.10) / 0.30)
+        return y + dome * sstep((qd + 0.08 - q) / 0.16)
 
     def gh_taper(self, z):
         D = self.d
@@ -333,11 +334,33 @@ class Body:
         y = D["H_roof"] + self.k_hdr * 0.18 - 0.018 * ((z - zm) / span) ** 2
         return y - D["roof_crown"] * (x / self.x_gh) ** 2
 
+    def _bk_foot(self, x):
+        """z of the foot of the back window. It keeps clear of the line where the side wall comes round the tail:
+        crossing it left a kinked, rippled edge under the glass."""
+        D = self.d
+        x = np.abs(np.asarray(x, float))
+        base = D["z_blb"] + D["bk_wrap"] * (x / self.x_gh) ** 2
+        if self._foot is None:
+            z = np.linspace(D["z_tail"], D["z_tail"] + 0.60, 1200)
+            xb = np.maximum.accumulate(self.x_bw(z))
+            xs = np.linspace(0.0, 1.2, 4801)
+            zs = np.interp(xs, xb, z)
+            sl = np.minimum(np.gradient(zs, xs), 0.55)               # further out the glass goes on straight
+            sl = np.where(np.maximum.accumulate(sl) >= 0.55, 0.55, sl)
+            sl[0] = 0.0
+            for _ in range(3):                                       # an even bend: reflections follow the slope
+                w = 241
+                pad = np.concatenate([-sl[w // 2:0:-1], sl, np.full(w // 2, sl[-1])])
+                c = np.concatenate([[0.0], np.cumsum(pad)])
+                sl = (c[w:] - c[:-w]) / w
+            zs = zs[0] + np.concatenate([[0.0], np.cumsum(0.5 * (sl[1:] + sl[:-1]) * np.diff(xs))])
+            self._foot = (xs, zs + 0.024)
+        return smax(base, np.interp(x, *self._foot), 0.03)
+
     def Bk(self, x, z):
         D = self.d
         q = (x / self.x_gh) ** 2
-        z_blb = D["z_blb"] + D["bk_wrap"] * q
-        return D["y_blb"] + (z - z_blb) * self.sB - self.bk_crown * q
+        return D["y_blb"] + (z - self._bk_foot(x)) * self.sB - self.bk_crown * q
 
     def Gt(self, x, z):
         return smin(smin(self.W(x, z), self.Rf(x, z), self.k_hdr), self.Bk(x, z), self.k_hdr)
@@ -350,12 +373,35 @@ class Body:
         dl = xb - x
         return P + dl / self.tanA - self.wall_curv * np.maximum(dl, 0.0) ** 2
 
+    @staticmethod
+    def _stand(rise, s):
+        """Height above the body of a glass plane of slope s that would stand `rise` above it, with a circular
+        arc at its foot. A blend that works on height gets tighter with the square of the slope (2-4 mm under a
+        steep window, a crease no mesh can follow); the arc is never tighter than 15 mm."""
+        s = np.maximum(s, 0.25)
+        R = np.clip(0.044 / (s * s), 0.015, 0.10)
+        th = np.arctan(s)
+        t = R * np.tan(0.5 * th)
+        q = rise / s                                                  # distance from the foot
+        arc = R - np.sqrt(np.maximum(R * R - np.clip(q + t, 0.0, R) ** 2, 0.0))
+        return np.where(q <= -t, 0.0, np.where(q < t * np.cos(th), arc, rise))
+
+    def _belt(self, x, z, h, gt, yw):
+        """The glass house standing on the body: roof/screens and side glass, each with a rounded foot."""
+        x, z = np.asarray(x, float), np.asarray(z, float)
+        e = 0.0015
+        g = np.hypot(self.Gt(x + e, z) - self.Gt(x - e, z), self.Gt(x, z + e) - self.Gt(x, z - e)) / (2.0 * e)
+        wx = np.abs(self.wall(x + e, z) - self.wall(x - e, z)) / (2.0 * e)
+        wz = np.abs(self.wall(x, z + e) - self.wall(x, z - e)) / (2.0 * e)
+        a, c = self._stand(gt - h, g), self._stand(yw - h, np.hypot(wx, wz))
+        return h + smin(a, c, np.maximum(np.minimum(self.k_rail, 2.0 * np.minimum(a, c)), 1e-9))
+
     def top_y(self, x, z, parts=False):
         h = self.H(x, z)
         ywall = self.wall(x, z)
         gt = self.Gt(x, z)
         ghw = smin(gt, ywall, self.k_rail)
-        y = smax(h, ghw, self.k_belt)
+        y = self._belt(x, z, h, gt, ywall)
         if parts:
             return y, h, gt, ywall, ghw
         return y
@@ -369,6 +415,10 @@ class Body:
         xe = float(self.x_e(z))
         n = max(24, int(xe / 0.0018))
         xs = np.linspace(0.0, xe, n)
+        # even steps along the curve, not across the car: on the steep glass wall 1.8 mm across is 9 mm of height
+        u = arclen(np.stack([xs, self.top_y(xs, z)], axis=1))
+        xs = np.interp(np.linspace(0.0, u[-1], max(n, int(u[-1] / 0.0016))), u, xs)
+        xs[-1] = xe
         y, h, gt, yw, ghw = self.top_y(xs, z, parts=True)
         y[-1] = float(self.H(np.array([xe]), z)[0]) if (z > self.z_fc or z < self.z_rc) else float(self.y_e(z))
         pts = np.stack([xs, y], axis=1)
@@ -502,7 +552,9 @@ class EndChart:
         ze = np.full_like(ys, self.z_end)
         xs = b.X(ze, ys)
         dz = 1e-3 * self.sgn
-        dxdz = (xs - b.X(ze - dz, ys)) / dz
+        # follow the shoulder as it falls or rises: at constant height the slope is unbounded next to the top edge
+        dye = float(b.y_e(self.z_end)) - float(b.y_e(self.z_end - dz))
+        dxdz = (xs - b.X(ze - dz, ys - tau * dye)) / dz
         ts = np.stack([dxdz * self.sgn, np.full_like(xs, 1.0) * self.sgn], axis=1)
         ts /= np.linalg.norm(ts, axis=1, keepdims=True)
         zc = self._zc(tau)
@@ -531,10 +583,11 @@ class EndChart:
             x = P["xff"] * (1.0 - t)
             z = P["zc"] - self.sgn * self.bow * (1.0 - t) ** 2
         if self.prow:
-            # the centre of the nose stands forward between the two hood lines and carries the grille
+            # the centre of the nose stands forward and carries the grille: one wide swell that, together with the
+            # bow, stays convex all the way across (a narrow step here reads as a dent beside the grille)
             q = x / self.b.sh_x[-1]
             w = sstep((tau - self.t_step[0]) / (self.t_step[1] - self.t_step[0]))
-            z = z + self.sgn * self.prow * w * sstep((0.51 - q) / 0.10)
+            z = z + self.sgn * self.prow * w * sstep((0.84 - q) / 0.84)
         bl = sstep(phi / max(self.phi_c, 1e-3))
         yb = self.yl_end * (1.0 - bl) + self.y_bot_c * bl
         if self.top_phi is None:

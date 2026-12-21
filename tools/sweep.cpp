@@ -37,6 +37,21 @@ struct Flat {                       // all triangles of a car, in assembly order
     float minBodyY = 1e9f;
 };
 
+// objects are numbered by name for the whole run: the grille and the lamps have more or fewer pieces from one
+// setting to the next, and a number that shifts would compare a part with some other part
+static std::map<std::string, int> gObjId;
+static std::vector<std::string> gObjName;
+static int objectId(const std::string& n) {
+    auto it = gObjId.emplace(n, int(gObjName.size()));
+    if (it.second) gObjName.push_back(n);
+    return it.first->second;
+}
+// parts that are placed as one rigid drawing of their own (checked by lamptest and fittest)
+static int assembly(const std::string& n) {
+    if (n.find("Headlamp") != std::string::npos) return n.find("_R/") != std::string::npos ? 2 : 1;
+    return n.find("Grille_") == 0 || n.find("Bay_Grille") == 0 ? 3 : 0;
+}
+
 static Flat flattenCar(const VehicleMesh& m) {
     Flat f;
     auto add = [&](const Part& p, bool mir, const float* off, const std::string& tag, bool body) {
@@ -54,8 +69,7 @@ static Flat flattenCar(const VehicleMesh& m) {
             if (body) f.minBodyY = std::min(f.minBodyY, y);
         }
         for (auto& sm : p.submeshes) {
-            int ob = int(f.objName.size());
-            f.objName.push_back(tag + p.name + "/" + m.materials[sm.material].name);
+            int ob = objectId(tag + p.name + "/" + m.materials[sm.material].name);
             for (uint32_t i = 0; i < sm.indexCount; i += 3) {
                 for (int k = 0; k < 3; ++k) {
                     uint32_t a = p.indices[sm.firstIndex + i + k];
@@ -70,6 +84,7 @@ static Flat flattenCar(const VehicleMesh& m) {
     static const char* wn[4] = {"WFL:", "WFR:", "WRL:", "WRR:"};
     for (int k = 0; k < 4; ++k)
         for (auto& p : (m.wheels[k].front || m.wheelRear.empty()) ? m.wheel : m.wheelRear) add(p, m.wheels[k].leftSide, m.wheels[k].pos, wn[k], false);
+    f.objName = gObjName;
     return f;
 }
 
@@ -317,7 +332,7 @@ static Verdict judge(const Base& b, const Flat& f) {
     }
     size_t worst = 0;
     if (std::getenv("SWEEP_DUMP"))
-        for (auto& kv : fresh) if (kv.second.size() >= 5) {
+        for (auto& kv : fresh) if (!kv.second.empty()) {
             int n = 0;
             for (auto& c : kv.second) if (n++ % 25 == 0) std::printf("      %s x %s @ %.2f %.2f %.2f\n", f.objName[kv.first.first].c_str(), f.objName[kv.first.second].c_str(), std::get<0>(c) / 100.f, std::get<1>(c) / 100.f, std::get<2>(c) / 100.f);
         }
@@ -329,6 +344,7 @@ static Verdict judge(const Base& b, const Flat& f) {
             v.wheelCells += kv.second.size();
             continue;
         }
+        if (assembly(na) && assembly(na) == assembly(nb)) continue;
         v.crossNew += kv.second.size();
         if (kv.second.size() < 3) continue;
         bool touched = b.pairs.count(kv.first) || b.pairs.count({kv.first.second, kv.first.first});

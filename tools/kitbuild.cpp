@@ -331,6 +331,42 @@ static size_t g_splitCorners = 0;
 static const float kCreaseGlass = 30.f, kCreaseOther = 45.f;
 static const float kLodErr[4] = {0, 0.0006f, 0.0030f, 0.0110f};
 
+// Exact normals of the generated body skins (bodies/<slug>.nrm, left half). A vertex of the skin takes the
+// normal of the surface function instead of the mean of the triangles around it.
+struct NormalField {
+    std::vector<std::array<float, 6>> v;
+    std::map<std::array<int, 3>, std::vector<uint32_t>> cell;
+    size_t used = 0;
+    static std::array<int, 3> key(float x, float y, float z) { return {int(std::floor(x * 500)), int(std::floor(y * 500)), int(std::floor(z * 500))}; }
+    void load(const std::string& path) {
+        v.clear(); cell.clear(); used = 0;
+        FILE* f = std::fopen(path.c_str(), "rb"); if (!f) return;
+        std::array<float, 6> r;
+        while (std::fread(r.data(), sizeof(float), 6, f) == 6) { cell[key(r[0], r[1], r[2])].push_back(uint32_t(v.size())); v.push_back(r); }
+        std::fclose(f);
+    }
+    void apply(const V3& p, V3& n) {
+        float s = p.x < 0 ? -1.f : 1.f, x = std::fabs(p.x), best = 1.5e-4f * 1.5e-4f; const std::array<float, 6>* hit = nullptr;
+        auto k = key(x, p.y, p.z);
+        for (int a = -1; a <= 1; ++a) for (int b = -1; b <= 1; ++b) for (int c = -1; c <= 1; ++c) {
+            auto it = cell.find({k[0] + a, k[1] + b, k[2] + c});
+            if (it == cell.end()) continue;
+            for (uint32_t i : it->second) {
+                const auto& r = v[i]; float d = (r[0] - x) * (r[0] - x) + (r[1] - p.y) * (r[1] - p.y) + (r[2] - p.z) * (r[2] - p.z);
+                if (d < best) { best = d; hit = &r; }
+            }
+        }
+        if (!hit) return;
+        V3 e = {(*hit)[3] * s, (*hit)[4], (*hit)[5]};
+        if (e.x * n.x + e.y * n.y + e.z * n.z < 0.5f) return;   // another surface through the same point: a panel edge, the inner skin
+        n = e; ++used;
+    }
+};
+static NormalField* g_field = nullptr;
+// Lamps and grilles are cut into the sheet at run time. A simplified sheet has needles and small folds there that
+// cannot be cut cleanly, so levels 1 and 2 keep every vertex around the lamp and grille bays.
+static std::vector<std::array<float, 6>> g_keep;
+
 static void writeMesh(ByteWriter& w, const std::map<int, Geo>& geoIn, int category, const std::vector<int>& matRemap, float errScale = 1.0f) {
     std::vector<V3> pos, nrm;
     std::vector<std::pair<int, std::vector<uint32_t>>> groups;
@@ -360,6 +396,7 @@ static void writeMesh(ByteWriter& w, const std::map<int, Geo>& geoIn, int catego
         }
         pos.resize(P.size()); nrm.resize(N.size());
         for (size_t i = 0; i < P.size(); ++i) { pos[i] = {P[i][0], P[i][1], P[i][2]}; nrm[i] = {N[i][0], N[i][1], N[i][2]}; }
+        if (g_field) for (size_t i = 0; i < pos.size(); ++i) g_field->apply(pos[i], nrm[i]);
     }
     {
         std::vector<float> stream(pos.size() * 6);
@@ -377,6 +414,14 @@ static void writeMesh(ByteWriter& w, const std::map<int, Geo>& geoIn, int catego
     float bmin[3] = {1e9f, 1e9f, 1e9f}, bmax[3] = {-1e9f, -1e9f, -1e9f};
     for (auto& p : pos) { float c[3] = {p.x, p.y, p.z}; for (int i = 0; i < 3; ++i) { bmin[i] = std::min(bmin[i], c[i]); bmax[i] = std::max(bmax[i], c[i]); } }
     float diag = std::sqrt((bmax[0] - bmin[0]) * (bmax[0] - bmin[0]) + (bmax[1] - bmin[1]) * (bmax[1] - bmin[1]) + (bmax[2] - bmin[2]) * (bmax[2] - bmin[2]));
+    std::vector<unsigned char> lock;
+    if (!g_keep.empty()) {
+        lock.assign(pos.size(), 0);
+        for (size_t i = 0; i < pos.size(); ++i) for (auto& k : g_keep) {
+            float x = std::fabs(pos[i].x);
+            if (x > k[0] && x < k[1] && pos[i].y > k[2] && pos[i].y < k[3] && pos[i].z > k[4] && pos[i].z < k[5]) lock[i] = 1;
+        }
+    }
     for (int l = 1; l < lodCount; ++l) {
         for (auto& g : groups) {
             if (category == KC_INTERIOR && l >= 2) continue;
@@ -387,8 +432,8 @@ static void writeMesh(ByteWriter& w, const std::map<int, Geo>& geoIn, int catego
             unsigned opts = meshopt_SimplifyErrorAbsolute | (l < 3 ? meshopt_SimplifyLockBorder : 0);
             static const float nw[3] = {0.6f, 0.6f, 0.6f};
             size_t n = meshopt_simplifyWithAttributes(dst.data(), g.second.data(), g.second.size(), &pos[0].x, pos.size(), sizeof(V3),
-                                                      &nrm[0].x, sizeof(V3), nw, 3, nullptr,
-                                                      std::max<size_t>(3, g.second.size() / 60 / 3 * 3), kLodErr[l] * errScale, opts, &err);
+                                                      &nrm[0].x, sizeof(V3), nw, 3, lock.empty() || l == 3 ? nullptr : lock.data(),
+                                                      std::max<size_t>(3, g.second.size() / 60 / 3 * 3), kLodErr[l] * std::fabs(errScale) * (errScale < 0 && l <= 2 ? 0.f : 1.f), opts, &err);
             dst.resize(n);
             if (n) lods[l].push_back({g.first, dst});
         }
@@ -674,6 +719,8 @@ static bool buildBody(const std::string& root, int bi, std::vector<uint8_t>& blo
     const BodyDef& def = kBodies[bi];
     std::string genGlb = root + "/bodies/" + def.slug + ".glb";
     std::string genBay = root + "/bodies/" + def.slug + ".bays.json";
+    NormalField field; field.load(root + "/bodies/" + def.slug + ".nrm");
+    struct UseField { UseField(NormalField* f) { g_field = f; } ~UseField() { g_field = nullptr; } } useField(field.v.empty() ? nullptr : &field);
     bool isGenerated = fileExists(genGlb);
     std::string glbPath = isGenerated ? genGlb : (root + "/" + def.legacyFile);
 
@@ -1108,7 +1155,18 @@ static bool buildBody(const std::string& root, int bi, std::vector<uint8_t>& blo
     w.u16(uint16_t(parts.size() + wparts.size()));
     size_t tris0 = g_stats.tris[0];
     g_mats = &mats;
+    g_keep.clear();
+    for (int id : {int(BAY_HEADLAMP), int(BAY_GRILLE)}) if (bays[id].valid) {
+        std::array<float, 6> k{1e9f, -1e9f, 1e9f, -1e9f, 1e9f, -1e9f};
+        for (int v = 0; v < kBayGrid; ++v) for (int u = 0; u < kBayGrid; ++u) for (int c = 0; c < 3; ++c) {
+            float q = bays[id].pos[v][u][c]; if (c == 0) q = std::fabs(q);
+            k[2 * c] = std::min(k[2 * c], q); k[2 * c + 1] = std::max(k[2 * c + 1], q);
+        }
+        k[0] -= 0.06f; k[1] += 0.06f; k[2] -= 0.06f; k[3] += 0.06f; k[4] -= 0.05f; k[5] += 0.05f;
+        g_keep.push_back(k);
+    }
     for (auto& kv : parts) writePart(w, kv.second, remap);
+    g_keep.clear();
     for (auto& p : wparts) writePart(w, p, remap);
     blob = w.b;
 
@@ -1203,7 +1261,7 @@ static bool buildModules(const std::string& root, const JVal& manifest, std::vec
         } else {
             w.u16(1);
             g_mats = &mats;
-            writePart(w, bp, {}, 0.55f);
+            writePart(w, bp, {}, -0.55f);   // modules are bent onto the body later: levels 1 and 2 keep every vertex that matters
         }
         modBlobs[slot].push_back(std::move(w.b));
     }

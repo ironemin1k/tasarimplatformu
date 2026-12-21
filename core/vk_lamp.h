@@ -110,6 +110,15 @@ struct LampBuild {
     VehicleMesh mesh;      // one Part per object: lens, housing, each kind of inner part, the bay
     std::vector<LampOutline> outlines;
     std::vector<std::vector<std::array<float, 3>>> cutLines;   // where the body is cut (3D, output frame)
+    std::vector<std::vector<P2>> cutInner;      // wider opening for the inner sheet of a double-skinned panel (face plane)
+    float faceY0 = 0, faceY1 = 1, faceSweep = 0, faceCurv = 0;
+    // z of the lamp's outer face at (x, y), with its slopes
+    float faceZ(float x, float y, float* dx = nullptr, float* dy = nullptr) const {
+        float L = faceY1 - faceY0 > 1e-6f ? faceY1 - faceY0 : 1e-6f, t = (x - faceY0) / L, u = t < 0 ? 0 : (t > 1.2f ? 1.2f : t);
+        if (dx) *dx = (t > 0 && t < 1.2f) ? -2 * faceSweep * u / L : 0;
+        if (dy) *dy = -2 * faceCurv * y;
+        return -faceSweep * u * u - faceCurv * y * y;
+    }
     std::vector<LampPlaced> placed;
     std::vector<LampFootprint> footprints;
     int skipped = 0;            // parts that did not fit even at 55 % size

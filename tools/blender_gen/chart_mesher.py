@@ -71,6 +71,9 @@ class Chart:
         self.label_fn = None          # optional: centroids (N,2) -> labels (N,) object array
         self.points_fn = None         # optional: () -> (pts (N,2), local spacing (N,)) instead of the lattice
         self.extra_pts = []
+        self.normal_fn = None         # optional: uv (N,2) -> (N,3) surface normals, either sign
+        self.N = None
+        self.warp = None              # optional: (fwd, back): the plane the triangles are made in, (N,2) -> (N,2)
 
     def set_boundary(self, pts, exact=None):
         self.boundary = np.asarray(pts, float)
@@ -104,6 +107,10 @@ class Chart:
         add_loop(self.boundary, True, self.boundary_exact)
         for pts, closed, ex in self.lines:
             add_loop(pts, closed, ex)
+
+        fwd, back = self.warp if self.warp is not None else ((lambda q: q), (lambda q: q))
+        verts = [tuple(q) for q in fwd(np.array(verts))]
+        boundary = np.array(verts[:len(self.boundary)])
 
         # constraint sample tree (densify for distance tests)
         cpts = []
@@ -140,14 +147,18 @@ class Chart:
                 G.append(col)
             G = np.vstack(G)
             sp = np.full(len(G), h)
-        m = pip(G[:, 0], G[:, 1], self.boundary)
+        if self.warp is not None:
+            W = fwd(G)
+            sp = sp * np.clip((fwd(G + [0.0, 1e-4]) - W)[:, 1] / 1e-4, 0.4, 1.5)
+            G = W
+        m = pip(G[:, 0], G[:, 1], boundary)
         G, sp = G[m], sp[m]
         for p, s_ in zip(G, sp):
             _, _, dist = kd.find((p[0], p[1], 0.0))
             if dist >= 0.55 * s_:
                 verts.append((float(p[0]), float(p[1])))
                 exact.append(None)
-        for p in self.extra_pts:
+        for p in (fwd(np.array(self.extra_pts, float)) if len(self.extra_pts) else ()):
             verts.append((float(p[0]), float(p[1])))
             exact.append(None)
 
@@ -158,8 +169,9 @@ class Chart:
         tris = np.array([f for f in of if len(f) == 3], dtype=np.int64)
         # keep triangles inside the domain
         c = uv[tris].mean(axis=1)
-        inside = pip(c[:, 0], c[:, 1], self.boundary)
+        inside = pip(c[:, 0], c[:, 1], boundary)
         tris = tris[inside]
+        uv = back(uv)
         # region labels
         c = uv[tris].mean(axis=1)
         labels = np.full(len(tris), "body", dtype=object)
@@ -184,6 +196,7 @@ class Chart:
         remap[used] = np.arange(used.sum())
         self.uv = uv[used]
         self.P = P[used]
+        self.N = self.normal_fn(self.uv) if self.normal_fn is not None else np.zeros_like(self.P)
         self.tris = remap[tris]
         self.labels = labels
         return self

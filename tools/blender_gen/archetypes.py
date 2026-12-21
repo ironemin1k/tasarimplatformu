@@ -47,7 +47,7 @@ ARCHETYPES = [
         "cladding": False,
         "paint": (0.04, 0.34, 0.26), "leather": (0.44, 0.23, 0.11), "caliper": (0.94, 0.72, 0.05),
         "default_wheel": 0,
-        "default_mods": {"headlamp": 3, "grille": 1, "bumper_f": 1, "bumper_r": 1, "taillamp": 4, "hood_mod": 3, "spoiler": 2, "mirror": 1},
+        "default_mods": {"headlamp": 9, "grille": 1, "bumper_f": 1, "bumper_r": 1, "taillamp": 4, "hood_mod": 3, "spoiler": 2, "mirror": 1},
     },
 
     # 1: Gemma - Compact Athletic 5-Door Hot-Hatch
@@ -80,7 +80,7 @@ ARCHETYPES = [
         "cladding": False,
         "paint": (0.72, 0.10, 0.08), "leather": (0.08, 0.08, 0.09), "caliper": (0.78, 0.06, 0.05),
         "default_wheel": 1,
-        "default_mods": {"headlamp": 0, "grille": 1, "bumper_f": 0, "bumper_r": 0, "taillamp": 0, "hood_mod": 0, "spoiler": 4, "mirror": 0},
+        "default_mods": {"headlamp": 5, "grille": 1, "bumper_f": 0, "bumper_r": 0, "taillamp": 0, "hood_mod": 0, "spoiler": 4, "mirror": 0},
     },
 
     # 2: Ondina - Compact Crossover SUV (B/C-SUV)
@@ -113,7 +113,7 @@ ARCHETYPES = [
         "cladding": True,
         "paint": (0.14, 0.34, 0.58), "leather": (0.12, 0.12, 0.14), "caliper": (0.16, 0.17, 0.19),
         "default_wheel": 2,
-        "default_mods": {"headlamp": 4, "grille": 0, "bumper_f": 0, "bumper_r": 0, "taillamp": 1, "hood_mod": 0, "spoiler": 4, "mirror": 0},
+        "default_mods": {"headlamp": 7, "grille": 0, "bumper_f": 0, "bumper_r": 0, "taillamp": 1, "hood_mod": 0, "spoiler": 4, "mirror": 0},
     },
 
     # 3: Lucerna - E-Segment Modern Executive Sport Sedan (Audi.blend golden proportions!)
@@ -145,7 +145,7 @@ ARCHETYPES = [
         "cladding": False,
         "paint": (0.18, 0.20, 0.23), "leather": (0.42, 0.22, 0.11), "caliper": (0.14, 0.15, 0.16),
         "default_wheel": 3,
-        "default_mods": {"headlamp": 0, "grille": 0, "bumper_f": 2, "bumper_r": 2, "taillamp": 0, "hood_mod": 0, "spoiler": 0, "mirror": 0},
+        "default_mods": {"headlamp": 6, "grille": 0, "bumper_f": 2, "bumper_r": 2, "taillamp": 0, "hood_mod": 0, "spoiler": 0, "mirror": 0},
     },
 
     # 4: Solenne - F-Segment Luxury 4-Door Fastback / Gran Coupe
@@ -178,7 +178,7 @@ ARCHETYPES = [
         "cladding": False,
         "paint": (0.06, 0.09, 0.18), "leather": (0.76, 0.70, 0.60), "caliper": (0.55, 0.42, 0.24),
         "default_wheel": 4,
-        "default_mods": {"headlamp": 6, "grille": 0, "bumper_f": 2, "bumper_r": 2, "taillamp": 1, "hood_mod": 0, "spoiler": 1, "mirror": 0},
+        "default_mods": {"headlamp": 10, "grille": 0, "bumper_f": 2, "bumper_r": 2, "taillamp": 1, "hood_mod": 0, "spoiler": 1, "mirror": 0},
     },
 
     # 5: Sovrana - G-Segment Flagship Limousine Sedan
@@ -211,7 +211,7 @@ ARCHETYPES = [
         "cladding": False,
         "paint": (0.04, 0.04, 0.05), "leather": (0.74, 0.68, 0.58), "caliper": (0.18, 0.18, 0.20),
         "default_wheel": 5,
-        "default_mods": {"headlamp": 6, "grille": 2, "bumper_f": 2, "bumper_r": 2, "taillamp": 0, "hood_mod": 0, "spoiler": 0, "mirror": 0},
+        "default_mods": {"headlamp": 7, "grille": 2, "bumper_f": 2, "bumper_r": 2, "taillamp": 0, "hood_mod": 0, "spoiler": 0, "mirror": 0},
     },
 
     # 6: Rocca - Midsize Athletic SUV (Generic SUV ZYX0 golden proportions!)
@@ -243,7 +243,7 @@ ARCHETYPES = [
         "cladding": True,
         "paint": (0.36, 0.33, 0.27), "leather": (0.10, 0.10, 0.11), "caliper": (0.72, 0.06, 0.04),
         "default_wheel": 6,
-        "default_mods": {"headlamp": 0, "grille": 1, "bumper_f": 0, "bumper_r": 0, "taillamp": 0, "hood_mod": 0, "spoiler": 4, "mirror": 3},
+        "default_mods": {"headlamp": 8, "grille": 1, "bumper_f": 0, "bumper_r": 0, "taillamp": 0, "hood_mod": 0, "spoiler": 4, "mirror": 3},
     },
 
     # 7: Corteo - Rugged 4x4 Overland Off-Road SUV (4x4 Overland SUV golden proportions!)
@@ -276,7 +276,7 @@ ARCHETYPES = [
         "cladding": True,
         "paint": (0.28, 0.32, 0.25), "leather": (0.34, 0.20, 0.11), "caliper": (0.14, 0.15, 0.16),
         "default_wheel": 7,
-        "default_mods": {"headlamp": 1, "grille": 5, "bumper_f": 4, "bumper_r": 4, "taillamp": 5, "hood_mod": 4, "spoiler": 0, "mirror": 3},
+        "default_mods": {"headlamp": 0, "grille": 5, "bumper_f": 4, "bumper_r": 4, "taillamp": 5, "hood_mod": 4, "spoiler": 0, "mirror": 3},
     },
 
     # 8: Strale - Front-Engine Fastback / Muscle GT Coupe (Mustang 1968 & Challenger 1970 golden proportions!)
@@ -309,6 +309,6 @@ ARCHETYPES = [
         "cladding": False,
         "paint": (0.58, 0.04, 0.04), "leather": (0.07, 0.07, 0.08), "caliper": (0.76, 0.05, 0.04),
         "default_wheel": 8,
-        "default_mods": {"headlamp": 2, "grille": 3, "bumper_f": 3, "bumper_r": 1, "taillamp": 2, "hood_mod": 2, "spoiler": 1, "mirror": 2},
+        "default_mods": {"headlamp": 1, "grille": 3, "bumper_f": 3, "bumper_r": 1, "taillamp": 2, "hood_mod": 2, "spoiler": 1, "mirror": 2},
     },
 ]

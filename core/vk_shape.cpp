@@ -191,9 +191,9 @@ static float wheelMask(const ShapeBody& b, const float p[3], float g[3]) {
     return m;
 }
 
-static const float kMaxStretch = 0.68f;    // all sliders together (strictly < 1 for global injectivity)
-static const float kSliderStretch = 0.42f; // one slider at full travel
-static const float kMaxGain = 3.2f;        // travel at most 3.2x the base amplitude
+static const float kMaxStretch = 0.76f;    // all sliders together (strictly < 1 for global injectivity)
+static const float kSliderStretch = 0.55f; // one slider at full travel
+static const float kMaxGain = 4.2f;        // travel at most 4.2x the base amplitude
 
 static std::vector<ShapeTerm>& termsFor(const ShapeBody& b, std::vector<ShapeTerm>& store) {
     store.clear(); buildTerms(b, store); return store;

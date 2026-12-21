@@ -27,14 +27,14 @@ static const char* E_TRIM[] = {"Fabrika", "Saten siyah", "Parlak siyah", "Gövde
 // solver couples track width, wheelhouse clearance, hood/fender profiles and pillar geometry.
 static const ParamInfo kParams[P_COUNT] = {
     KB("body", "Gövde", "Gövde", -1, "Kütüphanedeki temel gövde arketipi"),
-    C("front_overhang", "Ön çıkıntı", "Oranlar", -0.22f, 0.24f, 0, "%", "Ön aksın önünde kalan burun uzunluğu"),
-    C("rear_overhang", "Arka çıkıntı", "Oranlar", -0.22f, 0.26f, 0, "%", "Arka aksın arkasında kalan kuyruk uzunluğu"),
-    C("wheelbase", "Dingil mesafesi", "Oranlar", -0.14f, 0.16f, 0, "%", "Ön ve arka tekerlek merkezleri arası mesafe"),
-    C("width", "Genişlik", "Oranlar", -0.08f, 0.10f, 0, "%", "Tekerlek iz genişliğiyle otomatik senkronlu gövde eni"),
-    C("roof", "Tavan yüksekliği", "Oranlar", -0.12f, 0.14f, 0, "%", "Bel çizgisinin üstündeki kabin ve cam yüksekliği"),
+    C("front_overhang", "Ön çıkıntı", "Oranlar", -0.30f, 0.34f, 0, "%", "Ön aksın önünde kalan burun uzunluğu"),
+    C("rear_overhang", "Arka çıkıntı", "Oranlar", -0.30f, 0.36f, 0, "%", "Arka aksın arkasında kalan kuyruk uzunluğu"),
+    C("wheelbase", "Dingil mesafesi", "Oranlar", -0.20f, 0.24f, 0, "%", "Ön ve arka tekerlek merkezleri arası mesafe"),
+    C("width", "Genişlik", "Oranlar", -0.11f, 0.14f, 0, "%", "Tekerlek iz genişliğiyle otomatik senkronlu gövde eni"),
+    C("roof", "Tavan yüksekliği", "Oranlar", -0.17f, 0.20f, 0, "%", "Bel çizgisinin üstündeki kabin ve cam yüksekliği"),
     C("ride", "Sürüş yüksekliği", "Oranlar", -0.045f, 0.075f, 0, "m", "Tekerleklere göre gövde basıklığı / arazi yüksekliği"),
     KB("wheel", "Jant", "Tekerlek", -2, "Kütüphanedeki jant tasarımı"),
-    C("rim_size", "Jant çapı", "Tekerlek", -0.06f, 0.14f, 0, "%", "Lastik dış çapı korunur; yanak kalınlaşır ya da incelir"),
+    C("rim_size", "Jant çapı", "Tekerlek", -0.10f, 0.18f, 0, "%", "Lastik dış çapı korunur; yanak kalınlaşır ya da incelir"),
     C("track", "Tekerlek dışa açıklığı", "Tekerlek", -0.012f, 0.020f, 0, "m", "Otomatik çamurluk hizasına ek ince ofset (stance)"),
     C("paint_r", "Boya R", "Renk", 0.f, 1.f, 0.55f, "", ""),
     C("paint_g", "Boya G", "Renk", 0.f, 1.f, 0.05f, "", ""),
@@ -125,6 +125,7 @@ float Spec::get(int id) const {
     const ParamInfo& p = kParams[id];
     if (p.enumCount != 0) return float(q[id]);
     if (centred(p)) return clampf((int(q[id]) - 128) / 127.f, -1.f, 1.f) * p.maxV;
+    if (q[id] == quant(p, p.defV)) return p.defV;      // the factory setting is exact, whatever the range
     return p.minV + (p.maxV - p.minV) * (q[id] / 255.f);
 }
 int Spec::geti(int id) const { return int(q[id]); }
@@ -182,7 +183,9 @@ static uint16_t crc16(const uint8_t* d, size_t n) {
     }
     return c;
 }
-static const uint8_t kVersion = 4;
+static const uint8_t kVersion = 5;
+// the seven headlamp modules of v4 -> the closest far atölyesi template
+static const uint8_t kV4Lamp[7] = {6, 0, 1, 9, 5, 8, 10};
 
 // Legacy v3 had 41 params: 0..18 identical to v4's 0..18, and 19..40 were the 22 region sliders:
 // P_NOSE_H..P_TAIL_LIFT (18 sliders) + P_HEAD_Y, P_HEAD_SIZE, P_TAILL_Y, P_TAILL_SIZE (4 sliders).
@@ -202,6 +205,9 @@ std::vector<uint8_t> saveSpec(const Spec& s) {
     size_t nl = strnlen(s.name, sizeof(s.name) - 1);
     b.push_back(uint8_t(nl));
     b.insert(b.end(), s.name, s.name + nl);
+    size_t ln = std::min<size_t>(s.lamp.size(), 65535);
+    b.push_back(uint8_t(ln & 0xFF)); b.push_back(uint8_t(ln >> 8));
+    b.insert(b.end(), s.lamp.begin(), s.lamp.begin() + ln);
     uint16_t c = crc16(b.data(), b.size());
     b.push_back(uint8_t(c & 0xFF));
     b.push_back(uint8_t(c >> 8));
@@ -255,6 +261,22 @@ bool loadSpec(const uint8_t* d, size_t n, Spec& out, std::string* err) {
     if (6 + cnt + 1 + nl > n - 2) return fail("İsim alanı bozuk");
     std::memset(s.name, 0, sizeof(s.name));
     std::memcpy(s.name, d + 7 + cnt, std::min(nl, sizeof(s.name) - 1));
+    if (ver == 4) {
+        // v5 has wider proportion sliders: keep the metres, not the slider position
+        static const struct { int p; float mn, mx; } v4r[] = {{P_FRONT_OH, -0.22f, 0.24f}, {P_REAR_OH, -0.22f, 0.26f}, {P_WHEELBASE, -0.14f, 0.16f},
+                                                              {P_WIDTH, -0.08f, 0.10f}, {P_ROOF, -0.12f, 0.14f}, {P_WHEEL_SIZE, -0.06f, 0.14f}};
+        for (auto& r : v4r) s.set(r.p, r.mn + (r.mx - r.mn) * (s.q[r.p] / 255.f));
+    }
+    if (ver <= 4)   // the shaping sliders reach further since v5 (the layout sliders of lamps and grille do not)
+        for (int i = P_REGION_FIRST; i < P_HEAD_Y; ++i) s.q[i] = uint8_t(std::lround(128 + (int(s.q[i]) - 128) * (0.42f / 0.55f)));
+    if (ver == 4) s.q[P_HEADLAMP] = kV4Lamp[std::min<int>(s.q[P_HEADLAMP], 6)];
+    if (ver >= 5) {
+        size_t at = 7 + cnt + nl;
+        if (at + 2 > n - 2) return fail("Far alanı bozuk");
+        size_t ln = d[at] | (size_t(d[at + 1]) << 8);
+        if (at + 2 + ln > n - 2) return fail("Far alanı bozuk");
+        s.lamp.assign(d + at + 2, d + at + 2 + ln);
+    }
     out = s;
     return true;
 }

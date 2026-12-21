@@ -1674,7 +1674,11 @@ bool buildLamp(const LampSpec& s, LampBuild& out, std::string* err, bool shellOn
         cut.clear();
         B.bay(pod, bay, cut);
         out.cutLines.push_back(cut);
+        std::vector<P2> wide;
+        for (auto& q : offsetLoop(pod.loop, 0.0125)) wide.push_back({float(q.a), float(q.b)});
+        out.cutInner.push_back(wide);
     }
+    out.faceY0 = float(B.Y0); out.faceY1 = float(B.Y1); out.faceSweep = float(B.sw); out.faceCurv = float(B.vc);
     fixOrientation(lens, true);
     if (!shellOnly) {
         B.placeGroups(s.groups);

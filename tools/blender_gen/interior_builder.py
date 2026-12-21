@@ -82,7 +82,7 @@ def _finish(ob, bm):
     bm.free()
 
 
-def build_interior(col, body, st, mats):
+def build_interior(col, body, st, mats, y_tray):
     b = body
     D = b.d
     style = D["style"]
@@ -126,7 +126,51 @@ def build_interior(col, body, st, mats):
     fl = _obj("Cabin_Floor", col, cab)
     bm = bmesh.new()
     m = _slot(fl, mats["Carpet"])
-    rbox(bm, (0.0, y_floor - 0.015, 0.5 * (z_floor_rear + z_toe)), (2 * xf, 0.03, z_toe - z_floor_rear), 0.01, m)
+    # the floor steps in beside the wheel tubs: a straight plate would come out inside the wheel arch
+    def tub(axle):
+        zh, yh, R = (D["zF"], D["rf"], D["Raf"]) if axle == 0 else (D["zR"], D["rr"], D["Rar"])
+        tuck, tw = (D["tuck_f"], D["twf"]) if axle == 0 else (D["tuck_r"], D["twr"])
+        return zh, R + 0.075, float(b.X(np.array([zh]), np.array([yh]))[0]) - tuck - tw - 0.07 - 0.065
+    zs = {z_floor_rear, z_toe}
+    for ax in (0, 1):
+        zh, R, _ = tub(ax)
+        zs |= {z for z in (zh - R, zh + R) if z_floor_rear < z < z_toe}
+    # behind the seats the under-body tray climbs towards the tail: the boot floor climbs with it
+    zs |= {float(z) for z in np.linspace(z_floor_rear, z_toe, 41)}
+    zs = sorted(zs)
+    zs = [z for i, z in enumerate(zs) if i == 0 or z - zs[i - 1] > 1e-4]
+
+    def y_fl(z):
+        return max(y_floor, y_tray(z) + 0.055)
+    edge = []
+    for z0_, z1_ in zip(zs[:-1], zs[1:]):
+        w_ = xf
+        for ax in (0, 1):
+            zh, R, xl = tub(ax)
+            if abs(0.5 * (z0_ + z1_) - zh) < R:
+                w_ = min(w_, xl)
+        edge += [(w_, z0_), (w_, z1_)]
+    def quad(*c):
+        f = bm.faces.new([bm.verts.new(v_bl(*q)) for q in c])
+        f.material_index = m
+    n_ = len(edge) // 2
+    for i in range(n_):                                              # one plank between two stations: always flat
+        (w, a), (_, c) = edge[2 * i], edge[2 * i + 1]
+        ya, yc = y_fl(a), y_fl(c)
+        quad((w, ya, a), (-w, ya, a), (-w, yc, c), (w, yc, c))
+        quad((w, yc - 0.03, c), (-w, yc - 0.03, c), (-w, ya - 0.03, a), (w, ya - 0.03, a))
+        for s in (1, -1):
+            q = [(s * w, ya - 0.03, a), (s * w, ya, a), (s * w, yc, c), (s * w, yc - 0.03, c)]
+            quad(*(q if s > 0 else q[::-1]))
+        nxt = edge[2 * i + 2][0] if i + 1 < n_ else 0.0
+        prv = edge[2 * i - 1][0] if i else 0.0
+        for o, y, z, d_ in ((nxt, yc, c, 1), (prv, ya, a, -1)):      # end walls where the width steps
+            if w > o + 1e-6:
+                for s in (1, -1):
+                    q = [(s * o, y - 0.03, z), (s * w, y - 0.03, z), (s * w, y, z), (s * o, y, z)]
+                    quad(*(q if s * d_ > 0 else q[::-1]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     # transmission tunnel
     rbox(bm, (0.0, y_floor + 0.07, 0.5 * (z_hp_r + z_toe) if seats_rear else 0.5 * (z_hp_f + z_toe)),
          (0.26, 0.16, z_toe - (z_hp_r if seats_rear else z_hp_f) - 0.10), 0.05, m)
@@ -230,6 +274,20 @@ def build_interior(col, body, st, mats):
         roof = roof_in(abs(x), z_hp - 0.15)
         hb = max(0.42, min(0.68, roof - 0.12 - y_cush))
         rec = math.radians(22.0 if not rear else 25.0)
+
+        def clear(h_, rest):
+            """Does the seat back (and its headrest) stay 25 mm under the roof and the back window?"""
+            top = h_ + (0.18 if rest else 0.0)
+            zc, yc = z_hp - 0.06 - top * math.sin(rec), y_cush + top * math.cos(rec)
+            hw = 0.5 * (min(0.26, w * 0.55) if rest else w)
+            for dx_ in (-hw, 0.0, hw):
+                for dz_ in (-0.10, 0.0):
+                    if yc + 0.02 > roof_in(abs(x + dx_), zc + dz_) + 0.02:
+                        return False
+            return True
+        if rear:
+            while hb > 0.36 and not (clear(hb, True) and clear(hb, False)):
+                hb -= 0.01
         by = y_cush + 0.5 * hb * math.cos(rec)
         bz = z_hp - 0.06 - 0.5 * hb * math.sin(rec)
         rbox(bm, (x, by, bz), (w, hb, 0.13), 0.045, ml, pitch=rec)
@@ -239,7 +297,7 @@ def build_interior(col, body, st, mats):
         # headrest
         hy = y_cush + hb * math.cos(rec) + 0.08
         hz = z_hp - 0.06 - hb * math.sin(rec) - 0.03
-        if hy + 0.09 < roof - 0.02:
+        if hy + 0.09 < roof - 0.02 and (not rear or clear(hb, True)):
             rbox(bm, (x, hy, hz), (min(0.26, w * 0.55), 0.17, 0.10), 0.04, ms, pitch=rec)
         _finish(ob, bm)
 
@@ -290,6 +348,12 @@ def build_interior(col, body, st, mats):
             yps = D["y_belt_r"] - 0.03
             xs = x_in(0.5 * (za + zb), yps) - 0.02
             rbox(bm, (0.0, yps, 0.5 * (za + zb)), (2 * xs, 0.02, zb - za), 0.008, m)
-            rbox(bm, (0.0, 0.5 * (y_floor + yps), za + 0.01), (2 * xs, yps - y_floor, 0.02), 0.008, m)
+            xw = xs                                              # the boot wall stands between the wheel tubs
+            for ax in (0, 1):
+                zh, R, xl = tub(ax)
+                if abs(za - zh) < R + 0.02:
+                    xw = min(xw, xl)
+            yw = max(y_floor, y_tray(za) + 0.055)
+            rbox(bm, (0.0, 0.5 * (yw + yps), za + 0.01), (2 * xw, yps - yw, 0.02), 0.008, m)
         _finish(ps, bm)
     return cab, dict(y_floor=y_floor, z_hp_f=z_hp_f, x_drv=x_drv, y_cf=y_cf, z_dash_rear=z_dash_rear)

@@ -102,6 +102,7 @@ static constexpr float kLeftPanelW = 424.f;
 static constexpr float kRightPanelW = 300.f;
 
 static double now() { return glfwGetTime(); }
+static const int kTabLamp = 7;    // "Far" is the last tab
 static void say(const std::string& s) { A.toast = s; A.toastT = now(); }
 
 static void pushUndo() {
@@ -171,6 +172,7 @@ static bool kitModChips(int pid) {
     if (pi.tip && pi.tip[0] && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", pi.tip);
     std::vector<const char*> names(n);
     for (int i = 0; i < n; ++i) names[i] = kitModName(*A.kit, slot, i);
+    if (slot == MS_HEADLAMP && !A.spec.lamp.empty()) { names.push_back("Kendi farım (atölye)"); ++n; }
     int v = std::max(0, std::min(A.spec.geti(pid), n - 1));
     if (chips(pi.id, names.data(), n, &v)) {
         pushUndo();
@@ -367,6 +369,7 @@ static void randomize() {
         int mc = kitModCount(*A.kit, slot);
         if (mc > 0) s.seti(modSlotParam(slot), int(rnd() * mc) % mc);
     }
+    if (rnd() < 0.5f) { LampSpec rl = randomLamp(uint32_t(rnd() * 100000)); s.lamp = saveLamp(rl); s.seti(P_HEADLAMP, kitModCount(*A.kit, MS_HEADLAMP)); }
     for (int p : {P_FRONT_OH, P_REAR_OH, P_WHEELBASE, P_WIDTH, P_ROOF, P_RIDE}) s.setNorm(p, 0.32f + 0.36f * rnd());
     for (int p : {P_DASH_AXLE, P_ROOFLINE, P_RAKE, P_PLAN_TAPER, P_HEAD_SIZE, P_GRILLE_W, P_GRILLE_H}) s.setNorm(p, 0.28f + 0.44f * rnd());
     s.setNorm(P_WHEEL_SIZE, 0.25f + rnd() * 0.55f);
@@ -416,6 +419,7 @@ static void tabStart() {
 static void tabParts() {
     sectionTitle("Ön Yüz: Far, Izgara ve Tampon", "Tüm 3B modüller gövde yüzeyinin eğriliğine otomatik sarılır ve birbirleriyle çakışmaz.");
     kitModChips(P_HEADLAMP);
+    if (ImGui::Button("Far atölyesinde kendi farını çiz", ImVec2(-1, 0))) A.tab = kTabLamp;
     paramSlider(P_HEAD_SIZE);
     paramSlider(P_HEAD_Y);
     paramSlider(P_HEAD_X);
@@ -542,7 +546,6 @@ static void tabAll() {
     }
 }
 
-static const int kTabLamp = 7;    // "Far" is the last tab
 static float gShotScroll = -1;   // screenshots: scroll the left panel
 #include "far_sekmesi.inc"
 
@@ -786,7 +789,9 @@ static void regenerateIfNeeded() {
     if (!A.dirty && A.shownLod <= want) return;
     GenOptions o; o.lod = want;
     auto t0 = std::chrono::high_resolution_clock::now();
+    std::string lampErr; o.lampError = &lampErr;
     A.mesh = assemble(*A.kit, A.spec, o);
+    if (!lampErr.empty()) say("Far takılamadı: " + lampErr);
     A.genMs = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
     if (A.region >= 0) markRegion(A.mesh, A.region);
     A.R.setVehicle(A.mesh);
@@ -812,7 +817,7 @@ int main(int argc, char** argv) {
     int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900;
     bool selfTest = false, noUI = false, customCam = false;
     float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f;
-    int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f;
+    int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f; bool shotLampFit = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--shot" && i + 1 < argc) shotPath = argv[++i];
@@ -836,6 +841,7 @@ int main(int argc, char** argv) {
         else if (a == "--far" && i + 1 < argc) shotLamp = std::atoi(argv[++i]);
         else if (a == "--far-seed" && i + 1 < argc) shotLampSeed = std::atoi(argv[++i]);
         else if (a == "--lights") A.rs.lightsOn = true;
+        else if (a == "--far-tak") shotLampFit = true;
         else if (a == "--scroll" && i + 1 < argc) gShotScroll = float(std::atof(argv[++i]));
     }
     if (!glfwInit()) return 1;
@@ -937,6 +943,7 @@ int main(int argc, char** argv) {
     if (shotLamp >= 0) { L.spec = lampTemplate(shotLamp); L.tmpl = shotLamp; }
     else if (shotLampSeed >= 0) L.spec = randomLamp(uint32_t(shotLampSeed));
     else { L.spec = lampTemplate(6); L.tmpl = 6; }
+    if (shotLampFit) { A.spec.lamp = saveLamp(L.spec); A.spec.seti(P_HEADLAMP, kitModCount(*A.kit, MS_HEADLAMP)); }
 
     if (selfTest) {
         std::printf("klasör: %s\n", A.outDir.c_str());

@@ -52,4 +52,6 @@ jobs:
       - run: build/audit valtorre.vkit --zfight
       # headlamp workshop: templates, random lamps and mixes must build clean (no part crossing
       # another, closed lens/housing/parts, a low beam in every lamp)
+      # every lamp template and grille design cut into the nose, on two bodies: nothing may cross
+      - run: build/fittest valtorre.vkit 1 0 && FIT_LOD=1 build/fittest valtorre.vkit 1 7
       - run: build/lamptest 120 1 lamps && build/farcli sablon:6 far.glb kaporta

@@ -1,9 +1,10 @@
-// vehgen.h - Valtorre Araç Stüdyosu çekirdeği (public API), sürüm 4
+// vehgen.h - Valtorre Araç Stüdyosu çekirdeği (public API), sürüm 5
 //
-// Araçlar Blender'da temiz SubD kontrol kafesleriyle kurulmuş parça kütüphanesinden (.vkit v3)
+// Araçlar tools/blender_gen/ ile analitik yüzeyden üretilmiş parça kütüphanesinden (.vkit v3)
 // birleştirilir: 9 ana gövde arketipi + yüzeye uyumlu (conformal bay) modüler parçalar
-// (farlar, ızgaralar, ön/arka tamponlar, stoplar, kaput havalandırma/scoop, spoyler, aynalar, jantlar).
-// Kullanıcının aracı ~75 baytlık bir tarif (.vveh v4) olarak saklanır.
+// (tamponlar, stoplar, kaput havalandırma/scoop, spoyler, aynalar, jantlar). Farlar (vk_lamp) ve ızgaralar
+// (vk_grille) çalışma anında kurulur ve burun sacına gerçekten kesilerek takılır (vk_lampfit).
+// Kullanıcının aracı ~90 baytlık bir tarif (.vveh v5; kendi farı varsa +100-250 bayt) olarak saklanır.
 // Kendi kendini ayarlayan otomotiv kısıt çözücüsü (kaput-çamurluk kilidi, otomatik iz genişliği,
 // çamurluk/davlumbaz koruması ve çakışmasız ön/arka yüz yuva yerleşimi) tüm sürgü kombinasyonlarında
 // katlanma, çatlak ve iç içe geçmeyi matematiksel olarak engeller.
@@ -144,6 +145,7 @@ int paramCount();
 struct Spec {
     uint8_t q[P_COUNT];
     char name[32];
+    std::vector<uint8_t> lamp;  // the car's own headlamp (.vfar bytes, see vk_lamp.h); used when P_HEADLAMP >= kitModCount(k, MS_HEADLAMP)
     Spec();
     float get(int id) const;
     int   geti(int id) const;
@@ -152,7 +154,7 @@ struct Spec {
     void  setNorm(int id, float n01);
     float norm(int id) const;   // 0..1 along the slider
 };
-// .vveh v4 (loads v2 and v3 transparently with new params at factory defaults)
+// .vveh v5 (loads v2..v4 transparently with new params at factory defaults)
 std::vector<uint8_t> saveSpec(const Spec& s);
 bool loadSpec(const uint8_t* data, size_t size, Spec& out, std::string* err = nullptr);
 bool saveSpecFile(const Spec& s, const char* path);
@@ -200,6 +202,7 @@ struct GenOptions {
     // this (chord error, metres, at LOD0; doubled per level) are split so a flat triangle
     // never cuts through its neighbour. 0 = no splitting.
     float refineTol = 0.00015f;
+    std::string* lampError = nullptr;   // set when the headlamp could not be mounted (the car is then built without it)
     bool keepRest = false;    // tests: fill Part::restPos with the factory position of every vertex
 };
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt = GenOptions());

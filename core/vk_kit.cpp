@@ -1,5 +1,6 @@
 // vk_kit.cpp - .vkit v1..v3 reader, self-adjusting automotive proportion solver,
 // conformal C1 fascia bay mapper, and vehicle assembly
+#include "vk_lampfit.h"
 #include "vehgen.h"
 #include "vk_format.h"
 #include "vk_shape.h"
@@ -192,8 +193,10 @@ const char* kitBodyName(const Kit& k, int i) { return (i >= 0 && i < kitBodyCoun
 const char* kitBodyDesc(const Kit& k, int i) { return (i >= 0 && i < kitBodyCount(k)) ? k.bodies[i].desc.c_str() : ""; }
 int kitWheelCount(const Kit& k) { return int(k.wheels.size()); }
 const char* kitWheelName(const Kit& k, int i) { return (i >= 0 && i < kitWheelCount(k)) ? k.wheels[i].name.c_str() : ""; }
-int kitModCount(const Kit& k, int slot) { return (slot >= 0 && slot < MS_COUNT) ? int(k.mods[slot].size()) : 0; }
+int kitModCount(const Kit& k, int slot) { if (slot == MS_HEADLAMP) return lampTemplateCount(); if (slot == MS_GRILLE) return grilleCount(); return (slot >= 0 && slot < MS_COUNT) ? int(k.mods[slot].size()) : 0; }
 const char* kitModName(const Kit& k, int slot, int i) {
+    if (slot == MS_HEADLAMP) return (i >= 0 && i < lampTemplateCount()) ? lampTemplateName(i) : "";
+    if (slot == MS_GRILLE) return (i >= 0 && i < grilleCount()) ? grilleName(i) : "";
     return (slot >= 0 && slot < MS_COUNT && i >= 0 && i < int(k.mods[slot].size())) ? k.mods[slot][i].name.c_str() : "";
 }
 size_t kitByteSize(const Kit& k) { return k.fileSize; }
@@ -656,7 +659,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     size_t modMatBase[MS_COUNT] = {};
     if (B.hasBays) {
         for (int slot = 0; slot < MS_COUNT; ++slot) {
-            if (kit.mods[slot].empty()) continue;
+            if (slot == MS_HEADLAMP || slot == MS_GRILLE || kit.mods[slot].empty()) continue;   // these are built and cut in below
             int idx = std::max(0, std::min(s.geti(modSlotParam(slot)), int(kit.mods[slot].size()) - 1));
             const KMod& M = kit.mods[slot][idx];
             if (M.flags & MODF_EMPTY) continue;
@@ -664,6 +667,26 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             modMatBase[slot] = out.materials.size();
             out.materials.insert(out.materials.end(), M.mats.begin(), M.mats.end());
         }
+    }
+    // the headlamp: a far atölyesi lamp fitted to the skin of the nose
+    GrilleMount grille;
+    int grilleMatBase = int(out.materials.size());
+    float grilleShrink = 1.f;
+    auto remountGrille = [&]() { grille = mountGrille(s.geti(P_GRILLE), B.bays[BAY_GRILLE], s.get(P_GRILLE_W), s.get(P_GRILLE_H), s.get(P_GRILLE_Y), grilleShrink, opt.lod); };
+    if (B.hasBays && B.bays[BAY_GRILLE].valid) {
+        remountGrille();
+        auto gm = grilleMaterials(s.geti(P_GRILLE));
+        if (grille.ok) out.materials.insert(out.materials.end(), gm.begin(), gm.end());
+    }
+    LampMount lamp;
+    LampLayout2 ll;
+    int lampMatBase = int(out.materials.size());
+    if (B.hasBays && B.bays[BAY_HEADLAMP].valid) {
+        ll.size = s.get(P_HEAD_SIZE); ll.x = s.get(P_HEAD_X); ll.y = s.get(P_HEAD_Y); ll.slant = s.get(P_HEAD_SLANT);
+        if (grille.ok) ll.grilleEdge = grille.halfW;
+        lamp = mountLamp(lampForCar(s.geti(P_HEADLAMP), s.lamp, opt.lod, opt.lampError), B.bays[BAY_HEADLAMP], ll);
+        if (lamp.ok) out.materials.insert(out.materials.end(), lamp.build->mesh.materials.begin(), lamp.build->mesh.materials.end());
+        else if (opt.lampError && opt.lampError->empty()) *opt.lampError = "far bu burna sığmıyor";
     }
     recolour(out.materials, s);
 
@@ -701,7 +724,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         bend.apply(o, nullptr);
     };
 
-    float tol = opt.refineTol > 0 ? opt.refineTol * float(1 << std::min(3, std::max(0, opt.lod))) : 0;
+    float tol = opt.refineTol > 0 ? opt.refineTol * float(1 << std::min(1, std::max(0, opt.lod))) : 0;   // LOD2 and up bend as finely as LOD1
 
     // ---- 4. Body parts
     for (const KPart& kp : B.parts) {
@@ -711,6 +734,21 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         Part p;
         if (!decodeMesh(kp.mesh, opt.lod, p)) continue;
         p.name = kp.name; p.kind = kp.kind; p.openAngle = kp.openAngle;
+        if (lamp.ok && kp.kind == PK_STATIC && kp.name == "Body") {
+            // the cut can fail on an unlucky meeting of the lamp's outline and the sheet's triangles: a slightly
+            // smaller lamp meets other triangles
+            std::string why;
+            for (int tries = 0; !cutBodyForLamp(p, lamp, &why) && tries < 6; ++tries) {
+                ll.shrink *= 0.983f;
+                lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll);
+            }
+            if (!lamp.ok && opt.lampError) *opt.lampError = why;
+        }
+        if (grille.ok && kp.kind == PK_STATIC && kp.name == "Body") {
+            std::string why;
+            for (int tries = 0; !cutBodyForGrille(p, grille, &why) && tries < 6; ++tries) { grilleShrink *= 0.987f; remountGrille(); }
+            if (!grille.ok && opt.lampError) *opt.lampError = "ızgara: " + why;
+        }
         std::vector<float> rest;
         if (shaped) {
             mapPart(p, mapFnBody, tol, 16, rest);
@@ -732,30 +770,12 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
 
     // ---- 5. Conformal modular parts (v3+ kits): collision-free layout solver + C1 surface patch + global diffeomorphism
     if (B.hasBays) {
-        float gw = s.get(P_GRILLE_W), gh = s.get(P_GRILLE_H), gy = s.get(P_GRILLE_Y);
-        float hs = s.get(P_HEAD_SIZE), hy = s.get(P_HEAD_Y), hx = s.get(P_HEAD_X), hsl = s.get(P_HEAD_SLANT);
         float ts = s.get(P_TAILL_SIZE), ty = s.get(P_TAILL_Y), tx = s.get(P_TAILL_X);
 
-        // Self-adjusting front fascia clearance: widening the grille pushes the inner headlamp bound
-        // outward automatically so headlamps and grille surround never touch!
-        float headAutoOut = std::max(0.f, gw) * 0.14f + std::max(0.f, hs) * 0.06f;
-        float grilleAutoY = std::min(0.f, -std::max(0.f, gh) * 0.05f);
 
         auto layoutForSlot = [&](int slot, const KMod& M) -> BayLayout {
             BayLayout L{};
             switch (slot) {
-            case MS_GRILLE:
-                L.su = 1.f + 0.18f * gw;
-                L.sv = 1.f + 0.18f * gh;
-                L.cv = std::max(-0.14f, std::min(0.16f, 0.14f * gy + grilleAutoY));
-                break;
-            case MS_HEADLAMP:
-                L.su = 1.f + 0.18f * hs;
-                L.sv = 1.f + 0.18f * hs;
-                L.cu = std::max(-0.12f, std::min(0.20f, 0.15f * hx + headAutoOut));
-                L.cv = 0.16f * hy;
-                L.kvu = -0.14f * hsl;   // positive slant tilts inner corner down / outer corner up (aggressive brow!)
-                break;
             case MS_TAILLAMP:
                 if (M.flags & MODF_FULL_WIDTH) {
                     L.su = 1.f;
@@ -806,6 +826,21 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             }
             return B.bays[bid].valid ? &B.bays[bid] : nullptr;
         };
+
+        for (int side = 0; side < 3; ++side) {
+            std::vector<Part> lp;
+            if (side < 2) lampParts(lamp, side, lampMatBase, lp);
+            else grilleParts(grille, grilleMatBase, lp);
+            for (Part& p : lp) {
+                std::vector<float> rest;
+                if (shaped) mapPart(p, mapFnBody, tol, 16, rest);
+                else { rest.resize(p.verts.size() * 3); for (size_t i = 0; i < p.verts.size(); ++i) std::memcpy(&rest[3 * i], p.verts[i].pos, 12); }
+                for (auto& v : p.verts) { v.uv[0] = 0; v.uv[1] = float(side < 2 ? RG_HEADLAMPS : RG_NOSE); }
+                if (opt.keepRest) p.restPos.swap(rest);
+                p.kind = PK_STATIC;
+                out.parts.push_back(std::move(p));
+            }
+        }
 
         BayLayout identLay{};
         for (int slot = 0; slot < MS_COUNT; ++slot) {
