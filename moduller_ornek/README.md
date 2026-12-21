@@ -6,6 +6,8 @@ Modüller gövdenin **içine** oturur, üstüne yapıştırılmaz: far yaklaşı
 
 Karıştırılabilir far kataloğu ve tohumdan far üreten araç: [far_uretici/](far_uretici/README.md).
 
+12 far şekli (çapraz, bumerang, dikey, yuvarlak...), içi boş kabukları ve ayarlanabilir iç parça kütüphanesi, Blender paneliyle: [far_atolyesi/](far_atolyesi/README.md).
+
 ![Far gövdedeki yuvasında](img/far_yuvada.jpg)
 ![Far sökülmüş: gövdedeki oyuk](img/far_sokuk.jpg)
 
