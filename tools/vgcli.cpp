@@ -37,6 +37,13 @@ int main(int argc, char** argv) {
     VehicleMesh m = assemble(*kit, s, o);
     if (std::getenv("VG_WARM")) { t0 = std::chrono::high_resolution_clock::now(); s.set(P_HOOD_H, 0.3f); m = assemble(*kit, s, o); }   // time while a slider moves
     t1 = std::chrono::high_resolution_clock::now();
+    if (std::getenv("VG_CHECKCACHE")) {   // a build that reuses the cached cut sheet must equal a fresh one
+        auto again = bakeVMesh(assemble(*kit, s, o));
+        clearAssembleCache();
+        auto fresh = bakeVMesh(assemble(*kit, s, o));
+        std::printf("cache check: %s (%zu / %zu bytes)\n", again == fresh ? "same" : "DIFFERENT", again.size(), fresh.size());
+        if (again != fresh) return 3;
+    }
     double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
     auto vv = saveSpec(s);
     std::printf("%s lod%d: %.1f ms, %zu tris, %zu verts, parts %zu, vveh %zu bytes\n", s.name, o.lod, ms, m.triangleCount(), m.vertexCount(), m.parts.size(), vv.size());

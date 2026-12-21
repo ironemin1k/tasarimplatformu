@@ -21,6 +21,10 @@
 #include <string>
 #include <vector>
 #include <ctime>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <atomic>
 
 using namespace vg;
 
@@ -95,8 +99,105 @@ struct App {
     int region = -1;            // picked region (RegionId), -1 none
     double regionT = -10;       // when it was picked (highlight pulse)
     bool regionScroll = false;  // scroll the region list to the picked region once
+    bool sync = false;          // build on the main thread (screenshots, self test)
+    double lastLatency = 0;     // seconds from an edit to its car on screen
 };
 static App A;
+
+// ------------------------------------------------------------------ background building
+// The car is built on a worker thread so the window never waits for it: a slider sends the newest spec, the worker
+// always builds the newest one it has (older requests are dropped) and the main thread shows each result as it lands.
+// The statistics panel (every LOD, baked mesh and glTF size) is measured on a second, idle-priority thread.
+struct Worker {
+    std::thread th;
+    std::mutex m;
+    std::condition_variable cv;
+    bool quit = false;
+    // request
+    bool hasReq = false; Spec req; int reqLod = 0; uint64_t reqSerial = 0;
+    // result
+    bool hasRes = false; VehicleMesh res; int resLod = 0; uint64_t resSerial = 0; double resMs = 0; std::string resErr;
+    void start(std::shared_ptr<Kit> kit) {
+        th = std::thread([this, kit] {
+            for (;;) {
+                Spec s; int lod; uint64_t serial;
+                {
+                    std::unique_lock<std::mutex> g(m);
+                    cv.wait(g, [&] { return quit || hasReq; });
+                    if (quit) return;
+                    s = req; lod = reqLod; serial = reqSerial; hasReq = false;
+                }
+                GenOptions o; o.lod = lod;
+                std::string err; o.lampError = &err;
+                auto t0 = std::chrono::high_resolution_clock::now();
+                VehicleMesh mesh = assemble(*kit, s, o);
+                double ms = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
+                std::lock_guard<std::mutex> g(m);
+                res = std::move(mesh); resLod = lod; resSerial = serial; resMs = ms; resErr = err; hasRes = true;
+            }
+        });
+    }
+    void submit(const Spec& s, int lod, uint64_t serial) {
+        std::lock_guard<std::mutex> g(m);
+        req = s; reqLod = lod; reqSerial = serial; hasReq = true;
+        cv.notify_one();
+    }
+    void stop() {
+        { std::lock_guard<std::mutex> g(m); quit = true; }
+        cv.notify_all();
+        if (th.joinable()) th.join();
+    }
+};
+static Worker gBuild;
+static uint64_t gSerial = 0, gShownSerial = 0;
+static int gPendingLod = -1;
+static std::vector<double> gSubmitT;   // submit time of each serial (--bench)
+
+struct StatsWorker {
+    std::thread th;
+    std::mutex m;
+    std::condition_variable cv;
+    bool quit = false, hasReq = false;
+    Spec req; std::atomic<uint64_t> gen{0};
+    bool hasRes = false; size_t tris[4] = {}; double ms[4] = {}; size_t vmesh = 0, glb = 0;
+    void start(std::shared_ptr<Kit> kit) {
+        th = std::thread([this, kit] {
+            for (;;) {
+                Spec s; uint64_t my;
+                {
+                    std::unique_lock<std::mutex> g(m);
+                    cv.wait(g, [&] { return quit || hasReq; });
+                    if (quit) return;
+                    s = req; hasReq = false; my = gen.load();
+                }
+                size_t t[4] = {}; double ms4[4] = {}; size_t vb = 0, gb = 0; bool stale = false;
+                for (int l = 0; l < 4 && !stale; ++l) {
+                    GenOptions o; o.lod = l;
+                    auto t0 = std::chrono::high_resolution_clock::now();
+                    auto mm = assemble(*kit, s, o);
+                    ms4[l] = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
+                    t[l] = mm.triangleCount();
+                    if (l == 0) { vb = bakeVMesh(mm).size(); gb = buildGLB(mm).size(); }
+                    stale = gen.load() != my || quit;
+                }
+                if (stale) continue;
+                std::lock_guard<std::mutex> g(m);
+                std::memcpy(tris, t, sizeof(t)); std::memcpy(ms, ms4, sizeof(ms4)); vmesh = vb; glb = gb; hasRes = true;
+            }
+        });
+    }
+    void submit(const Spec& s) {
+        std::lock_guard<std::mutex> g(m);
+        req = s; hasReq = true; ++gen;
+        cv.notify_one();
+    }
+    void stop() {
+        { std::lock_guard<std::mutex> g(m); quit = true; ++gen; }
+        cv.notify_all();
+        if (th.joinable()) th.join();
+    }
+};
+static StatsWorker gStats;
 
 static constexpr float kLeftPanelW = 424.f;
 static constexpr float kRightPanelW = 300.f;
@@ -785,20 +886,63 @@ static void regenerateIfNeeded() {
     if (L.shown) { L.shown = false; A.dirty = true; A.shownLod = -1; A.camGoal = L.carCam; }
     bool dragging = A.editingSlider || ImGui::IsMouseDown(0);
     int want = dragging ? 2 : 0;
-    if (!A.dirty && A.shownLod == want) return;
-    if (!A.dirty && A.shownLod <= want) return;
-    GenOptions o; o.lod = want;
-    auto t0 = std::chrono::high_resolution_clock::now();
-    std::string lampErr; o.lampError = &lampErr;
-    A.mesh = assemble(*A.kit, A.spec, o);
-    if (!lampErr.empty()) say("Far takılamadı: " + lampErr);
-    A.genMs = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
-    if (A.region >= 0) markRegion(A.mesh, A.region);
-    A.R.setVehicle(A.mesh);
-    A.shownLod = want;
-    A.dirty = false;
+    if (A.sync) {
+        if (!A.dirty && A.shownLod <= want) return;
+        GenOptions o; o.lod = want;
+        auto t0 = std::chrono::high_resolution_clock::now();
+        std::string lampErr; o.lampError = &lampErr;
+        A.mesh = assemble(*A.kit, A.spec, o);
+        if (!lampErr.empty()) say("Far takılamadı: " + lampErr);
+        A.genMs = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
+        if (A.region >= 0) markRegion(A.mesh, A.region);
+        A.R.setVehicle(A.mesh);
+        A.shownLod = want;
+        A.dirty = false;
+        return;
+    }
+    // send the newest state; a finer LOD is asked for once the slider is let go
+    if (A.dirty || (A.shownLod > want && gPendingLod != want)) {
+        gBuild.submit(A.spec, want, ++gSerial);
+        if (gSubmitT.size() <= gSerial) gSubmitT.resize(gSerial + 1, 0.0);
+        gSubmitT[gSerial] = now();
+        gPendingLod = want;
+        A.dirty = false;
+    }
+    // show whatever finished, as long as it is newer than what is on screen
+    bool got = false;
+    {
+        std::lock_guard<std::mutex> g(gBuild.m);
+        if (gBuild.hasRes && gBuild.resSerial > gShownSerial) {
+            A.mesh = std::move(gBuild.res);
+            gBuild.hasRes = false;
+            gShownSerial = gBuild.resSerial;
+            A.shownLod = gBuild.resLod;
+            A.genMs = gBuild.resMs;
+            if (!gBuild.resErr.empty()) say("Far takılamadı: " + gBuild.resErr);
+            got = true;
+        }
+    }
+    if (got) {
+        if (gShownSerial < gSubmitT.size()) A.lastLatency = now() - gSubmitT[gShownSerial];
+        if (A.region >= 0) markRegion(A.mesh, A.region);
+        A.R.setVehicle(A.mesh);
+        if (gShownSerial == gSerial) gPendingLod = -1;
+    }
 }
 static void updateStats() {
+    if (!A.sync) {
+        {
+            std::lock_guard<std::mutex> g(gStats.m);
+            if (gStats.hasRes) {
+                std::memcpy(A.lodTris, gStats.tris, sizeof(A.lodTris)); std::memcpy(A.lodMs, gStats.ms, sizeof(A.lodMs));
+                A.vmeshBytes = gStats.vmesh; A.glbBytes = gStats.glb; gStats.hasRes = false;
+            }
+        }
+        if (!A.statsDirty || now() - A.lastEdit < 0.6 || A.editingSlider) return;
+        A.statsDirty = false;
+        gStats.submit(A.spec);
+        return;
+    }
     if (!A.statsDirty || now() - A.lastEdit < 0.8 || A.editingSlider) return;
     A.statsDirty = false;
     for (int l = 0; l < 4; ++l) {
@@ -816,6 +960,7 @@ int main(int argc, char** argv) {
     std::string shotPath, vvehPath;
     int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900;
     bool selfTest = false, noUI = false, customCam = false;
+    int benchFrames = 0;   // --bench N: drag two sliders for N frames, report frame times and edit-to-screen delay
     float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f;
     int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f; bool shotLampFit = false;
     for (int i = 1; i < argc; ++i) {
@@ -836,6 +981,7 @@ int main(int argc, char** argv) {
         else if (a == "--trunk" && i + 1 < argc) A.trunkGoal = float(std::atof(argv[++i]));
         else if (a == "--noui") noUI = true;
         else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
+        else if (a == "--bench" && i + 1 < argc) benchFrames = std::atoi(argv[++i]);
         else if (a == "--region" && i + 1 < argc) { A.region = std::atoi(argv[++i]); A.regionScroll = true; }
         else if (a == "--set" && i + 1 < argc) shotSets.push_back(argv[++i]);
         else if (a == "--far" && i + 1 < argc) shotLamp = std::atoi(argv[++i]);
@@ -851,7 +997,7 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
     glfwWindowHint(GLFW_SAMPLES, 0);
-    if (!shotPath.empty()) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+    if (!shotPath.empty() || benchFrames > 0) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     A.win = glfwCreateWindow(W0, H0, "Valtorre Araç Stüdyosu", nullptr, nullptr);
     if (!A.win) { std::fprintf(stderr, "OpenGL 3.3 penceresi açılamadı\n"); return 1; }
     glfwMakeContextCurrent(A.win);
@@ -887,6 +1033,8 @@ int main(int argc, char** argv) {
         else if (readFile("valtorre.vkit", kb)) A.kit = loadKit(kb.data(), kb.size(), &A.kitError);
         else A.kitError = "Dosya okunamadı: " + exeDir() + "/valtorre.vkit";
     }
+    A.sync = !shotPath.empty();
+    if (A.kit && !A.sync) { gBuild.start(A.kit); gStats.start(A.kit); }
     if (!A.kit) {
         std::fprintf(stderr, "valtorre.vkit: %s\n", A.kitError.c_str());
         while (!glfwWindowShouldClose(A.win) && shotPath.empty()) {
@@ -1042,6 +1190,32 @@ int main(int argc, char** argv) {
             bottomBar(float(W), float(H));
             topBar(float(W));
         }
+        if (benchFrames > 0) {   // a scripted drag: one slider step every frame, then let go
+            static int bf = 0; static double bt = 0, settleT = 0; static std::vector<double> ft, lat;
+            static uint64_t lastShown = 0; static int shownCount = 0;
+            double tnow = now();
+            if (bf > 0 && bf <= benchFrames) ft.push_back((tnow - bt) * 1000.0);
+            bt = tnow;
+            if (gShownSerial != lastShown) { lastShown = gShownSerial; ++shownCount; if (bf <= benchFrames + 1) lat.push_back(A.lastLatency * 1000.0); }
+            if (bf < benchFrames) {
+                A.editingSlider = true;
+                A.spec.set(P_HOOD_H, 0.8f * std::sin(bf * 0.07f));
+                A.spec.set(P_WHEELBASE, 0.6f * std::sin(bf * 0.045f));
+                changed();
+            } else if (bf == benchFrames) {
+                A.editingSlider = false; settleT = tnow;
+            } else if (A.shownLod == 0 && gShownSerial == gSerial && gPendingLod < 0) {
+                std::sort(ft.begin(), ft.end()); std::sort(lat.begin(), lat.end());
+                auto pc = [](const std::vector<double>& v, double q) { return v.empty() ? 0.0 : v[std::min(v.size() - 1, size_t(q * v.size()))]; };
+                std::printf("bench: %d kare, kare süresi ort %.1f ms, %%95 %.1f ms, en çok %.1f ms\n", benchFrames,
+                            [&] { double a = 0; for (double x : ft) a += x; return ft.empty() ? 0 : a / ft.size(); }(), pc(ft, 0.95), ft.empty() ? 0 : ft.back());
+                std::printf("bench: sürüklerken %d araç ekrana geldi, düzenlemeden ekrana gecikme ort %.0f ms, %%95 %.0f ms\n", shownCount, 
+                            [&] { double a = 0; for (double x : lat) a += x; return lat.empty() ? 0 : a / lat.size(); }(), pc(lat, 0.95));
+                std::printf("bench: bırakınca LOD0 %.0f ms sonra ekranda\n", (tnow - settleT) * 1000.0);
+                break;
+            }
+            ++bf;
+        }
         regenerateIfNeeded();
         if (!noUI) updateStats();
 
@@ -1066,6 +1240,7 @@ int main(int argc, char** argv) {
         }
         glfwSwapBuffers(A.win);
     }
+    gBuild.stop(); gStats.stop();
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

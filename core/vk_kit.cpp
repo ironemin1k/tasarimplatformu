@@ -5,6 +5,10 @@
 #include "vk_format.h"
 #include "vk_shape.h"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
+#include <chrono>
+#include <memory>
+#include <list>
+#include <mutex>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -587,13 +591,42 @@ static void evalBayPoint(const BayPatch& bay, const BayLayout& lay, const float 
 }
 
 // ------------------------------------------------------------------ assembly
+// ---- cut sheet cache (see the body loop in assemble)
+namespace {
+struct CutCacheEntry { Part body; LampMount lamp; GrilleMount grille; float lampShrink = 1, grilleShrink = 1; std::string err; };
+std::mutex g_cutMtx;
+std::list<std::pair<std::vector<uint8_t>, std::shared_ptr<const CutCacheEntry>>> g_cutCache;
+bool cutCacheGet(const std::vector<uint8_t>& key, CutCacheEntry& out) {
+    std::lock_guard<std::mutex> g(g_cutMtx);
+    for (auto it = g_cutCache.begin(); it != g_cutCache.end(); ++it)
+        if (it->first == key) { g_cutCache.splice(g_cutCache.begin(), g_cutCache, it); out = *g_cutCache.front().second; return true; }
+    return false;
+}
+void cutCachePut(const std::vector<uint8_t>& key, CutCacheEntry&& e) {
+    std::lock_guard<std::mutex> g(g_cutMtx);
+    g_cutCache.push_front({key, std::make_shared<const CutCacheEntry>(std::move(e))});
+    while (g_cutCache.size() > 12) g_cutCache.pop_back();
+}
+}   // namespace
+
+void clearAssembleCache() { std::lock_guard<std::mutex> g(g_cutMtx); g_cutCache.clear(); }
+
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
+    static const bool vgProf = std::getenv("VG_PROF") != nullptr;
+    auto vgT0 = std::chrono::high_resolution_clock::now();
+    auto vgMark = [&](const char* what) {
+        if (!vgProf) return;
+        auto t = std::chrono::high_resolution_clock::now();
+        std::fprintf(stderr, "  %-10s %7.1f ms\n", what, std::chrono::duration<double, std::milli>(t - vgT0).count());
+        vgT0 = t;
+    };
     VehicleMesh out;
     if (kit.bodies.empty()) return out;
     const KBody& B = kit.bodies[std::min<int>(s.geti(P_BODY), int(kit.bodies.size()) - 1)];
     const KWheel* W = kit.wheels.empty() ? nullptr : &kit.wheels[std::min<int>(s.geti(P_WHEEL), int(kit.wheels.size()) - 1)];
     const float* A = B.anchors;
 
+    vgMark("stage0");
     // ---- 1. Self-adjusting global proportion solver (keeps ratios within believable automotive envelopes)
     float zF = B.hubs[0][2], zR = B.hubs[2][2], aF = A[A_ARCH_F], aR = A[A_ARCH_R];
     float DW = std::max(0.45f, B.tyreR[0] + B.tyreR[1]);
@@ -639,6 +672,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     bend.rideDy = ride;
     (void)baseFOH; (void)baseROH;
 
+    vgMark("stage1");
     // ---- 2. Coupled region & silhouette field
     ShapeBody sb = makeShapeBody(B);
     ShapeField field;
@@ -650,6 +684,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     }
     bool shaped = !field.empty() || bend.sx != 1.f || kF != 1.f || kR != 1.f || kW != 1.f || kRoof != 1.f || bend.rideDy != 0.f;
 
+    vgMark("stage2");
     // ---- 3. Materials: body, wheel, and active modular parts
     out.materials = B.mats;
     size_t wheelMatBase = out.materials.size();
@@ -726,6 +761,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
 
     float tol = opt.refineTol > 0 ? opt.refineTol * float(1 << std::min(1, std::max(0, opt.lod))) : 0;   // LOD2 and up bend as finely as LOD1
 
+    vgMark("stage3");
     // ---- 4. Body parts
     for (const KPart& kp : B.parts) {
         if (kp.category >= 3) continue;
@@ -734,22 +770,47 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         Part p;
         if (!decodeMesh(kp.mesh, opt.lod, p)) continue;
         p.name = kp.name; p.kind = kp.kind; p.openAngle = kp.openAngle;
-        if (lamp.ok && kp.kind == PK_STATIC && kp.name == "Body") {
-            // the cut can fail on an unlucky meeting of the lamp's outline and the sheet's triangles: a slightly
-            // smaller lamp meets other triangles
-            std::string why;
-            for (int tries = 0; !cutBodyForLamp(p, lamp, &why) && tries < 6; ++tries) {
-                ll.shrink *= 0.983f;
-                lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll);
+        vgMark(kp.name.c_str());
+        if ((lamp.ok || grille.ok) && kp.kind == PK_STATIC && kp.name == "Body") {
+            // Cutting the lamp and grille openings is by far the slowest step (~0.2 s) and depends only on the body,
+            // the LOD and the lamp / grille choice and layout, never on the shape sliders (the cut is made in the rest
+            // shape): the cut sheet is kept for the next build.
+            std::vector<uint8_t> key;
+            {
+                uintptr_t kid = uintptr_t(&kit);
+                key.assign((const uint8_t*)&kid, (const uint8_t*)&kid + sizeof(kid));
+                key.push_back(uint8_t(&B - kit.bodies.data())); key.push_back(uint8_t(opt.lod));
+                for (int q : {P_HEADLAMP, P_HEAD_SIZE, P_HEAD_X, P_HEAD_Y, P_HEAD_SLANT, P_GRILLE, P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y}) key.push_back(s.q[q]);
+                key.insert(key.end(), s.lamp.begin(), s.lamp.end());
             }
-            if (!lamp.ok && opt.lampError) *opt.lampError = why;
-        }
-        if (grille.ok && kp.kind == PK_STATIC && kp.name == "Body") {
-            std::string why;
-            for (int tries = 0; !cutBodyForGrille(p, grille, &why) && tries < 6; ++tries) { grilleShrink *= 0.987f; remountGrille(); }
-            if (!grille.ok && opt.lampError) *opt.lampError = "ızgara: " + why;
+            CutCacheEntry e;
+            if (cutCacheGet(key, e)) {
+                p = e.body; lamp = e.lamp; grille = e.grille; ll.shrink = e.lampShrink; grilleShrink = e.grilleShrink;
+                if (opt.lampError && !e.err.empty()) *opt.lampError = e.err;
+            } else {
+                std::string errs;
+                if (lamp.ok) {
+                    // the cut can fail on an unlucky meeting of the lamp's outline and the sheet's triangles: a slightly
+                    // smaller lamp meets other triangles
+                    std::string why;
+                    for (int tries = 0; !cutBodyForLamp(p, lamp, &why) && tries < 6; ++tries) {
+                        ll.shrink *= 0.983f;
+                        lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll);
+                    }
+                    if (!lamp.ok) errs = why;
+                }
+                if (grille.ok) {
+                    std::string why;
+                    for (int tries = 0; !cutBodyForGrille(p, grille, &why) && tries < 6; ++tries) { grilleShrink *= 0.987f; remountGrille(); }
+                    if (!grille.ok) errs = "ızgara: " + why;
+                }
+                if (opt.lampError && !errs.empty()) *opt.lampError = errs;
+                e.body = p; e.lamp = lamp; e.grille = grille; e.lampShrink = ll.shrink; e.grilleShrink = grilleShrink; e.err = errs;
+                cutCachePut(key, std::move(e));
+            }
         }
         std::vector<float> rest;
+        if (kp.name == "Body") vgMark("cuts");
         if (shaped) {
             mapPart(p, mapFnBody, tol, 16, rest);
         } else {
@@ -768,6 +829,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         out.parts.push_back(std::move(p));
     }
 
+    vgMark("stage4");
     // ---- 5. Conformal modular parts (v3+ kits): collision-free layout solver + C1 surface patch + global diffeomorphism
     if (B.hasBays) {
         float ts = s.get(P_TAILL_SIZE), ty = s.get(P_TAILL_Y), tx = s.get(P_TAILL_X);
@@ -912,6 +974,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         }
     }
 
+    vgMark("stage5");
     // ---- 6. Wheels: tyre + brake from the body, rim from the chosen design, self-adjusting track flushness
     float rimK = 1.f + s.get(P_WHEEL_SIZE);
     float userTrack = s.get(P_TRACK);

@@ -206,6 +206,7 @@ struct GenOptions {
     bool keepRest = false;    // tests: fill Part::restPos with the factory position of every vertex
 };
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt = GenOptions());
+void clearAssembleCache();   // drops the cut sheets assemble keeps between builds (memory, tests)
 
 // Engine convenience: merge everything (wheels expanded) into one buffer
 // with per-material submeshes.
