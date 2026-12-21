@@ -1,0 +1,12 @@
+{
+ "tohum": 0,
+ "sekil": {"aile": "bumerang", "uzunluk": 0.56, "gen_ic": 0.075, "gen_dis": 0.048, "gen_bacak": 0.040, "egim": 0.012,
+           "bacak": 0.13, "bacak_aci": 10.0, "bukum": 0.045, "uc_ic_egim": 0.35, "uc_dis_egim": 0.0, "uc_yuvarlak": 0.6},
+ "kacis": 0.09, "kavis": 1.1, "derinlik": 0.15, "kaplama": "gunmetal", "baski": 0.005, "led_renk": "soguk",
+ "gruplar": [
+  {"tip": "projektor", "islev": "kisa_uzun", "duzen": "sira", "adet": 2, "satir": 1, "bas": 0.05, "son": 0.42, "kayma": 0.0, "boy": 0.026, "aci": 0, "ic": 0.013, "pod": 0, "stil": 2},
+  {"tip": "serit", "islev": "drl", "duzen": "kenar", "adet": 1, "satir": 1, "bas": 0.45, "son": 0.95, "kayma": 0.0, "boy": 0.005, "aci": 0, "ic": 0.0135, "pod": 0, "stil": 0},
+  {"tip": "matris", "islev": "uzun", "duzen": "sira", "adet": 4, "satir": 1, "bas": 0.48, "son": 0.66, "kayma": 0.0, "boy": 0.007, "aci": 0, "ic": 0.013, "pod": 0, "stil": 0},
+  {"tip": "cip", "islev": "sinyal", "duzen": "sira", "adet": 6, "satir": 1, "bas": 0.80, "son": 0.97, "kayma": 0.0, "boy": 0.009, "aci": 0, "ic": 0.013, "pod": 0, "stil": 1}
+ ]
+}

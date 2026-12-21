@@ -162,8 +162,57 @@ Sütun, ön cam ve kapı üstü birleşimlerinde görülen tırtıkların iki ne
 | **Tekerlek** | 12 jant (görselli), jant çapı (lastik dış çapı aynı kalır), dışa açıklık, jant ve kaliper rengi |
 | **Renk** | İtalyan paleti + özel renk, boya tipi, krom süsler, cam koyuluğu, döşeme |
 | **Tümü** | Bütün ayarlar |
+| **Far** | Far atölyesi: gerçek ölçülü şablonlar, şekil ve serbest çizim, iç parçalar (aşağıda) |
 
 Alt çubuk: Stüdyo / Toscana / Gece ışığı, farlar, fren lambası, kapı-kaput-bagaj açma, döndürme, kamera açıları, 1920×1080 fotoğraf. Fare: araca tek tık bölge seçer, sol tuşla sürükle döndür, sağ tuş yükseklik, tekerlek yakınlaştır, çift tık sıfırla. Sürgü oynarken önizleme LOD2'de, bırakınca LOD0'da kurulur. `Ctrl+Z` / `Ctrl+Y` geri al / yinele, `Ctrl+S` kaydet.
+
+## Far atölyesi (oyunun içinde, Blender'sız)
+
+![Far atölyesi: solda gerçek ölçülü çizim (10 mm ızgara) ve şekil sürgüleri, ortada aynı farın 3B hali](docs/img/far_atolyesi.png)
+
+Stüdyonun **Far** sekmesi. Far Blender'da değil, platformun kendi C++ çekirdeğinde (`core/vk_lamp.*`) kuruluyor; oyun da aynı kodu kullanıyor. Oyuna giden şey farın tarifi: **`.vfar`, 100–250 bayt**. Oyun yüklerken bu tariften camı, kasayı, iç parçaları ve kaportaya açılacak yuvayı kendisi kurar (bir far 40–500 ms).
+
+**Gerçek ölçüden başla.** 13 hazır şablon:
+
+| Şablon | Ön yüz | Kaynak |
+|---|---|---|
+| Yuvarlak 7 inç | 178 mm çap | SAE standart sealed-beam |
+| Dörtlü yuvarlak 5¾ inç | 146 mm çap, iki far | SAE standart sealed-beam |
+| Dikdörtgen | 200 × 142 mm | SAE J1132 (1976) |
+| Dörtlü dikdörtgen | 165 × 100 mm, iki far | SAE standart sealed-beam |
+| 90'lar sedan, 2000'ler badem projektör, 2010'lar LED sedan, 2020'ler ince şerit + alt far, SUV kare, Spor çapraz, Bumerang, Pikap dikey, Ok (V) | 360–680 mm boy, 140–270 mm yükseklik | **tahmini**: modern farların ön yüz ölçüsü için güvenilir bir kaynak bulamadım, satış ilanlarında yalnızca kutu ölçüsü var |
+
+Projektör merceği 40–80 mm (HELLA), çanak, LED, şerit ölçüleri de gerçek aralıklarda tutuluyor. Eski standart farların ölçüleri: [headlightsdepot](https://www.headlightsdepot.com/headlights-101), [SAE J1132](https://saemobilus.sae.org/standards/j1132_197601-142-mm-200-mm-sealed-beam-headlamp-unit); mercek ve far yüksekliği: [HELLA](https://www.hella.com/techworld/us/technical/automotive-lighting/headlights/).
+
+**Şekil.** 12 aile (bant, çapraz, bumerang, kanca, iç L, dikey, ok, damla, iki kat, yuvarlak, ikiz yuvarlak, köşeli) ve her birinin kendi sürgüleri (boy, uç yükseklikleri, eğim, bacak, büküm, uç kesim açıları...), hepsi milimetre olarak. **Serbest çizim**: "Serbest çizime çevir" o anki şekli noktalara çevirir; noktayı sürükle, çizginin yanına çift tıkla nokta ekle, sağ tıkla sil, "İkinci parça ekle" ile ayrı bir açıklık ekle. Köşeler kasa ve yuva için gereken en küçük yarıçapa (9,5 mm) kendiliğinden yuvarlanır. Ayrıca dış ucun geriye kıvrılması, camın dikey kavisi, kasa derinliği, cam kenarındaki siyah baskı.
+
+**İç parçalar** gruplar hâlinde: projektör, çanak, hücre, matris LED, LED nokta, kristal, çip, ışık bıçağı, şerit (ışık kılavuzu), kanat, halka. Her grubun türü, işlevi (gündüz, kısa, uzun, kısa+uzun, sinyal, süs), dizilimi (sıra, kenar boyu, tek), sayısı, sıra sayısı, başlangıç-bitiş yeri, yukarı-aşağı yeri, boyu (mm), açısı, stili var. Parçalar sığma kurallarıyla yerleşir: cam kenarına ve birbirine en az 2 mm; sığmayan önce %85, %70, %55'e küçülür, yine sığmazsa konmaz ve panel kaç parçanın sığmadığını yazar. Kısa far hiç sığmazsa öne küçük kısa far hücreleri kendiliğinden eklenir.
+
+**Rastgele / Aynı şekil, yeni iç / Karıştır**: tohumlu rastgele far; şekli tutup iç parçaları yeniler; bu farı rastgele bir farla %35 karıştırır. Geri al / yinele (`Ctrl+Z` / `Ctrl+Y`), `Ctrl+S` kaydet. "Kaporta" kutusu farın etrafına aracın boyasında bir kaporta parçası koyar (yalnızca görünüm). Kayıtlar `araclar/farlar/` altına; "Blender (.glb)" sol ve sağ farı birlikte yazar.
+
+![2010'lar LED sedan](docs/img/far_2010.png)
+
+![Spor çapraz](docs/img/far_capraz.png)
+
+**Ölçüm.** `tools/lamptest` 13 şablonu, rastgele ve karışık farları kurup her parçayı her parçayla kesişme için tarar (0,2 mm), cam, kasa ve iç parçaların kapalı olduğuna, her farda kısa far olduğuna ve `.vfar` dosyasının geri okunduğuna bakar. 546 farda: 0 kesişme, 0 açık kenar, 0 kurulamayan far; 16–100 bin üçgen, ortalama 50 bin; kurulum ortalama 170 ms, en uzun ~500 ms. CI her push'ta 173 far ile çalıştırır.
+
+**Oyunda:**
+
+```cpp
+#include "vk_lamp.h"
+
+vg::LampSpec far;
+vg::loadLampFile("araclar/farlar/Benim farim.vfar", far);
+vg::LampBuild b;
+vg::buildLamp(far, b);            // iş parçacığında çalıştırılabilir
+// b.mesh.parts: Headlamp_Lens_L, Headlamp_Housing_L, Lamp_Low_L, Lamp_DRL_L, ... ve Bay_Headlamp_L (kaportadaki yuva)
+// b.cutLines: kaportanın kesileceği çizgi; b.size: genişlik, yükseklik, derinlik (m)
+// Sol far böyle; sağ far için X'i aynala ve üçgen sırasını çevir.
+```
+
+Koordinatlar araçla aynı (metre, +Y yukarı, far +Z'ye bakar, dış ucu +X); orijin farın açıklığının ortası. Işıklar aracın aynı bayraklarıyla gelir (`MF_LIGHT_HEAD`, `MF_LIGHT_DRL`, `MF_LIGHT_INDICATOR`). Komut satırından: `build/farcli <far.vfar | sablon:N | tohum:N> far.glb [kaporta]`.
+
+**Henüz olmayan:** far şu an araca takılmıyor. Fabrika gövdelerinde far, gövde parçasının içinde; yeni bir farı oturtmak için gövdelerde far yuvası (kesik ve cep) gerekiyor. O gövdeler evdeki bilgisayarda Blender'da hazırlanıyordu ve bu depoda değil. Yuvalı gövdeler gelince far, `b.cutLines` ve `Bay_Headlamp_L` ile o yuvaya oturtulacak ve araç dosyası farın tarifini de taşıyacak. Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerekmiyor.
 
 ## Boyutlar ve süreler
 
@@ -190,7 +239,7 @@ Süre, kütüphane belleğe açıldıktan sonra aracın kurulması (çözme + b�
 
 ## Oyuna entegrasyon (Vulkan / C++)
 
-`core/` klasöründeki 4 `.cpp` ve 4 başlık dosyasını, `third_party/meshoptimizer/` altındaki `vertexcodec.cpp` ve `indexcodec.cpp` ile birlikte projene ekle (C++17) ya da CMake ile `vehgen` kütüphanesini bağla.
+`core/` klasöründeki 5 `.cpp` ve 5 başlık dosyasını, `third_party/meshoptimizer/` altındaki `vertexcodec.cpp` ve `indexcodec.cpp` ile birlikte projene ekle (C++17) ya da CMake ile `vehgen` kütüphanesini bağla.
 
 ```cpp
 #include "vehgen.h"
@@ -238,6 +287,8 @@ build/vulkan_sample valtorre.vkit presets/solenne.vveh solenne.png 1
 
 **`.vkit`** (sürüm 2): gövde ve jant blokları; gövde başına yer işaretleri (bel çizgisi, teker yuvaları, ön ve arka camın alt ve üst kenarı, kaput ve bagaj yüksekliği, far ve stop merkezleri); her parça 16 bit konum + 16 bit oktahedral normal olarak kuantize, meshoptimizer'ın vertex/index kodlayıcısıyla sıkıştırılmış, 4 LOD. Ayrıntı: `core/vk_format.h`.
 
+**`.vfar`** (sürüm 1): `"VFAR"`, sürüm, şekil ailesi, ailenin sürgüleri (kimlik + değer), ölçek, kıvrılma, kavis, derinlik, baskı, kasa rengi, LED rengi, tohum, serbest çizim noktaları, iç parça grupları, isim, CRC-16. 100–250 bayt.
+
 **`.vmesh`**: tek araç, kuantize ve sıkıştırılmış hazır mesh; okuyucu `vg::loadVMesh()`.
 
 ## Kütüphaneyi yeniden kurmak
@@ -271,12 +322,14 @@ Hazır olanlar:
 - 12 bölge, 22 bölge sürgüsü; araca tıklayınca bölge seçimi. Tarama testi her gövdede tek tek ve birlikte en uç ayarlarda katlanma, açılma ve yeni kesişme arıyor (`build/sweep valtorre.vkit 20`): 801 durumda 41 hata. Gövde sacında katlanma, açılma veya tekerlek çakışması yok; hataların 37'si far/stop/ızgara modüllerinin kendi katmanları arasında (lamba gövdesinde tek bir üçgende en çok 3 mm katlanma, lens ile yuva arasında birkaç cm²), 4'ü Gemma'da tavan en kavisli ayardayken tavan spoylerinin kaba üçgenlerinin tavana değmesi.
 - Oran değişikliği parçaları birbirine sokmuyor; jant değişimi kaliperle çakışmıyor (ölçüm yukarıda).
 - 4 LOD, her biri hazır; kurulum milisaniyeler.
+- Far atölyesi stüdyonun içinde: gerçek ölçülü şablonlar, şekil sürgüleri, serbest çizim, iç parça grupları; 546 farlık testte 0 kesişme.
 
 Henüz AAA seviyesinde olmayanlar:
 - Gövdeler 9 modelden biri olmak zorunda; iki gövdenin önünü ve arkasını birleştirmek gibi parça karıştırma yok. Oranlar ±%8–15, bölge sürgüleri gövdeye göre 3–33 cm aralığında; daha büyük değişiklik, gerilme sınırını aşıp yüzeyleri katlayabileceği için kapalı.
 - Fabrika modellerinde titreyen üst üste katmanların %43'ü kütüphane kurulurken ayrılıyor; kalan, birbirine kaynaklı kapı kenarı parçaları. Çıtaların boyaya açıyla girdiği çizgiler (her gövdede 280–450 nokta) olduğu gibi duruyor; görüntüde temiz, ama sıfırlanması Blender'da elle düzeltme ister.
 - İç mekân sade: koltuklar, torpido, gösterge, orta ekran, konsol, direksiyon ve tavan döşemesi var ama basit formlarda. Motor bölmesi motorsuz, koyu bir havuz.
 - Doku (texture) yok; Sferza'daki dikiş, ekran ve ızgara ağı dokuları kütüphanede ortalama renge indirgendi. Kir, hasar, çıkartma yok.
+- Far atölyesindeki farlar henüz araca takılmıyor (yuvalı gövdeler gerekiyor, yukarıda). Modern far şablonlarının ölçüleri tahmini.
 - Önizlemede ekran-uzayı gölge (AO) yok; asıl görüntü senin motorunun ışıklandırmasına bağlı.
 - Windows exe'si GitHub CI'da yazılımsal OpenGL ile açılıp kaydetme/fotoğraf testinden geçti; gerçek bir ekran kartında bizzat denenmedi.
 

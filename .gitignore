@@ -3,3 +3,8 @@ araclar/
 *.o
 *.obj
 .vs/
+__pycache__/
+# yalnızca ölçmek için kullanılan referans modeller; telif nedeniyle depoya girmez
+örnek arabalar/
+*.blend1
+lamps/

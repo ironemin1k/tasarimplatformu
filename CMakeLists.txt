@@ -16,7 +16,7 @@ endif()
 
 # ---- vehgen: the engine-side core. Link this into your game. Its only third-party
 # code is meshoptimizer's vertex/index decoders (MIT), compiled in.
-add_library(vehgen STATIC core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp
+add_library(vehgen STATIC core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp
             third_party/meshoptimizer/vertexcodec.cpp third_party/meshoptimizer/indexcodec.cpp)
 target_include_directories(vehgen PUBLIC core)
 
@@ -30,7 +30,7 @@ target_link_libraries(vgcli vehgen)
 option(VG_BUILD_KIT_TOOLS "Build kitbuild, isect_kit, normcheck, sweep and audit" ON)
 if(VG_BUILD_KIT_TOOLS)
   file(GLOB MESHOPT_SRC third_party/meshoptimizer/*.cpp)
-  add_executable(kitbuild tools/kitbuild.cpp core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp ${MESHOPT_SRC})
+  add_executable(kitbuild tools/kitbuild.cpp core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp ${MESHOPT_SRC})
   target_include_directories(kitbuild PRIVATE core)
   add_executable(isect_kit tools/isect_kit.cpp)
   target_link_libraries(isect_kit vehgen)
@@ -40,6 +40,10 @@ if(VG_BUILD_KIT_TOOLS)
   target_link_libraries(sweep vehgen)
   add_executable(audit tools/audit.cpp)
   target_link_libraries(audit vehgen)
+  add_executable(lamptest tools/lamptest.cpp)
+  target_link_libraries(lamptest vehgen)
+  add_executable(farcli tools/farcli.cpp)
+  target_link_libraries(farcli vehgen)
 endif()
 
 if(VG_BUILD_EDITOR)
