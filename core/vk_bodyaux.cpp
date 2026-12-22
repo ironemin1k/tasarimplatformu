@@ -864,6 +864,36 @@ std::array<BayDef, BAY_COUNT> bayDefs(const Body& b, const Stations& st) {
     return B;
 }
 
+// The strip of sheet above the rear screen: a roof spoiler stands on it. Between the shut line and the glass on a hatch (it
+// opens along with it), ahead of the glass on other cars. Follows both edges across the car.
+bool roofStrip(const Body& b, const HalfMesh& hm, PatchFn& fn) {
+    const int N = 48; const double S = 0.02; std::vector<double> g(N, -1e9), l(N, -1e9);
+    for (size_t t = 0; t < hm.T.size(); ++t) {
+        const int lab = hm.L[t]; if (lab != LB_GLASS_BK && lab != LB_FRIT_BK && lab != LB_TRUNK) continue;
+        auto& o = lab == LB_TRUNK ? l : g;
+        for (int k = 0; k < 3; ++k) for (int e = 0; e <= 3; ++e) {
+            const auto &A = hm.P[size_t(hm.T[t][size_t(k)])], &C = hm.P[size_t(hm.T[t][size_t((k + 1) % 3)])]; double w = e / 3.0, x = lerp(A.x, C.x, w);
+            size_t q = size_t(std::max(0.0, x) / S); if (q < size_t(N)) o[q] = std::max(o[q], lerp(A.z, C.z, w));
+        }
+    }
+    const bool hatch = b.d.is_hatch; int n = 0;
+    while (n < N && g[size_t(n)] > g[0] - 0.085 && g[size_t(n)] > -1e8 && (!hatch || l[size_t(n)] - g[size_t(n)] > 0.035)) ++n;
+    if (n < 15) return false;
+    auto fit = [&](const std::vector<double>& t) {      // a + b x^2 + c x^4, least squares: no steps from the mesh
+        double A[3][4] = {};
+        for (int i = 0; i < n; ++i) { double x = S * (i + 0.5), x2 = x * x, f[3] = {1, x2, x2 * x2}; for (int p = 0; p < 3; ++p) { for (int q = 0; q < 3; ++q) A[p][q] += f[p] * f[q]; A[p][3] += f[p] * t[size_t(i)]; } }
+        for (int p = 0; p < 3; ++p) for (int r = 0; r < 3; ++r) if (r != p) { double m = A[r][p] / A[p][p]; for (int q = p; q < 4; ++q) A[r][q] -= m * A[p][q]; }
+        return std::array<double, 3>{A[0][3] / A[0][0], A[1][3] / A[1][1], A[2][3] / A[2][2]};
+    };
+    const auto rear = fit(g), front = hatch ? fit(l) : rear; const double W = S * n - 0.03;
+    fn = [&b, rear, front, W, hatch](double u, double v) {
+        const double x = u * W, x2 = x * x; auto at = [&](const std::array<double, 3>& k) { return k[0] + k[1] * x2 + k[2] * x2 * x2; };
+        const double z = lerp(at(rear) - 0.004, at(front) + (hatch ? -0.012 : 0.070), 0.5 * (v + 1));
+        return V{x, b.top_y(std::fabs(x), z), z};
+    };
+    return true;
+}
+
 double pyRound5(double x) {   // Python round(x, 5): correctly rounded decimal
     char buf[64];
     std::snprintf(buf, sizeof buf, "%.5f", x);
@@ -1109,6 +1139,7 @@ AuxResult buildAux(const Body& b, const HalfMesh& hm, const MatLookup& mat, doub
 
     // ---- bays
     auto defs = bayDefs(b, hm.st);
+    if (d.soft) roofStrip(b, hm, defs[BAY_SPOILER_ROOF].fn);
     DPatch dp[BAY_COUNT];
     for (int k = 0; k < BAY_COUNT; ++k) {
         dp[k] = makePatch(defs[size_t(k)].fn, defs[size_t(k)].hint);

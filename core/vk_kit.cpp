@@ -1,5 +1,6 @@
 // vk_kit.cpp - .vkit v1..v3 reader, self-adjusting automotive proportion solver,
 // conformal C1 fascia bay mapper, and vehicle assembly
+#include "vk_spoiler.h"
 #include "vk_bodymesh.h"
 #include "vk_lampfit.h"
 #include "vk_fascia.h"
@@ -684,6 +685,17 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             out.materials.insert(out.materials.end(), M.mats.begin(), M.mats.end());
         }
     }
+    // on a generated body the spoiler is made to measure (vk_spoiler); the kit's module only names the design
+    gen::SpoilerMats spMats;
+    const int spKind = opt.runtimeBody && chosenMods[MS_SPOILER] ? std::min(s.geti(P_SPOILER), int(gen::SP_ROOF)) : 0;
+    if (spKind) {
+        auto pick = [&](const char* name) {
+            for (size_t i = 0; i < out.materials.size(); ++i) if (out.materials[i].name == name) return int(i);
+            for (auto& slot : kit.mods) for (auto& md : slot) for (auto& mt : md.mats) if (mt.name == name) { out.materials.push_back(mt); return int(out.materials.size()) - 1; }
+            return 0;
+        };
+        spMats.paint = pick(spKind == gen::SP_ROOF && s.geti(P_TWOTONE) == 1 ? "Paint_Body_2" : "Paint_Body"); spMats.carbon = pick("Carbon_Fibre"); spMats.black = pick("Plastic_Black_Gloss");
+    }
     // the headlamp: a far atölyesi lamp fitted to the skin of the nose
     GrilleMount grille;
     int grilleMatBase = int(out.materials.size());
@@ -986,13 +998,18 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             bool mirrored = (M->flags & MODF_MIRRORED) != 0 && !(M->flags & MODF_FULL_WIDTH);
             int reg = regionForSlot(slot);
 
+            const bool made = slot == MS_SPOILER && spKind;
             for (const KPart& kp : M->parts) {
+                if (made && &kp != &M->parts.front()) break;
                 auto baseM = std::make_shared<Part>();
-                if (!decodeMesh(kp.mesh, opt.lod, *baseM)) continue;
-                for (auto& sm : baseM->submeshes) sm.material += int(modMatBase[slot]);
+                if (made) { static const double fine[4] = {1.0, 1.5, 2.2, 3.4}; *baseM = gen::buildSpoiler(spKind, *bay, spMats, fine[std::max(0, std::min(3, opt.lod))]); }
+                else {
+                    if (!decodeMesh(kp.mesh, opt.lod, *baseM)) continue;
+                    for (auto& sm : baseM->submeshes) sm.material += int(modMatBase[slot]);
+                }
 
                 int sides = mirrored ? 2 : 1;
-                for (int side = 0; side < sides; ++side) modJobs.push_back([&, baseM, bay, lay, mirrored, reg, side, kpp = &kp] {
+                for (int side = 0; side < sides; ++side) modJobs.push_back([&, baseM, bay, lay, mirrored, made, reg, side, kpp = &kp] {
                     const KPart& kp = *kpp; const Part& baseP = *baseM;
                     bool rightSide = (side == 1);
                     Part p = baseP;
@@ -1000,7 +1017,8 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
 
                     // Store factory rest 3D positions (for sweep.cpp keepRest) AND active layout 3D positions
                     std::vector<float> factoryRest(p.verts.size() * 3);
-                    for (size_t i = 0; i < p.verts.size(); ++i) {
+                    if (made) for (size_t i = 0; i < p.verts.size(); ++i) std::memcpy(&factoryRest[3 * i], p.verts[i].pos, 12);
+                    else for (size_t i = 0; i < p.verts.size(); ++i) {
                         float uvw[3] = {baseP.verts[i].pos[0], baseP.verts[i].pos[1], baseP.verts[i].pos[2]};
                         float nuvw[3] = {baseP.verts[i].nrm[0], baseP.verts[i].nrm[1], baseP.verts[i].nrm[2]};
                         float fp[3], fn[3], ap[3], an[3];
