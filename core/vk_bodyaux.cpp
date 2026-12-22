@@ -798,7 +798,7 @@ TubDims bootTub(const Ctx& c) {
     if (c.d.lid_rear) qmin = std::max(qmin, c.b.z_tail_top + 0.11);      // the lid reaches down the tail: the box ends ahead of the sill
     if (!c.d.lid_rear || c.d.style != "rear_engine") return tubDims(c, qmin + 0.03, qmax - 0.03, c.d.y_sill + 0.12, nullptr);
     TubDims t = tubDims(c, qmin + 0.01, std::max(qmax, c.b.zR - 0.06), c.d.y_sill + 0.12, nullptr);      // the engine reaches forward under the rear shelf
-    t.zcap = qmax - 0.07; t.ysill = t.ybot + 0.25 * (t.ytop - t.ybot);
+    t.zcap = std::max(qmax - 0.07, t.za + 0.02); t.ysill = t.ybot + 0.25 * (t.ytop - t.ybot);
     return t;
 }
 

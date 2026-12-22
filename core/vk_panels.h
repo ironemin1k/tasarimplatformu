@@ -36,6 +36,7 @@ struct SeamPlan {
     bool ok = false, band = false;        // band: a separate bumper bar below the lamps (classic cars, vans, trucks)
     float y0 = 0, z0 = 0, y1 = 0, z1 = 0, y2 = 0, z2 = 0, y3 = 0, z3 = 0;   // arch, lamp (low, high), bonnet corner
     float yBand = 0;
+    float inZ = 0, inY = 0, xLamp = 0;    // how far the lower lamp corner is moved into the opening, from its inner end xLamp outwards
     float ry0 = 0, rz0 = 0, ry1 = 0, rz1 = 0;   // rear: arch, corner of the tail
     PanelSeams s;
 };

@@ -260,7 +260,8 @@ SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array
         const float dz = P.z1 - P.z0, dy = P.y1 - P.y0, l = std::hypot(dz, dy) + 1e-6f;
         float go = 0;
         for (float t = 0.004f; t <= 0.060f; t += 0.004f) { const float z = P.z1 + dz / l * t, y = P.y1 + dy / l * t; if (y > P.y2 - 0.012f || !inside(z + 0.008f, y)) break; go = t; }
-        P.z1 += dz / l * go; P.y1 += dy / l * go;
+        P.inZ = dz / l * go; P.inY = dy / l * go; P.xLamp = 1e9f;
+        for (auto& L : lamp) for (auto& q : L) P.xLamp = std::min(P.xLamp, std::fabs(q[0]));      // between the lamps it stays: the nose may lean back there
     }
     P.y3 = std::max(yc, P.y2 + 0.02f); P.z3 = std::max(P.z2 - (P.y3 - P.y2) * 1.6f, std::min(P.z2 + (P.y3 - P.y2) * 1.6f, zc));
     P.yBand = std::min(yLow - 0.030f, s.yChin + 0.62f * (s.yNose - s.yChin));
@@ -278,17 +279,20 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
     if (!P.ok || M.paint < 0 || M.jamb < 0 || M.frame < 0) return;
     const PanelSeams& s = P.s;
     const Loops rim(P.lamp);
+    struct Corner { double z, y; };
+    auto corner = [&P](D3 p) { const double t = std::max(0.0, std::min(1.0, (std::fabs(p.x) - P.xLamp + 0.05) / 0.05)), k = t * t * (3 - 2 * t); return Corner{P.z1 + k * P.inZ, P.y1 + k * P.inY}; };
     // ahead of the line lamp - bonnet
-    auto ahead = [&P](D3 p) {
+    auto ahead = [&P, corner](D3 p) {
+        const Corner c = corner(p);
         // two straight runs that meet in a round at y2
-        const double ka = (P.z2 - P.z1) / std::max(0.01f, P.y2 - P.y1), kb = (P.z3 - P.z2) / std::max(0.01f, P.y3 - P.y2), w = std::min(0.035, 0.6 * double(P.y3 - P.y2));
-        const double t = std::max(double(P.y1) - 0.02, std::min(p.y, double(P.y3) + 0.02)) - P.y2, r = std::sqrt(t * t + w * w);
+        const double ka = (P.z2 - c.z) / std::max(0.01, P.y2 - c.y), kb = (P.z3 - P.z2) / std::max(0.01f, P.y3 - P.y2), w = std::min(0.035, 0.6 * double(P.y3 - P.y2));
+        const double t = std::max(c.y - 0.02, std::min(p.y, double(P.y3) + 0.02)) - P.y2, r = std::sqrt(t * t + w * w);
         const double k = ka + (kb - ka) * 0.5 * (1 + t / r), z = P.z2 + ka * t + (kb - ka) * 0.5 * (t + r);
         return (p.z - z) / std::sqrt(1 + k * k);
     };
     Field front;
     if (P.band) front = [&P, &s](D3 p) { return std::min(double(P.yBand) - p.y, p.z - double(s.zF)); };
-    else front = [&P, &s, ahead](D3 p) { return std::min(std::max(right(P.z0, P.y0, P.z1, P.y1, p.z, p.y), ahead(p)), p.z - double(s.zF)); };
+    else front = [&P, &s, ahead, corner](D3 p) { const Corner c = corner(p); return std::min(std::max(right(P.z0, P.y0, c.z, c.y, p.z, p.y), ahead(p)), p.z - double(s.zF)); };
     split(body, front, M, rim, out[PN_BUMPER_F]);
     Field rear = [&P, &s](D3 p) {
         double low = smin(right(-P.rz0, P.ry0, -P.rz1, P.ry1, -p.z, p.y), double(P.ry1) - p.y, 0.05);
