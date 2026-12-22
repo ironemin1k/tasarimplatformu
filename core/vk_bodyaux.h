@@ -29,6 +29,7 @@ using MatLookup = std::function<int(const char* materialName)>;
 struct AuxResult {
     Part interior;                   // all cabin pieces, submeshes sorted by material, smooth normals (crease split)
     Part underbody;                  // liners (4), undertray, engine bay / trunk tubs
+    BayPatch wideGrille;
     BayPatch bays[BAY_COUNT];        // compute_bays result (hostKind = PK_* values from vehgen.h)
     std::vector<Socket> sockets;     // SKT_COM, SKT_Camera_Driver, SKT_Camera_Hood, SKT_Light_Headlamp_L/R,
                                      // SKT_Light_Taillamp_L/R, SKT_Exhaust_0_L_Out / R_Out

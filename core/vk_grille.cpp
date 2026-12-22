@@ -9,6 +9,7 @@
 #include <cstring>
 #include <functional>
 
+#include <string>
 namespace vg {
 using namespace op;
 namespace {
@@ -50,6 +51,13 @@ const std::vector<Design>& designs() {
         {"V Çıtalar", 0.80f, 0.78f, 0.72f, {{hexa(1.0f, 0.78f, 0.45f), 0.14f}}, PT_VBARS, FR_BRIGHT, 0.011f, 0.032f, 0.0080f, true, 0.060f},
         {"İnce Klasik Yarık", 0.96f, 0.26f, 0.88f, {{box(-1.0f, 1.0f, -1.0f, 1.0f), 0.18f}}, PT_HORIZ, FR_SATIN, 0.005f, 0.018f, 0.0055f, false, 0.050f},
         {"Kapalı Burun", 1.0f, 0.3f, 0.8f, {}, PT_NONE, FR_GLOSS, 0.005f, 0.02f, 0.005f, false, 0.05f},
+        {"Boydan Kara, gizli farlı", 1.00f, 0.72f, 0.62f, {{trap(1.0f, 0.985f), 0.12f}}, PT_VERT, FR_BRIGHT, 0.008f, 0.017f, 0.0042f, false, 0.075f},
+        {"Alçak Oval Ağız", 0.52f, 0.40f, 0.16f, {{oval(20), 3.0f}}, PT_CROSS, FR_BRIGHT, 0.006f, 0.040f, 0.0055f, true, 0.090f},
+        {"Kasa Izgara", 0.90f, 0.40f, 0.86f, {{box(-1.0f, 1.0f, -1.0f, 1.0f), 0.08f}}, PT_GRID, FR_BRIGHT, 0.010f, 0.026f, 0.0040f, false, 0.060f},
+        {"Oval, Dikey Çıtalı", 0.66f, 0.66f, 0.40f, {{oval(20), 3.0f}}, PT_VERT, FR_BRIGHT, 0.007f, 0.040f, 0.0060f, false, 0.085f},
+        {"Yedi Yarık", 0.74f, 0.74f, 0.66f, {{box(-1.0f, -0.80f, -0.88f, 0.88f), 0.10f}, {box(-0.70f, -0.50f, -0.96f, 0.96f), 0.10f}, {box(-0.40f, -0.20f, -1.0f, 1.0f), 0.10f}, {box(-0.10f, 0.10f, -1.0f, 1.0f), 0.10f},
+                                              {box(0.20f, 0.40f, -1.0f, 1.0f), 0.10f}, {box(0.50f, 0.70f, -0.96f, 0.96f), 0.10f}, {box(0.80f, 1.0f, -0.88f, 0.88f), 0.10f}}, PT_NONE, FR_GLOSS, 0.003f, 0.030f, 0.006f, false, 0.060f},
+        {"Geniş GT Ağzı", 1.00f, 0.60f, 0.30f, {{{{-0.90f, -1}, {0.90f, -1}, {1.0f, -0.35f}, {0.72f, 1}, {-0.72f, 1}, {-1.0f, -0.35f}}, 0.20f}}, PT_HORIZ, FR_BRIGHT, 0.005f, 0.024f, 0.0040f, true, 0.085f},
     };
     return D;
 }
@@ -192,6 +200,7 @@ void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
     switch (d.pattern) {
     case PT_HORIZ: { int n = rows(h, d.pitch); for (int i = 0; i < n; ++i) bar(cx, y0 + h * (i + 0.5f) / n, 1, 0, d.bar, z0, z1); break; }
     case PT_VERT: { int n = rows(w, d.pitch) | 1; for (int i = 0; i < n; ++i) bar(x0 + w * (i + 0.5f) / n, cy, 0, 1, d.bar, z0, z1); break; }
+    case PT_GRID: { int n = rows(w, d.pitch) | 1; for (int i = 0; i < n; ++i) bar(x0 + w * (i + 0.5f) / n, cy, 0, 1, d.bar, z0 + 0.004f, z1 + 0.004f); n = rows(h, d.pitch); for (int i = 0; i < n; ++i) bar(cx, y0 + h * (i + 0.5f) / n, 1, 0, d.bar, z0, z1); break; }
     case PT_WINGS: { int n = std::max(2, rows(h, d.pitch)); for (int i = 0; i < n; ++i) bar(cx, y0 + h * (i + 0.5f) / n, 1, 0, d.bar, 0.006f, 0.030f); break; }
     case PT_CROSS: {      // a spear across the middle in front of a fine mesh of slats
         int n = rows(h, 0.016f); for (int i = 0; i < n; ++i) { int keep = mat; mat = G_BLACK; bar(cx, y0 + h * (i + 0.5f) / n, 1, 0, 0.0035f, 0.034f, 0.046f); mat = keep; }
@@ -262,6 +271,7 @@ void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
 }  // namespace
 
 int grilleCount() { return int(designs().size()); }
+bool grilleHidesLamps(int i) { return i == 20; }
 const char* grilleName(int i) { return designs()[std::max(0, std::min(grilleCount() - 1, i))].name; }
 
 std::vector<Material> grilleMaterials(int design) {
@@ -277,7 +287,7 @@ std::vector<Material> grilleMaterials(int design) {
     M[G_BLACK] = mk("Grille_Mesh", 0.010f, 0, 0.32f, 0.3f);
     M[G_LINER] = mk("Bay_Liner", 0.006f, 0, 0.85f, 0);
     M[G_PAINT] = mk("Body_Paint", 0.02f, 0.5f, 0.3f, 1, MF_PAINT, R_PAINT);
-    M[G_LIGHT] = mk("Grille_Light", 0.85f, 0, 0.2f, 0, MF_EMISSIVE | MF_LIGHT_DRL);
+    M[G_LIGHT] = mk("Grille_Light", 0.85f, 0, 0.2f, 0, MF_EMISSIVE | (grilleHidesLamps(design) ? MF_LIGHT_HEAD : MF_LIGHT_DRL));
     M[G_LIGHT].emissive[0] = 0.86f; M[G_LIGHT].emissive[1] = 0.92f; M[G_LIGHT].emissive[2] = 1.0f; M[G_LIGHT].emissiveStrength = 1;
     return M;
 }
@@ -401,10 +411,20 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
             for (size_t i = from; i < pat.p.verts.size(); ++i) if (pat.p.verts[i].pos[2] < 0) pat.p.verts[i].pos[2] *= k;
         }
     }
-    for (int k = 0; k < 3; ++k) {
-        Mesher& M = k == 0 ? bay : k == 1 ? frame : pat;
+    Mesher hidden[2];
+    if (names[0] == std::string("Bay_Grille") && grilleHidesLamps(m.design)) for (int side = 0; side < 2; ++side) for (double at : {0.655, 0.865}) {      // round lamps in the dark behind the bars
+        Mesher& M = hidden[side]; const double r = std::min(0.80 * m.hh, 0.095 * m.halfW), cx = (side ? -1 : 1) * at * m.halfW, back = m.open[0].depth - 0.006; const int N = m.lod >= 2 ? 16 : 32;
+        static const double prof[5][3] = {{1.0, 0.030, 1}, {0.94, 0.034, 1}, {0.80, 0.018, 0}, {0.42, 0.004, 0}, {0.0, 0.0, 0}};      // share of the radius, height over the back; bright rim, then the lit glass
+        for (int k = 0; k < 4; ++k) {
+            const double dr = (prof[k][0] - prof[k + 1][0]) * r, dz = prof[k][1] - prof[k + 1][1], l = std::hypot(dr, dz); const int mat = k < 1 ? G_PATTERN : G_LIGHT; uint32_t base = uint32_t(M.p.verts.size());
+            for (int i = 0; i <= N; ++i) { const double a = 6.283185307 * i / N, c = std::cos(a), q = std::sin(a); for (int e = 0; e < 2; ++e) M.v(float(cx + prof[k + e][0] * r * c), float(prof[k + e][0] * r * q), float(back - prof[k + e][1]), float(-c * dz / l), float(-q * dz / l), float(dr / l)); }
+            for (uint32_t i = 0; i < uint32_t(N); ++i) { const uint32_t b = base + 2 * i; M.tri(mat, b, b + 1, b + 2); if (k < 3) M.tri(mat, b + 1, b + 3, b + 2); }
+        }
+    }
+    for (int k = 0; k < 5; ++k) {
+        Mesher& M = k == 0 ? bay : k == 1 ? frame : k == 2 ? pat : hidden[k - 3];
         if (M.p.verts.empty()) continue;
-        Part p = M.finish(names[k]);
+        Part p = M.finish(k < 3 ? names[k] : k == 3 ? "Headlamp_Hidden_L" : "Headlamp_Hidden_R");
         for (auto& sm : p.submeshes) sm.material += matBase;
         // the floor has long edges: over a step in the skin (the recessed corner of a bumper) they would cut through the
         // mesh and the frame in front, so the back of the pocket hangs from the lowest skin within an edge's length

@@ -15,7 +15,8 @@ void addEngineMaterials(std::vector<Material>& mats);
 
 // The box under an opening (bonnet or boot): half width, height range, length, and where the lamps begin.
 struct TubDims { bool ok = false; double xw = 0, ytop = 0, ybot = 0, za = 0, zb = 0, lx = 0, lz = 0;
-    double zcap = 1e9, ysill = 1e9; };      // rear engine: covered ahead of zcap (under the rear shelf), open to the tail above ysill
+    double zcap = 1e9, ysill = 1e9, back = 0; };      // rear engine: covered ahead of zcap (under the rear shelf), open to the tail above ysill
+                                                 // back: how far the foot of the rear wall stands ahead of its top, clear of the pockets in the rear bumper
 TubDims auxEngineTub(const Body& b, const HalfMesh& hm);      // vk_bodyaux
 TubDims auxBootTub(const Body& b, const HalfMesh& hm);
 

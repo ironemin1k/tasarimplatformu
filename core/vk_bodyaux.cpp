@@ -718,6 +718,7 @@ TubDims tubDims(const Ctx& c, double za, double zb, double depthFloor, const dou
         double reach = r + 0.12;
         if (zb > zh - reach && za < zh + reach && ybot < r + reach) xw = std::min(xw, std::max(0.2, xIn));
     }
+    if (lamp && c.d.form && lamp[1] <= za + 0.05) xw = std::min(xw, std::max(0.2, lamp[0]));      // a short nose: the lamps reach back over the whole length of the box
     const double lx = lamp ? std::max(0.16, std::min(lamp[0], step ? tip : 1e300)) : 1e9;
     for (double z : np_linspace(za, zb, step ? 24 : 8)) ytop = std::min(ytop, topY(b, step && z > lamp[1] - 0.02 ? std::min(xw, lx) : xw, z) - 0.006);
     TubDims t;
@@ -736,12 +737,13 @@ void tubBox(PartBuilder& out, const TubDims& t, int mat) {
     for (auto it = half.rbegin(); it != half.rend(); ++it) plan.push_back({-it->first, it->second});
     PolyMesh m;
     std::vector<int> lo, hi;
-    for (auto& p : plan) lo.push_back(m.addV({p.first, ybot, p.second}));
+    auto foot = [&](double z) { return z <= za + 1e-9 ? za + t.back : z; };
+    for (auto& p : plan) lo.push_back(m.addV({p.first, ybot, foot(p.second)}));
     for (auto& p : plan) hi.push_back(m.addV({p.first, p.second <= za + 1e-9 ? std::min(ytop, t.ysill) : ytop, p.second}));
     for (size_t i = 0; i + 1 < half.size(); ++i) {
         if (std::fabs(half[i].second - half[i + 1].second) > 1e-6) {
             double x = std::min(half[i].first, half[i + 1].first);
-            m.addPoly({V{-x, ybot, half[i].second}, V{x, ybot, half[i].second}, V{x, ybot, half[i + 1].second},
+            m.addPoly({V{-x, ybot, foot(half[i].second)}, V{x, ybot, foot(half[i].second)}, V{x, ybot, half[i + 1].second},
                        V{-x, ybot, half[i + 1].second}},
                       mat);
         }
@@ -781,7 +783,7 @@ TubDims engineTub(const Ctx& c) {
     double qmin, qmax;
     if (!labelExtent(c.hm, LB_HOOD, qmin, qmax)) return {};
     double lx = 1e300, lz = 1e300;
-    for (double s : {0.46, 0.71, 0.96})
+    for (double s : {c.d.form ? 0.36 : 0.46, 0.71, 0.96})
         for (double t : {0.55, 0.72, 0.90}) {
             V p = auxFrontPoint(b, s, t);
             lx = std::min(lx, p.x), lz = std::min(lz, p.z);
@@ -792,13 +794,23 @@ TubDims engineTub(const Ctx& c) {
     return tubDims(c, za, qmax - 0.04 - 0.10 * c.d.nose_edge, c.d.y_sill + 0.10, lamp);      // clear of a grille that reaches up to the bonnet's edge
 }
 
-TubDims bootTub(const Ctx& c) {
+TubDims bootTubBox(const Ctx& c) {
     double qmin, qmax;
     if (c.d.is_hatch || c.d.open_bed || !labelExtent(c.hm, LB_TRUNK, qmin, qmax)) return {};
     if (c.d.lid_rear) qmin = std::max(qmin, c.b.z_tail_top + 0.11);      // the lid reaches down the tail: the box ends ahead of the sill
     if (!c.d.lid_rear || c.d.style != "rear_engine") return tubDims(c, qmin + 0.03, qmax - 0.03, c.d.y_sill + 0.12, nullptr);
     TubDims t = tubDims(c, qmin + 0.01, std::max(qmax, c.b.zR - 0.06), c.d.y_sill + 0.12, nullptr);      // the engine reaches forward under the rear shelf
     t.zcap = std::max(qmax - 0.07, t.za + 0.02); t.ysill = t.ybot + 0.25 * (t.ytop - t.ybot);
+    return t;
+}
+
+TubDims bootTub(const Ctx& c) {
+    TubDims t = bootTubBox(c);
+    if (!t.ok || !c.d.form) return t;
+    double skin = -1e300; const double y = std::min(c.d.y_tail_bot + 0.20, t.ytop - 0.12);      // the pockets of the bumper reach up to about here and 0.10 m in
+    for (double s : {0.0, 0.3, 0.6}) for (double v : {0.0, 0.12, 0.25}) skin = std::max(skin, auxRearPoint(c.b, s, v).z);
+    const double need = skin + 0.150 - t.za, share = (t.ytop - y) / std::max(0.05, t.ytop - t.ybot);
+    t.back = std::max(0.0, std::min(need / std::max(0.2, share), 0.5 * (t.zb - t.za)));
     return t;
 }
 
@@ -1177,6 +1189,14 @@ AuxResult buildAux(const Body& b, const HalfMesh& hm, const MatLookup& mat, doub
                     bp.pos[iv][iu][q] = float(dp[k].pos[iv][iu][q]);
                     bp.nrm[iv][iu][q] = float(dp[k].nrm[iv][iu][q]);
                 }
+    }
+
+    {   // the whole nose for a grille that takes the lamps in
+        const double lo = 0.42, hi = 0.90 + 0.07 * d.nose_edge;
+        const PatchFn wide = [&b, lo, hi](double u, double v) { return auxFrontPoint(b, 0.90 * u, lerp(lo, hi, 0.5 * (v + 1))); };
+        DPatch w = makePatch(wide, {0.0, 0.05, 1.0}); conformPatch(w, wide, defs[BAY_GRILLE].margin);
+        R.wideGrille.valid = 1; R.wideGrille.hostKind = PK_STATIC;
+        for (int iv = 0; iv < 5; ++iv) for (int iu = 0; iu < 5; ++iu) for (int q = 0; q < 3; ++q) { R.wideGrille.pos[iv][iu][q] = float(w.pos[iv][iu][q]); R.wideGrille.nrm[iv][iu][q] = float(w.nrm[iv][iu][q]); }
     }
 
     // ---- sockets

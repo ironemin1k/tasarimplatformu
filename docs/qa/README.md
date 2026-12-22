@@ -1,5 +1,32 @@
 # Araç Stüdyosu doğrulama raporu
 
+## Çizilmiş gövde kalıpları (son sürüm)
+
+Gövde artık 22 çizilmiş kalıptan kuruluyor. Her kalıbın kendi omuz çizgisi, planı, burnu, kuyruğu ve cam hattı var. Rastgele üretim yakın bir kalıbı karıştırıyor ve parçaları yalnızca aracın sınıfından seçiyor. Kalıplar **Gövde → Gövde kalıbı** bölümünde. Bu bölümün altındaki ölçümler, aksi yazmıyorsa bir önceki sürüme aittir.
+
+| 12 rastgele araç (tohum 201–212, seçilmedi) | 12 kıyas sınıfı, arkadan |
+|---|---|
+| ![Rastgele](rastgele-12.jpg) | ![Arka](kalip-arka.jpg) |
+
+| Kontrol | Önceki sürüm | Bu sürüm |
+|---|---:|---:|
+| Parça çakışması olan araç (26 tasarım + 74 rastgele, LOD1) | 28 | 6 |
+| Ayrı parça çifti çakışması ([tam liste](cakisma.csv)) | 83 | 14 |
+| Kurma süresi p50, aynı makine, 16 araç, iki tekrar | 829 / 834 ms | 696 / 697 ms |
+| Boyu, eni, yüksekliği, dingili ve lastiği 1,5 cm içinde olan sınıf | 24 / 24 | 24 / 24 |
+
+İki sürümde aynı tohumlar farklı araçlar üretir. Bu yüzden rastgele araçlar bire bir değil, küme olarak karşılaştırılır.
+
+**Bilinen eksikler**
+
+- 90 rastgele aracın 5'inde, hep orta motorlu tipte, arka çamurluk ağzı ile marşpiyel köşesinde 13 mm'lik bir kenar ezik eşiğini (12 mm) aşıyor.
+- Kalan 14 çakışma: klasik uzun burunda far yuvası, pikapta kasa kapağı ve birkaç rastgele araçta tampon içi.
+- Kalıp eğrileri elle çizildi. Gerçek araçların taramasıyla karşılaştırılmadı. Yalnız dış ölçüler denetlendi.
+- Bu sürüm GPU'da ölçülmedi. Vulkan örneği ve kapı parçalanması yazılım çizicisinde (llvmpipe) hatasız çalıştı, bu bir kare hızı kanıtı değildir.
+- 250 büyük, 250 orta ve 250 küçük hata hedefine ulaşılmadı. Yeni denetim önceki sürümde 83 ayrı çakışma buldu.
+
+Yeniden üretmek için: `FIT_LOD=1 fittest valtorre.vkit 0 --cars 74 --detail`
+
 **Durum**
 
 Editör 26 sınıftan tekrarlanabilir araç üretiyor. Far, stop, gövde, dışa aktarma ve hasar kontrolleri aşağıda ayrı ayrı gösteriliyor. Model sadakati ve açık dünya performansı hâlâ doğrulanmadı. Görselleri doğrudan editör ve Vulkan örneği üretti. Görüntülere sonradan rötuş yapılmadı.

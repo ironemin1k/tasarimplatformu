@@ -5,6 +5,7 @@
 //   The bodies are the generated ones the editor and the game use; FIT_KIT=1 checks the baked bodies of the kit.
 //   Bumper designs are fitted the same way: openings must cut, their pockets may not meet anything else.
 //   fittest <kit.vkit> [random lamps per body] [body] [--detail]
+//   fittest <kit.vkit> 0 --cars N [--detail]      the finished cars instead: all designs and N random ones
 #include "../core/vehgen.h"
 #include "../core/vk_lamp.h"
 #include "isect.h"
@@ -35,13 +36,16 @@ int main(int argc, char** argv) {
     std::string err;
     auto kit = loadKitFile(argv[1], &err);
     if (!kit) { std::printf("%s\n", err.c_str()); return 2; }
-    int nRand = argc > 2 ? std::atoi(argv[2]) : 6, only = -1; bool detail = false;
-    for (int i = 3; i < argc; ++i) { if (!std::strcmp(argv[i], "--detail")) detail = true; else only = std::atoi(argv[i]); }
+    int nRand = argc > 2 ? std::atoi(argv[2]) : 6, only = -1, cars = 0; bool detail = false;
+    for (int i = 3; i < argc; ++i) { if (!std::strcmp(argv[i], "--detail")) detail = true; else if (!std::strcmp(argv[i], "--cars") && i + 1 < argc) cars = std::atoi(argv[++i]); else only = std::atoi(argv[i]); }
     std::vector<Job> jobs;
     const bool runtime = !std::getenv("FIT_KIT");
     const int nt = lampTemplateCount();
     static const float lay[][4] = {{0, 0, 0, 0}, {1, 1, 1, 1}, {-1, -1, -1, -1}, {1, -1, -1, 1}, {1, -1, 1, -1}};   // size, x, y, slant
-    for (int b = 0; b < kitBodyCount(*kit); ++b) {
+    if (cars > 0) {      // the finished cars: every saved design, then random ones
+        for (int i = 0; i < designCount(); ++i) { Spec q = designSpec(*kit, i); jobs.push_back({q.geti(P_BODY), std::string("tasarım ") + std::to_string(i) + " " + designName(i), q}); }
+        for (int i = 0; i < cars; ++i) { Spec q = randomSpec(*kit, 5000u + 37u * unsigned(i)); jobs.push_back({q.geti(P_BODY), "tohum " + std::to_string(5000 + 37 * i) + " " + q.name, q}); }
+    } else for (int b = 0; b < kitBodyCount(*kit); ++b) {
         if (only >= 0 && b != only) continue;
         for (int t = 0; t < nt + nRand; ++t) {
             Spec s = factorySpec(*kit, b);

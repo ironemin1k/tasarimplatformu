@@ -136,6 +136,8 @@ const std::vector<Fascia>& fronts() {
         {"Crossover", 0, {{Z_MID, {{-0.44f, 0.22f}, {0.44f, 0.22f}, {0.54f, 0.60f}, {0.48f, 0.94f}, {-0.48f, 0.94f}, {-0.54f, 0.60f}}, 0.12f, PT_HEX, FR_SATIN, G_TRIM, 0.008f, 0.032f, 0.0050f, false, 0.060f},
                           {Z_SIDE, {{0.68f, 0.20f}, {0.92f, 0.22f}, {0.95f, 0.50f}, {0.72f, 0.46f}}, 0.16f, PT_FOG, FR_SATIN, G_TRIM, 0.012f, 0.03f, 0.005f, false, 0.050f}},
          L_SKID, 0.52f, 2, {}},
+        {"Krom Bıçak", 1, {{Z_MID, mid(0.44f, 0.44f, 0.04f, 0.34f), 0.20f, PT_HORIZ, FR_SATIN, G_TRIM, 0.004f, 0.018f, 0.0050f, false, 0.050f}},
+         L_NONE, 0, 0, {{0.62f, 0.078f, 0.034f, G_CHROME, 0.02f}}},
         };
         frontReliefs(D);
         return D; }();
@@ -171,6 +173,7 @@ const std::vector<Fascia>& rears() {
          L_SPLIT, 0.10f, 2, {}},
         {"Crossover", 0, {{Z_SIDE, {{0.46f, 0.26f}, {0.78f, 0.26f}, {0.80f, 0.36f}, {0.48f, 0.36f}}, 0.40f, PT_PIPE, FR_BRIGHT, G_CHROME, 0.006f, 0.03f, 0.005f, false, 0.060f}, reflector(0.64f, 0.88f, 0.58f, 0.65f)},
          L_SKID, 0.50f, 2, {}},
+        {"Krom Bıçak", 1, {pipe(0.50f, 0.10f, 0.026f), pipe(0.62f, 0.10f, 0.026f)}, L_NONE, 0, 0, {{0.60f, 0.078f, 0.034f, G_CHROME, 0.02f}}},
         };
         rearReliefs(D);
         return D; }();

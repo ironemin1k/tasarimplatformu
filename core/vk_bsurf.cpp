@@ -379,6 +379,9 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
         if (st == BS::fastback_gt) { S.WB_D[0] = 3.55; S.W_D[0] = 2.42; S.H_D[0] = 1.72; S.L_D[0] = 6.1; S.L_D[1] = 7.9; }
         if (st == BS::offroad) { S.WB_D[0] = 2.85; S.L_D[0] = 4.45; S.W_D[0] = 2.12; S.H_D[1] = 2.72; S.ws[0] = 11.0; S.bl[0] = 2.0; S.tumble[0] = 5.0; S.FOH_L[0] = 0.135; S.ROH_L[0] = 0.15; S.roof_L[1] = 0.62; }
     }
+    if (tune.exact)
+        for (double* w : {S.WB_D, S.L_D, S.FOH_L, S.ROH_L, S.H_D, S.W_D, S.belt_H, S.roof_L}) { w[0] = -50.0; w[1] = 50.0; }
+    if (tune.exact) for (double* w : {S.ws, S.bl, S.tumble}) { w[0] = 2.0; w[1] = 82.0; }
     const bool gate_style = st == BS::hatch || suv || st == BS::offroad || st == BS::wagon || van;
     if (sweep > 0 && !pick) {   // towards a fastback: a flatter rear screen under a shorter roof
         S.bl[1] += sweep * std::max(0.0, (gate_style ? 68.0 : 77.0) - S.bl[1]);
@@ -419,8 +422,9 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
     double gap_f = clamp_py(cfg.arch_gap_f, 0.022 * D / 0.7, gap_hi);
     double gap_r = clamp_py(cfg.arch_gap_r, 0.022 * D / 0.7, gap_hi);
     double Raf = rf + gap_f, Rar = rr + gap_r;
-    FOH = std::max(FOH, Raf + 0.08 + 0.16);
-    ROH = std::max(ROH, Rar + 0.08 + 0.16);
+    const double ends = tune.exact && off ? 0.18 : 0.24;      // metal between a wheel opening and the end of the car; a short off-roader has little
+    FOH = std::max(FOH, Raf + ends);
+    ROH = std::max(ROH, Rar + ends);
     L = WB + FOH + ROH;
     d.L = L;
     d.WB = WB;
@@ -459,7 +463,7 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
     d.y_hf = clamp_py(cfg.hood_front_y, d.y_chin + 0.30, d.y_belt_f - 0.05);
     d.y_fender_f = std::max(arch_top_f + (sup ? 0.062 : 0.075), std::min(d.y_belt_f - 0.02, d.y_hf + 0.06));
     d.y_fender_r = std::max(arch_top_r + 0.075, d.y_belt_r - 0.03);
-    if (d.y_fender_f > d.y_belt_f - d.d_ledge) {
+    if (!tune.exact && d.y_fender_f > d.y_belt_f - d.d_ledge) {
         notes.push_back("belt_f raised to clear front arch");
         d.y_belt_f = d.y_fender_f + d.d_ledge + 0.01;
         d.y_belt_r = std::max(d.y_belt_r, d.y_belt_f);
@@ -485,7 +489,7 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
     d.y_cowl = d.y_belt_f - (!off ? 0.015 : 0.0);
     const double p = 2.0 + 1.4 * d.arch_trap;
     bool raised = false;
-    for (int it = 0; it < 80; ++it) {
+    for (int it = 0; it < 80 && !tune.exact; ++it) {
         const double zA = d.z_cowl, yA = d.y_belt_f - d.d_ledge, Lz = d.z_nose - d.z_cowl;
         double worst = 9.0, at = 0.0;
         for (int k = -20; k <= 20; ++k) {
@@ -791,6 +795,33 @@ double Pchip::operator()(double t, bool scalar_call) const {
     return h00 * y[i] + h10 * h * m[i] + h01 * y[i + 1] + h11 * h * m[i + 1];
 }
 
+double FormCurve::at(double x) const {
+    const int n = int(v.size());
+    const double t = (x - x0) / step;
+    if (t <= 0) return v[0] + t * (v[1] - v[0]);
+    if (t >= n - 1) return v[size_t(n - 1)] + (t - (n - 1)) * (v[size_t(n - 1)] - v[size_t(n - 2)]);
+    // uniform cubic B-spline through the (already smooth) table: continuous curvature
+    const int i = std::min(n - 2, int(t));
+    const double w = t - i;
+    auto g = [&](int k) { return k < 0 ? 2 * v[0] - v[size_t(-k)] : k >= n ? 2 * v[size_t(n - 1)] - v[size_t(2 * (n - 1) - k)] : v[size_t(k)]; };
+    const double a = g(i - 1), b = g(i), c = g(i + 1), e = g(i + 2), w2 = w * w, w3 = w2 * w;
+    return (a * (1 - 3 * w + 3 * w2 - w3) + b * (4 - 6 * w2 + 3 * w3) + c * (1 + 3 * w + 3 * w2 - 3 * w3) + e * w3) / 6.0;
+}
+void FormCurve::build(const std::vector<double>& xs, const std::vector<double>& ys, double sigma, int n) {
+    const Pchip p(xs, ys);
+    x0 = xs.front(); step = (xs.back() - xs.front()) / (n - 1);
+    std::vector<double> a(static_cast<size_t>(n));
+    for (int i = 0; i < n; ++i) a[size_t(i)] = p(x0 + step * i);
+    v = a;
+    const int r = int(3 * sigma / step);
+    if (r < 1) return;
+    std::vector<double> k(size_t(r) + 1); double sum = 0;
+    for (int i = 0; i <= r; ++i) { k[size_t(i)] = std::exp(-0.5 * (i * step / sigma) * (i * step / sigma)); sum += i ? 2 * k[size_t(i)] : k[0]; }
+    const double s0 = (a[1] - a[0]), s1 = a[size_t(n - 1)] - a[size_t(n - 2)];
+    auto g = [&](int i) { return i < 0 ? a[0] + i * s0 : i >= n ? a[size_t(n - 1)] + (i - n + 1) * s1 : a[size_t(i)]; };
+    for (int i = 0; i < n; ++i) { double t = k[0] * g(i); for (int j = 1; j <= r; ++j) t += k[size_t(j)] * (g(i - j) + g(i + j)); v[size_t(i)] = t / sum; }
+}
+
 // ============================================================================================ Body
 Body::Body(const Design& dd) : d(dd) {
     const Design& D = d;
@@ -908,6 +939,7 @@ double Body::hood_x(double z) const {        // in towards the grille
     return x_sh(z) * (0.70 - 0.24 * t * (0.55 + 0.45 * t));
 }
 double Body::fender_bump(double z) const {
+    if (d.form) return d.f_valley.at(z);
     double y = 0.0;
     if (d.fender_f != 0.0) {
         const double t = std::fabs(z - (zF + 0.02)) / 0.62;
@@ -921,6 +953,7 @@ double Body::fender_bump(double z) const {
 }
 
 double Body::y_e(double z, bool scalar_call) const {
+    if (d.form) return d.f_shoulder.at(z);
     if (d.fender_f != 0.0 || d.fender_r != 0.0) {
         const double fb = fender_bump(z);
         if (z > hl.zA) {
@@ -956,6 +989,7 @@ void Body::y_low(const double* z, double* out, std::size_t n) const {
 }
 
 double Body::w_plan(double z) const {
+    if (d.form) return d.f_plan.at(z);
     const double tf = sstep((z - zF) / (z_fc - zF + 1e-9));
     const double tr = sstep((zR - z) / (zR - z_rc + 1e-9));
     return d.w_base - d.taper_f * tf * tf - d.taper_r * tr * tr;
@@ -1023,6 +1057,8 @@ Body::FlankCtx Body::flank(double z) const {
         }
         c.nearArch[axle] = (a - 1.0) * c.R[axle] < c.wa[axle] + 1e-9;   // further away the flare is exactly nothing
         c.ap[axle] = c.nearArch[axle] ? npow(a, c.p) : 0.0;
+        c.hip[axle] = 0.0;
+        if (D.form) { const double u = (z - zh) / (0.80 * c.R[axle] + 1.15 * (axle == 0 ? D.arch_wf : D.arch_wr)); c.hip[axle] = (axle == 0 ? D.flare_f : D.flare_r) * std::exp(-u * u); }
     }
     return c;
 }
@@ -1042,11 +1078,13 @@ double Body::X_at(const FlankCtx& c, double y) const {
     const double barrel = A * npclip(1.0 - sb * sb, 0.0, 1.0) - A;
     const double wy = sstep((y - yl) / (0.30 * h));
     double fl = 0.0, dist = 1e9;
+    const double ring = D.form ? D.blister : 1.0;
+    if (D.form) fl = (1.0 - ring) * (c.hip[0] + c.hip[1]) * softer((y - yl) / (0.62 * h));
     for (int axle = 0; axle < 2; ++axle) {
         if (!c.nearArch[axle]) continue;
         const double R = c.R[axle], q = std::max(y - c.yh[axle], 0.0) / R;
         const double r = npow(c.ap[axle] + npow(q, c.p), 1.0 / c.p);
-        fl = fl + (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - (D.soft ? softer((r - 1.0) * R / c.wa[axle]) : sstep((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33))));
+        fl = fl + ring * (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - (D.soft ? softer((r - 1.0) * R / c.wa[axle]) : sstep((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33))));
         dist = std::min(dist, (r - 1.0) * R);
     }
     if (D.arch_lip > 0.0 && dist < 0.030) { const double t = npclip(1.0 - dist / 0.030, 0.0, 1.0); fl += D.arch_lip * t * t * (3.0 - 2.0 * t); }
@@ -1165,7 +1203,7 @@ void Body::zctx_h(double z, bool scalar_call, ZCtx& c) const {
     c.qd = 0.66 - 0.20 * t;
     c.dome = D.hood_dome * (1.0 - 0.90 * sstep(t)) * sstep((z - z_A + 0.10) / 0.30);
     // between separate fenders the hood and the deck stay where they were
-    c.valley = (D.fender_f != 0.0 || D.fender_r != 0.0) ? fender_bump(z) * (wh + wd) : 0.0;
+    c.valley = (D.form || D.fender_f != 0.0 || D.fender_r != 0.0) ? fender_bump(z) * (wh + wd) : 0.0;
     c.hk = hood_k(z); c.hx = c.hk > 0.0 ? hood_x(z) : 0.0;
     c.xb = c.Pw = c.rf_y = std::numeric_limits<double>::quiet_NaN();
 }
@@ -1227,10 +1265,14 @@ double Body::x_bw(double z) const {
     return x_e(z) - wr - 0.004 - gh_taper(z);
 }
 
+// a screen that bulges: t runs from 0 at its foot to 1 at the roof
+static inline double bulge(double bow, double t) { t = npclip(t, -0.30, 1.60); return 4.0 * bow * t * (1.0 - t); }
 double Body::W(double x, double z) const {
     const double r = x / x_gh, q = r * r;
     const double z_wsb = d.z_cowl - d.ws_wrap * q;
-    return d.y_cowl + (z_wsb - z) * sW - ws_crown * q;
+    double y = d.y_cowl + (z_wsb - z) * sW - ws_crown * q;
+    if (d.ws_bow != 0.0) y += bulge(d.ws_bow, (z_wsb - z) / (d.z_cowl - d.z_hdr));
+    return y;
 }
 
 double Body::Rf(double x, double z, bool scalar_call) const {
@@ -1294,15 +1336,20 @@ double Body::bk_foot(double x) const {
 
 double Body::Bk(double x, double z) const {
     const double r = x / x_gh, q = r * r;
-    return d.y_blb + (z - bk_foot(x)) * sB - bk_crown * q;
+    const double f = bk_foot(x);
+    double y = d.y_blb + (z - f) * sB - bk_crown * q;
+    if (d.bk_bow != 0.0) y += bulge(d.bk_bow, (z - f) / (d.z_rhdr - d.z_blb));
+    return y;
 }
 
 double Body::Gt_at(const ZCtx& c, double x, double foot) const {
     const double r = x / x_gh, q = r * r;
     const double z = c.z;
-    const double w = d.y_cowl + ((d.z_cowl - d.ws_wrap * q) - z) * sW - ws_crown * q;
+    double w = d.y_cowl + ((d.z_cowl - d.ws_wrap * q) - z) * sW - ws_crown * q;
     const double rf = c.rf_y - d.roof_crown * q;
-    const double bk = d.y_blb + (z - foot) * sB - bk_crown * q;
+    double bk = d.y_blb + (z - foot) * sB - bk_crown * q;
+    if (d.ws_bow != 0.0) w += bulge(d.ws_bow, ((d.z_cowl - d.ws_wrap * q) - z) / (d.z_cowl - d.z_hdr));
+    if (d.bk_bow != 0.0) bk += bulge(d.bk_bow, (z - foot) / (d.z_rhdr - d.z_blb));
     return smin(smin(w, rf, k_hdr), bk, d.k_rhdr > 0.0 ? d.k_rhdr : k_hdr);
 }
 
@@ -1560,6 +1607,7 @@ EndChart::EndChart(const Body& body, int sgn_) : b(&body), sgn(sgn_) {
         t_step[1] = t_step[0] + (t_step[1] - t_step[0]) * (1.0 - 0.62 * D.face);
         step *= 1.0 + 0.55 * D.face;
     }
+    if (D.form) { rake = (sgn > 0 ? D.f_nose : D.f_tail).at(1.0); step = 0.0; }
     // the face must stay ahead of the corner start: scale the insets down if the overhang is short
     const double room = std::fabs(z_tip - z_end) - 0.10;
     const double need = r_top + rake + bow + step;
@@ -1569,6 +1617,7 @@ EndChart::EndChart(const Body& body, int sgn_) : b(&body), sgn(sgn_) {
         rake *= k;
         bow *= k;
         step *= k;
+        fit = k;
     }
     yl_end = body.y_low(z_end);
     ye_end = body.y_e(z_end);
@@ -1615,6 +1664,7 @@ double EndChart::zc(double tau) const {
     const double tt = std::min((sgn > 0 ? 0.11 - 0.066 * b->d.nose_edge : 0.11) / h, 0.28);
     double ins = r_bot * eroll((tb - tau) / tb) +
                  r_top * eroll(npclip((tau - (1.0 - tt)) / tt, 0.0, 1.0) / std::hypot(1.0, top_slope * r_top / (tt * h)));
+    if (b->d.form) return z_tip - sgn * (ins + fit * (sgn > 0 ? b->d.f_nose : b->d.f_tail).at(npclip(tau, 0.0, 1.0)));
     const double a1 = npclip((tau - tau_bump) / (1.0 - tau_bump), 0.0, 1.0);
     ins = ins + rake * (a1 * a1);
     const double a2 = npclip((tau_bump - tau) / tau_bump, 0.0, 1.0);

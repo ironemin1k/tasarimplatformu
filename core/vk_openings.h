@@ -14,7 +14,7 @@ enum GMat {
     G_FRAME, G_PATTERN, G_BLACK, G_LINER, G_PAINT, G_LIGHT, G_GRILLE_COUNT,          // a grille uses the first six
     G_TRIM = G_GRILLE_COUNT, G_CHROME, G_STEEL, G_SOOT, G_RED, G_PLATE, G_LENS, G_FOG, G_COUNT   // bumpers use them all
 };
-enum Pattern { PT_HORIZ, PT_VERT, PT_HEX, PT_DIAMOND, PT_DOTS, PT_VBARS, PT_CROSS, PT_WINGS, PT_NONE, PT_FINS, PT_PIPE, PT_FOG, PT_REFLECTOR, PT_BLADES };
+enum Pattern { PT_HORIZ, PT_VERT, PT_HEX, PT_DIAMOND, PT_DOTS, PT_VBARS, PT_CROSS, PT_WINGS, PT_NONE, PT_FINS, PT_PIPE, PT_FOG, PT_REFLECTOR, PT_BLADES, PT_GRID };
 enum FrameLook { FR_BRIGHT, FR_GLOSS, FR_SATIN, FR_LIGHT, FR_PAINT };
 
 const float GAP = 0.0032f;       // between the sheet and the frame
