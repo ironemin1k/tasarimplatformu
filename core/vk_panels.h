@@ -30,7 +30,8 @@ struct EndGuide {
     int np = 0, nt = 0; std::vector<std::array<float, 3>> P, N;
     void at(float phi, float tau, float p[3], float n[3]) const;
 };
-struct SeamPlan {                // the seams of one car
+struct SeamPlan {
+    std::vector<std::vector<std::array<float, 3>>> lamp;   // outlines of the lamp openings                // the seams of one car
     bool ok = false, band = false;        // band: a separate bumper bar below the lamps (classic cars, vans, trucks)
     float y0 = 0, z0 = 0, y1 = 0, z1 = 0, y2 = 0, z2 = 0, y3 = 0, z3 = 0;   // arch, lamp (low, high), bonnet corner
     float yBand = 0;

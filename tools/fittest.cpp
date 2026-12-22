@@ -2,6 +2,8 @@
 //   every template (and some random lamps) x every body x factory / extreme lamp sliders:
 //   the lamp must mount, its pocket must meet the cut edge of the sheet, and nothing of the lamp may pass
 //   through the car (body, grille, bumper, engine bay, tyres).
+//   The bodies are the generated ones the editor and the game use; FIT_KIT=1 checks the baked bodies of the kit.
+//   Bumper designs are fitted the same way: openings must cut, their pockets may not meet anything else.
 //   fittest <kit.vkit> [random lamps per body] [body] [--detail]
 #include "../core/vehgen.h"
 #include "../core/vk_lamp.h"
@@ -25,6 +27,9 @@ struct Job { int body; std::string name; Spec s; };
 static bool isLamp(const std::string& n) { return n.find("Headlamp") != std::string::npos; }
 static bool isGrille(const std::string& n) { return n.find("Grille_") == 0 || n.find("Bay_Grille") == 0; }
 
+static bool isFascia(const std::string& n) { return n.find("Bumper_F_") == 0 || n.find("Bumper_R_") == 0; }
+static bool isTrim(const std::string& n) { return n.find("Bumper_F_Trim") == 0 || n.find("Bumper_R_Trim") == 0; }   // lips and strips sit in the cover on purpose
+
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     std::string err;
@@ -33,6 +38,7 @@ int main(int argc, char** argv) {
     int nRand = argc > 2 ? std::atoi(argv[2]) : 6, only = -1; bool detail = false;
     for (int i = 3; i < argc; ++i) { if (!std::strcmp(argv[i], "--detail")) detail = true; else only = std::atoi(argv[i]); }
     std::vector<Job> jobs;
+    const bool runtime = !std::getenv("FIT_KIT");
     const int nt = lampTemplateCount();
     static const float lay[][4] = {{0, 0, 0, 0}, {1, 1, 1, 1}, {-1, -1, -1, -1}, {1, -1, -1, 1}, {1, -1, 1, -1}};   // size, x, y, slant
     for (int b = 0; b < kitBodyCount(*kit); ++b) {
@@ -56,6 +62,13 @@ int main(int argc, char** argv) {
             q.seti(P_GRILLE, t); q.set(P_GRILLE_W, gl[k][0]); q.set(P_GRILLE_H, gl[k][1]); q.set(P_GRILLE_Y, gl[k][2]);
             jobs.push_back({b, std::string("ızgara ") + kitModName(*kit, MS_GRILLE, t) + " / ayar " + std::to_string(k), q});
         }
+        if (runtime) for (int slot : {MS_BUMPER_F, MS_BUMPER_R}) for (int t = 0; t < kitModCount(*kit, slot); ++t) for (int k = 0; k < 4; ++k) {
+            Spec q = factorySpec(*kit, b);
+            q.seti(slot == MS_BUMPER_F ? P_BUMPER_F : P_BUMPER_R, t); q.set(slot == MS_BUMPER_F ? P_INTAKE : P_DIFFUSER, k == 1 ? 1.f : k == 2 ? -1.f : 0.f);
+            if (k == 3) q.seti(P_BUMPER_KIND, 1 + t % 2);
+            if (k == 1) { q.set(P_GRILLE_H, 1); q.set(P_GRILLE_Y, -1); }
+            jobs.push_back({b, std::string(slot == MS_BUMPER_F ? "ön tampon " : "arka tampon ") + kitModName(*kit, slot, t) + " / ayar " + std::to_string(k), q});
+        }
     }
     const int lod = std::getenv("FIT_LOD") ? std::atoi(std::getenv("FIT_LOD")) : 0;
     if (const char* f = std::getenv("FIT_JOB")) { std::vector<Job> k; for (auto& j : jobs) if (j.name.find(f) != std::string::npos) k.push_back(j); jobs.swap(k); }
@@ -65,12 +78,12 @@ int main(int argc, char** argv) {
     auto work = [&]() {
         for (size_t i; (i = next++) < jobs.size();) {
             const Job& j = jobs[i];
-            std::string e; GenOptions o; o.lod = lod; o.lampError = &e;
+            std::string e; GenOptions o; o.lod = lod; o.lampError = &e; o.runtimeBody = runtime;
             auto t0 = std::chrono::steady_clock::now();
             VehicleMesh m = assemble(*kit, j.s, o);
             double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
             bool mounted = false, grille = std::string(kitModName(*kit, MS_GRILLE, j.s.geti(P_GRILLE))) == "Kapalı Burun"; float zMin = 1e9f, lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};
-            for (auto& p : m.parts) if (isLamp(p.name) || isGrille(p.name)) { (isLamp(p.name) ? mounted : grille) = true; for (auto& v : p.verts) for (int c = 0; c < 3; ++c) { float x = c ? v.pos[c] : std::fabs(v.pos[c]); lo[c] = std::min(lo[c], x); hi[c] = std::max(hi[c], x); } }
+            for (auto& p : m.parts) if (isLamp(p.name) || isGrille(p.name) || (isFascia(p.name) && !isTrim(p.name))) { if (isLamp(p.name)) mounted = true; else if (isGrille(p.name)) grille = true; for (auto& v : p.verts) for (int c = 0; c < 3; ++c) { float x = c ? v.pos[c] : std::fabs(v.pos[c]); lo[c] = std::min(lo[c], x); hi[c] = std::max(hi[c], x); } }
             (void)zMin;
             std::map<std::string, size_t> found;
             if (mounted) {
@@ -101,7 +114,9 @@ int main(int argc, char** argv) {
                 auto r = isect::count(soup, 0.03f, 0.0005f, false);
                 for (auto& h : r.hits) {
                     const std::string &a = soup.names[h.a], &b = soup.names[h.b];
-                    bool ma = isLamp(a) || isGrille(a), mb = isLamp(b) || isGrille(b);
+                    auto mine = [](const std::string& n) { return isLamp(n) || isGrille(n) || (isFascia(n) && !isTrim(n)); };
+                    bool ma = mine(a), mb = mine(b);
+                    if ((isTrim(a) && isFascia(b)) || (isTrim(b) && isFascia(a))) continue;
                     if ((!ma && !mb) || (isLamp(a) && isLamp(b))) continue;     // inside the lamp: checked by lamptest
                     std::string key = ma ? a + " x " + b : b + " x " + a;
                     found[key]++;

@@ -119,7 +119,12 @@ struct Side {
 };
 
 // the strip behind the gap: the outer skin within a few millimetres of the seam, moved inwards
-void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, Builder& B) {
+using Loops = std::vector<std::vector<std::array<float, 3>>>;
+bool nearLoop(const Loops& L, const Vertex& v, float d) {
+    for (auto& l : L) for (auto& q : l) { float x = q[0] - v.pos[0], y = q[1] - v.pos[1], z = q[2] - v.pos[2]; if (x * x + y * y + z * z < d * d) return true; }
+    return false;
+}
+void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, const Loops& lamp, Builder& B) {
     std::vector<int> map(src.verts.size(), -1);
     for (auto& sm : src.submeshes) {
         if (sm.material != M.paint && sm.material != M.paint2) continue;
@@ -128,6 +133,9 @@ void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, Bu
             double lo = 1e9, hi = -1e9;
             for (int k = 0; k < 3; ++k) { uint32_t v = src.indices[i + uint32_t(k)]; q[size_t(n++)] = {posOf(src.verts[v]), nrmOf(src.verts[v]), f[v]}; lo = std::min(lo, f[v]); hi = std::max(hi, f[v]); }
             if (lo > kStripHalf || hi < -kStripHalf) continue;
+            // moved inwards it would run into the lamp's pocket, which closes the gap there by itself
+            bool pocket = false; for (int k = 0; k < 3; ++k) pocket |= nearLoop(lamp, src.verts[src.indices[i + uint32_t(k)]], 0.009f);
+            if (pocket) continue;
             for (double s : {1.0, -1.0}) {
                 int m = 0;
                 for (int k = 0; k < n; ++k) {
@@ -146,7 +154,7 @@ void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, Bu
 }
 
 // splits p into the panel (f > 0) and what stays; false when the seam does not touch the part
-bool split(Part& p, const Field& field, const PanelMats& M, Part& panel) {
+bool split(Part& p, const Field& field, const PanelMats& M, const Loops& lamp, Part& panel) {
     std::vector<double> f(p.verts.size());
     bool pos = false;
     for (size_t i = 0; i < f.size(); ++i) { f[i] = field(posOf(p.verts[i])); pos |= f[i] > kGap; }
@@ -156,7 +164,7 @@ bool split(Part& p, const Field& field, const PanelMats& M, Part& panel) {
     for (int m : {M.paint, M.paint2, M.jamb, M.gap}) if (m >= 0 && m <= nm) clip[size_t(m)] = 1;
     Side a(p, f, 1, field, M), b(p, f, -1, field, M);
     a.run(clip); b.run(clip);
-    strip(p, f, M, b.B);
+    strip(p, f, M, lamp, b.B);
     a.B.finish(panel);
     Part rest; rest.name = p.name; rest.kind = p.kind; b.B.finish(rest);
     p = std::move(rest);
@@ -165,7 +173,7 @@ bool split(Part& p, const Field& field, const PanelMats& M, Part& panel) {
 }  // namespace
 
 SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array<float, 3>>>& lamp, float yLow, bool band) {
-    SeamPlan P; P.s = s; P.ok = s.ok; P.band = band;
+    SeamPlan P; P.s = s; P.ok = s.ok; P.band = band; P.lamp = lamp;
     if (!s.ok) return P;
     // ---- front: from the arch to the lower rear corner of the lamp, through its opening, to the bonnet's corner
     P.y0 = s.rF + 0.40f * s.archF; P.z0 = s.zF + std::sqrt(std::max(0.f, s.archF * s.archF - (P.y0 - s.rF) * (P.y0 - s.rF)));
@@ -206,12 +214,12 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
     Field front;
     if (P.band) front = [&P, &s](D3 p) { return std::min(double(P.yBand) - p.y, p.z - double(s.zF)); };
     else front = [&P, &s, ahead](D3 p) { return std::min(std::max(right(P.z0, P.y0, P.z1, P.y1, p.z, p.y), ahead(p)), p.z - double(s.zF)); };
-    split(body, front, M, out[PN_BUMPER_F]);
+    split(body, front, M, P.lamp, out[PN_BUMPER_F]);
     Field rear = [&P, &s](D3 p) {
         double low = smin(right(-P.rz0, P.ry0, -P.rz1, P.ry1, -p.z, p.y), double(P.ry1) - p.y, 0.05);
         return std::min(low, double(s.zR) - p.z);
     };
-    split(bed ? *bed : body, rear, M, out[PN_BUMPER_R]);
+    split(bed ? *bed : body, rear, M, P.lamp, out[PN_BUMPER_R]);
     // the fender: door gap - bumper seam, up to the bonnet; behind the bonnet's corner the pillar's foot stays on the shell
     double hx = s.hoodRear[0], hz = s.hoodRear[2], zd = s.zDoor, xs = std::max(double(s.xShoulder), hx + 0.04);
     bool foot = hz > zd + 0.012;
@@ -223,7 +231,7 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
         return std::min(f, x - std::max(0.25, hx - 0.08 - hk * (p.z - hz)));
     };
     Part both;
-    if (!split(body, fender, M, both)) return;
+    if (!split(body, fender, M, P.lamp, both)) return;
     for (int side = 0; side < 2; ++side) {
         Part& o = out[side ? PN_FENDER_R : PN_FENDER_L]; Builder B; std::vector<int> map(both.verts.size(), -1);
         for (auto& sm : both.submeshes) for (uint32_t i = sm.firstIndex; i + 2 < sm.firstIndex + sm.indexCount; i += 3) {

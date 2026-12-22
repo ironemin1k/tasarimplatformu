@@ -234,7 +234,7 @@ void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
         break;
     }
     case PT_BLADES: { int n = std::max(1, rows(h, d.pitch) - 1); for (int i = 1; i <= n; ++i) bar(cx, y0 + h * i / (n + 1.f), 1, 0, d.bar, 0.004f, 0.034f); break; }
-    case PT_FINS: { int n = std::max(1, rows(w, d.pitch) - 1); for (int i = 1; i <= n; ++i) bar(x0 + w * i / (n + 1.f), cy, 0, 1, d.bar, -0.010f, 0.050f); break; }
+    case PT_FINS: { int n = std::max(1, rows(w, d.pitch) - 1); for (int i = 1; i <= n; ++i) bar(x0 + w * i / (n + 1.f), cy, 0, 1, d.bar, 0.004f, 0.050f); break; }
     case PT_REFLECTOR: {     // a flush red lens
         std::vector<P2> c; R.at(GAP + d.frameW, c); std::vector<int> oi; for (size_t i = 0; i < c.size(); ++i) oi.push_back(int(i));
         std::vector<std::array<int, 3>> T; if (!triangulateLoops(c, oi, {}, T)) break;
@@ -368,8 +368,9 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
             sweepRing(frame, R, {{g + 0.004, 0.050, G_STEEL}, {g + 0.004, -0.014, G_STEEL}, {g + 0.004 + 0.3 * w, -0.0165, G_STEEL}, {g + 0.004 + 0.7 * w, -0.0165, G_STEEL}, {g + 0.004 + w, -0.014, G_STEEL}, {g + 0.004 + w, 0.012, G_SOOT}, {g + 0.004 + w, d.depth - 0.002, G_SOOT}}, -1);
             continue;
         }
-        if (fw > 0) sweepRing(frame, R, {{g, 0.026, base0}, {g, 0.0020, fm}, {g + 0.12 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + 0.32 * fw, -up, fm}, {g + 0.62 * fw, -up, fm},
-                             {g + 0.86 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + fw, 0.0026, base0}, {g + fw, 0.032, base0}}, -1);
+        const double bk = std::min(0.026, d.depth - 0.0035), bk2 = std::min(0.032, d.depth - 0.0025);      // stays in front of the pocket's floor
+        if (fw > 0) sweepRing(frame, R, {{g, bk, base0}, {g, 0.0020, fm}, {g + 0.12 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + 0.32 * fw, -up, fm}, {g + 0.62 * fw, -up, fm},
+                             {g + 0.86 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + fw, 0.0026, base0}, {g + fw, bk2, base0}}, -1);
         pattern(pat, d, R, m.lod);
     }
     for (int k = 0; k < 3; ++k) {

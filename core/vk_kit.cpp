@@ -823,6 +823,15 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 FasciaFit fr;
                 fr.guide = &B.endR; fr.lod = opt.lod; fr.size = s.get(P_DIFFUSER); fr.plate = s.geti(P_PLATE) <= 1;
                 fr.yTopCentre = fr.yTopSide = plan.ry1 - 0.028f; fr.yCover = plan.ry1;
+                for (const KPart& kp : B.parts) if (kp.category == KC_UNDERBODY) {
+                    Part u; if (!meshOf(kp, u)) continue;
+                    for (size_t i = 0; i + 2 < u.indices.size(); i += 3) {
+                        float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};
+                        for (size_t k = 0; k < 3; ++k) { const float* q = u.verts[u.indices[i + k]].pos; for (int c = 0; c < 3; ++c) { lo[c] = std::min(lo[c], q[c]); hi[c] = std::max(hi[c], q[c]); } }
+                        if (hi[2] > S.zF + 0.2f) ff.behind.push_back({lo[0], hi[0], lo[1], hi[1], hi[2]});
+                        if (lo[2] < S.zR - 0.2f) fr.behind.push_back({-hi[0], -lo[0], lo[1], hi[1], -lo[2]});
+                    }
+                }
                 Part& back = e.panel[PN_BUMPER_R];
                 gen::parallelTasks(2, [&](int end) {
                     if (end == 0) { okF = buildFascia(false, df, ff, e.panel[PN_BUMPER_F], fasciaMatBase, pm, e.trim[0], nullptr); return; }

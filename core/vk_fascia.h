@@ -21,6 +21,7 @@ struct FasciaFit {
     float grilleHalf = 0;                    // half width of what hangs down in the middle
     float yCover = 0;                        // top edge of the cover in the middle
     float size = 0;                          // slider -1..1: larger or smaller openings
+    std::vector<std::array<float, 5>> behind; // what stands behind the cover: x0, x1, y0, y1 and how far forward it reaches
     bool plate = false;
     int lod = 0;
 };

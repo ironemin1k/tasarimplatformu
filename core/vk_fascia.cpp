@@ -269,7 +269,12 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
         }
     }
     if (!m.open.empty() && m.skinGrid.measure(cover, -gx - 0.05f, gx + 0.05f, gy0 - 0.03f, gy1 + 0.05f, 0.008f)) {
-        for (int tries = 0; tries < 5 && !m.ok; ++tries) {      // a slightly smaller set meets other triangles
+        for (auto& o : m.open) {                 // the pocket ends in front of the floor and the crash beam
+            float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f, z = 1e9f;
+            for (auto& q : o.c) { x0 = std::min(x0, q[0]); x1 = std::max(x1, q[0]); y0 = std::min(y0, q[1]); y1 = std::max(y1, q[1]); z = std::min(z, m.skinGrid.skin(q[0], q[1])); }
+            for (auto& b : fit.behind) if (b[1] > x0 - 0.004f && b[0] < x1 + 0.004f && b[3] > y0 - 0.004f && b[2] < y1 + 0.004f) o.depth = std::max(0.014f, std::min(o.depth, z - b[4] - 0.006f));
+        }
+        for (int tries = 0; tries < 8 && !m.ok; ++tries) {      // a slightly smaller set meets other triangles
             if (tries) for (auto& o : m.open) { float cx = 0, cy = 0; for (auto& q : o.c) { cx += q[0] / float(o.c.size()); cy += q[1] / float(o.c.size()); } for (auto& q : o.c) { q[0] = cx + (q[0] - cx) * 0.988f; q[1] = cy + (q[1] - cy) * 0.988f; } }
             openingCuts(m); m.ok = true;
             m.ok = cutBodyForGrille(cover, m);
