@@ -83,6 +83,16 @@ struct StyleWindow {  // proportions.STYLE[style]; every entry is (lo, hi)
 };
 const StyleWindow& style_window(BodyStyle s);
 
+// A drawn curve: points joined by a monotone cubic, then smoothed so that reflections run over it without a break.
+// Evaluated from a uniform table; goes on straight beyond its ends.
+struct FormCurve {
+    double x0 = 0, step = 1;
+    std::vector<double> v;
+    bool empty() const { return v.empty(); }
+    double at(double x) const;
+    void build(const std::vector<double>& xs, const std::vector<double>& ys, double sigma, int n = 400);
+};
+
 // proportions.resolve() result: exactly the keys of the returned dict, plus the solver notes.
 struct Design {
     std::string slug, name, style;
@@ -132,6 +142,11 @@ struct Design {
     int engine = 0;                      // P_ENGINE
     double scoop = 0;                    // side intake ahead of the rear wheels (0..1)
     double chin_f = 0.025, chin_r = 0.025;   // how far the ends tuck in below the bumper
+    // body forms (vk_form): the lines of the car are drawn, not derived
+    bool form = false;
+    FormCurve f_shoulder, f_valley, f_plan;      // over z: height of the shoulder, how far the middle of bonnet and deck lies below it, half width without flares
+    FormCurve f_nose, f_tail;                    // over the height of the end face (0..1): how far it stands back from the foremost point
+    double ws_bow = 0, bk_bow = 0;           // how far screens bulge out of the straight line between foot and roof
     std::vector<std::string> notes;  // the solver's notes (second value of resolve())
 };
 
@@ -140,6 +155,7 @@ struct Tune {
     double roofline = 0;   // -1 upright notchback / square tail .. +1 fastback sweep
     double deck_len = 0;   // boot lid / bed length
     double nose_drop = 0;  // the bonnet stays level longer and dives to a lower nose
+    bool exact = false;      // the numbers are a drawn form's: no style windows, no raising of nose and belt
     bool free_nose = false;  // a low nose is kept by bending the bonnet later instead of raising everything
 };
 Design resolve(const Archetype& cfg, const Tune& tune = Tune());
@@ -269,7 +285,7 @@ public:
     const Body* b;
     int sgn;
     double z_end, z_tip, y_bot_c, r_top, r_bot, rake, bow, face, prow;
-    double tau_bump, step, chin, t_step[2];
+    double tau_bump, step, chin, t_step[2], fit = 1.0;
     double pk_d = 0, pk_h = 0.5;                                                // recessed corners: depth, height of the face
     double pocket_x(double tau) const;                                          // their inner edge
     double pocket(double x, double phi, double tau) const;

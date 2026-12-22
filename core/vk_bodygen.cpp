@@ -5,6 +5,7 @@
 // generated here; at this stage the cabin, underbody, tyres, brakes, bays, anchors and materials still come from the
 // kit body of the same archetype (they match it exactly while the recipe is the archetype's own).
 #include "vk_sculpt.h"
+#include "vk_form.h"
 #include "vk_kit_internal.h"
 #include "vk_bodymesh.h"
 #include "vk_bodyaux.h"
@@ -1051,6 +1052,7 @@ std::vector<Pressing> sidePressings(const Body& B, const Spec& s) {
 // The proportions a spec starts from: its body's archetype, or the template of a freely chosen style.
 const Archetype& baseArchetype(int body, const Spec& s, int* donor) {
     *donor = body;
+    if (const int f = s.geti(P_FORM); f > 0 && f < FORM_COUNT) return formArchetype(f, donor);
     int st = s.geti(P_STYLE);
     if (st <= 0 || st > BODY_STYLE_COUNT) return ARCHETYPES[body];
     BodyStyle want = BodyStyle(st - 1), own;
@@ -1062,8 +1064,12 @@ Design specDesign(int body, const Spec& s, int* donor) {
     t.roofline = s.get(P_ROOFLINE);
     t.deck_len = s.get(P_DECK_LEN);
     t.nose_drop = s.get(P_NOSE_DROP); t.free_nose = true;
-    Design d = resolve(recipeArchetype(baseArchetype(body, s, donor), s), t);
+    const int form = s.geti(P_FORM) < FORM_COUNT ? s.geti(P_FORM) : 0;
+    t.exact = form > 0;
+    const Archetype cfg = recipeArchetype(baseArchetype(body, s, donor), s);
+    Design d = resolve(cfg, t);
     recipeDesign(d, s);
+    if (form) applyForm(d, form, cfg, s);
     static const bool show = std::getenv("VG_DESIGN") != nullptr;
     if (show) {
         auto pc = [&](double z) { return 100.0 * (d.z_nose - z) / d.L; };

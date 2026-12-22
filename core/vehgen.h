@@ -151,6 +151,7 @@ enum ParamId : int {
     P_NOSE_FORM,                                    // the whole nose's build: beak, shark, arrow, blunt, bubble, low
     P_CABIN,                                        // layout of the interior (0 = what suits the body)
     P_SIDE_FORM, P_SIDE_DEPTH,                      // how the flanks are pressed: creases, channels, panels; and how deep
+    P_FORM,                                         // the drawn form the body starts from (0 = proportions of the style alone)
     P_COUNT,
     P_REGION_FIRST = P_NOSE_H, P_REGION_END = P_STYLE, P_REGION_COUNT = P_REGION_END - P_NOSE_H
 };
@@ -217,6 +218,11 @@ const char* finishName(int i);
 
 // factory look of each body (paint, wheels, default matched modules) as a recipe
 Spec factorySpec(const Kit& k, int body);
+
+// Drawn body forms (P_FORM). Every form has its own side view, plan, nose, tail and glasshouse; the sliders move them.
+int formCount();                                     // including 0, "none"
+const char* const* formNames();
+int formStyle(int form);                             // P_STYLE value the form is built as
 
 // Runtime body catalog. Indices are zero based. A negative index selects a class by seed.
 int designCount();

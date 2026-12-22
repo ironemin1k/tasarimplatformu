@@ -1,5 +1,6 @@
 // vk_spec.cpp - recipe parameters, quantization, .vveh v4 (backwards compatible with v2/v3), colour palettes
 #include "vehgen.h"
+#include "vk_form.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -152,6 +153,7 @@ static const ParamInfo kParams[P_COUNT] = {
     E("cabin", "İç mekân düzeni", "İç Mekân", 0, E_CABIN, "Göğüs, göstergeler, direksiyon ve orta konsolun bütün düzeni"),
     E("side_form", "Yan yüzey", "Karakter", 0, E_SIDEFORM, "Kapı ve çamurlukların preslenişi: keskin hat, kama, içbükey, çift hat, panel, ayrı çamurluk, arazi kaburgası, hava kanalı"),
     R("side_depth", "Yan yüzey derinliği", "Karakter", "Yan yüzeydeki presin derinliği; -1 belli belirsiz, +1 çok derin"),
+    {"form", "Gövde kalıbı", "Gövde tipi", 0, 0, 0, FORM_COUNT, formNames(), "", "Çizilmiş gövde: yan silüet, plan, burun, kuyruk ve kabin kendi eğrilerinden gelir; bütün sürgüler bunun üstünde çalışır"},
 };
 #undef C
 #undef E

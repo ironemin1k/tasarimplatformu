@@ -1178,6 +1178,8 @@ static void loadThumbnails(uint32_t kitKey) {
 int main(int argc, char** argv) {
     std::vector<std::string> shotSets;
     std::string shotPath, vvehPath;
+    std::string shotViews;   // --views frsnbt: several angles from one build, written as <shot>_<letter>.png
+    size_t shotView = 0;
     int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900;
     bool selfTest = false, noUI = false, customCam = false, seeded = false;
     int benchFrames = 0;   // --bench N: drag two sliders for N frames, report frame times and edit-to-screen delay
@@ -1195,6 +1197,7 @@ int main(int argc, char** argv) {
         else if (a == "--pitch" && i + 1 < argc) { cliPitch = float(std::atof(argv[++i])); customCam = true; }
         else if (a == "--dist" && i + 1 < argc) { cliDist = float(std::atof(argv[++i])); customCam = true; }
         else if (a == "--target" && i + 3 < argc) { for (float& c : cliTarget) c = float(std::atof(argv[++i])); customCam = true; }
+        else if (a == "--views" && i + 1 < argc) shotViews = argv[++i];
         else if (a == "--lights") A.rs.lightsOn = true;
         else if (a == "--lod" && i + 1 < argc) gForceLod = std::max(0, std::min(3, std::atoi(argv[++i])));
         else if (a == "--brake") A.rs.brake = true;
@@ -1396,6 +1399,17 @@ int main(int argc, char** argv) {
         A.cam.fov += (A.camGoal.fov - A.cam.fov) * k;
         float ka = 1 - std::exp(-dt * 4.f);
         A.rs.doors += (A.doorGoal - A.rs.doors) * ka; A.rs.hood += (A.hoodGoal - A.rs.hood) * ka; A.rs.trunk += (A.trunkGoal - A.rs.trunk) * ka;
+        if (!shotPath.empty() && shotView < shotViews.size()) {
+            struct View { char id; float yaw, pitch, dist, y, z; };
+            static const View views[] = {{'f', 0.72f, 0.12f, 7.6f, 0.55f, 0}, {'r', 3.86f, 0.16f, 7.6f, 0.55f, 0}, {'s', 1.5708f, 0.02f, 8.8f, 0.6f, 0},
+                                         {'n', 0.f, 0.06f, 7.4f, 0.6f, 0}, {'b', 3.1416f, 0.06f, 7.4f, 0.6f, 0}, {'t', 0.9f, 0.75f, 8.6f, 0.4f, 0},
+                                         {'h', 0.45f, 0.08f, 3.6f, 0.6f, 1.5f}, {'l', 3.6f, 0.10f, 3.6f, 0.7f, -1.5f}, {'q', 1.15f, 0.05f, 7.6f, 0.55f, 0}};
+            for (const View& v : views) if (v.id == shotViews[shotView]) {
+                A.camGoal.yaw = v.yaw; A.camGoal.pitch = v.pitch; A.camGoal.dist = v.dist;
+                A.camGoal.target[0] = 0; A.camGoal.target[1] = v.y; A.camGoal.target[2] = v.z; A.cam = A.camGoal;
+            }
+            shotFrames = 1; frame = 0;
+        }
         if (!shotPath.empty()) {
             if (shotYaw > -99.f) A.camGoal.yaw = shotYaw;
             A.cam = A.camGoal; A.rs.doors = A.doorGoal; A.rs.hood = A.hoodGoal; A.rs.trunk = A.trunkGoal;
@@ -1482,7 +1496,9 @@ int main(int argc, char** argv) {
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
             glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
             for (int y = 0; y < H / 2; ++y) for (int x = 0; x < W * 4; ++x) std::swap(px[size_t(y) * W * 4 + x], px[size_t(H - 1 - y) * W * 4 + x]);
-            stbi_write_png(shotPath.c_str(), W, H, 4, px.data(), W * 4);
+            const std::string out = shotViews.empty() ? shotPath : shotPath + "_" + shotViews[shotView] + ".png";
+            stbi_write_png(out.c_str(), W, H, 4, px.data(), W * 4);
+            if (++shotView < shotViews.size()) continue;
             break;
         }
         glfwSwapBuffers(A.win);
