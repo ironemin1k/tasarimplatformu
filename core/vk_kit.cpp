@@ -548,7 +548,7 @@ static void evalBayPoint(const BayPatch& bay, const BayLayout& lay, const float 
 // ------------------------------------------------------------------ assembly
 // ---- cut sheet cache (see the body loop in assemble)
 namespace {
-struct CutCacheEntry { Part body; LampMount lamp; GrilleMount grille; float lampShrink = 1, grilleShrink = 1; std::string err; };
+struct CutCacheEntry { Part body, bed; Part panel[PN_COUNT]; LampMount lamp; GrilleMount grille; float lampShrink = 1, grilleShrink = 1; std::string err; };
 std::mutex g_cutMtx;
 std::list<std::pair<std::vector<uint8_t>, std::shared_ptr<const CutCacheEntry>>> g_cutCache;
 bool cutCacheGet(const std::vector<uint8_t>& key, CutCacheEntry& out) {
@@ -733,59 +733,92 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
 
     vgMark("stage3");
     // ---- 4. Body parts
+    // Cutting the lamp and grille openings and taking bumpers and fenders out of the shell is by far the slowest step
+    // and depends only on the body, the LOD and the lamp / grille choice and layout, never on the shape sliders (the
+    // cut is made in the rest shape): the cut sheets are kept for the next build.
+    CutCacheEntry cutE;
+    bool haveCut = false;
+    auto meshOf = [&](const KPart& kp, Part& p) { if (kp.decoded) { p = *kp.decoded; return true; } return decodeMesh(kp.mesh, opt.lod, p); };
+    const KPart *kBody = nullptr, *kBed = nullptr;
+    for (const KPart& kp : B.parts) if (kp.kind == PK_STATIC && kp.category == KC_EXTERIOR) { if (kp.name == "Body") kBody = &kp; if (kp.name == "Bed") kBed = &kp; }
+    if (kBody && (lamp.ok || grille.ok || B.seams.ok)) {
+        std::vector<uint8_t> key;
+        uintptr_t kid = uintptr_t(&kit);
+        key.assign((const uint8_t*)&kid, (const uint8_t*)&kid + sizeof(kid));
+        key.push_back(uint8_t(B.genKey ? 255 : &B - kit.bodies.data())); key.push_back(uint8_t(opt.lod));
+        key.insert(key.end(), (const uint8_t*)&B.genKey, (const uint8_t*)&B.genKey + sizeof(B.genKey));
+        for (int q : {P_HEADLAMP, P_HEAD_SIZE, P_HEAD_X, P_HEAD_Y, P_HEAD_SLANT, P_GRILLE, P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y}) key.push_back(s.q[q]);
+        key.insert(key.end(), s.lamp.begin(), s.lamp.end());
+        CutCacheEntry& e = cutE;
+        if (cutCacheGet(key, e)) {
+            lamp = e.lamp; grille = e.grille; ll.shrink = e.lampShrink; grilleShrink = e.grilleShrink; haveCut = true;
+            if (opt.lampError && !e.err.empty()) *opt.lampError = e.err;
+        } else if (meshOf(*kBody, e.body)) {
+            Part& p = e.body;
+            p.name = "Body";
+            std::string errs;
+            if (lamp.ok) {
+                // the cut can fail on an unlucky meeting of the lamp's outline and the sheet's triangles: a slightly
+                // smaller lamp meets other triangles
+                std::string why;
+                int lampTries = 0;
+                for (; !cutBodyForLamp(p, lamp, &why) && lampTries < 6; ++lampTries) {
+                    ll.shrink *= 0.983f;
+                    lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll);
+                }
+                vgMark(lampTries ? "lampcut (retried)" : "lampcut");
+                if (!lamp.ok) errs = why;
+            }
+            if (grille.ok) {
+                std::string why;
+                for (int tries = 0; !cutBodyForGrille(p, grille, &why) && tries < 6; ++tries) { grilleShrink *= 0.987f; remountGrille(); }
+                vgMark("grillecut");
+                if (!grille.ok) errs = "ızgara: " + why;
+            }
+            if (B.seams.ok) {
+                std::vector<std::vector<std::array<float, 3>>> loops;
+                float yLow = B.seams.yNose;
+                if (lamp.ok) for (size_t l = 0; l < lamp.cut.size(); ++l) {
+                    loops.emplace_back();
+                    for (size_t i = 0; i < lamp.cut[l].size(); ++i) { auto& q = lamp.cut[l][i]; loops.back().push_back({q[0], q[1], lamp.skin(q[0], q[1])}); yLow = std::min(yLow, q[1]); }
+                }
+                if (grille.ok) for (auto& L : grille.cut) for (auto& q : L) yLow = std::min(yLow, q[1]);
+                PanelMats pm;
+                for (size_t i = 0; i < B.mats.size(); ++i) {
+                    const std::string& n = B.mats[i].name; int k = int(i);
+                    if (n == "Paint_Body") pm.paint = k; else if (n == "Paint_Body_2") pm.paint2 = k; else if (n == "Door_Jamb_Paint") pm.jamb = k;
+                    else if (n == "Panel_Gap") pm.gap = k; else if (n == "Panel_Frame") pm.frame = k;
+                }
+                bool bed = kBed && meshOf(*kBed, e.bed);
+                splitPanels(p, bed ? &e.bed : nullptr, planSeams(B.seams, loops, yLow, B.seams.band), pm, e.panel);
+                vgMark("panels");
+            }
+            if (opt.lampError && !errs.empty()) *opt.lampError = errs;
+            e.lamp = lamp; e.grille = grille; e.lampShrink = ll.shrink; e.grilleShrink = grilleShrink; e.err = errs;
+            CutCacheEntry copy = e;
+            cutCachePut(key, std::move(copy));
+            haveCut = true;
+        }
+    }
+    KPart panelPart; panelPart.kind = PK_STATIC; panelPart.category = KC_EXTERIOR;
+    for (int c = 0; c < 3; ++c) { panelPart.pivot[c] = 0; panelPart.axis[c] = c == 1 ? 1.f : 0.f; }
+    std::vector<std::pair<const KPart*, Part*>> todo;      // with the cut mesh where there is one
     for (const KPart& kp : B.parts) {
         if (kp.category >= 3) continue;
         if (kp.category == KC_INTERIOR && !opt.interior) continue;
         if (kp.category == KC_UNDERBODY && !opt.underbody) continue;
+        todo.push_back({&kp, haveCut && &kp == kBody ? &cutE.body : haveCut && &kp == kBed && !cutE.bed.indices.empty() ? &cutE.bed : nullptr});
+    }
+    if (haveCut) for (Part& q : cutE.panel) if (!q.indices.empty()) todo.push_back({&panelPart, &q});
+    for (auto& job : todo) {
+        const KPart& kp = *job.first;
         Part p;
-        if (kp.decoded) p = *kp.decoded;
-        else if (!decodeMesh(kp.mesh, opt.lod, p)) continue;
-        p.name = kp.name; p.kind = kp.kind; p.openAngle = kp.openAngle;
-        vgMark(kp.name.c_str());
-        if ((lamp.ok || grille.ok) && kp.kind == PK_STATIC && kp.name == "Body") {
-            // Cutting the lamp and grille openings is by far the slowest step (~0.2 s) and depends only on the body,
-            // the LOD and the lamp / grille choice and layout, never on the shape sliders (the cut is made in the rest
-            // shape): the cut sheet is kept for the next build.
-            std::vector<uint8_t> key;
-            {
-                uintptr_t kid = uintptr_t(&kit);
-                key.assign((const uint8_t*)&kid, (const uint8_t*)&kid + sizeof(kid));
-                key.push_back(uint8_t(B.genKey ? 255 : &B - kit.bodies.data())); key.push_back(uint8_t(opt.lod));
-                key.insert(key.end(), (const uint8_t*)&B.genKey, (const uint8_t*)&B.genKey + sizeof(B.genKey));
-                for (int q : {P_HEADLAMP, P_HEAD_SIZE, P_HEAD_X, P_HEAD_Y, P_HEAD_SLANT, P_GRILLE, P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y}) key.push_back(s.q[q]);
-                key.insert(key.end(), s.lamp.begin(), s.lamp.end());
-            }
-            CutCacheEntry e;
-            if (cutCacheGet(key, e)) {
-                p = e.body; lamp = e.lamp; grille = e.grille; ll.shrink = e.lampShrink; grilleShrink = e.grilleShrink;
-                if (opt.lampError && !e.err.empty()) *opt.lampError = e.err;
-            } else {
-                std::string errs;
-                if (lamp.ok) {
-                    // the cut can fail on an unlucky meeting of the lamp's outline and the sheet's triangles: a slightly
-                    // smaller lamp meets other triangles
-                    std::string why;
-                    int lampTries = 0;
-                    for (; !cutBodyForLamp(p, lamp, &why) && lampTries < 6; ++lampTries) {
-                        ll.shrink *= 0.983f;
-                        lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll);
-                    }
-                    vgMark(lampTries ? "lampcut (retried)" : "lampcut");
-                    if (!lamp.ok) errs = why;
-                }
-                if (grille.ok) {
-                    std::string why;
-                    for (int tries = 0; !cutBodyForGrille(p, grille, &why) && tries < 6; ++tries) { grilleShrink *= 0.987f; remountGrille(); }
-                    vgMark("grillecut");
-                    if (!grille.ok) errs = "ızgara: " + why;
-                }
-                if (opt.lampError && !errs.empty()) *opt.lampError = errs;
-                e.body = p; e.lamp = lamp; e.grille = grille; e.lampShrink = ll.shrink; e.grilleShrink = grilleShrink; e.err = errs;
-                cutCachePut(key, std::move(e));
-            }
-        }
+        if (job.second) p = std::move(*job.second);
+        else if (!meshOf(kp, p)) continue;
+        if (&kp != &panelPart) p.name = kp.name;
+        p.kind = kp.kind; p.openAngle = kp.openAngle;
+        vgMark(p.name.c_str());
         std::vector<float> rest;
-        if (kp.name == "Body") vgMark("cuts");
         if (shaped) {
             mapPart(p, mapFnBody, tol, 16, rest);
         } else {

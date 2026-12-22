@@ -3,6 +3,7 @@
 #pragma once
 #include "vehgen.h"
 #include "vk_format.h"
+#include "vk_panels.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -39,6 +40,7 @@ struct KBody {
     std::vector<KPart> parts;
     uint64_t genKey = 0;                   // runtime generated bodies: hash of the recipe (0 = from the kit)
     bool recipeShaped = false;             // the shape sliders are already in the generated geometry: assemble must not bend it again
+    PanelSeams seams;                      // where bumpers and fenders part from the shell (generated bodies only)
     float baked[P_COUNT] = {};             // recipeShaped: the slider values the geometry was generated with
 };
 struct KWheel {

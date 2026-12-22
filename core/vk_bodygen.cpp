@@ -491,7 +491,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             }
             Mesh fl = halfToMesh(Q, QN, Tf, vector<char>(Tf.size(), 1), 'S');
             dropSlivers(fl);
-            addMesh(body, fl, vector<int>(fl.F.size(), mGap));
+            addMesh(body, fl, vector<int>(fl.F.size(), mat("Panel_Frame")));
         }
     }
 
@@ -572,6 +572,34 @@ bool isGeneratedExterior(const KPart& p) {
     static const char* names[] = {"Body", "Bed", "Hood", "Trunk_Lid", "Tailgate", "Engine_Cover"};
     for (const char* n : names) if (p.name == n) return true;
     return p.name.rfind("Door_", 0) == 0;
+}
+
+// ------------------------------------------------------------------ seams
+// Landmarks for the seams of bumpers and fenders (vk_panels), read from the labelled skin.
+PanelSeams measureSeams(const Body& b, const HalfMesh& hm, const BayPatch& tail, bool band) {
+    const Design& d = b.d;
+    PanelSeams s;
+    auto best = [&](int lab, auto&& score, float o[3]) {
+        double m = -1e9;
+        for (size_t k = 0; k < hm.T.size(); ++k) if (hm.L[k] == lab) for (int c : hm.T[k]) {
+            const Vec3& q = hm.P[size_t(c)]; double v = score(q);
+            if (v > m) { m = v; o[0] = float(q.x); o[1] = float(q.y); o[2] = float(q.z); }
+        }
+        return m > -1e8;
+    };
+    if (!best(LB_HOOD, [](const Vec3& p) { return p.x + p.z; }, s.hoodFront) || !best(LB_HOOD, [](const Vec3& p) { return p.x - p.z; }, s.hoodRear)) return s;
+    s.zF = float(d.zF); s.archF = float(d.Raf); s.rF = float(d.rf);
+    s.zR = float(d.zR); s.archR = float(d.Rar); s.rR = float(d.rr);
+    s.zDoor = float(hm.st.z_df); s.xShoulder = float(b.E(hm.st.z_df).first);
+    float q[3];
+    if (b.gate && best(LB_TRUNK, [](const Vec3& p) { return -p.y; }, q)) s.yTrunk = q[1];
+    s.yTail = 1e9f;
+    for (auto& row : tail.pos) for (auto& p : row) s.yTail = std::min(s.yTail, p[1]);
+    s.zTailCorner = float(b.rear->points(0.10, 0.4).z);
+    s.yChin = float(b.front->points(1.0, 0.0).y); s.yNose = float(b.front->points(1.0, 1.0).y);
+    s.band = band || d.style == "pickup" || d.style == "offroad" || d.style == "van";
+    s.ok = true;
+    return s;
 }
 
 // ------------------------------------------------------------------ anchors
@@ -841,6 +869,13 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
             break;
         }
 
+    for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == "Panel_Gap") {   // what lies behind the gaps stays on the shell
+        Material m = B->mats[i];
+        m.name = "Panel_Frame";
+        B->mats.push_back(m);
+        break;
+    }
+
     int donor = a;
     Design d = recipe ? specDesign(a, s, &donor) : resolve(ARCHETYPES[a]);
     B->recipeShaped = recipe;
@@ -887,6 +922,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         for (int k = 0; k < 4; ++k) for (int c = 0; c < 3; ++c) B->hubs[k][c] = aux.hubs[k][c];
         for (int i = 0; i < BAY_COUNT; ++i) B->bays[i] = aux.bays[i];
         B->sockets = aux.sockets;
+        B->seams = measureSeams(body, hm, B->bays[BAY_TAILLAMP], s.get(P_BOX) > 0.30f);
         B->shapeL.clear();
         auto add = [&](Part&& p, int category) {
             if (p.indices.empty()) return;
