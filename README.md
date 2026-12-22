@@ -356,9 +356,9 @@ Hazır olanlar:
 - Far atölyesi stüdyonun içinde: gerçek ölçülü şablonlar, şekil sürgüleri, serbest çizim, iç parça grupları.
 
 Henüz AAA seviyesinde olmayanlar:
-- Araç sınıfları silüet, oran ve duruşlarıyla ayrışıyor, ama yüzey dili ortak: ön tampon altı, hava girişleri ve kapı yüzeyleri birbirine benziyor. Belirli bir modelin birebir yüz ifadesi, keskin gövde kıvrımları ve hava kanalları yapılamıyor.
-- Ön ve arka tampon sacı ile çamurluklar ana gövdenin parçası; parçalanmada yalnız tampon çıtası ayrılıyor, tamponun tamamı değil.
-- Hız hedefinin gerisinde: tariften tam detaylı araç kurmak 0,46–0,6 sn, sürgü çekerken önizlemenin ekrana gelmesi ortalama 0,08 sn (hedef 0,15 sn ve 0,03 sn idi). İkisi de arka planda çalışır, editörün kare süresi ortalama 18 ms kalır.
+- 12 araç sınıfı ölçüleri 1 cm içinde tutuyor (`classtest`) ve her sınıfın kendi ön ve arka yüzü var. Bunlar sınıf, belirli bir markanın kopyası değil; ölçüler bir kaynaktan doğrulanmadı.
+- Ön ve arka tamponlar ile ön çamurluklar ayrı parça: parçalanmada kopuyor, altından çarpışma traversi, radyatör ve motor bölmesi görünüyor. Rüzgârlıklar araca göre üretiliyor (`core/vk_spoiler.*`).
+- Hız (12 sınıf, 6 çekirdek, `--bench 60`): sürüklerken 60 kare/sn, değişiklik ekrana ortalama 0,05–0,09 sn sonra geliyor, sürgü bırakılınca tam detay 0,6–1,15 sn sonra (hedef 0,15 sn idi, tutmadı). GPU kare süresi 1,2–1,4 ms.
 - İç mekân sade: koltuklar, torpido, gösterge, orta ekran, konsol, direksiyon ve tavan döşemesi var ama basit formlarda. Motor bölmesi motorsuz, koyu bir havuz.
 - Kir ve çıkartma yok. Lastik yanağında yazı yok. Hasarın kendisi (bükülme, kopma kararı) motorun işi; kütüphane yalnızca verisini üretir.
 - Modern far şablonlarının ölçüleri tahmini. Stoplar, tamponlar, aynalar ve spoylerler hâlâ hazır modül; far gibi serbest çizilemiyor.

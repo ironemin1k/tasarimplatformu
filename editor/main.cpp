@@ -960,6 +960,7 @@ static void explodeMesh(VehicleMesh& m, float t) {
     for (auto& g : glass) m.parts.push_back(std::move(g));
 }
 
+static int gForceLod = -1;     // --lod N: show this level of detail
 static void regenerateIfNeeded() {
     if (A.tab == kTabLamp) {   // the lamp workshop owns the view
         if (!L.shown) { L.carCam = A.camGoal; if (L.built) lampCamera(false); }
@@ -968,7 +969,7 @@ static void regenerateIfNeeded() {
     }
     if (L.shown) { L.shown = false; A.dirty = true; A.shownLod = -1; A.camGoal = L.carCam; }
     bool dragging = A.editingSlider || ImGui::IsMouseDown(0);
-    int want = dragging ? 2 : 0;
+    int want = gForceLod >= 0 ? gForceLod : dragging ? 2 : 0;
     // generated bodies: during a drag every frame bends the body generated for the spec from before the drag
     static Spec settled = A.spec;
     static bool haveSettled = false;
@@ -1065,6 +1066,7 @@ int main(int argc, char** argv) {
         else if (a == "--dist" && i + 1 < argc) { cliDist = float(std::atof(argv[++i])); customCam = true; }
         else if (a == "--target" && i + 3 < argc) { for (float& c : cliTarget) c = float(std::atof(argv[++i])); customCam = true; }
         else if (a == "--lights") A.rs.lightsOn = true;
+        else if (a == "--lod" && i + 1 < argc) gForceLod = std::max(0, std::min(3, std::atoi(argv[++i])));
         else if (a == "--brake") A.rs.brake = true;
         else if (a == "--doors" && i + 1 < argc) A.doorGoal = float(std::atof(argv[++i]));
         else if (a == "--hood" && i + 1 < argc) A.hoodGoal = float(std::atof(argv[++i]));
@@ -1080,6 +1082,7 @@ int main(int argc, char** argv) {
         else if (a == "--far" && i + 1 < argc) shotLamp = std::atoi(argv[++i]);
         else if (a == "--far-seed" && i + 1 < argc) shotLampSeed = std::atoi(argv[++i]);
         else if (a == "--lights") A.rs.lightsOn = true;
+        else if (a == "--lod" && i + 1 < argc) gForceLod = std::max(0, std::min(3, std::atoi(argv[++i])));
         else if (a == "--far-tak") shotLampFit = true;
         else if (a == "--scroll" && i + 1 < argc) gShotScroll = float(std::atof(argv[++i]));
     }

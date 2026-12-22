@@ -550,6 +550,24 @@ static void evalBayPoint(const BayPatch& bay, const BayLayout& lay, const float 
     }
 }
 
+// Fewer triangles for a part seen from afar. Edges of a part and of each material stay as they are, so panels keep
+// closing against each other; the normals count too, so highlights keep their shape. `err` in metres.
+static void thinOut(Part& p, float err, float normalWeight) {
+    if (p.indices.size() < 900 || !p.restPos.empty()) return;
+    const size_t nv = p.verts.size(); const float w[3] = {normalWeight, normalWeight, normalWeight};
+    std::vector<uint32_t> idx; idx.reserve(p.indices.size()); std::vector<unsigned int> tmp;
+    for (auto& sm : p.submeshes) {
+        tmp.resize(sm.indexCount); float e = 0;
+        size_t n = meshopt_simplifyWithAttributes(tmp.data(), p.indices.data() + sm.firstIndex, sm.indexCount, p.verts[0].pos, nv, sizeof(Vertex), p.verts[0].nrm, sizeof(Vertex), w, 3, nullptr, 0, err,
+                                                  meshopt_SimplifyLockBorder | meshopt_SimplifyErrorAbsolute | meshopt_SimplifySparse, &e);
+        sm.firstIndex = uint32_t(idx.size()); sm.indexCount = uint32_t(n); idx.insert(idx.end(), tmp.begin(), tmp.begin() + long(n));
+    }
+    std::vector<uint32_t> to(nv, UINT32_MAX); std::vector<Vertex> v; v.reserve(nv);
+    for (uint32_t& i : idx) { if (to[i] == UINT32_MAX) { to[i] = uint32_t(v.size()); v.push_back(p.verts[i]); } i = to[i]; }
+    p.verts.swap(v); p.indices.swap(idx);
+    p.submeshes.erase(std::remove_if(p.submeshes.begin(), p.submeshes.end(), [](const Submesh& q) { return q.indexCount == 0; }), p.submeshes.end());
+}
+
 // ------------------------------------------------------------------ assembly
 // ---- cut sheet cache (see the body loop in assemble)
 namespace {
@@ -1184,6 +1202,19 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         field.apply(s2.pos, nullptr); bend.apply(s2.pos, nullptr); out.sockets.push_back(s2); }
     for (auto* wp : {&out.wheel, &out.wheelRear})
         for (auto& p : *wp) for (auto& v : p.verts) { v.uv[0] = 0; v.uv[1] = float(RG_WHEELS); }
+    if (opt.runtimeBody && !opt.keepRest && !opt.recipeBase && opt.lod > 0) {      // not during a slider drag: there speed counts
+        std::vector<Part*> ps;
+        for (auto* l : {&out.parts, &out.wheel, &out.wheelRear}) for (auto& p : *l) {
+            bool skin = false;      // painted panels up close: a coarser mesh would show in the reflections
+            for (const char* n : {"Body", "Door_", "Hood", "Trunk", "Tailgate", "Bumper_Cover", "Fender", "Mirror", "Spoiler", "Engine_Cover"}) skin = skin || p.name.rfind(n, 0) == 0;
+            if (opt.lod >= 3 || !skin) ps.push_back(&p);
+        }
+        std::sort(ps.begin(), ps.end(), [](const Part* a, const Part* b) { return a->indices.size() > b->indices.size(); });     // the large ones first: they decide how long this takes
+        static const float err[4] = {0, 0.0003f, 0.0010f, 0.0045f}, nw[4] = {0, 0.004f, 0.006f, 0.012f};
+        const int l = std::min(3, opt.lod);
+        gen::parallelTasks(int(ps.size()), [&](int i) { thinOut(*ps[size_t(i)], err[l], nw[l]); });
+        vgMark("thin");
+    }
     for (int c = 0; c < 3; ++c) { out.bmin[c] = 1e9f; out.bmax[c] = -1e9f; }
     for (auto& p : out.parts) for (auto& v : p.verts) for (int c = 0; c < 3; ++c) { out.bmin[c] = std::min(out.bmin[c], v.pos[c]); out.bmax[c] = std::max(out.bmax[c], v.pos[c]); }
     out.bmin[1] = std::min(out.bmin[1], 0.f);
