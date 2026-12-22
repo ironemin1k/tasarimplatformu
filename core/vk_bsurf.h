@@ -118,6 +118,8 @@ struct Design {
     bool open_bed = false;               // pickup: the deck is an open load bed, the tailgate folds down
     double z_bed = 0, z_split = 0;       // front edge of the bed opening; shut line between cab and bed
     double gate_x = 0.90;                // half width of the tailgate as a share of the shoulder
+    double bump_f = 0.32, prow_w = 0.84;         // height (share) of the nose's foremost line; how wide the prow is
+    double cowl_inset = 0.15, wall_curv = 0.8;   // how far the screen pillars' feet stand in from the shoulder at the bonnet; how much the glass walls curve in
     double deck_inset = 0.12;            // how far the greenhouse stands in from the shoulder at the tail
     bool soft = false;                   // flares blend without a jump in curvature (not in Python)
     double line = 0, swage = 0;          // sharp character line under the shoulder, scallop over the sill (0..1; not in Python)
@@ -126,6 +128,7 @@ struct Design {
     double roof_arc = 0.018, roof_peak = 0, k_rhdr = 0;    // drop of the roof line towards its ends, its highest point ahead of the middle, radius into the rear screen (0 = k_hdr)
     double rail = 0.030;                 // skin between the side windows and the edge of the roof
     double ledge_end = -1e9;             // the step under the side glass has faded out here, behind the last window
+    int cabin = 0;                       // P_CABIN
     int engine = 0;                      // P_ENGINE
     double scoop = 0;                    // side intake ahead of the rear wheels (0..1)
     double chin_f = 0.025, chin_r = 0.025;   // how far the ends tuck in below the bumper

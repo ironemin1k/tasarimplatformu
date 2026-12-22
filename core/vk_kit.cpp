@@ -860,14 +860,15 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 if (grille.ok) for (auto& L : grille.cut) for (auto& q : L) yGrille = std::min(yGrille, q[1]);
                 float cap = plan.band ? plan.yBand : 1e9f;
                 FasciaFit ff;
-                ff.guide = &B.endF; ff.lod = opt.lod; ff.size = s.get(P_INTAKE); ff.plate = s.geti(P_PLATE) == 1; ff.grilleHalf = grille.ok ? grille.halfW : 0;
+                ff.guide = &B.endF; ff.lod = opt.lod; ff.size = s.get(P_INTAKE); ff.work = 0.5f + 0.5f * s.get(P_FACE); ff.plate = s.geti(P_PLATE) == 1; ff.grilleHalf = grille.ok ? grille.halfW : 0;
                 ff.yTopCentre = std::min({cap - 0.026f, yGrille - 0.030f, S.yChin + 0.50f * h});
                 ff.yTopSide = std::min({cap - 0.026f, yLamp - 0.030f, S.yChin + 0.64f * h});
+                ff.yLamp = yLamp < 1e3f ? yLamp : 0;
                 ff.yCover = plan.band ? plan.yBand : std::min(yGrille + 0.05f, S.yChin + 0.60f * h);
                 bool okF = true, okR = true;
                 auto turn = [](Part& q) { for (auto& v : q.verts) { v.pos[0] = -v.pos[0]; v.pos[2] = -v.pos[2]; v.nrm[0] = -v.nrm[0]; v.nrm[2] = -v.nrm[2]; } };
                 FasciaFit fr;
-                fr.guide = &B.endR; fr.lod = opt.lod; fr.size = s.get(P_DIFFUSER); fr.plate = s.geti(P_PLATE) <= 1;
+                fr.guide = &B.endR; fr.lod = opt.lod; fr.size = s.get(P_DIFFUSER); fr.work = ff.work; fr.plate = s.geti(P_PLATE) <= 1;
                 fr.yTopCentre = fr.yTopSide = plan.ry1 - 0.028f; fr.yCover = plan.ry1;
                 for (const KPart& kp : B.parts) if (kp.category == KC_UNDERBODY) {
                     Part u; if (!meshOf(kp, u)) continue;

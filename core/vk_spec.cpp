@@ -30,6 +30,9 @@ static const char* E_ARCH[] = {"Stile göre", "Yok", "Dar plastik", "Geniş düz
 static const char* E_STRIP[] = {"Yok", "Lastik çıta", "Krom çıta", "Geniş kaplama"};
 static const char* E_VENT[] = {"Yok", "Panjur", "Krom çerçeveli", "Dikey yarık"};
 static const char* E_RACK[] = {"Yok", "Tavan rayı", "Tavan sepeti"};
+static const char* const E_NOSEFORM[] = {"Gövdeye Uygun", "Gaga", "Köpekbalığı", "Ok", "Küt", "Yuvarlak", "Alçak Geniş"};
+static const char* const E_CABIN[] = {"Gövdeye Uygun", "Modern Lüks", "Spor", "Seksenler Sürücü Odaklı", "Dik ve Pratik", "Altmışlar Klasik", "Hiper", "Panoramik Dijital", "Doksanlar Kokpit", "Yalın Arazi"};
+static const char* const E_SIDEFORM[] = {"Sade", "Keskin Hat", "Kama", "İçbükey", "Çift Hat", "Basamaklı Panel", "Ayrı Çamurluk", "Arazi Kaburgası", "Hava Kanalı"};
 static const char* E_SPARE[] = {"Yok", "Arka kapıda"};
 static const char* E_ENGINE[] = {"Otomatik", "Sıralı 4", "Sıralı 6", "V6", "V8", "V12", "Boksör 6"};
 
@@ -145,6 +148,10 @@ static const ParamInfo kParams[P_COUNT] = {
     E("fender_vent", "Çamurluk çıkışı", "Parçalar", 0, E_VENT, "Ön tekerin arkasındaki hava çıkışı"),
     E("roof_rack", "Tavan taşıyıcı", "Parçalar", 0, E_RACK, ""),
     E("spare", "Yedek lastik", "Parçalar", 0, E_SPARE, "Bagaj kapağının dışında taşınan yedek lastik"),
+    E("nose_form", "Burun yapısı", "Karakter", 0, E_NOSEFORM, "Burnun üstten ve yandan bütün yapısı: gaga, öne yatık köpekbalığı, ok, küt, yuvarlak, alçak ve geniş"),
+    E("cabin", "İç mekân düzeni", "İç Mekân", 0, E_CABIN, "Göğüs, göstergeler, direksiyon ve orta konsolun bütün düzeni"),
+    E("side_form", "Yan yüzey", "Karakter", 0, E_SIDEFORM, "Kapı ve çamurlukların preslenişi: keskin hat, kama, içbükey, çift hat, panel, ayrı çamurluk, arazi kaburgası, hava kanalı"),
+    R("side_depth", "Yan yüzey derinliği", "Karakter", "Yan yüzeydeki presin derinliği; -1 belli belirsiz, +1 çok derin"),
 };
 #undef C
 #undef E

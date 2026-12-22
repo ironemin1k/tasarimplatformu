@@ -806,7 +806,7 @@ Body::Body(const Design& dd) : d(dd) {
     ws_crown = 0.035;
     bk_crown = 0.028;
     x_gh = D.w_base * 0.80;
-    wall_curv = 0.8;
+    wall_curv = D.wall_curv;
 
     // ---- shoulder height along z
     double zA = std::min(D.z_cowl, zF - 0.16);
@@ -1170,7 +1170,7 @@ void Body::zctx_h(double z, bool scalar_call, ZCtx& c) const {
 Body::ZCtx Body::zctx(double z, bool scalar_call) const {
     ZCtx c;
     zctx_h(z, scalar_call, c);
-    const double wr = 0.036 * c.wc + 0.15 * c.wh + d.deck_inset * c.wd;  // x_bw
+    const double wr = 0.036 * c.wc + d.cowl_inset * c.wh + d.deck_inset * c.wd;  // x_bw
     c.xb = x_e(z) - wr - 0.004 - gh_taper(z);
     c.Pw = H_at(c, c.xb);
     const double zm = 0.5 * (d.z_hdr + d.z_rhdr) + d.roof_peak;  // Rf
@@ -1220,7 +1220,7 @@ double Body::gh_taper(double z) const {
 double Body::x_bw(double z) const {
     auto [wh, wd] = zone(z);
     const double wc = 1.0 - wh - wd;
-    const double wr = 0.036 * wc + 0.15 * wh + d.deck_inset * wd;
+    const double wr = 0.036 * wc + d.cowl_inset * wh + d.deck_inset * wd;
     return x_e(z) - wr - 0.004 - gh_taper(z);
 }
 
@@ -1532,7 +1532,7 @@ EndChart::EndChart(const Body& body, int sgn_) : b(&body), sgn(sgn_) {
         bow = D.bow_f;
         face = D.front_face;
         prow = D.prow;
-        tau_bump = 0.32;
+        tau_bump = D.bump_f;
         step = D.bumper_step;
         chin = D.chin_f;
         t_step[0] = 0.33;
@@ -1556,7 +1556,6 @@ EndChart::EndChart(const Body& body, int sgn_) : b(&body), sgn(sgn_) {
     if (D.face > 0.0) {      // a crisp shelf instead of a soft one
         t_step[1] = t_step[0] + (t_step[1] - t_step[0]) * (1.0 - 0.62 * D.face);
         step *= 1.0 + 0.55 * D.face;
-        pk_d = (sgn > 0 ? 0.032 : 0.022) * D.face;
     }
     // the face must stay ahead of the corner start: scale the insets down if the overhang is short
     const double room = std::fabs(z_tip - z_end) - 0.10;
@@ -1676,7 +1675,7 @@ Vec3 EndChart::point_from_plan(double phi, double tau, const Plan& P) const {
         // the centre of the nose stands forward and carries the grille
         const double q = x / b->sh_x.back();
         const double w = sstep((tau - t_step[0]) / (t_step[1] - t_step[0]));
-        z = z + sgn * prow * w * sstep((0.84 - q) / 0.84);
+        z = z + sgn * prow * w * sstep((b->d.prow_w - q) / b->d.prow_w);
     }
     if (pk_d > 0.0) z -= sgn * pocket(x, phi, tau);
     const double bl = sstep(phi / std::max(phi_c, 1e-3));

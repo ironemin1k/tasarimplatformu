@@ -243,7 +243,7 @@ void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
         break;
     }
     case PT_FOG: {           // bowl, lamp in the middle and a clear cover
-        double rin = 0.5 * std::min(w, h), k0 = GAP + d.frameW + 0.0012;      // clear of the frame's wall
+        double rin = 0.5 * std::min(w, h), k0 = GAP + d.frameW + (lod >= 2 ? 0.0020 : 0.0012);      // clear of the frame's wall, by more where both are drawn with coarser steps
         std::vector<Prof> bowl; for (int i = 0; i <= 6; ++i) { double t = i / 6.0; bowl.push_back({k0 + t * 0.62 * rin, 0.004 + 0.030 * std::sin(1.5707963 * t), G_CHROME}); }
         sweepRing(M, R, bowl, -1);
         sweepRing(M, R, {{k0 + 0.62 * rin, 0.034, G_FOG}, {k0 + 0.66 * rin, 0.024, G_FOG}, {k0 + 0.90 * rin, 0.021, G_FOG}}, -1);

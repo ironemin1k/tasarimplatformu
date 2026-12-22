@@ -15,7 +15,12 @@ using namespace cab;
 
 enum Theme { TH_CLASSIC, TH_MODERN, TH_SPORT, TH_UPRIGHT };
 
+// The layouts. Each one builds on a theme (seat, trim and lining follow it) and replaces what gives a cabin its period:
+// dashboard section, instruments, steering wheel, console, displays.
+enum Look { LK_AUTO, LK_MODERN, LK_SPORT, LK_DRIVER, LK_UPRIGHT, LK_RETRO, LK_HYPER, LK_PANORAMA, LK_COCKPIT, LK_FIELD, LK_COUNT };
 static int themeOf(const Design& d) {
+    static const int base[LK_COUNT] = {-1, TH_MODERN, TH_SPORT, TH_CLASSIC, TH_UPRIGHT, TH_CLASSIC, TH_SPORT, TH_MODERN, TH_CLASSIC, TH_UPRIGHT};
+    if (d.cabin > 0 && d.cabin < LK_COUNT) return base[d.cabin];
     const std::string& s = d.style;
     if (s == "van" || s == "pickup" || s == "offroad") return TH_UPRIGHT;
     if (d.k_rail < 0.0545 && s != "supercar" && s != "suv") return TH_CLASSIC;   // tight roof radii: an older, boxier car
@@ -41,7 +46,12 @@ void addCabinMaterials(std::vector<Material>& mats, const Design& d) {
     add("Dash_Plastic", 0.030f, 0.030f, 0.033f, 0, 0.50f);
     add("Dash_Gloss", 0.006f, 0.006f, 0.007f, 0, 0.10f, 1);
     add("Dash_Metal", 0.62f, 0.62f, 0.64f, 1, 0.30f);
-    if (th == TH_CLASSIC) add("Dash_Trim", 0.115f, 0.118f, 0.125f, 0.35f, 0.42f);         // anthracite
+    const int lk = d.cabin;
+    if (lk == LK_RETRO) add("Dash_Trim", 0.270f, 0.112f, 0.038f, 0, 0.22f, 1);             // polished walnut
+    else if (lk == LK_PANORAMA) add("Dash_Trim", 0.34f, 0.33f, 0.31f, 0, 0.80f);           // light woven cloth
+    else if (lk == LK_FIELD) add("Dash_Trim", 0.16f, 0.17f, 0.165f, 0.3f, 0.5f);           // painted steel
+    else if (lk == LK_HYPER) add("Dash_Trim", 0.022f, 0.023f, 0.026f, 0.6f, 0.22f, 1);     // carbon fibre
+    else if (th == TH_CLASSIC) add("Dash_Trim", 0.115f, 0.118f, 0.125f, 0.35f, 0.42f);         // anthracite
     else if (th == TH_SPORT) add("Dash_Trim", 0.050f, 0.053f, 0.060f, 0.55f, 0.28f, 1);   // dark lacquered fibre
     else if (th == TH_UPRIGHT) add("Dash_Trim", 0.20f, 0.205f, 0.21f, 0.15f, 0.45f);      // light grey plastic
     else add("Dash_Trim", 0.150f, 0.082f, 0.043f, 0, 0.42f, 0.35f);                       // open pore walnut
@@ -54,14 +64,15 @@ void addCabinMaterials(std::vector<Material>& mats, const Design& d) {
     add("Floor_Mat", 0.050f, 0.050f, 0.054f, 0, 0.95f);
     if (th == TH_SPORT) add("Headliner_Cloth", 0.060f, 0.060f, 0.064f, 0, 0.9f); else add("Headliner_Cloth", 0.40f, 0.385f, 0.36f, 0, 0.9f);
     glow("Dash_UI_White", 1.7f, 1.75f, 1.8f);
-    if (th == TH_CLASSIC) glow("Dash_UI_Accent", 1.5f, 0.55f, 0.08f); else glow("Dash_UI_Accent", 0.12f, 0.75f, 1.7f);
+    if (lk == LK_COCKPIT) glow("Dash_UI_Accent", 0.10f, 1.5f, 0.45f);
+    else if (th == TH_CLASSIC) glow("Dash_UI_Accent", 1.5f, 0.55f, 0.08f); else glow("Dash_UI_Accent", 0.12f, 0.75f, 1.7f);
     glow("Dash_UI_Red", 1.9f, 0.10f, 0.05f);
     glow("Dash_UI_Dim", 0.10f, 0.13f, 0.17f);
 }
 
 struct CabinPlan {
     const Body& b; const Design& d; const HalfMesh& hm;
-    double f; int theme;
+    double f; int theme, look;
     bool van, sport, four, fine;       // fine: stitches, digits and other close-up work
     struct Mat {
         int carpet, mat, soft, leather, leather2, head, plastic, gloss, metal, trim, thread, rubber, belt, lens, white, accent, red, dim, chrome, mirror;
@@ -112,7 +123,7 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
     auto M = [&](const char* n) { return std::max(0, mat(n)); };
     p.m = {M("Carpet"), M("Floor_Mat"), M("Dash_Soft"), M("Leather_Main"), M("Leather_Secondary"), M("Headliner_Cloth"), M("Dash_Plastic"), M("Dash_Gloss"), M("Dash_Metal"),
            M("Dash_Trim"), M("Dash_Thread"), M("Dash_Rubber"), M("Dash_Webbing"), M("Dash_Lens"), M("Dash_UI_White"), M("Dash_UI_Accent"), M("Dash_UI_Red"), M("Dash_UI_Dim"), M("Dash_Chrome"), M("Dash_Mirror")};
-    p.theme = themeOf(D); p.van = style == "van"; p.sport = p.theme == TH_SPORT; p.fine = lodScale < 1.3;
+    p.theme = themeOf(D); p.look = D.cabin > 0 && D.cabin < LK_COUNT ? D.cabin : LK_AUTO; p.van = style == "van"; p.sport = p.theme == TH_SPORT; p.fine = lodScale < 1.3;
     p.four = bool(hm.st.z_B); p.zB = p.four ? *hm.st.z_B : hm.st.z_dr;
 
     double hp = 0.22;
@@ -157,6 +168,9 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
     p.yCushR = std::max(yr, p.yFloor + 0.14);
     p.third = p.van && rear && hr - 0.90 - 0.45 > D.z_tail + 0.35;   // a van's third row over the rear axle
     p.yCon = p.yCush + (p.sport ? 0.065 : 0.03); p.wCon = std::min(0.105, p.xDrv - 0.262);
+    if (p.look == LK_RETRO || p.look == LK_FIELD) p.yCon = std::min(p.yCush - 0.02, p.yFloor + (p.look == LK_RETRO ? 0.185 : 0.165));      // only the tunnel
+    if (p.look == LK_RETRO) p.yDashB = std::max(p.yDashB, p.yDash - 0.235);
+    if (p.look == LK_HYPER) p.yDashB = std::max(p.yDashB, p.yDash - 0.270);
     p.tilt = p.theme == TH_UPRIGHT ? 0.52 : 0.40;
     double yw = std::min(p.yCush + 0.37, p.yDash - 0.055);
     p.wheel = {p.xDrv, yw, p.zDash - 0.225};
@@ -290,6 +304,7 @@ static void frontSeat(const CabinPlan& p, Msh& m) {   // the driver's; the other
     const auto& T = p.m;
     const double yc = p.yCush, zh = p.zHpF, f = p.f;
     SeatSize S = fitSeat(p, p.xDrv, zh, yc, 0.50, false);
+    if (p.look == LK_RETRO) { S.rest = false; S.hb = std::min(S.hb, 0.56); }      // low backs without headrests
     const double w = 0.5 * S.w, wi = w * 0.575;
     const bool bucket = p.sport && S.rest, classic = p.theme == TH_CLASSIC;
     const double pw = 0.012;
@@ -328,13 +343,19 @@ static void frontSeat(const CabinPlan& p, Msh& m) {   // the driver's; the other
         std::vector<double> gr;
         if (!flutes && f < 2) for (double s = 0.13; s < (bucket ? hb - 0.10 : sTop - 0.09); s += p.sport ? 0.052 : 0.075) gr.push_back(s);
         std::vector<Sta> st; std::vector<double> ss = pleated(c, 0.045 * f, 0.26 * f, gr, pw);
+        if (f < 3) {      // the shoulders are curves: enough stations to draw them, in front and behind
+            const double st0 = 0.013 * f; std::vector<double> add;
+            for (double s = st0; s < c.L() - st0; s += st0) { const double y = c.at(s).y; if (y > hb - (bucket ? 0.24 : 0.14) && y < H + 0.01) add.push_back(s); }
+            for (double s : add) { bool near = false; for (double q : ss) near = near || std::fabs(q - s) < 0.45 * st0; if (!near) ss.push_back(s); }
+            std::sort(ss.begin(), ss.end());
+        }
         for (double s : ss) {
             P2 a = c.at(s), n = c.nrm(s);
             bool back = s > sTop + 0.03;
             double y = a.y, k1 = 1 - 0.14 * (1 - ramp(-0.05, 0.12, y));
             auto round = [](double top, double r, double yy) { double t = clamp01((yy - (top - r)) / r); return r * (1 - std::sqrt(std::max(0.0, 1 - t * t))); };   // corner seen from the front
             if (bucket) {
-                double sh = ramp(hb - 0.10, hb + 0.055, y);
+                double sh = ramp(hb - 0.17, hb + 0.075, y);
                 k1 = mix(k1 * (1 - 0.06 * ramp(0.2, 0.42, y)), 0.132 / w, sh) - round(H, 0.05, y) / w;
             } else k1 = k1 * (1 - 0.10 * ramp(0.30, hb, y)) - round(hb, 0.085, y) / w;
             double hh = hz * ramp(-0.04, 0.09, y) * (1 - ramp(bucket ? hb - 0.20 : hb - 0.30, bucket ? hb + 0.03 : hb + 0.01, y));
@@ -603,6 +624,18 @@ struct Dash {
     DashSec at(double x) const {
         const double Z = p.zDash, T = p.yDash, ax = std::fabs(x), bow = (th == TH_CLASSIC ? 0.045 : th == TH_UPRIGHT ? 0.03 : 0.10) * ax * ax, z = Z + bow;
         const double Tz = std::min(p.zDashF + 0.065, std::max(p.zDashF + 0.03, p.d.z_fc - 0.05)), drop = 0.010 * ax * ax;
+        switch (p.look) {
+        case LK_RETRO: return {{{Tz, T + 0.055, 0}, {z + 0.034, T - drop, 0.028}, {z + 0.004, T - 0.028, 0.012}, {z + 0.012, T - 0.034, 0.003}, {z + 0.018, T - 0.178, 0.003}, {z + 0.012, T - 0.185, 0.006}, {z + 0.028, B + 0.022, 0.012}, {z + 0.080, B, 0.03}, {z + 0.30, B + 0.03, 0}}};
+        case LK_HYPER: return {{{Tz, T + 0.055, 0}, {z + 0.070, T - drop, 0.050}, {z + 0.012, T - 0.060, 0.018}, {z + 0.036, T - 0.070, 0.003}, {z + 0.066, T - 0.128, 0.003}, {z + 0.052, T - 0.138, 0.012}, {z + 0.100, B + 0.055, 0.05}, {z + 0.170, B, 0.04}, {z + 0.30, B + 0.03, 0}}};
+        case LK_PANORAMA: return {{{Tz, T + 0.055, 0}, {z + 0.030, T - 0.022 - drop, 0.028}, {z + 0.000, T - 0.062, 0.020}, {z + 0.020, T - 0.069, 0.003}, {z + 0.022, T - 0.090, 0.003}, {z + 0.000, T - 0.097, 0.014}, {z + 0.034, B + 0.12, 0.09}, {z + 0.125, B + 0.005, 0.04}, {z + 0.30, B + 0.03, 0}}};
+        case LK_COCKPIT: {      // the centre swings round to the driver, the passenger's side falls away
+            const double w = z - 0.050 * ramp(0.10, 0.34, std::fabs(x - p.xDrv)) * ramp(-0.22, -0.04, x) + 0.055 * ramp(0.02, -0.26, x) - (z - Z) * 0.5;
+            const double lo = 0.018 * ramp(-0.02, -0.28, x);
+            return {{{Tz, T + 0.055, 0}, {std::min(w + 0.045, Tz - 0.05), T - drop - lo, 0.045}, {w + 0.002, T - 0.070 - lo, 0.022}, {w + 0.020, T - 0.080 - lo, 0.003}, {w + 0.030, T - 0.150 - lo, 0.003}, {w + 0.004, T - 0.160 - lo, 0.014}, {w + 0.022, B + 0.12, 0.07}, {w + 0.095, B, 0.04}, {Z + 0.30, B + 0.03, 0}}};
+        }
+        case LK_FIELD: return {{{Tz, T + 0.055, 0}, {z + 0.036, T - drop, 0.016}, {z + 0.020, T - 0.030, 0.008}, {z + 0.110, T - 0.036, 0.003}, {z + 0.116, T - 0.128, 0.003}, {z + 0.010, T - 0.136, 0.008}, {z + 0.014, B + 0.050, 0.02}, {z + 0.060, B, 0.03}, {z + 0.30, B + 0.03, 0}}};      // an open shelf over a flat panel
+        default: break;
+        }
         switch (th) {
         case TH_CLASSIC: return {{{Tz, T + 0.055, 0}, {z + 0.030, T - drop, 0.035}, {z + 0.002, T - 0.060, 0.012}, {z + 0.022, T - 0.068, 0.003}, {z + 0.030, T - 0.150, 0.003}, {z + 0.004, T - 0.158, 0.010}, {z + 0.012, B + 0.115, 0.05}, {z + 0.075, B, 0.04}, {z + 0.30, B + 0.03, 0}}};
         case TH_SPORT: return {{{Tz, T + 0.055, 0}, {z + 0.050, T - drop, 0.045}, {z + 0.004, T - 0.070, 0.020}, {z + 0.026, T - 0.080, 0.003}, {z + 0.040, T - 0.150, 0.003}, {z + 0.022, T - 0.160, 0.010}, {z + 0.045, B + 0.10, 0.07}, {z + 0.14, B + 0.01, 0.04}, {z + 0.30, B + 0.03, 0}}};
@@ -623,7 +656,7 @@ struct Dash {
     double t0() const { return th == TH_CLASSIC || th == TH_UPRIGHT ? 0.10 : 0.12; }
     double t1() const { return th == TH_CLASSIC || th == TH_UPRIGHT ? 0.90 : 0.88; }
     std::vector<P2> holes() const {
-        if (th == TH_SPORT) return {};
+        if (th == TH_SPORT || p.look == LK_RETRO || p.look == LK_PANORAMA || p.look == LK_FIELD) return {};
         std::vector<P2> h; const double w = th == TH_MODERN ? 0.135 : 0.115, e = x1 - 0.022;
         for (int s : {1, -1}) { double a = e - w, b = e; h.push_back(s > 0 ? P2{a, b} : P2{-b, -a}); }
         if (th == TH_MODERN || th == TH_UPRIGHT) { h.push_back({0.006, 0.128}); h.push_back({-0.128, -0.006}); }
@@ -677,6 +710,70 @@ static void dashBody(const CabinPlan& p, Msh& m) {
     }
 }
 
+static const char* const kSpd[] = {"0", "20", "40", "60", "80", "100", "120", "140", "160", "180", "200", "220", "240"};
+static const char* const kRpm[] = {"0", "1", "2", "3", "4", "5", "6", "7", "8"};
+static const char* const kFew[] = {"", "", "", "", ""};
+// a pull knob: chrome stem and a domed head
+static void pullKnob(const CabinPlan& p, Msh& m, const Chart& c, double r) {
+    const auto& T = p.m;
+    lathe(m, c, {{r * 1.25, -0.001}, {r * 1.25, 0.0020}, {r * 0.60, 0.0034}, {r * 0.45, 0.010}, {r * 0.80, 0.013}, {r, 0.017}, {r * 0.92, 0.0225}, {r * 0.5, 0.0250}, {0, 0.0255}}, p.n(20, 6), {T.chrome, T.chrome, T.chrome, T.chrome, T.gloss, T.gloss, T.gloss, T.gloss});
+}
+static void toggle(const CabinPlan& p, Msh& m, const Chart& c, double tip, int mat) {
+    const auto& T = p.m;
+    lathe(m, c, {{0.0085, -0.001}, {0.0085, 0.0022}, {0.0062, 0.0036}, {0.0040, 0.0044}, {0, 0.0050}}, p.n(12, 6), {T.metal, T.metal, T.metal, T.gloss});
+    tube(m, {c(0, 0, 0.003), c(0, tip * 0.45, 0.016), c(0, tip, 0.026)}, 0.0028, p.n(8, 4), mat, false, p.f < 2 ? 2 : 1);
+}
+static void retroFace(const CabinPlan& p, Msh& m, const Dash& D) {
+    const auto& T = p.m; const int cn = p.n(5, 1); const double L = D.seg(3, 0), xp = -p.xDrv;
+    // instruments: two large ones in front of the driver, three small ones towards the middle
+    auto at = [&](double x, double y) { return shifted(D.on(3, x), 0, y * L); };
+    const double R = std::min(0.058, 0.40 * L), dx = std::min(0.066, D.x1 - 0.030 - R - p.xDrv);
+    dial(p, m, at(p.xDrv + dx, 0.52), R, 12, 2, kSpd, 0.0, T.chrome, "KM/H");
+    dial(p, m, at(p.xDrv + dx - 0.132, 0.52), R, 8, 4, kRpm, 0.0, T.chrome, "X1000");
+    for (int i = 0; i < 3; ++i) { const double x = p.xDrv + dx - 0.132 - R - 0.040 - 0.060 * i; if (x > 0.105) dial(p, m, at(x, 0.66), 0.0245, 4, 2, kFew, 0.3 + 0.2 * i, T.chrome); }
+    for (int i = 0; i < 4; ++i) { const double x = p.xDrv + dx - 0.132 - R - 0.026 - 0.042 * i; if (x > 0.095) pullKnob(p, m, at(x, 0.21), 0.0095); }
+    // radio with two knobs and a chrome surround; heater levers under it
+    {
+        Chart r = at(0.0, 0.64);
+        plate(m, r, rrect(0.158, 0.056, 0.005, cn), -0.001, 0.0050, 0.0018, p.n(2, 1), T.chrome, T.chrome);
+        plate(m, shifted(r, 0, 0, 0.0050), rrect(0.148, 0.046, 0.003, cn), -0.001, 0.0010, 0.0004, 1, T.gloss, T.gloss);
+        plate(m, shifted(r, 0, 0.0105, 0.0060), rrect(0.084, 0.015, 0.002, 1), 0, 0.0008, 0.0003, 1, T.lens, T.lens);
+        if (p.fine) { for (int i = 0; i < 9; ++i) line(m, r, {{-0.036 + 0.009 * i, 0.0065}, {-0.036 + 0.009 * i, 0.0120}}, 0.0007, 0.0074, T.rubber); line(m, r, {{0.012, 0.004}, {0.012, 0.017}}, 0.0012, 0.0076, T.red); }
+        for (int s : {1, -1}) pullKnob(p, m, shifted(r, s * 0.061, 0.002, 0.005), 0.0100);
+        for (int i = 0; i < 5; ++i) plate(m, shifted(r, (i - 2) * 0.0170, -0.0125, 0.0058), rrect(0.0145, 0.0085, 0.001, 1), 0, 0.0045, 0.0010, 1, T.lens, T.lens);
+        Chart h = at(0.0, 0.20);
+        plate(m, h, rrect(0.158, 0.034, 0.005, cn), -0.001, 0.0030, 0.0012, 1, T.chrome, T.gloss);
+        for (int i = 0; i < 2; ++i) { const double y = 0.0068 - 0.0136 * i; line(m, h, {{-0.062, y}, {0.062, y}}, 0.0022, 0.0034, T.rubber); plate(m, shifted(h, i ? 0.026 : -0.034, y), rrect(0.011, 0.009, 0.002, 1), 0.003, 0.0125, 0.0014, 1, T.chrome, T.chrome); }
+    }
+    // glovebox lid in the wood, its lock and a lettering of chrome above
+    {
+        const double w = std::min(0.40, 2 * (D.x1 - 0.045 + xp)), h = L * 0.80; Chart c = at(xp, 0.50);
+        line(m, c, rrect(w + 0.005, h + 0.005, 0.012, cn), 0.0026, 0.0008, T.rubber, true);
+        lathe(m, shifted(c, 0, 0.30 * h), {{0.0130, -0.001}, {0.0130, 0.0030}, {0.0100, 0.0060}, {0.0050, 0.0068}, {0, 0.0060}}, p.n(20, 6), {T.chrome, T.chrome, T.chrome, T.gloss});
+        line(m, c, {{-0.40 * w, -0.28 * h}, {0.40 * w, -0.28 * h}}, 0.0030, 0.0016, T.chrome);
+    }
+    // bright edges above and below the wood, all the way across
+    for (int e = 0; e < 2; ++e) { std::vector<V> q; const int n = p.n(40, 10); for (int i = 0; i <= n; ++i) { const double x = mix(-1, 1, double(i) / n) * (D.x1 - 0.012); q.push_back(D.on(3, x)(0, e ? 0.004 : D.seg(3, x) - 0.004, 0.0004)); } tube(m, q, 0.0024, p.n(6, 4), T.chrome); }
+}
+static void fieldFace(const CabinPlan& p, Msh& m, const Dash& D) {
+    const auto& T = p.m; const double L = D.seg(5, 0);
+    // a bar along the front of the shelf for the passenger, screwed on
+    std::vector<V> q; const double a = -D.x1 + 0.05, b = p.xDrv - 0.24; const int n = p.n(12, 4);
+    auto lip = [&](double x, double out) { return D.on(1, x)(0, 0.4 * D.seg(1, x), out); };
+    q.push_back(lip(a, -0.004)); for (int i = 0; i <= n; ++i) q.push_back(lip(mix(a + 0.012, b - 0.012, double(i) / n), 0.036)); q.push_back(lip(b, -0.004));
+    tube(m, q, 0.0115, p.n(12, 5), T.soft);
+    lathe(m, plane(lip(0.5 * (a + b), 0.0), {-1, 0, 0}, {0, 1, 0}), {{0.012, -0.002}, {0.009, 0.030}}, p.n(12, 5), {T.plastic}, false);
+    // screws of the flat panel, a row of toggles, heater knobs, 12 V sockets
+    if (p.f < 2) for (int i = 0; i < 7; ++i) { const double x = mix(-1, 1, i / 6.0) * (D.x1 - 0.03); for (double y : {0.014, L - 0.012}) lathe(m, shifted(D.on(5, x), 0, y), {{0.0055, -0.001}, {0.0055, 0.0012}, {0.0040, 0.0024}, {0, 0.0026}}, p.n(10, 5), {T.metal}); }
+    if (L < 0.12) return;
+    Chart c = shifted(D.on(5, 0.0), 0, L - 0.112);
+    plate(m, c, rrect(0.190, 0.036, 0.005, p.n(4, 1)), -0.001, 0.0024, 0.0010, 1, T.plastic, T.plastic);
+    for (int i = 0; i < 6; ++i) toggle(p, m, shifted(c, (i - 2.5) * 0.029, 0, 0.0024), i % 3 == 1 ? -0.012 : 0.012, T.chrome);
+    if (L > 0.175) {
+        for (int i = -1; i <= 1; ++i) knob(p, m, shifted(c, i * 0.060, -0.048), 0.0165, 0.018);
+        for (int s : {1, -1}) lathe(m, shifted(c, s * 0.118, -0.048), {{0.0150, -0.001}, {0.0150, 0.0040}, {0.0125, 0.0050}, {0.0110, 0.0020}, {0, 0.0026}}, p.n(20, 6), {T.metal, T.metal, T.rubber, T.rubber});
+    }
+}
 static void dashDetail(const CabinPlan& p, Msh& m) {
     const auto& T = p.m; Dash D(p); const double f = p.f; const int cn = p.n(4, 1);
     if (f > 3) return;
@@ -684,8 +781,15 @@ static void dashDetail(const CabinPlan& p, Msh& m) {
         double x = 0.5 * (h.x + h.y), L = D.seg(3, x);
         vent(p, m, shifted(D.on(3, x), 0, 0.5 * L), h.y - h.x, L * (D.t1() - D.t0()), std::max(3, int(L * 0.8 / 0.0125)), p.theme == TH_MODERN ? T.metal : T.gloss);
     }
-    if (p.theme == TH_SPORT) for (int s : {1, -1}) nozzle(p, m, shifted(D.on(3, s * (D.x1 - 0.075)), 0, 0.5 * D.seg(3, 0.5)), 0.037);
-    if (p.theme == TH_MODERN) {   // metal blade along the decor strip between the vents
+    if (p.theme == TH_SPORT) for (int s : {1, -1}) nozzle(p, m, shifted(D.on(3, s * (D.x1 - 0.075)), 0, 0.5 * D.seg(3, 0.5)), p.look == LK_HYPER ? 0.030 : 0.037);
+    if (p.look == LK_FIELD) for (double x : {D.x1 - 0.075, 0.06, -0.06, -D.x1 + 0.075}) nozzle(p, m, shifted(D.on(5, x), 0, D.seg(5, x) - 0.050), 0.032);
+    if (p.look == LK_PANORAMA) {   // the outlet is one dark line, with a line of light under it
+        Chart c = D.on(3, 0), e = D.on(4, 0); std::vector<V> q, l; const int n = p.n(36, 10);
+        for (int i = 0; i <= n; ++i) { const double x = mix(-1, 1, double(i) / n) * (D.x1 - 0.020); q.push_back(c(-x, 0.55 * D.seg(3, x), 0.0004)); l.push_back(D.on(5, x)(0, D.seg(5, x) - 0.010, 0.0006)); }
+        sweep(m, q, unit(c(0, 0.01, 0) - c(0, 0, 0)), {{0.0016, -0.0055}, {0.0024, 0}, {0.0016, 0.0055}, {-0.0016, 0.0055}, {-0.0016, -0.0055}}, [](int) { return 1.0; }, T.gloss);
+        tube(m, l, 0.0016, p.n(6, 4), T.accent);
+    }
+    if (p.theme == TH_MODERN && p.look != LK_PANORAMA) {   // metal blade along the decor strip between the vents
         for (int s : {1, -1}) {
             Chart c = D.on(3, 0); double a = 0.140, b = D.x1 - 0.022 - 0.135 - 0.006; std::vector<V> q; const int n = p.n(14, 4);
             for (int i = 0; i <= n; ++i) q.push_back(c(-s * mix(a, b, double(i) / n), 0.0065, 0.0005));
@@ -700,15 +804,21 @@ static void dashDetail(const CabinPlan& p, Msh& m) {
         tube(m, a, 0.0011, 4, T.rubber);
     }
     const double xp = -p.xDrv;
+    const bool old = p.look == LK_RETRO || p.look == LK_FIELD;
     {   // airbag outline on the passenger's side of the pad
         Chart c = shifted(D.on(0, xp), 0, 0);
-        line(m, c, rrect(0.34, 0.17, 0.02, p.n(5, 2), {0, 0.20}), 0.0016, 0.0011, T.rubber, true);
-        if (p.fine) text(m, D.on(1, xp), "SRS AIRBAG", 0.10, D.seg(1, xp) * 0.72, 0.0052, 0.0011, T.thread, 0.12);
+        if (!old) line(m, c, rrect(0.34, 0.17, 0.02, p.n(5, 2), {0, 0.20}), 0.0016, 0.0011, T.rubber, true);
+        if (p.fine && !old) text(m, D.on(1, xp), "SRS AIRBAG", 0.10, D.seg(1, xp) * 0.72, 0.0052, 0.0011, T.thread, 0.12);
         // demister slots behind the windscreen and the light sensor
         for (int s : {1, -1}) bezel(m, shifted(D.on(0, s * 0.30), 0, 0.33), rrect(0.36, 0.020, 0.009, cn), rrect(0.348, 0.010, 0.0045, cn), -0.002, 0.0022, 0.0004, 0.0008, T.plastic, T.rubber);
-        lathe(m, shifted(D.on(0, 0), 0, 0.36), {{0.013, -0.001}, {0.013, 0.003}, {0.010, 0.0065}, {0, 0.008}}, p.n(16, 6), {T.gloss});
+        if (!old) lathe(m, shifted(D.on(0, 0), 0, 0.36), {{0.013, -0.001}, {0.013, 0.003}, {0.010, 0.0065}, {0, 0.008}}, p.n(16, 6), {T.gloss});
     }
-    {   // glovebox: lid with a gap all round, handle and lock
+    if (p.look == LK_RETRO) {   // lid let into the wood, chrome knobs in a row, radio in the middle
+        retroFace(p, m, D);
+        return;
+    }
+    if (p.look == LK_FIELD) { fieldFace(p, m, D); return; }
+    if (p.look != LK_HYPER) {   // glovebox: lid with a gap all round, handle and lock
         double L = D.seg(5, xp), h = std::max(0.05, L - 0.024), w = 0.38;
         Chart c = shifted(D.on(5, xp), 0.0, 0.5 * L);
         int mt = p.theme == TH_CLASSIC ? T.soft : p.theme == TH_UPRIGHT ? T.plastic : T.leather2;
@@ -720,13 +830,14 @@ static void dashDetail(const CabinPlan& p, Msh& m) {
     {   // light switch by the door, bonnet release, start button
         double x = D.x1 - 0.085, L = D.seg(5, x);
         Chart c = shifted(D.on(5, x), 0, 0.62 * L);
-        if (L > 0.085) {
+        if (L > 0.085 && p.look != LK_HYPER) {
             bezel(m, c, rrect(0.070, 0.062, 0.012, cn), rrect(0.064, 0.056, 0.010, cn), -0.002, 0.0035, 0.0012, 0.001, T.gloss, T.gloss);
             knob(p, m, shifted(c, 0, 0, 0.0014), 0.0165, 0.013);
         }
         Chart k = shifted(D.on(5, p.xDrv - 0.155), 0, 0.60 * L);
+        if (p.look != LK_HYPER && p.look != LK_COCKPIT)
         lathe(m, k, {{0.0185, -0.002}, {0.0185, 0.003}, {0.0170, 0.0042}, {0.0150, 0.0042}, {0.0145, 0.0028}, {0, 0.0036}}, p.n(28, 8), {T.metal, T.metal, T.metal, T.rubber, p.sport ? T.red : T.gloss});
-        if (p.fine && !p.sport) text(m, k, "START", 0, 0, 0.0042, 0.0046, T.white);
+        if (p.fine && !p.sport && p.look != LK_COCKPIT) text(m, k, "START", 0, 0, 0.0042, 0.0046, T.white);
     }
     if (p.van || p.theme == TH_UPRIGHT) {   // grab bar in front of the passenger
         Chart c = D.on(3, xp); double L = D.seg(3, xp) * 0.52; std::vector<V> q;
@@ -737,14 +848,61 @@ static void dashDetail(const CabinPlan& p, Msh& m) {
 
 // Hooded instrument housing above the wheel with dials (classic, upright), a rev counter between two screens (sport) or
 // one wide display (modern).
+static void hyperDisplay(const CabinPlan& p, Msh& m) {      // one slim glass on a carbon arm: a bar of revs, the gear, the speed
+    const auto& T = p.m; const int cn = p.n(5, 1); const double w = 0.270, h = 0.098;
+    Chart c = plane({p.xDrv, p.yDash + 0.012, p.zDash - 0.045}, {-1, 0, 0}, {0, 1, 0.14});
+    const std::vector<P2> o = rpoly({{0.5 * w, 0.5 * h, 0.012}, {-0.5 * w, 0.5 * h, 0.012}, {-0.43 * w, -0.5 * h, 0.012}, {0.43 * w, -0.5 * h, 0.012}}, cn), in = rpoly({{0.485 * w, 0.44 * h, 0.009}, {-0.485 * w, 0.44 * h, 0.009}, {-0.418 * w, -0.44 * h, 0.009}, {0.418 * w, -0.44 * h, 0.009}}, cn);
+    plate(m, c, o, -0.014, 0, 0.0030, p.n(2, 1), T.trim, T.trim, 0, 0, true);
+    plate(m, c, in, -0.001, 0.0012, 0.0006, 1, T.gloss, T.gloss);
+    sweep(m, {c(0, -0.02, -0.010), c(0, -0.045, -0.085)}, {0, 1, 0}, rrect(0.10, 0.030, 0.010, 3), [](int) { return 1.0; }, T.plastic, false, 1);
+    if (p.f >= 3) return;
+    const double z = 0.0024; const int n = 24;
+    for (int i = 0; i < n; ++i) { const double t = double(i) / (n - 1), x = mix(-0.44, 0.44, t) * w, y0 = 0.018 + 0.004 * std::fabs(2 * t - 1), hh = 0.0145; if (p.f < 2 || i % 3 == 0) line(m, c, {{x, y0}, {x, y0 + hh}}, 0.0078, z, i > 19 ? T.red : i < 9 ? T.white : T.dim); }
+    if (!p.fine) return;
+    text(m, c, "3", 0, -0.012, 0.034, z, T.white); text(m, c, "118", -0.075, -0.012, 0.019, z, T.white); text(m, c, "KM/H", -0.075, -0.030, 0.0052, z, T.accent);
+    for (int k = 0; k < 3; ++k) { const double y = -0.004 - 0.012 * k; line(m, c, {{0.050, y}, {0.100, y}}, 0.0032, z, T.dim); line(m, c, {{0.050, y}, {0.050 + 0.014 * (1 + (k * 5) % 3), y}}, 0.0032, z + 0.001, k == 1 ? T.red : T.accent); }
+}
+// One sheet of glass across the dash, bent round the driver: instruments, map, and music for the passenger.
+static void panorama(const CabinPlan& p, Msh& m) {
+    const auto& T = p.m; Dash D(p); const double xl = std::min(p.xDrv + 0.175, D.x1 - 0.06), xr = -std::min(p.xDrv + 0.10, D.x1 - 0.08), h = 0.122, yc = p.yDash + 0.030;
+    Chart c = [=](double a, double b, double q) { const double x = -a; return V{x, yc + b, p.zDash - 0.024 + 0.075 * x * x + 0.12 * b - q}; };      // a to the right, as everywhere
+    std::vector<V> pa; const int n = p.n(26, 8); for (int i = 0; i <= n; ++i) pa.push_back(c(-mix(xl, xr, double(i) / n), 0, -0.006));
+    sweep(m, pa, {0, 1, 0.12}, rrect(0.012, h, 0.0055, p.n(3, 1)), [](int) { return 1.0; }, T.gloss, false, 1);
+    for (double x : {0.62 * xl, 0.55 * xr}) sweep(m, {c(-x, -0.02, -0.010), c(-x, -0.075, -0.060)}, {0, 1, 0}, rrect(0.13, 0.030, 0.010, 3), [](int) { return 1.0; }, T.plastic, false, 1);
+    if (p.f >= 3) return;
+    const double z = 0.0026;
+    screenMap(p, m, shifted(c, -0.02, 0), 0.330, h - 0.016, z);
+    if (p.f >= 2) return;
+    Chart d = shifted(c, -p.xDrv, 0);
+    for (int s : {1, -1}) {
+        std::vector<P2> bg, fg; const double r = 0.035, val = s > 0 ? 0.58 : 0.30; const int k = p.n(26, 8);
+        for (int i = 0; i <= k; ++i) { const double t = double(i) / k, a = PI * (1.2 - 1.4 * t); P2 q{-s * 0.098 + r * std::cos(a), r * std::sin(a)}; bg.push_back(q); if (t <= val) fg.push_back(q); }
+        line(m, d, bg, 0.0040, z, T.dim); line(m, d, fg, 0.0040, z + 0.001, s > 0 ? T.accent : T.white);
+        if (p.fine) { text(m, d, s > 0 ? "72" : "81", -s * 0.098, 0.002, 0.020, z, T.white); text(m, d, s > 0 ? "KM/H" : "KW", -s * 0.098, -0.018, 0.0046, z, T.white); }
+    }
+    if (!p.fine) return;
+    for (double q : {-1.0, 1.0}) line(m, d, {{q * 0.034, -0.046}, {q * 0.008, 0.022}}, 0.0018, z, T.white);
+    text(m, d, "D", 0, 0.038, 0.011, z, T.accent);
+    Chart e = shifted(c, p.xDrv - 0.045, 0);      // passenger: cover picture, title, controls
+    plate(m, shifted(e, -0.070, 0.004), rrect(0.072, 0.072, 0.006, 3), z - 0.001, z, 0.0003, 1, T.dim, T.dim);
+    line(m, shifted(e, -0.070, 0.004), circle(0.020, 20), 0.0030, z + 0.001, T.accent, true);
+    text(m, e, "VALTORRE", 0.040, 0.022, 0.0095, z, T.white); line(m, e, {{-0.010, -0.004}, {0.090, -0.004}}, 0.0016, z, T.dim); line(m, e, {{-0.010, -0.004}, {0.036, -0.004}}, 0.0016, z + 0.001, T.accent);
+    plate(m, shifted(e, 0.040, -0.026), std::vector<P2>{{-0.005, -0.007}, {0.007, 0}, {-0.005, 0.007}}, z, z + 0.0008, 0.0002, 1, T.white, T.white);
+    for (int s : {1, -1}) line(m, e, {{0.040 + s * 0.026, -0.032}, {0.040 + s * 0.026, -0.020}}, 0.0016, z, T.white);
+}
 static void binnacle(const CabinPlan& p, Msh& m) {
+    if (p.look == LK_RETRO) return;                 // its instruments sit in the wood
+    if (p.look == LK_HYPER) { hyperDisplay(p, m); return; }
+    if (p.look == LK_PANORAMA) { panorama(p, m); return; }
     const auto& T = p.m; const double f = p.f; Dash D(p);
-    const bool wide = p.theme == TH_MODERN;
-    const double w = wide ? 0.305 : 0.340, h = wide ? 0.128 : 0.145, yc = p.yDash - (wide ? 0.018 : 0.028), zf = p.zDash - 0.012;
+    const bool wide = p.theme == TH_MODERN, cock = p.look == LK_COCKPIT, field = p.look == LK_FIELD;
+    const double w = wide ? 0.305 : cock ? 0.395 : field ? 0.300 : 0.340, h = wide ? 0.128 : cock ? 0.150 : field ? 0.125 : 0.145, yc = p.yDash - (wide ? 0.018 : 0.028), zf = p.zDash - 0.012;
     const int cn = p.n(6, 2);
     // outline: flat below, arched above
     auto outl = [&](double k) {
         double a = 0.5 * w - k, b = 0.5 * h - k;
+        if (field) return rpoly({{a, -b, 0.012}, {a, b, 0.016}, {-a, b, 0.016}, {-a, -b, 0.012}}, cn);
+        if (cock) return rpoly({{0.92 * a, -b, 0.030}, {a, -0.1 * b, 0.05}, {0.80 * a, 0.72 * b, 0.07}, {0.30 * a, b, 0.10}, {-0.30 * a, b, 0.10}, {-0.80 * a, 0.72 * b, 0.07}, {-a, -0.1 * b, 0.05}, {-0.92 * a, -b, 0.030}}, cn);
         return rpoly({{a, -b, 0.022}, {a, 0.25 * b, 0.05}, {0.62 * a, b, 0.05}, {-0.62 * a, b, 0.05}, {-a, 0.25 * b, 0.05}, {-a, -b, 0.022}}, cn);
     };
     // depth rows: from inside the dash back to the lip, round it and in again to the dial plate; the visor reaches farther at the top
@@ -793,6 +951,15 @@ static void binnacle(const CabinPlan& p, Msh& m) {
             line(m, c, {{0, 0.002}, {0, 0.014}}, 0.0014, z, T.accent);
             line(m, c, {{-0.030, -0.049}, {0.030, -0.049}}, 0.0010, z, T.dim);
         }
+    } else if (cock) {        // the rev counter in the middle, everything else around it, each in a deep tube
+        struct G { double x, y, r; int ma, mi; const char* const* n; double v; const char* u; };
+        for (const G& g : {G{0, 0.002, 0.056, 8, 5, kRpm, 0.12, "X1000"}, G{0.105, -0.004, 0.044, 12, 2, kSpd, 0.0, "KM/H"}, G{-0.092, -0.022, 0.026, 4, 2, kFew, 0.55, ""}, G{-0.150, -0.022, 0.026, 4, 2, kFew, 0.35, ""}, G{-0.121, 0.028, 0.0225, 4, 2, kFew, 0.7, ""}}) {
+            dial(p, m, shifted(c, g.x, g.y, 0.002), g.r, g.ma, g.mi, g.n, g.v, T.plastic, g.u);
+            if (f < 3) lathe(m, shifted(c, g.x, g.y, 0.002), {{g.r * 1.10, -0.002}, {g.r * 1.10, 0.0160}, {g.r * 1.075, 0.0172}, {g.r * 1.045, 0.0160}, {g.r * 1.00, 0.0055}}, p.n(40, 10), {T.plastic, T.metal, T.metal, T.plastic}, false);
+        }
+    } else if (field) {
+        dial(p, m, shifted(c, 0.062, 0.002, 0.002), 0.048, 12, 2, kSpd, 0.0, T.metal, "KM/H");
+        for (int i = 0; i < 4; ++i) dial(p, m, shifted(c, -0.030 - 0.058 * (i % 2), i < 2 ? 0.027 : -0.025, 0.002), 0.0225, 4, 2, kFew, 0.25 + 0.15 * i, T.metal);
     } else if (p.theme == TH_SPORT) {
         dial(p, m, shifted(c, 0, 0.004, 0.002), 0.054, 8, 5, rpm, 0.21, T.metal, "X1000");
         for (int s : {1, -1}) {
@@ -818,12 +985,18 @@ struct Console {
     const CabinPlan& p; Curve c; double sBend, w, yaw, zEnd; bool stack;
     static Curve path(const CabinPlan& p) {
         const double Z = p.zDash, T = p.yDash, y = p.yCon, ze = p.rear ? p.zHpF - 0.20 : p.zHpF - 0.12;
+        if (p.look == LK_RETRO || p.look == LK_FIELD)      // nothing but the tunnel, coming out from under the dash
+            return Curve({{Z + 0.16, y + 0.060, 0}, {Z + 0.05, y + 0.030, 0.10}, {Z - 0.10, y + 0.004, 0.20}, {p.zHpF + 0.10, y, 0.4}, {ze, y - 0.004, 0.03}, {ze + 0.012, p.yFloor + 0.02, 0}}, 10);
+        if (p.look == LK_PANORAMA)      // a low bridge, open under the dash
+            return Curve({{Z + 0.05, y + 0.052, 0}, {Z + 0.012, y + 0.052, 0.018}, {Z - 0.05, y + 0.026, 0.12}, {p.zHpF + 0.20, y, 0.4}, {ze, y - 0.004, 0.03}, {ze + 0.012, p.yFloor + 0.02, 0}}, 10);
+        if (p.look == LK_HYPER)         // a spine that rises in one slope from the seats to the dash
+            return Curve({{Z + 0.07, T - 0.085, 0}, {Z + 0.030, T - 0.085, 0.015}, {p.zHpF + 0.250, y + 0.012, 0.16}, {p.zHpF + 0.10, y, 0.3}, {ze, y - 0.004, 0.03}, {ze + 0.012, p.yFloor + 0.02, 0}}, 10);
         const double top = p.theme == TH_CLASSIC ? T - 0.055 : p.theme == TH_MODERN ? T - 0.122 : p.theme == TH_UPRIGHT ? T - 0.176 : T - 0.155;
         const double rb = p.sport ? 0.24 : 0.11, up = p.sport ? 0.075 : 0.03;   // sporty tunnels rise towards the dash
         const double z0 = p.theme == TH_CLASSIC ? Z - 0.022 : Z - 0.012;
         return Curve({{z0 + 0.05, top + 0.004, 0}, {z0, top, 0.012}, {z0 + (p.sport ? -0.02 : 0.004), y + up + 0.012, rb}, {p.zHpF + 0.20, y, 0.4}, {ze, y - 0.004, 0.03}, {ze + 0.012, p.yFloor + 0.02, 0}}, 10);
     }
-    explicit Console(const CabinPlan& q) : p(q), c(path(q)), w(q.wCon), yaw(q.theme == TH_CLASSIC ? 0.10 : 0), zEnd(q.rear ? q.zHpF - 0.20 : q.zHpF - 0.12) {
+    explicit Console(const CabinPlan& q) : p(q), c(path(q)), w(q.wCon), yaw(q.look == LK_COCKPIT ? 0.26 : q.theme == TH_CLASSIC && q.look != LK_RETRO ? 0.10 : 0), zEnd(q.rear ? q.zHpF - 0.20 : q.zHpF - 0.12) {
         double s = 0.10; while (s < c.L() && c.nrm(s).y < 0.5) s += 0.005; sBend = s;
     }
     double width(double s) const { return s < sBend ? mix(std::max(w, 0.118), w, ramp(sBend - 0.12, sBend, s)) : w; }
@@ -844,7 +1017,10 @@ static ConsoleLayout conLayout(const CabinPlan& p, const Console& C) {
     if (p.theme == TH_CLASSIC) { L.cup1 = L.arm0 - 0.008; L.cup0 = L.cup1 - 0.088; L.lev = C.sOfZ(p.zHpF + 0.33); }
     else { L.lev = C.sOfZ(p.zHpF + 0.315); L.cup1 = L.arm0 - 0.010; L.cup0 = L.cup1 - 0.090; }
     if (p.sport) { L.vent0 = 0; }
-    if (p.theme == TH_CLASSIC) { L.vent0 = 0.066; L.vent1 = 0.118; }
+    if (p.look == LK_RETRO) { L.lev = C.sOfZ(p.zHpF + 0.36); L.cup0 = L.cup1 = 0; }
+    if (p.look == LK_FIELD) { L.lev = C.sOfZ(p.zHpF + 0.38); L.cup0 = L.cup1 = 0; }
+    if (p.look == LK_HYPER) L.cup0 = L.cup1 = 0;
+    if (p.theme == TH_CLASSIC && p.look != LK_RETRO) { L.vent0 = 0.066; L.vent1 = 0.118; }
     return L;
 }
 
@@ -853,7 +1029,8 @@ static void consoleBody(const CabinPlan& p, Msh& m) {
     auto ss = C.c.stations(0.045 * f, 0.22 * f);
     auto cutAt = [&](double s) { ss.erase(std::remove_if(ss.begin(), ss.end(), [&](double q) { return std::fabs(q - s) < 0.012 && q > 1e-6; }), ss.end()); ss.push_back(s); };
     const bool open = f < 3;
-    if (open) { cutAt(L.cup0); cutAt(L.cup1); if (L.vent1 > 0) { cutAt(L.vent0); cutAt(L.vent1); } }
+    const bool cups = L.cup1 > L.cup0, bare = p.look == LK_RETRO || p.look == LK_FIELD;
+    if (open) { if (cups) { cutAt(L.cup0); cutAt(L.cup1); } if (L.vent1 > 0) { cutAt(L.vent0); cutAt(L.vent1); } }
     std::sort(ss.begin(), ss.end());
     std::vector<Sta> st;
     for (double s : ss) {
@@ -869,13 +1046,78 @@ static void consoleBody(const CabinPlan& p, Msh& m) {
     for (int k = 1; k <= nr; ++k) { double a = 0.5 * PI * k / nr; lat.push_back({w - 0.010 + 0.010 * std::sin(a), 0, -0.010 + 0.010 * std::cos(a), 1}); }
     shell(m, st, lat, p.n(3, 1), 0.004, [&](int i, int z, int k, bool) {
         double s = 0.5 * (ss[size_t(i)] + ss[size_t(std::min(i + 1, int(ss.size()) - 1))]);
-        if (open && k < 2 && z != Z_SIDE && ((s > L.cup0 && s < L.cup1) || (L.vent1 > 0 && s > L.vent0 && s < L.vent1))) return -1;
+        if (open && k < 2 && z != Z_SIDE && ((cups && s > L.cup0 && s < L.cup1) || (L.vent1 > 0 && s > L.vent0 && s < L.vent1))) return -1;
+        if (bare) return p.look == LK_RETRO ? T.carpet : T.rubber;
+        if (p.look == LK_HYPER) return z == Z_SIDE ? T.leather2 : T.trim;
         if (z == Z_SIDE) return s < C.sBend ? T.plastic : p.theme == TH_CLASSIC || p.theme == TH_UPRIGHT ? T.plastic : T.leather2;
         return s > C.sBend - 0.02 && s < L.arm0 ? (z == 0 ? T.trim : T.plastic) : T.plastic; },
         [&](V q, int i) { return C.xf(q, ss[size_t(i)]); });
 }
 
+// levers that come straight out of the tunnel
+static void floorLevers(const CabinPlan& p, Msh& m) {
+    const auto& T = p.m; const double f = p.f; Console C(p); ConsoleLayout L = conLayout(p, C); const int cn = p.n(4, 1);
+    auto boot = [&](const Chart& g, double a, double b, double h, int ring) {      // folded gaiter in a frame
+        bezel(m, g, rrect(a + 0.020, b + 0.020, 0.020, cn), rrect(a + 0.004, b + 0.004, 0.016, cn), 0, 0.0060, 0.001, 0.002, ring, T.rubber);
+        const double B[][2] = {{1, 0.003}, {0.96, 0.16}, {0.74, 0.30}, {0.78, 0.38}, {0.56, 0.52}, {0.60, 0.60}, {0.38, 0.76}, {0.26, 1.0}};
+        std::vector<std::vector<V>> r; for (auto& k : B) { std::vector<V> o; for (auto& q : rrect(a * k[0], b * k[0], 0.42 * std::min(a, b) * k[0], cn)) o.push_back(g(q.x, q.y - 0.06 * k[1] * h, k[1] * h)); r.push_back(o); }
+        size_t f0 = m.F.size(); sheet(m, int(r.size()), int(r[0].size()), [&](int i, int j) { return r[size_t(i)][size_t(j)]; }, [&](int, int) { return p.look == LK_RETRO ? T.leather2 : T.rubber; }, false, true); m.outward(f0);
+    };
+    Chart g = C.at(L.lev);
+    if (p.look == LK_RETRO) {      // a cranked chrome lever with a wooden ball, a long handbrake, an ashtray
+        boot(g, 0.086, 0.104, 0.060, T.chrome);
+        std::vector<V> s = spline({g(0, -0.004, 0.050), g(0, 0.004, 0.105), g(0, -0.018, 0.165), g(0, -0.050, 0.225)}, p.n(5, 2)); tube(m, s, 0.0058, p.n(12, 5), T.chrome);
+        const V e = s.back(), d = unit(e - s[s.size() - 2]); Chart k = plane(e, {-1, 0, 0}, unit(cross(d, V{-1, 0, 0})));
+        const double r = 0.0225; std::vector<P2> ball; for (int i = 0; i <= p.n(10, 4); ++i) { const double a = PI * (0.12 + 0.88 * i / p.n(10, 4)); ball.push_back({std::max(0.0, r * std::sin(a)), r - r * std::cos(a) - 0.004}); }
+        size_t f0 = m.F.size(); lathe(m, k, ball, p.n(24, 8), std::vector<int>(ball.size() - 1, T.trim)); m.outward(f0);
+        Chart b = shifted(C.at(L.lev + 0.150), 0.040, 0);
+        std::vector<V> q = spline({b(0, 0.065, 0.006), b(0, 0.0, 0.026), b(0, -0.085, 0.048), b(0, -0.145, 0.060)}, p.n(4, 1)); const int nq = int(q.size());
+        sweep(m, q, {0, 1, 0}, rrect(0.018, 0.022, 0.008, p.n(4, 1)), [=](int i) { return 0.70 + 0.30 * ramp(0.4, 0.7, double(i) / (nq - 1)); }, T.chrome);
+        if (f < 3) { Chart a = shifted(C.at(L.lev + 0.140), -0.036, 0); plate(m, a, rrect(0.060, 0.090, 0.008, cn), -0.001, 0.0080, 0.0030, p.n(2, 1), T.chrome, T.chrome); plate(m, a, rrect(0.044, 0.070, 0.006, cn), 0.0075, 0.0090, 0.0006, 1, T.gloss, T.gloss); }
+        return;
+    }
+    boot(g, 0.110, 0.110, 0.085, T.metal);         // a long lever with a plain knob, beside it the short one for the transfer box
+    std::vector<V> s = spline({g(0, 0, 0.075), g(0, 0.010, 0.170), g(0, -0.020, 0.260), g(0, -0.050, 0.330)}, p.n(5, 2)); tube(m, s, 0.0072, p.n(12, 5), T.plastic);
+    auto head = [&](const std::vector<V>& w, double r, int mt) { const V e = w.back(), d = unit(e - w[w.size() - 2]); Chart k = plane(e, {-1, 0, 0}, unit(cross(d, V{-1, 0, 0}))); size_t f0 = m.F.size(); lathe(m, k, {{0.5 * r, -0.010}, {0.86 * r, 0.002}, {r, 0.016}, {0.90 * r, 0.030}, {0.55 * r, 0.038}, {0, 0.040}}, p.n(20, 7), {mt, mt, mt, mt, mt}); m.outward(f0); };
+    head(s, 0.0235, T.gloss);
+    Chart t = shifted(C.at(L.lev + 0.125), -0.030, 0); boot(t, 0.056, 0.056, 0.045, T.metal);
+    std::vector<V> u = spline({t(0, 0, 0.035), t(0, 0.004, 0.090), t(0, -0.012, 0.150)}, p.n(4, 2)); tube(m, u, 0.0060, p.n(10, 4), T.plastic); head(u, 0.0170, T.red);
+    Chart b = shifted(C.at(L.lev + 0.150), 0.044, 0);
+    std::vector<V> q = spline({b(0, 0.060, 0.006), b(0, 0.0, 0.030), b(0, -0.080, 0.056), b(0, -0.135, 0.070)}, p.n(4, 1));
+    sweep(m, q, {0, 1, 0}, rrect(0.022, 0.024, 0.009, p.n(4, 1)), [](int) { return 1.0; }, T.rubber);
+}
+// the spine of the hyper car: an upright screen in the slope, guarded switches, a start button under a red flap, three gear keys
+static void hyperSpine(const CabinPlan& p, Msh& m) {
+    const auto& T = p.m; Console C(p); const int cn = p.n(5, 1); const double w = 2 * C.w;
+    const double s0 = 0.045, s1 = std::max(s0 + 0.12, std::min(s0 + 0.215, C.sOfZ(p.zHpF + 0.33) - 0.01)), h = s1 - s0;
+    Chart c = shifted(C.at(0.5 * (s0 + s1)), 0, 0, 0.0065);
+    plate(m, c, rrect(w - 0.030, h, 0.010, cn), -0.010, 0, 0.0024, p.n(2, 1), T.metal, T.gloss);
+    if (p.f < 3) {
+        const double iw = w - 0.046, z = 0.0014; auto tile = [&](double y, double th, int mt) { plate(m, shifted(c, 0, y), rrect(iw, th, 0.004, p.n(3, 1)), 0, z, 0.0003, 1, mt, mt); };
+        tile(0.24 * h, 0.40 * h, T.dim); tile(-0.14 * h, 0.26 * h, T.dim); tile(-0.38 * h, 0.14 * h, T.dim);
+        if (p.fine) {
+            std::vector<P2> tr; for (int i = 0; i < 40; ++i) { const double a = 2 * PI * i / 40, r = 1 + 0.28 * std::sin(2 * a + 0.7) + 0.16 * std::cos(3 * a); tr.push_back({0.23 * iw * r * std::cos(a), 0.24 * h + 0.115 * h * r * std::sin(a)}); }
+            line(m, c, tr, 0.0024, z + 0.001, T.white, true); line(m, c, {tr[4], tr[5], tr[6], tr[7], tr[8], tr[9], tr[10]}, 0.0030, z + 0.002, T.red);
+            text(m, c, "1:24.6", 0, -0.10 * h, 0.017, z + 0.001, T.white); text(m, c, "PIST", 0, -0.20 * h, 0.0075, z + 0.001, T.accent);
+            for (int i = 0; i < 4; ++i) line(m, c, circle(0.0065, 12, {(i - 1.5) * 0.22 * iw, -0.38 * h}), 0.0012, z + 0.001, i ? T.white : T.accent, true);
+        }
+    }
+    double s = s1 + 0.026; Chart t = C.at(s);
+    plate(m, t, rrect(w - 0.030, 0.034, 0.004, cn), -0.001, 0.0030, 0.0012, 1, T.metal, T.gloss);
+    const int n = std::max(3, int((w - 0.040) / 0.030));
+    for (int i = 0; i < n; ++i) { const double x = (i - 0.5 * (n - 1)) * 0.029; toggle(p, m, shifted(t, x, 0, 0.0030), i % 2 ? -0.011 : 0.011, T.metal);
+        if (p.f < 2) for (int e : {1, -1}) { std::vector<V> q = {t(x + e * 0.0115, -0.013, 0.003), t(x + e * 0.0115, -0.012, 0.020), t(x + e * 0.0115, 0.0, 0.025), t(x + e * 0.0115, 0.012, 0.020), t(x + e * 0.0115, 0.013, 0.003)}; tube(m, spline(q, 2), 0.0014, 5, T.metal, false, 1); } }
+    s += 0.052; Chart b = C.at(s);
+    lathe(m, b, {{0.0270, -0.001}, {0.0270, 0.0060}, {0.0250, 0.0080}, {0.0215, 0.0080}, {0.0205, 0.0050}, {0, 0.0062}}, p.n(32, 8), {T.metal, T.metal, T.metal, T.gloss, T.red});
+    if (p.fine) text(m, b, "START", 0, 0, 0.0062, 0.0074, T.white);
+    s += 0.050; Chart g = C.at(s); static const char* const K[] = {"R", "N", "D"};
+    for (int i = 0; i < 3; ++i) { Chart k = shifted(g, (i - 1) * 0.046, 0); plate(m, k, rrect(0.040, 0.030, 0.005, cn), -0.001, 0.0065, 0.0020, p.n(2, 1), T.metal, T.gloss); if (p.fine) text(m, k, K[i], 0, 0, 0.0110, 0.0078, i == 2 ? T.accent : T.white); }
+    // a pad for the arm behind them
+    const double za = C.c.at(s + 0.030).x, zb = C.zEnd + 0.03; if (za - zb > 0.10) plate(m, plane({0, p.yCon - 0.004, 0.5 * (za + zb)}, {-1, 0, 0}, {0, 0, 1}), rrect(w - 0.020, za - zb, 0.022, cn), 0, 0.030, 0.011, p.n(4, 2), T.leather2, T.leather2, 0.004, p.n(2, 1), true);
+}
 static void consoleDetail(const CabinPlan& p, Msh& m) {
+    if (p.look == LK_RETRO || p.look == LK_FIELD) { floorLevers(p, m); return; }
+    if (p.look == LK_HYPER) { hyperSpine(p, m); return; }
     const auto& T = p.m; const double f = p.f; Console C(p); ConsoleLayout L = conLayout(p, C); const int cn = p.n(4, 1);
     // ---- cup holders: a plate with two real wells
     if (f < 3) {
@@ -910,6 +1152,18 @@ static void consoleDetail(const CabinPlan& p, Msh& m) {
     if (f < 3) for (int s : {1, -1}) {
         std::vector<V> a; for (double q = C.sBend - 0.03; q < L.arm0 - 0.004; q += 0.028) a.push_back(C.at(q)(s * (C.width(q) - 0.0085), 0, 0.0010));
         sweep(m, a, {0, 1, 0}, {{0.0045, -0.001}, {0.0035, 0.0018}, {0, 0.0026}, {-0.0035, 0.0018}, {-0.0045, -0.001}}, [](int) { return 1.0; }, T.metal);
+    }
+    if (p.look == LK_PANORAMA) {      // no lever: a turning ring of metal and glass, a charging tray, all else is on the screen
+        Chart k = C.at(L.lev + 0.030);
+        lathe(m, k, {{0.0330, -0.001}, {0.0330, 0.0020}, {0.0290, 0.0030}, {0.0280, 0.0170}, {0.0262, 0.0190}, {0.0225, 0.0190}, {0.0215, 0.0170}, {0, 0.0178}}, p.n(40, 10), {T.gloss, T.gloss, T.metal, T.metal, T.metal, T.metal, T.gloss});
+        if (p.fine) { text(m, k, "D", 0, 0, 0.0130, 0.0192, T.accent); for (int i = 0; i < 36; ++i) { const double a = 2 * PI * i / 36; line(m, k, {{0.0236 * std::cos(a), 0.0236 * std::sin(a)}, {0.0252 * std::cos(a), 0.0252 * std::sin(a)}}, 0.0006, 0.0194, T.rubber); } }
+        for (int s : {1, -1}) for (int i = 0; i < 2; ++i) if (f < 3) button(p, m, shifted(k, s * 0.058, 0.014 - 0.026 * i), 0.030, 0.021, T.gloss, T.white, 2 + i + (s > 0));
+        const double a = 0.075, b = L.lev - 0.020; if (b - a > 0.09 && f < 3) {
+            Chart t = C.at(0.5 * (a + b)); const double l = b - a, wt = 2 * C.w - 0.030;
+            bezel(m, t, rrect(wt, l, 0.020, cn), rrect(wt - 0.010, l - 0.010, 0.016, cn), -0.001, 0.0070, 0.0014, 0.0020, T.metal, T.leather2);
+            for (int s : {1, -1}) plate(m, shifted(t, s * 0.25 * (wt - 0.018), 0), rrect(0.46 * (wt - 0.018), l - 0.022, 0.012, cn), 0.001, 0.0046, 0.0018, 1, T.rubber, T.rubber);
+        }
+        return;
     }
     // ---- gear lever
     Chart g = C.at(L.lev);
@@ -987,7 +1241,7 @@ static void consoleDetail(const CabinPlan& p, Msh& m) {
 
 // free standing centre display (all but the classic theme, which has a radio)
 static void centreDisplay(const CabinPlan& p, Msh& m) {
-    const auto& T = p.m; if (p.theme == TH_CLASSIC) return;
+    const auto& T = p.m; if (p.theme == TH_CLASSIC || p.look == LK_HYPER || p.look == LK_PANORAMA || p.look == LK_FIELD) return;
     const bool tall = p.sport; const double w = tall ? 0.215 : p.theme == TH_UPRIGHT ? 0.225 : 0.285, h = tall ? 0.125 : p.theme == TH_UPRIGHT ? 0.135 : 0.150;
     double y = p.theme == TH_MODERN ? p.yDash + 0.022 : p.theme == TH_UPRIGHT ? p.yDash + 0.018 : p.yDash + 0.004;
     Chart c = plane({0, y, p.zDash - 0.030}, {-1, 0, 0.055}, {0, 1, 0.13});
@@ -999,47 +1253,78 @@ static void centreDisplay(const CabinPlan& p, Msh& m) {
 
 // ------------------------------------------------------------------ steering wheel and column
 static void steering(const CabinPlan& p, Msh& m) {
-    const auto& T = p.m; const double f = p.f, cs = std::cos(p.tilt), sn = std::sin(p.tilt), R = p.sport ? 0.176 : p.theme == TH_UPRIGHT ? 0.192 : 0.184;
+    const bool retro = p.look == LK_RETRO, hyper = p.look == LK_HYPER, pano = p.look == LK_PANORAMA, field = p.look == LK_FIELD, cock = p.look == LK_COCKPIT, thin = retro || field;
+    const auto& T = p.m; const double f = p.f, cs = std::cos(p.tilt), sn = std::sin(p.tilt), R = retro ? 0.193 : field ? 0.196 : hyper ? 0.170 : p.sport ? 0.176 : p.theme == TH_UPRIGHT ? 0.192 : 0.184;
     const bool flat = p.sport;
     Chart c = plane(p.wheel, {-1, 0, 0}, {0, cs, sn});   // c: towards the driver
     // ---- rim
     const int nu = p.n(72, 18), nv = p.n(14, 6);
     auto rim = [&](double a, double r) {
         double x = r * std::cos(a), y = r * std::sin(a);
+        if (pano || hyper) {      // squared off: a little for the one, a lot for the other
+            const double e = pano ? 0.80 : 0.72, X = r * std::copysign(std::pow(std::fabs(std::cos(a)), e), std::cos(a)), Y = r * (pano ? 0.92 : 0.80) * std::copysign(std::pow(std::fabs(std::sin(a)), e), std::sin(a)); return P2{X, Y};
+        }
         if (flat) { double lim = -0.86 * r; if (y < lim + 0.03) { double t = (lim + 0.03 - y); y = lim + 0.03 - 0.03 * (1 - std::exp(-t / 0.03)); } }
         return P2{x, y};
     };
-    auto grip = [&](double a) { double q = std::fabs(std::fabs(a > PI ? a - 2 * PI : a) - 0.5 * PI); q = 0.5 * PI - q; double g = std::exp(-std::pow((q - 0.42) / 0.20, 2)); return 1 + (a < PI ? 0.16 * g : 0.0); };
+    auto grip = [&](double a) { double q = std::fabs(std::fabs(a > PI ? a - 2 * PI : a) - 0.5 * PI); q = 0.5 * PI - q; double g = std::exp(-std::pow((q - 0.42) / 0.20, 2)); return 1 + (a < PI && !thin ? 0.16 * g : 0.0); };
     size_t f0 = m.F.size();
-    const double bar = p.theme == TH_CLASSIC ? 0.0138 : 0.0158;
+    const double bar = retro ? 0.0108 : field ? 0.0118 : cock ? 0.0152 : p.theme == TH_CLASSIC ? 0.0138 : 0.0158;
     std::vector<P2> pc(static_cast<size_t>(nu)), po(static_cast<size_t>(nu));
     for (int i = 0; i < nu; ++i) { double a = 2 * PI * i / nu; pc[size_t(i)] = rim(a, R); P2 q = rim(a + 0.01, R) - rim(a - 0.01, R); po[size_t(i)] = P2{q.y, -q.x} * (1 / len(q)); }
     sheet(m, nu, nv, [&](int i, int j) {
         double b = 2 * PI * j / nv, g = grip(2 * PI * i / nu), k = std::cos(b);
         P2 q = pc[size_t(i)] + po[size_t(i)] * (bar * 0.93 * g * k); return c(q.x, q.y, 0.030 + bar * 1.08 * g * std::sin(b)); },
-        [&](int i, int) { double a = std::fmod(2 * PI * (i + 0.5) / nu, PI); bool side = a < 0.62 || a > PI - 0.62; return p.sport && !side && f < 3 ? T.soft : T.leather2; }, true, true);
+        [&](int i, int) { double a = std::fmod(2 * PI * (i + 0.5) / nu, PI); bool side = a < 0.62 || a > PI - 0.62; if (retro) return T.trim; if (field) return T.rubber; return p.sport && !side && f < 3 ? T.soft : T.leather2; }, true, true);
     m.outward(f0);
-    if (p.fine) {   // stitching round the inside
+    if (p.fine && !thin) {   // stitching round the inside
         std::vector<V> q; for (int i = 0; i < nu; ++i) { P2 k = pc[size_t(i)] - po[size_t(i)] * (bar * 0.93 * grip(2 * PI * i / nu) + 0.0002); q.push_back(c(k.x, k.y, 0.030)); }
         stitches(m, q, c(0, 0, 1) - c(0, 0, 0), 0.0072, 0.0010, T.thread, true);
-        if (p.sport) { std::vector<V> b; for (int j = 0; j < 14; ++j) { double t = 2 * PI * j / 14; b.push_back(c(0, R + (bar + 0.0006) * std::cos(t) * 0.94, 0.030 + (bar + 0.0006) * 1.08 * std::sin(t))); } tube(m, b, 0.0018, 5, T.red, true); }
+        if (p.sport && !hyper) { std::vector<V> b; for (int j = 0; j < 14; ++j) { double t = 2 * PI * j / 14; b.push_back(c(0, R + (bar + 0.0006) * std::cos(t) * 0.94, 0.030 + (bar + 0.0006) * 1.08 * std::sin(t))); } tube(m, b, 0.0018, 5, T.red, true); }
     }
     // ---- spokes: plates that sink from the rim to the boss
     auto dish = [&](const Chart& k) { return Chart([=](double x, double y, double z) { double r = std::hypot(x, y) / R; return k(x, y, z + 0.022 * r * r + 0.002); }); };
     Chart d = dish(c); const int cn = p.n(5, 1), rg = p.n(3, 1);
+    if (thin) {      // flat metal spokes: drilled ones in the retro wheel, plain rods in the field one
+        const std::vector<double> an = retro ? std::vector<double>{0.0, PI, 1.5 * PI} : std::vector<double>{0.10, PI - 0.10, 1.30 * PI, 1.70 * PI};
+        for (double a : an) {
+            const double ca = std::cos(a), sa = std::sin(a); Chart k = [=](double x, double y, double z) { return d(x * ca - y * sa, x * sa + y * ca, z); };
+            const double w0 = retro ? 0.0170 : 0.0105, w1 = retro ? 0.0125 : 0.0085;
+            plate(m, k, rpoly({{0.030, -w0, 0.004}, {R - 0.001, -w1, 0.003}, {R - 0.001, w1, 0.003}, {0.030, w0, 0.004}}, cn), 0.000, retro ? 0.0032 : 0.0065, 0.0010, 1, retro ? T.chrome : T.plastic, retro ? T.chrome : T.plastic, 0, rg, true);
+            if (retro && f < 3) for (int i = 0; i < 4; ++i) lathe(m, shifted(k, 0.068 + 0.027 * i, 0, 0.0032), {{0.0078 - 0.0007 * i, -0.0002}, {0.0074 - 0.0007 * i, 0.0008}, {0.0064 - 0.0007 * i, 0.0002}, {0, 0.0003}}, p.n(16, 6), {T.metal, T.metal, T.rubber});
+        }
+        if (retro) lathe(m, shifted(c, 0, 0, 0.006), {{0.0480, -0.006}, {0.0480, 0.006}, {0.0440, 0.0105}, {0.0345, 0.0120}, {0.0330, 0.0105}, {0.0325, 0.0150}, {0.0280, 0.0195}, {0.0150, 0.0218}, {0, 0.0222}}, p.n(40, 10), {T.chrome, T.chrome, T.chrome, T.chrome, T.gloss, T.gloss, T.gloss, T.gloss});
+        else pillow(m, shifted(c, 0, 0, 0.004), 0.052, 0.052, 0.026, 0.9, 0.6, p.n(28, 9), p.n(10, 4), T.plastic);
+        if (p.fine) { Chart q = shifted(c, 0, 0, retro ? 0.0282 : 0.030); plate(m, q, std::vector<P2>{{0.0075, 0.0060}, {-0.0075, 0.0060}, {0, -0.0085}}, -0.001, 0.0008, 0.0004, 1, T.chrome, T.chrome); }
+        // a slender column with one stalk
+        V back = c(0, 0, -0.004) - c(0, 0, 0), o = p.wheel + back, e{p.xDrv, std::min(p.yDash - 0.10, p.wheel.y - 0.055), p.zDash + 0.05};
+        const int np = p.n(6, 2); std::vector<V> pa; for (int i = 0; i <= np; ++i) pa.push_back(o + (e - o) * (double(i) / np));
+        tube(m, pa, retro ? 0.021 : 0.026, p.n(20, 7), retro ? T.metal : T.plastic, false, 1);
+        if (f < 3) { Chart k = shifted(c, 0, 0, -0.050); std::vector<V> st = spline({k(-0.015, 0.006, 0), k(-0.085, 0.014, 0.002), k(-0.150, 0.024, 0.010)}, p.n(4, 1)); tube(m, st, 0.0034, p.n(8, 4), T.chrome); V d2 = unit(st.back() - st[st.size() - 2]); tube(m, {st.back(), st.back() + d2 * 0.018}, 0.0070, p.n(12, 5), retro ? T.lens : T.rubber); }
+        return;
+    }
+    const double Rs = hyper ? 0.985 * R : R;
     for (int s : {1, -1}) {
-        std::vector<P3> o = {{0.040, -0.034, 0.01}, {R - 0.030, -0.020, 0.02}, {R - 0.004, -0.040, 0.004}, {R - 0.002, 0.030, 0.004}, {R - 0.035, 0.014, 0.02}, {0.040, 0.026, 0.01}};
+        std::vector<P3> o = {{0.040, -0.034, 0.01}, {Rs - 0.030, -0.020, 0.02}, {Rs - 0.004, -0.040, 0.004}, {Rs - 0.002, 0.030, 0.004}, {Rs - 0.035, 0.014, 0.02}, {0.040, 0.026, 0.01}};
         if (s < 0) { for (auto& q : o) q.x = -q.x; std::reverse(o.begin(), o.end()); }
         plate(m, d, rpoly(o, cn), -0.010, 0.004, 0.003, p.n(2, 1), T.plastic, T.plastic, 0, rg, true);
         if (f < 3) {   // key pads
             Chart k = shifted(d, s * 0.097, -0.002, 0.004);
             plate(m, k, rrect(0.058, 0.034, 0.010, cn), -0.001, 0.0024, 0.0009, 1, T.metal, T.gloss);
             for (int i = 0; i < 2; ++i) button(p, m, shifted(k, s * (0.0125 - 0.025 * i), 0.0075, 0.0024), 0.0200, 0.0125, T.plastic, T.white, i ? 5 : 0);
-            if (p.theme == TH_CLASSIC) button(p, m, shifted(k, 0, -0.0085, 0.0024), 0.044, 0.0110, T.plastic, T.white, 0);
+            if (p.theme == TH_CLASSIC || p.look == LK_UPRIGHT) button(p, m, shifted(k, 0, -0.0085, 0.0024), 0.044, 0.0110, T.plastic, T.white, 0);
             else { Chart q = shifted(k, 0, -0.0080, 0.0024); std::vector<P2> pr{{0.0058, 0}, {0.0058, 0.003}, {0.0045, 0.0045}, {0, 0.0048}}; lathe(m, q, pr, p.n(14, 6), {T.metal}); for (int i : {1, -1}) button(p, m, shifted(q, i * 0.0165, 0), 0.0165, 0.0105, T.plastic, T.white, 3); }
         }
     }
-    if (p.theme == TH_CLASSIC || p.theme == TH_UPRIGHT) {   // two lower spokes
+    if (pano) {        // two spokes only: a line of light in the boss instead
+        line(m, shifted(c, 0, 0, 0), {{-0.030, -0.040}, {0.030, -0.040}}, 0.0016, 0.0300, T.accent);
+    } else if (hyper) {   // two turning switches and a red key below the boss
+        const double lo = -0.80 * R + 0.004;
+        plate(m, d, rpoly({{0.050, -0.030, 0.006}, {-0.050, -0.030, 0.006}, {-0.062, lo, 0.008}, {0.062, lo, 0.008}}, cn), -0.010, 0.004, 0.003, p.n(2, 1), T.trim, T.trim, 0, rg, true);
+        if (f < 3) for (int s : {1, -1}) { knob(p, m, shifted(d, s * 0.036, 0.5 * (lo - 0.035), 0.004), 0.0130, 0.015); button(p, m, shifted(d, s * 0.062, 0.036, 0.004), 0.018, 0.013, s > 0 ? T.red : T.accent, T.white, 0); }
+    } else if (cock) {      // one broad lower spoke
+        plate(m, d, rpoly({{0.044, -0.030, 0.006}, {-0.044, -0.030, 0.006}, {-0.030, -R + 0.040, 0.02}, {-0.046, -R + 0.004, 0.004}, {0.046, -R + 0.004, 0.004}, {0.030, -R + 0.040, 0.02}}, cn), -0.010, 0.003, 0.003, p.n(2, 1), T.soft, T.soft, 0, rg, true);
+    } else if (p.theme == TH_CLASSIC || p.theme == TH_UPRIGHT) {   // two lower spokes
         for (int s : {1, -1}) { std::vector<P3> o = {{s * 0.006, -0.030, 0.004}, {s * 0.020, -R + 0.03, 0.02}, {s * 0.014, -R + 0.004, 0.003}, {s * 0.062, -R * 0.94 + 0.004, 0.003}, {s * 0.046, -R + 0.05, 0.02}, {s * 0.042, -0.030, 0.004}}; if (s < 0) std::reverse(o.begin(), o.end()); plate(m, d, rpoly(o, cn), -0.010, 0.003, 0.003, p.n(2, 1), T.plastic, T.plastic, 0, 1, true); }
     } else {   // one split lower spoke with a metal surround
         double lo = flat ? -0.86 * R + 0.012 : -R + 0.006;
@@ -1054,7 +1339,7 @@ static void steering(const CabinPlan& p, Msh& m) {
     if (p.fine) { plate(m, shifted(c, 0, 0, 0.0345), std::vector<P2>{{0.0075, 0.0060}, {-0.0075, 0.0060}, {0, -0.0085}}, 0.0024, 0.0042, 0.0006, 1, T.metal, T.metal);
         if (p.theme != TH_CLASSIC) for (int s : {1, -1}) line(m, shifted(c, 0, 0, 0.0), {{s * 0.020, 0.040}, {s * 0.045, 0.004}, {s * 0.030, -0.038}}, 0.0012, 0.0372, T.rubber); }
     // ---- paddles
-    if (p.theme != TH_CLASSIC && p.theme != TH_UPRIGHT && f < 3) for (int s : {1, -1}) {
+    if (p.theme != TH_CLASSIC && p.theme != TH_UPRIGHT && !pano && f < 3) for (int s : {1, -1}) {
         std::vector<P3> o = {{0.092, -0.020, 0.006}, {0.128, -0.030, 0.012}, {0.146, 0.010, 0.02}, {0.138, 0.058, 0.010}, {0.116, 0.052, 0.012}, {0.096, 0.018, 0.012}};
         if (s < 0) { for (auto& q : o) q.x = -q.x; std::reverse(o.begin(), o.end()); }
         plate(m, shifted(c, 0, 0, -0.012), rpoly(o, cn), 0, 0.0045, 0.0014, 1, T.metal, T.metal, 0, 0, true);
@@ -1255,7 +1540,8 @@ static void lining(const CabinPlan& p, Msh& m) {
         double ye = p.b.y_e(c.z);
         double lo = std::min({h.P[size_t(tq[0])].y, h.P[size_t(tq[1])].y, h.P[size_t(tq[2])].y});
         const bool foot = (c.z > p.zCowl - 0.20 && c.y < D.y_cowl + 0.05) || (!D.is_hatch && c.z < D.z_blb + 0.08 && c.y < D.y_belt_r + 0.06);   // dark around the feet of the screens
-        int mt = lo > ye - 0.012 ? (foot ? T.plastic : T.head) : c.y > p.yFloor + 0.16 ? T.leather2 : T.carpet;
+        const bool shut = (edge[size_t(tq[0])] | edge[size_t(tq[1])] | edge[size_t(tq[2])]) & 2 && c.y < ye + 0.07;      // the narrow bits by the door shut line are dark, like the seal
+        int mt = lo > ye - 0.012 ? (foot || (D.soft && shut) ? T.plastic : T.head) : c.y > p.yFloor + 0.16 ? T.leather2 : T.carpet;
         m.tri(v[0], v[2], v[1], mt);
     }
     m.shade(p.f < 3 ? 100 : 70);   // smooth all over; only an edge that turns right back keeps its two sides apart
@@ -1343,6 +1629,20 @@ static void pillarAndBelt(const CabinPlan& p, Msh& m) {
             return V{x - dep * pr[size_t(j)].y - 0.4 * hd, y, zp + (w + 2 * hd) * pr[size_t(j)].x}; },
             [&](int i, int) { return ys[size_t(i)] > p.b.y_e(zp) - 0.02 ? T.head : T.plastic; });
         m.towards(f0, {-1, 0, 0});
+        // the outer face between the two doors, seen when they are open: a steel post with a flange on either side, and the latch strikers
+        auto post = [&](double u, double y, double out) {
+            const double ye = p.b.y_e(zp), up = ramp(ye - 0.10, ye + 0.04, y), w = mix(0.090, 0.074, up), hd = y > yTop - 0.10 ? 0.02 * ramp(yTop - 0.10, yTop, y) : 0; double x = p.skin(zp, y) - mix(0.020, 0.014, up);
+            if (y > ye - 0.16) x = std::min(x, mix(x, p.doorAt(p.door[0], p.door[0].xg, zp) - 0.004, ramp(ye - 0.16, ye - 0.02, y) * (1 - ramp(ye, ye + 0.05, y))));
+            return V{x - 0.4 * hd + out, y, zp + (w + 2 * hd) * u};
+        };
+        static const double pu[][2] = {{-0.5, 0}, {-0.40, 0.0005}, {-0.34, 0.0050}, {0.34, 0.0050}, {0.40, 0.0005}, {0.5, 0}};
+        f0 = m.F.size(); sheet(m, n + 1, 6, [&](int i, int j) { return post(pu[j][0], ys[size_t(i)], pu[j][1]); }, [&](int, int j) { return j == 0 || j == 4 ? T.rubber : T.plastic; }); m.towards(f0, {1, 0, 0});
+        if (f < 3) {
+            const double y = p.b.y_e(zp) - 0.24; Chart s = plane(post(0.36, y, 0.0030), {0, 0, -1}, {0, 1, 0});      // ahead of the seam, where the front door latches
+            plate(m, s, rrect(0.024, 0.062, 0.005, p.n(4, 1)), -0.002, 0.0030, 0.0010, 1, T.metal, T.metal);
+            tube(m, spline({s(0.004, 0.018, 0.002), s(0.003, 0.017, 0.0055), s(-0.003, 0.0, 0.0060), s(0.003, -0.017, 0.0055), s(0.004, -0.018, 0.002)}, p.n(3, 1)), 0.0034, p.n(8, 4), T.chrome);
+            for (int e : {1, -1}) lathe(m, shifted(s, 0, e * 0.024), {{0.0050, 0.002}, {0.0050, 0.0048}, {0.0036, 0.0058}, {0, 0.0058}}, p.n(10, 5), {T.metal});
+        }
     }
     if (f > 3) return;
     // ---- belt: D-ring, band down to the reel, tongue plate, lower anchor
@@ -1357,7 +1657,7 @@ static void pillarAndBelt(const CabinPlan& p, Msh& m) {
     Chart c = plane(a + V{0.010, 0.030, 0}, {0, 0, 1}, unit(V{a.x - k.x, a.y - k.y, 0}));   // looks inwards
     plate(m, c, rrect(0.050, 0.075, 0.018, p.n(5, 1)), -0.012, 0.0070, 0.005, p.n(3, 1), T.plastic, T.plastic, 0.0015, 1);
     bezel(m, shifted(c, 0, -0.030, 0.004), rrect(0.066, 0.026, 0.010, p.n(4, 1)), rrect(0.052, 0.010, 0.004, p.n(4, 1)), 0, 0.0100, 0.003, 0.003, T.metal, T.rubber);
-    V t = k + V{-0.0125, 0.10, 0.004};
+    V t = k + V{-0.0125, 0.10, 0.004}; if (p.four) t.x = std::min(t.x, P(t.y, 0.018).x - 0.0125);
     plate(m, plane(t, {0, 0, 1}, {0, 1, 0}), rrect(0.056, 0.034, 0.008, p.n(4, 1)), -0.004, 0.0055, 0.0028, 1, T.plastic, T.plastic, 0, 0, true);
     plate(m, plane(t + V{0, -0.028, 0}, {0, 0, 1}, {0, 1, 0}), rrect(0.026, 0.034, 0.004, 1), 0, 0.0025, 0.0006, 1, T.metal, T.metal, 0, 0, true);
     plate(m, plane(e + V{0.006, -0.035, 0}, {0, 0, 1}, {0, 1, 0}), rrect(0.062, 0.110, 0.014, p.n(4, 1)), -0.02, 0.0085, 0.005, 1, T.plastic, T.plastic);
@@ -1506,7 +1806,12 @@ static void doorCardMesh(const CabinPlan& p, int door, Msh& m) {
         for (P3 k : std::vector<P3>{{-0.105, 0.000, 0.012}, {-0.098, 0.35 * hgt, 0.034}, {-0.060, 0.55 * hgt, 0.044}, {0.040, 0.80 * hgt, 0.043}, {0.082, 0.95 * hgt, 0.034}, {0.092, hgt, 0.004}}) q.push_back(c(k.x, k.y, k.r));
         sweep(m, spline(q, p.n(5, 1)), {0, 1, 0}, rrect(0.019, 0.026, 0.009, p.n(4, 1)), [](int) { return 1.0; }, p.theme == TH_MODERN ? T.metal : T.soft);
     }
-    {   // ---- window switches on the front of the armrest
+    if (p.look == LK_RETRO || p.look == LK_FIELD) {   // ---- a crank winds the window
+        const double z = za + 0.10, L = D.seg(6, z); Chart c = shifted(D.on(6, z), 0, 0.42 * L);
+        lathe(m, c, {{0.0230, -0.001}, {0.0230, 0.0040}, {0.0170, 0.0090}, {0.0110, 0.0130}, {0, 0.0150}}, p.n(24, 7), {T.chrome, T.chrome, T.chrome, T.chrome});
+        sweep(m, spline({c(0, 0, 0.012), c(-0.040, -0.012, 0.017), c(-0.082, -0.026, 0.017)}, p.n(3, 1)), {1, 0, 0}, rrect(0.0075, 0.0130, 0.003, 2), [](int) { return 1.0; }, T.chrome);
+        lathe(m, shifted(c, -0.080, -0.0255, 0.018), {{0.0060, 0}, {0.0100, 0.006}, {0.0115, 0.018}, {0.0090, 0.027}, {0, 0.029}}, p.n(16, 6), {T.gloss, T.gloss, T.gloss, T.gloss});
+    } else {   // ---- window switches on the front of the armrest
         double z = std::min(D.A1 - 0.150, za + 0.19), w = door == 0 ? 0.118 : 0.066, L = D.seg(5, z); Chart c = shifted(D.on(5, z), 0, 0.50 * L);
         // armrest top: b runs outwards, so turn the plate with it
         plate(m, c, rrect(w, 0.044, 0.008, cn), -0.003, 0.0028, 0.0012, 1, T.metal, T.gloss);

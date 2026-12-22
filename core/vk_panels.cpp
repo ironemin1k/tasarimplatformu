@@ -411,6 +411,10 @@ Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, i
         beam(g, sgn, end ? 0.34f : 0.40f, y, end ? 0.125 : 0.125, sec, alu);
         g.at(0.62f, float((y - yb) / (yt - yb)), a, n);
         double z0 = a[2] - 0.17, x = std::min(0.46, double(a[0]));
+        for (float phi = 1; phi >= 0; phi -= 0.02f) for (double dy : {-0.065, 0.0, 0.065}) {      // behind the skin at its corners too: noses fall away downwards and outwards
+            float c[3], d[3]; g.at(phi, float(std::max(0.0, std::min(1.0, (y + dy - yb) / (yt - yb)))), c, d);
+            if (c[0] > x - 0.08 && c[0] < x + 0.08) z0 = std::min(z0, double(c[2]) - 0.060);
+        }
         double zAxle = (end ? -s.zR : s.zF) + (end ? s.archR : s.archF) * 0.4;
         for (double sx : {-1.0, 1.0}) {         // crash box, then the rail behind it
             double z1 = z0 - 0.13;
@@ -423,6 +427,10 @@ Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, i
         // ---- radiator pack behind the beam, held by a frame
         g.at(1, 0.5f, a, n);
         double zr = a[2] - 0.224, y0 = yb + 0.05, y1 = std::min(double(s.hoodFront[1]), yt) - 0.10, xr = 0.335;      // clear of a large lamp pushed all the way in
+        for (float phi = 1; phi >= 0; phi -= 0.02f) for (double yy : {y0 - 0.01, y0 + 0.03, y1 + 0.01}) {
+            float c[3], d[3]; g.at(phi, float(std::max(0.0, std::min(1.0, (yy - yb) / (yt - yb)))), c, d);
+            if (c[0] < xr + 0.025) zr = std::min(zr, double(c[2]) - 0.060);
+        }
         if (y1 - y0 > 0.15) {
             box(black, {-xr, y0, zr - 0.045}, {xr, y1, zr});
             int fins = lod >= 2 ? 0 : lod == 1 ? 12 : 26;

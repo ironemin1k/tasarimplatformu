@@ -1,6 +1,7 @@
 // vk_fascia.cpp - front and rear bumper designs (see vk_fascia.h)
 #include "vk_fascia.h"
 #include "vk_openings.h"
+#include "vk_sculpt.h"
 #include <cstring>
 
 namespace vg {
@@ -15,20 +16,78 @@ struct Hole {
 };
 enum Lip { L_NONE, L_THIN, L_SPLIT, L_SKID, L_RUBBER };
 struct Strip { float y, h, t; int mat; float phi; };      // height (share of the cover), size, thickness, where it ends (0 = the arch)
+// a pressing of the cover itself, laid out like the holes; depths and radii in metres, depth < 0 stands out
+struct Relief {
+    int zone; std::vector<P2> c; float r, depth, wall;
+    int run = 0; float from = 0, len = 0;    // fades in along: 1 outwards, 2 inwards, 3 upwards, 4 downwards; start (share), length (m)
+    int mat = -1;
+    float end = 0;                           // > 0: runs out sideways before this share of the width
+};
 struct Fascia {
     const char* name; int band;
     std::vector<Hole> holes;
     int lip;
     float darkY, darkX;                      // trim area: height (share of the zone), half width (share; >= 1: all round)
     std::vector<Strip> strips;
+    std::vector<Relief> relief;
+    float bevel = 0.018f, bevelDepth = 0.010f;      // sheet pressed in around every opening
 };
 
 std::vector<P2> quad(float x0, float x1, float y0, float y1, float in0 = 0, float in1 = 0) { return {{x0, y0}, {x1, y0}, {x1 - in1, y1}, {x0 + in0, y1}}; }
 std::vector<P2> mid(float wb, float wt, float y0, float y1) { return {{-wb, y0}, {wb, y0}, {wt, y1}, {-wt, y1}}; }
 const float kRound = -1;                     // a circle: c = {centre, {radius (m), 0}}
 
+// a crease across the cover: sharp at its upper edge, under which the sheet falls back and comes out again further down
+Relief brow(float x0, float y0, float x1, float y1, float depth, float len) { return {Z_MID, {{-x1, -0.10f}, {x1, -0.10f}, {x1, y1}, {x0, y0}, {-x0, y0}, {-x1, y1}}, 0.010f, depth, 0.009f, 3, y0, len, -1, x1 < 1 ? x1 : 0.f}; }
+void frontReliefs(std::vector<Fascia>& D) {
+    // Şehir: one calm crease that rises towards the wheels, a valance below
+    D[0].relief = {brow(0.62f, 0.96f, 1.05f, 1.22f, 0.013f, 0.090f)};
+    // Hiper Kanal: the whole corner is a black channel, the middle stands out between them like a keel
+    D[1].relief = {{Z_SIDE, {{0.56f, -0.02f}, {1.04f, 0.00f}, {1.08f, 1.02f}, {0.86f, 0.92f}, {0.60f, 0.60f}}, 0.018f, 0.032f, 0.017f, 2, 1.06f, 0.12f, G_FRAME}};
+    // Prestij Krom: wide recess behind the lower intakes, a fine line above
+    D[2].relief = {{Z_SIDE, {{0.56f, 0.02f}, {1.10f, 0.05f}, {1.10f, 0.62f}, {0.60f, 0.52f}}, 0.026f, 0.017f, 0.013f, 2, 1.08f, 0.14f}, {Z_SIDE, {{0.60f, 0.76f}, {1.08f, 0.88f}, {1.08f, 0.96f}, {0.60f, 0.82f}}, 0.008f, 0.008f, 0.008f, 1, 0.60f, 0.12f}};
+    // Kas: heavy brow over the mouth, lamps sunk in square corners
+    D[3].relief = {brow(0.66f, 1.12f, 1.05f, 1.16f, 0.016f, 0.075f), {Z_SIDE, {{0.68f, 0.06f}, {1.08f, 0.10f}, {1.08f, 0.68f}, {0.72f, 0.68f}}, 0.022f, 0.022f, 0.013f, 2, 1.06f, 0.12f}};
+    // Arazi Çeliği: a steel beam: raised centre plate, pressed ends
+    D[4].relief = {{Z_MID, mid(0.52f, 0.50f, 0.02f, 1.02f), 0.020f, -0.016f, 0.014f}, {Z_SIDE, quad(0.58f, 0.90f, 0.14f, 0.92f), 0.018f, 0.013f, 0.011f}};
+    // Üç Ağız GT: slim upright channels at the corners, open towards the wheel
+    D[5].relief = {{Z_SIDE, {{0.68f, -0.04f}, {1.06f, 0.00f}, {1.12f, 1.02f}, {0.84f, 0.96f}}, 0.020f, 0.030f, 0.016f, 2, 1.09f, 0.13f, G_FRAME}, brow(0.60f, 1.10f, 0.80f, 1.12f, 0.011f, 0.070f)};
+    // Arkadan Motorlu: one long recess for lamp line and intake
+    D[6].relief = {{Z_SIDE, {{0.42f, -0.02f}, {1.10f, 0.00f}, {1.10f, 0.82f}, {0.42f, 0.80f}}, 0.026f, 0.017f, 0.012f, 2, 1.09f, 0.14f}};
+    // Petek Spor: boomerang corners in black behind the honeycomb, a slash above
+    D[7].relief = {{Z_SIDE, {{0.60f, -0.02f}, {1.06f, 0.00f}, {1.10f, 0.96f}, {0.93f, 0.88f}, {0.62f, 0.42f}}, 0.014f, 0.030f, 0.015f, 2, 1.08f, 0.11f, G_FRAME}, {Z_SIDE, {{0.66f, 0.80f}, {1.06f, 1.10f}, {1.06f, 1.19f}, {0.66f, 0.88f}}, 0.006f, 0.010f, 0.009f, 1, 0.66f, 0.10f}};
+    D[8].relief = {{Z_MID, quad(-0.92f, 0.92f, 0.06f, 0.54f), 0.012f, 0.007f, 0.008f}};
+    // Köşeli Klasik: stepped apron
+    D[9].relief = {{Z_MID, quad(-0.94f, 0.94f, 0.02f, 0.76f), 0.012f, 0.012f, 0.009f}};
+    // Yuvarlak Ağız: soft dish around the openings
+    D[10].relief = {{Z_SIDE, {{0.48f, 0.00f}, {1.06f, 0.04f}, {1.06f, 0.58f}, {0.54f, 0.56f}}, 0.040f, 0.018f, 0.022f, 2, 1.05f, 0.12f}};
+    D[11].relief = {{Z_MID, mid(0.64f, 0.64f, 0.20f, 0.90f), 0.020f, 0.009f, 0.010f}};
+    // Elektrikli: closed face with a smooth panel let into it
+    D[12].relief = {{Z_MID, {{-0.72f, 0.02f}, {0.72f, 0.02f}, {0.78f, 0.62f}, {-0.78f, 0.62f}}, 0.040f, 0.012f, 0.011f}, {Z_SIDE, {{0.80f, 0.02f}, {1.08f, 0.03f}, {1.12f, 0.98f}, {0.84f, 0.94f}}, 0.016f, 0.024f, 0.014f, 2, 1.09f, 0.10f, G_FRAME}};
+    // Pist: two storeys of ducts divided by a blade
+    D[13].relief = {{Z_SIDE, {{0.715f, -0.02f}, {1.08f, 0.00f}, {1.12f, 0.96f}, {0.79f, 0.90f}, {0.71f, 0.44f}}, 0.012f, 0.034f, 0.016f, 2, 1.10f, 0.11f, G_FRAME}, brow(0.62f, 1.12f, 0.74f, 1.12f, 0.012f, 0.060f)};
+    D[14].relief = {{Z_SIDE, {{0.62f, 0.08f}, {1.08f, 0.10f}, {1.08f, 0.70f}, {0.66f, 0.64f}}, 0.020f, 0.024f, 0.013f, 2, 1.07f, 0.12f, G_TRIM}, {Z_SIDE, {{0.62f, 0.84f}, {1.06f, 0.94f}, {1.06f, 1.02f}, {0.62f, 0.90f}}, 0.008f, 0.009f, 0.008f, 1, 0.62f, 0.10f}};
+}
+void rearReliefs(std::vector<Fascia>& D) {
+    // recess for an outlet or a reflector at the corner, open towards the wheel; black in the sporting designs
+    const auto corner = [](float y0, float y1, float depth, int mat) { return Relief{Z_SIDE, {{0.74f, y0}, {1.12f, y0 + 0.02f}, {1.12f, y1 + 0.03f}, {0.80f, y1}}, 0.014f, depth, 0.014f, 2, 1.09f, 0.12f, mat}; };
+    const auto slim = [](float y0, float y1) { return Relief{Z_SIDE, {{0.54f, y0}, {1.10f, y0 + 0.03f}, {1.10f, y1 + 0.05f}, {0.54f, y1}}, 0.012f, 0.012f, 0.009f, 2, 1.08f, 0.14f}; };
+    D[0].relief = {slim(0.44f, 0.63f)};
+    D[1].relief = {{Z_SIDE, {{0.54f, 0.02f}, {1.10f, 0.04f}, {1.12f, 0.82f}, {0.66f, 0.66f}}, 0.016f, 0.030f, 0.016f, 2, 1.09f, 0.12f, G_FRAME}};
+    D[2].relief = {slim(0.46f, 0.64f), brow(0.70f, 0.86f, 1.06f, 0.92f, 0.010f, 0.060f)};
+    D[3].relief = {slim(0.55f, 0.72f), {Z_MID, mid(0.86f, 0.80f, -0.04f, 0.48f), 0.020f, 0.014f, 0.012f}};
+    D[4].relief = {{Z_SIDE, quad(0.60f, 0.94f, 0.16f, 0.84f), 0.018f, 0.013f, 0.011f}};
+    D[5].relief = {{Z_MID, mid(0.90f, 0.80f, -0.04f, 0.58f), 0.024f, 0.016f, 0.014f}, corner(0.66f, 0.90f, 0.014f, -1)};
+    D[6].relief = {{Z_SIDE, {{0.72f, 0.04f}, {1.10f, 0.06f}, {1.12f, 0.80f}, {0.80f, 0.76f}}, 0.016f, 0.026f, 0.014f, 2, 1.09f, 0.12f, G_FRAME}};
+    D[7].relief = {slim(0.49f, 0.66f), {Z_SIDE, {{0.60f, 0.76f}, {1.06f, 0.84f}, {1.06f, 0.92f}, {0.60f, 0.82f}}, 0.006f, 0.009f, 0.008f, 1, 0.60f, 0.10f}};
+    D[8].relief = {{Z_MID, quad(-0.92f, 0.92f, 0.05f, 0.46f), 0.012f, 0.007f, 0.008f}};
+    D[9].relief = {slim(0.44f, 0.70f)};
+    D[10].relief = {slim(0.47f, 0.65f), brow(0.72f, 0.84f, 1.06f, 0.90f, 0.012f, 0.070f)};
+    D[11].relief = {{Z_SIDE, {{0.68f, 0.00f}, {1.10f, 0.02f}, {1.12f, 0.92f}, {0.76f, 0.80f}}, 0.012f, 0.034f, 0.016f, 2, 1.10f, 0.11f, G_FRAME}};
+    D[12].relief = {slim(0.52f, 0.71f)};
+}
 const std::vector<Fascia>& fronts() {
-    static const std::vector<Fascia> D = {
+    static const std::vector<Fascia> D = [&] { std::vector<Fascia> D = {
         {"Şehir", -1, {{Z_MID, mid(0.50f, 0.46f, 0.10f, 0.80f), 0.30f, PT_HORIZ, FR_GLOSS, G_FRAME, 0.007f, 0.022f, 0.006f, false, 0.055f},
                        {Z_SIDE, {{0.80f, 0.36f}, {0.040f, 0}}, kRound, PT_FOG, FR_GLOSS, G_FRAME, 0.006f, 0.03f, 0.005f, false, 0.050f}},
          L_THIN, 0, 0, {}},
@@ -72,18 +131,20 @@ const std::vector<Fascia>& fronts() {
          L_THIN, 0, 0, {}},
         {"Pist", 0, {{Z_MID, {{-0.60f, 0.06f}, {0.60f, 0.06f}, {0.64f, 0.50f}, {0.54f, 0.98f}, {-0.54f, 0.98f}, {-0.64f, 0.50f}}, 0.10f, PT_BLADES, FR_GLOSS, G_FRAME, 0.005f, 0.060f, 0.007f, false, 0.085f},
                      {Z_SIDE, {{0.78f, 0.06f}, {0.96f, 0.10f}, {0.98f, 0.40f}, {0.76f, 0.34f}}, 0.12f, PT_NONE, FR_GLOSS, G_FRAME, 0.005f, 0.05f, 0.007f, false, 0.080f},
-                     {Z_SIDE, {{0.72f, 0.48f}, {0.98f, 0.54f}, {0.98f, 0.76f}, {0.80f, 0.70f}}, 0.12f, PT_BLADES, FR_GLOSS, G_FRAME, 0.005f, 0.04f, 0.006f, false, 0.060f}},
+                     {Z_SIDE, {{0.77f, 0.49f}, {0.98f, 0.54f}, {0.98f, 0.76f}, {0.83f, 0.71f}}, 0.12f, PT_BLADES, FR_GLOSS, G_FRAME, 0.005f, 0.04f, 0.006f, false, 0.060f}},
          L_SPLIT, 0.10f, 2, {}},
         {"Crossover", 0, {{Z_MID, {{-0.44f, 0.22f}, {0.44f, 0.22f}, {0.54f, 0.60f}, {0.48f, 0.94f}, {-0.48f, 0.94f}, {-0.54f, 0.60f}}, 0.12f, PT_HEX, FR_SATIN, G_TRIM, 0.008f, 0.032f, 0.0050f, false, 0.060f},
                           {Z_SIDE, {{0.68f, 0.20f}, {0.92f, 0.22f}, {0.95f, 0.50f}, {0.72f, 0.46f}}, 0.16f, PT_FOG, FR_SATIN, G_TRIM, 0.012f, 0.03f, 0.005f, false, 0.050f}},
          L_SKID, 0.52f, 2, {}},
-    };
+        };
+        frontReliefs(D);
+        return D; }();
     return D;
 }
 const std::vector<Fascia>& rears() {
     const auto reflector = [](float x0, float x1, float y0, float y1) { return Hole{Z_SIDE, quad(x0, x1, y0, y1), 0.42f, PT_REFLECTOR, FR_GLOSS, G_FRAME, 0.002f, 0.03f, 0.005f, false, 0.018f}; };
     const auto pipe = [](float x, float y, float r) { return Hole{Z_SIDE, {{x, y}, {r, 0}}, kRound, PT_PIPE, FR_GLOSS, G_STEEL, 0.004f, 0.03f, 0.005f, false, 0.100f}; };
-    static const std::vector<Fascia> D = {
+    static const std::vector<Fascia> D = [&] { std::vector<Fascia> D = {
         {"Şehir", -1, {reflector(0.60f, 0.84f, 0.50f, 0.57f), pipe(0.56f, 0.20f, 0.034f)}, L_THIN, 0.36f, 0.62f, {}},
         {"Hiper Difüzör", 0, {{Z_SIDE, {{0.19f, 0.06f}, {0.44f, 0.06f}, {0.48f, 0.50f}, {0.19f, 0.50f}}, 0.10f, PT_FINS, FR_GLOSS, G_FRAME, 0.004f, 0.075f, 0.006f, false, 0.090f},
                               pipe(0.075f, 0.28f, 0.050f),
@@ -110,7 +171,9 @@ const std::vector<Fascia>& rears() {
          L_SPLIT, 0.10f, 2, {}},
         {"Crossover", 0, {{Z_SIDE, {{0.46f, 0.26f}, {0.78f, 0.26f}, {0.80f, 0.36f}, {0.48f, 0.36f}}, 0.40f, PT_PIPE, FR_BRIGHT, G_CHROME, 0.006f, 0.03f, 0.005f, false, 0.060f}, reflector(0.64f, 0.88f, 0.58f, 0.65f)},
          L_SKID, 0.50f, 2, {}},
-    };
+        };
+        rearReliefs(D);
+        return D; }();
     return D;
 }
 const Fascia& pick(bool rear, int i) { auto& D = rear ? rears() : fronts(); return D[size_t(std::max(0, std::min(int(D.size()) - 1, i)))]; }
@@ -268,6 +331,42 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
             m.open.push_back(std::move(o));
         }
     }
+    // ---- the cover is pressed into shape before anything is cut into it
+    std::vector<Pressing> shape;
+    const float work = std::min(1.15f, 1.25f * fit.work);
+    if (work > 0.1f) {
+        for (auto& f : D.relief) {
+            const bool side = f.zone == Z_SIDE; const float yt = side ? yTopS : yTopC, yb = yb0;
+            if (yt - yb < 0.050f) continue;
+            std::vector<P2> c; for (auto& q : f.c) c.push_back({q[0] * xMax, yb + q[1] * (yt - yb)});
+            Pressing p; p.line = roundCorners(c, f.r); p.depth = f.depth * work; p.wall = f.wall; p.edge = 0.0026f;
+            p.mat = f.mat >= 0 ? matBase + f.mat : -1;
+            if (f.run) {
+                const float d = f.run == 1 || f.run == 3 ? 1.f : -1.f; const bool x = f.run <= 2;
+                p.fade.push_back({x ? d : 0.f, x ? 0.f : d, d * (x ? f.from * xMax : yb + f.from * (yt - yb)) - (x ? 0.f : f.len), f.len});
+            }
+            if (f.end > 0) p.fade.push_back({-1.f, 0.f, -f.end * xMax, 0.12f});
+            if ((side || f.run == 3) && fit.yLamp > 0) p.fade.push_back({0.f, -1.f, -(fit.yLamp - 0.018f), 0.030f});
+            if (f.mat >= 0) for (auto& o : m.open) {       // openings in a black field have black lips
+                float cx = 0, cy = 0; for (auto& q : o.c) { cx += std::fabs(q[0]) / float(o.c.size()); cy += q[1] / float(o.c.size()); }
+                bool in = false; const auto& L = p.line;
+                for (size_t i = 0, j = L.size() - 1; i < L.size(); j = i++) if ((L[j][1] > cy) != (L[i][1] > cy) && cx < L[j][0] + (L[i][0] - L[j][0]) * (cy - L[j][1]) / (L[i][1] - L[j][1])) in = !in;
+                if (in) o.dark = true;
+            }
+            shape.push_back(std::move(p));
+        }
+        for (size_t i = 0; i < m.open.size(); ++i) {
+            const Opening& o = m.open[i]; if (o.pattern == PT_REFLECTOR || o.frame == FR_LIGHT || D.bevel <= 0) continue;
+            float cx = 0; for (auto& q : o.c) cx += q[0] / float(o.c.size()); if (cx < -0.02f) continue;       // both sides at once
+            Ring R; R.init(o, 0.012f, 8); std::vector<P2> L, K; R.at(0, K);
+            float room = D.bevel;
+            for (size_t j = 0; j < m.open.size(); ++j) if (j != i) { Ring Q; Q.init(m.open[j], 0.012f, 4); Q.at(0, L); for (auto& a : K) for (auto& b : L) room = std::min(room, 0.46f * std::hypot(a[0] - b[0], a[1] - b[1])); }
+            if (room < 0.007f) continue;
+            R.at(-room, L);
+            Pressing p; p.line = L; p.wall = 0.62f * room; p.depth = D.bevelDepth * work * room / D.bevel; p.edge = 0.0024f; shape.push_back(std::move(p));
+        }
+        press(cover, shape, fit.lod);
+    }
     if (!m.open.empty() && m.skinGrid.measure(cover, -gx - 0.05f, gx + 0.05f, gy0 - 0.03f, gy1 + 0.05f, 0.008f)) {
         for (auto& o : m.open) {                 // the pocket ends in front of the floor and the crash beam
             float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f, z = 1e9f;
@@ -305,6 +404,7 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
             if (pipes) for (auto& p : *pipes) p[2] = m.skinGrid.skin(p[0], p[1]) + 0.016f;
         } else if (pipes) pipes->clear();
     }
+    pressPaint(cover, shape, pm.paint, pm.paint2);
     // ---- trim area with a sharp border
     if (D.darkY > 0) {
         double yd = D.darkY > 1.5f ? 1e3 : yb0 + D.darkY * (yTopC - yb0), xd = D.darkX > 1.5f ? 1e3 : D.darkX * double(xMax);

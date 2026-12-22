@@ -177,7 +177,7 @@ struct StatsWorker {
                     s = req; hasReq = false; my = gen.load();
                 }
                 size_t t[4] = {}; double ms4[4] = {}; size_t vb = 0, gb = 0; bool stale = false;
-                for (int l = 0; l < 4 && !stale; ++l) {
+                for (int l : {2, 0, 1, 3}) {      // the level a drag starts from first: it is then ready in the cache
                     GenOptions o; o.lod = l; o.runtimeBody = gRuntimeBody;
                     auto t0 = std::chrono::high_resolution_clock::now();
                     auto mm = assemble(*kit, s, o);
@@ -185,6 +185,7 @@ struct StatsWorker {
                     t[l] = mm.triangleCount();
                     if (l == 0) { vb = bakeVMesh(mm).size(); gb = buildGLB(mm).size(); }
                     stale = gen.load() != my || quit;
+                    if (stale) break;
                 }
                 if (stale) continue;
                 std::lock_guard<std::mutex> g(m);
@@ -646,7 +647,8 @@ static void tabShape() {
     for (int p : {P_DASH_AXLE, P_ROOFLINE, P_RAKE, P_PLAN_TAPER}) paramSlider(p);
     if (gRuntimeBody) {
         sectionTitle("Karakter", "Köşeli seksenlerden yuvarlak hatlara: kesitler, çamurluk sırtları ve bel çizgisi.");
-        for (int p : {P_BOX, P_FENDER_F, P_FENDER_R, P_BELT, P_DECK_LEN, P_NOSE_CURVE, P_TAIL_CURVE, P_CREASE, P_SWAGE, P_ARCH_SPREAD, P_ARCH_LIP, P_CPILLAR, P_DLO_KICK, P_NOSE_EDGE, P_FACE, P_HOOD_LINE, P_NOSE_DROP, P_CHIN, P_SIDE_INTAKE}) paramSlider(p);
+        for (int p : {P_BOX, P_FENDER_F, P_FENDER_R, P_BELT, P_DECK_LEN, P_NOSE_CURVE, P_TAIL_CURVE, P_CREASE, P_SWAGE, P_ARCH_SPREAD, P_ARCH_LIP, P_CPILLAR, P_DLO_KICK, P_NOSE_EDGE, P_FACE, P_HOOD_LINE, P_NOSE_DROP, P_CHIN, P_SIDE_INTAKE, P_SIDE_DEPTH}) paramSlider(p);
+        paramChips(P_NOSE_FORM); paramChips(P_SIDE_FORM);
         dimensionPanel();
     }
 }
@@ -681,6 +683,7 @@ static void tabColor() {
     paramChips(P_BODY_TRIM);
     paramChips(P_BRIGHT);
     paramSlider(P_GLASS_TINT);
+    if (gRuntimeBody) paramChips(P_CABIN);
     paramChips(P_INTERIOR);
 }
 
@@ -1297,7 +1300,7 @@ int main(int argc, char** argv) {
             while (bf <= benchFrames && now() - bt < 1.0 / 60) std::this_thread::yield();   // a sleep lasts 15 ms on Windows
             double tnow = now();
             if (bf > 0 && bf <= benchFrames) ft.push_back((tnow - bt) * 1000.0);
-            if (bf == 0) A.R.resetGpuMs();   // leave the thumbnails out
+            if (bf == 0) { A.R.resetGpuMs(); lastShown = gShownSerial; }   // leave the thumbnails and the first build out
             bt = tnow;
             if (gShownSerial != lastShown) { lastShown = gShownSerial; ++shownCount; if (bf <= benchFrames + 1) lat.push_back(A.lastLatency * 1000.0); }
             if (bf < benchFrames) {

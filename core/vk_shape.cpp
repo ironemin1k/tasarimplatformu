@@ -387,18 +387,18 @@ int shapeRegionAt(const ShapeBody& b, const float p[3]) {
 // ------------------------------------------------------------------ region tables (vehgen.h)
 static const char* kRegionNames[RG_COUNT] = {"Burun ve Izgara", "Kaput", "Farlar", "Ön cam ve tavan", "Arka cam ve C sütunu", "Yanlar",
                                              "Ön çamurluk", "Arka çamurluk", "Bagaj, Kuyruk ve Spoyler", "Stoplar", "Tekerlekler", "İç mekân"};
-static const int kRgNose[]   = {P_GRILLE, P_BUMPER_F, P_BUMPER_KIND, P_INTAKE, P_PLATE, P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y, P_NOSE_H, P_NOSE_W, P_NOSE_RAKE, P_PLAN_TAPER, P_FRONT_OH};
+static const int kRgNose[]   = {P_NOSE_FORM, P_GRILLE, P_BUMPER_F, P_BUMPER_KIND, P_INTAKE, P_PLATE, P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y, P_NOSE_H, P_NOSE_W, P_NOSE_RAKE, P_PLAN_TAPER, P_FRONT_OH};
 static const int kRgHood[]   = {P_HOOD_MOD, P_HOOD_H, P_HOOD_DOME, P_DASH_AXLE};
 static const int kRgHead[]   = {P_HEADLAMP, P_HEAD_SIZE, P_HEAD_Y, P_HEAD_X, P_HEAD_SLANT};
 static const int kRgGreen[]  = {P_MIRROR, P_WS_RAKE, P_ROOF_CROWN, P_TUMBLE, P_ROOF, P_GLASS_TINT};
 static const int kRgRearGl[] = {P_ROOFLINE, P_RW_RAKE, P_TUMBLE, P_ROOF};
-static const int kRgSides[]  = {P_MIRROR, P_CREASE, P_SWAGE, P_CPILLAR, P_DLO_KICK, P_SHOULDER, P_SCULPT, P_SILL, P_RAKE, P_DASH_AXLE, P_WHEELBASE, P_WIDTH, P_RIDE, P_BODY_TRIM};
+static const int kRgSides[]  = {P_MIRROR, P_SIDE_FORM, P_SIDE_DEPTH, P_CREASE, P_SWAGE, P_CPILLAR, P_DLO_KICK, P_SHOULDER, P_SCULPT, P_SILL, P_RAKE, P_DASH_AXLE, P_WHEELBASE, P_WIDTH, P_RIDE, P_BODY_TRIM};
 static const int kRgFenF[]   = {P_FLARE_F, P_ARCH_SPREAD, P_ARCH_LIP, P_TRACK};
 static const int kRgFenR[]   = {P_FLARE_R, P_TRACK};
 static const int kRgTail[]   = {P_SPOILER, P_BUMPER_R, P_DIFFUSER, P_DECK_H, P_TAIL_W, P_TAIL_RAKE, P_TAIL_LIFT, P_PLAN_TAPER, P_REAR_OH};
 static const int kRgTailL[]  = {P_TAILLAMP, P_TAILL_SIZE, P_TAILL_Y, P_TAILL_X};
 static const int kRgWheels[] = {P_WHEEL, P_WHEEL_SIZE, P_TRACK, P_RIDE, P_RIM_COLOR, P_CALIPER};
-static const int kRgInt[]    = {P_INTERIOR};
+static const int kRgInt[]    = {P_CABIN, P_INTERIOR};
 #define RL(a) {a, int(sizeof(a) / sizeof(a[0]))}
 static const struct { const int* p; int n; } kRegionParams[RG_COUNT] = {
     RL(kRgNose), RL(kRgHood), RL(kRgHead), RL(kRgGreen), RL(kRgRearGl), RL(kRgSides),

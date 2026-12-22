@@ -148,6 +148,9 @@ enum ParamId : int {
     P_FACE, P_HOOD_LINE,                            // worked bumper faces; sharp lines over the bonnet
     P_SKIRT, P_ARCH_TRIM, P_SIDE_STRIP,             // add-on trim of the flank: skirts, wheel arch covers, strips
     P_FENDER_VENT, P_ROOF_RACK, P_SPARE,            // outlet behind the front wheel, roof rails, spare wheel on the tailgate
+    P_NOSE_FORM,                                    // the whole nose's build: beak, shark, arrow, blunt, bubble, low
+    P_CABIN,                                        // layout of the interior (0 = what suits the body)
+    P_SIDE_FORM, P_SIDE_DEPTH,                      // how the flanks are pressed: creases, channels, panels; and how deep
     P_COUNT,
     P_REGION_FIRST = P_NOSE_H, P_REGION_END = P_STYLE, P_REGION_COUNT = P_REGION_END - P_NOSE_H
 };

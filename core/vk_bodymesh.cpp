@@ -1648,6 +1648,28 @@ HalfMesh buildHalf(const Body& b, const MeshDensity& dens) {
         out.L.push_back(uint8_t(L[k] & ~LB_UPPER));
         if (b.d.two_tone) out.upper.push_back(L[k] & LB_UPPER ? 1 : 0);
     }
+    if (b.d.soft) {      // Where the top edge of a door runs out into the corner of a window single triangles land on the wrong panel and
+        // leave teeth in the shut line. A triangle with two neighbours on the other side of that line goes over to them.
+        const size_t nt = out.T.size(); std::unordered_map<uint64_t, std::array<int, 2>> em; em.reserve(nt * 2);
+        auto key = [](int a, int c) { return (uint64_t(uint32_t(std::min(a, c))) << 32) | uint32_t(std::max(a, c)); };
+        auto near = [&](size_t t) {      // only the narrow band at the belt line
+            const auto& q = out.T[t]; const double y = (P2[size_t(q[0])].y + P2[size_t(q[1])].y + P2[size_t(q[2])].y) / 3, z = (P2[size_t(q[0])].z + P2[size_t(q[1])].z + P2[size_t(q[2])].z) / 3;
+            return (out.L[t] == LB_BODY || out.L[t] == LB_DOOR_F || out.L[t] == LB_DOOR_R) && std::fabs(y - b.y_e(z)) < 0.05;
+        };
+        vector<int> band; for (size_t t = 0; t < nt; ++t) if (near(t)) band.push_back(int(t));
+        for (int t : band) for (int k = 0; k < 3; ++k) { auto it = em.emplace(key(out.T[size_t(t)][size_t(k)], out.T[size_t(t)][size_t((k + 1) % 3)]), std::array<int, 2>{t, -1}); if (!it.second) it.first->second[1] = t; }
+        for (int round = 0; round < 4; ++round) {
+            vector<std::pair<int, uint8_t>> flip;
+            for (int t : band) {
+                int n = 0; uint8_t to = 0; const uint8_t me = out.L[size_t(t)];
+                for (int k = 0; k < 3; ++k) { const auto& e = em[key(out.T[size_t(t)][size_t(k)], out.T[size_t(t)][size_t((k + 1) % 3)])]; const int o = e[0] == t ? e[1] : e[0]; if (o >= 0 && out.L[size_t(o)] != me && (me == LB_BODY) != (out.L[size_t(o)] == LB_BODY)) ++n, to = out.L[size_t(o)]; }
+                if (n >= 2) flip.push_back({t, to});
+            }
+            if (flip.empty()) break;
+            // one side at a time, so that two neighbours never just swap
+            const bool toDoor = round % 2 == 0; for (auto& f : flip) if ((f.second != LB_BODY) == toDoor) out.L[size_t(f.first)] = f.second;
+        }
+    }
     mark("merge");
     out.P = std::move(P2);
     out.N = std::move(M);

@@ -4,6 +4,7 @@
 // every shut line, hinges, glass, door handles) on top of vk_bodymesh (half mesh with labels). The exterior skin is
 // generated here; at this stage the cabin, underbody, tyres, brakes, bays, anchors and materials still come from the
 // kit body of the same archetype (they match it exactly while the recipe is the archetype's own).
+#include "vk_sculpt.h"
 #include "vk_kit_internal.h"
 #include "vk_bodymesh.h"
 #include "vk_bodyaux.h"
@@ -913,6 +914,11 @@ void recipeDesign(Design& d, const Spec& s) {
         if (st == BodyStyle::van) d.rail = 0.085;
         if (st == BodyStyle::pickup || st == BodyStyle::suv || st == BodyStyle::offroad) d.rail = 0.042;
     }
+    {   // an upright cab stands on the full width of the body: its pillars run straight from the roof down to the cowl
+        static const double up[BODY_STYLE_COUNT] = {0, 0, 0, 0, 0, 0.55, 1.0, 0, 0.55, 1.0, 0.8};
+        const double k = up[int(st)];
+        d.cowl_inset += (0.045 - d.cowl_inset) * k; d.gh_taper_f *= 1.0 - 0.9 * k; d.wall_curv *= 1.0 - 0.8 * k; d.ws_wrap *= 1.0 - 0.25 * k;
+    }
     const double cp = g(P_CPILLAR);
     d.c_pillar = pillar[int(st)] * (1.0 + (cp < 0 ? cp : 0.6 * cp)) + 0.10 * std::max(0.0, cp);
     const double lean = std::tan(d.bl_rake * 3.14159265358979 / 180.0), kick = g(P_DLO_KICK);
@@ -921,10 +927,88 @@ void recipeDesign(Design& d, const Spec& s) {
     d.lid_rear = st == BodyStyle::sedan || st == BodyStyle::fastback || st == BodyStyle::fastback_gt || st == BodyStyle::rear_engine;
     if (d.lid_rear) d.gate_x = 0.79;
     d.engine = s.geti(P_ENGINE);
+    d.cabin = s.geti(P_CABIN);
     d.nose_edge = 0.75 + (g(P_NOSE_EDGE) > 0 ? 0.25 : 0.75) * g(P_NOSE_EDGE);
     if (st == BodyStyle::rear_engine || st == BodyStyle::fastback || st == BodyStyle::fastback_gt) d.ledge_end = d.zR - 0.05;
     d.bow_f = std::max(0.02, d.bow_f + 0.07 * g(P_NOSE_CURVE));
+    switch (s.geti(P_NOSE_FORM)) {
+        case 1: d.prow = 0.058; d.prow_w = 0.56; d.front_face = std::max(0.56, d.front_face); d.bow_f = 0.085 + 0.4 * (d.bow_f - 0.10); break;                                       // Gaga
+        case 2: d.bump_f = 0.80; d.chin_f += 0.075; d.front_rake = 0.012; d.r_top_f *= 0.55; d.nose_edge = std::max(d.nose_edge, 0.95); d.front_face = std::max(0.66, d.front_face); d.bow_f *= 0.70; break;   // Köpekbalığı
+        case 3: d.front_face = 0.46; d.bow_f = 0.195; d.prow = 0.030; d.prow_w = 0.95; d.r_top_f *= 0.70; d.taper_f = std::min(0.13, d.taper_f + 0.035); d.front_rake *= 0.8; break;  // Ok
+        case 4: d.front_face = 0.80; d.bow_f = 0.050; d.front_rake *= 0.35; d.r_top_f *= 0.60; d.taper_f *= 0.40; d.prow = 0.010; break;                                             // Küt
+        case 5: d.front_face = 0.45; d.bow_f = 0.165; d.r_top_f = std::max(0.150, d.r_top_f); d.front_rake = std::max(0.150, d.front_rake); d.nose_edge *= 0.3; d.r_chin = 0.095; d.prow = 0.006; break;   // Yuvarlak
+        case 6: d.front_face = 0.70; d.bow_f = 0.105; d.front_rake = std::max(0.170, d.front_rake); d.bump_f = 0.20; d.fender_f = std::min(0.075, d.fender_f + 0.026); d.r_top_f *= 0.8; d.prow = 0.012; d.taper_f *= 0.6; break;     // Alçak Geniş
+    }
     d.bow_r = std::max(0.012, d.bow_r + (d.gate_rear ? 0.03 : 0.06) * g(P_TAIL_CURVE));
+}
+
+// ------------------------------------------------------------------ the flanks
+// Drawn in the side view: u runs from the rear axle (0) to the front axle (1), v from the sill (0) to the shoulder (1), so
+// every line follows the car's own shoulder. `up`: metres over which the pressing dies out below its upper edge (> 0) or
+// above its lower one (< 0). ends: u where it starts and stops, and the length of the run-out there.
+struct SideShape { std::vector<std::array<double, 2>> c; double r, depth, wall, edge, up, ends[2], run; };
+const std::vector<SideShape>& sideShapes(int form) {
+    const double F = 9;      // no run-out at that end
+    static const std::vector<std::vector<SideShape>> D = {
+        {},
+        // Keskin Hat: a taut line from the front wing to the tail lamp, a light catcher rising over the sill
+        {{{{-0.60, 0.50}, {1.34, 0.30}, {1.34, 0.745}, {-0.60, 0.875}}, 0.002, 0.0190, 0.042, 0.0022, 0.230, {-0.44, 1.26}, 0.22},
+         {{{0.06, 0.30}, {0.92, 0.10}, {0.92, 0.62}, {0.06, 0.66}}, 0.010, 0.0200, 0.045, 0.0024, -0.200, {0.12, 0.88}, 0.22}},
+        // Kama: a wedge behind the front wheel, deepest at the front, that runs out towards the rear wheel
+        {{{{0.02, 0.42}, {0.70, 0.04}, {0.90, -0.02}, {0.80, 0.71}, {0.40, 0.60}}, 0.070, 0.0320, 0.056, 0.0040, 0, {0.10, F}, 1.30},
+         {{{-0.60, 0.52}, {0.66, 0.40}, {0.66, 0.79}, {-0.60, 0.89}}, 0.002, 0.0180, 0.040, 0.0022, 0.180, {-0.44, 0.66}, 0.55}},
+        // İçbükey: the doors draw in deeply between two haunches
+        {{{{-0.02, 0.04}, {1.02, 0.04}, {0.96, 0.80}, {0.04, 0.84}}, 0.140, 0.0360, 0.200, 0.030, 0, {-F, F}, 0.1},
+         {{{-0.60, 0.55}, {0.70, 0.45}, {0.70, 0.80}, {-0.60, 0.90}}, 0.002, 0.0130, 0.036, 0.0030, 0.140, {-0.44, 0.70}, 0.60}},
+        // Çift Hat: two creases, the lower one falling towards the front
+        {{{{-0.60, 0.60}, {1.34, 0.50}, {1.34, 0.790}, {-0.60, 0.860}}, 0.002, 0.0150, 0.034, 0.0022, 0.130, {-0.44, 1.26}, 0.22},
+         {{{0.02, 0.20}, {0.98, 0.10}, {0.98, 0.440}, {0.02, 0.590}}, 0.002, 0.0180, 0.036, 0.0022, 0.190, {0.10, 0.92}, 0.28}},
+        // Basamaklı Panel: the eighties: a flat field let in between shoulder and sill
+        {{{{-1.20, 0.30}, {1.90, 0.30}, {1.90, 0.745}, {-1.20, 0.745}}, 0.004, 0.0120, 0.018, 0.0024, 0, {-F, F}, 0.1}},
+        // Ayrı Çamurluk: the front wing's line falls in an arc across the door, the rear haunch rises out of it
+        {{{{0.16, -0.30}, {0.22, 0.10}, {0.36, 0.33}, {0.56, 0.54}, {0.80, 0.70}, {1.02, 0.79}, {1.26, 0.82}, {1.26, 0.20}, {0.80, -0.30}}, 0.200, 0.0260, 0.060, 0.0060, 0.300, {0.16, 1.24}, 0.34},
+         {{{-0.44, 0.30}, {-0.34, 0.66}, {-0.10, 0.84}, {0.16, 0.80}, {0.36, 0.58}, {0.40, 0.20}}, 0.120, -0.0180, 0.150, 0.030, 0, {-F, F}, 0.1}},
+        // Arazi Kaburgası: ribs that stiffen flat sheet
+        {{{{-1.20, 0.595}, {1.90, 0.595}, {1.90, 0.700}, {-1.20, 0.700}}, 0.002, -0.0110, 0.016, 0.0030, 0, {-F, F}, 0.1},
+         {{{0.26, 0.14}, {0.74, 0.14}, {0.74, 0.50}, {0.26, 0.50}}, 0.040, 0.0090, 0.018, 0.0030, 0, {-F, F}, 0.1}},
+        // Hava Kanalı: a channel that widens and deepens towards the rear wheel
+        {{{{0.20, 0.16}, {0.90, 0.26}, {0.90, 0.36}, {0.24, 0.84}}, 0.095, 0.0420, 0.066, 0.0036, 0, {-F, 0.88}, 1.50},
+         {{{0.06, 0.10}, {0.92, 0.05}, {0.92, 0.42}, {0.06, 0.46}}, 0.008, 0.0150, 0.034, 0.0024, -0.120, {0.12, 0.88}, 0.22}},
+    };
+    return D[size_t(std::max(0, std::min(int(D.size()) - 1, form)))];
+}
+std::vector<Pressing> sidePressings(const Body& B, const Spec& s) {
+    const Design& d = B.d; std::vector<Pressing> P;
+    const double k = 1.0 + (s.get(P_SIDE_DEPTH) > 0 ? 0.6 : 0.8) * s.get(P_SIDE_DEPTH), wb = d.zF - d.zR;
+    if (k < 0.05) return P;
+    double h = 0; for (int i = 0; i <= 8; ++i) { const double z = d.zR + wb * (0.25 + 0.5 * i / 8); h += (B.y_e(z) - B.y_low(z)) / 9; }
+    for (const SideShape& q : sideShapes(s.geti(P_SIDE_FORM))) {
+        std::vector<std::array<float, 2>> c; for (auto& a : q.c) c.push_back({float(a[0] * wb), float(a[1] * h)});
+        c = roundCorners(c, float(q.r));
+        Pressing p; p.depth = float(q.depth * k); p.wall = float(q.wall); p.edge = float(q.edge); p.base = float(0.42 * q.wall);
+        // onto the car: long edges in short steps, heights between its own sill and shoulder
+        for (size_t i = 0; i < c.size(); ++i) {
+            const auto &a = c[i], &b = c[(i + 1) % c.size()]; const int n = std::max(1, int(std::hypot(a[0] - b[0], a[1] - b[1]) / 0.030f));
+            for (int j = 0; j < n; ++j) {
+                const double u = a[0] + (b[0] - a[0]) * double(j) / n, v = (a[1] + (b[1] - a[1]) * double(j) / n) / h;
+                const double z = std::max(d.z_tail + 0.05, std::min(d.z_nose - 0.05, d.zR + u)), y0 = B.y_low(z), y1 = B.y_e(z);
+                p.line.push_back({float(d.zR + u), float(y0 + (y1 - y0) * v)});
+            }
+        }
+        if (q.up != 0) {      // its slope follows the edge it hangs from
+            const double u0 = q.up > 0 ? q.c[3][0] : q.c[0][0], v0 = q.up > 0 ? q.c[3][1] : q.c[0][1], u1 = q.up > 0 ? q.c[2][0] : q.c[1][0], v1 = q.up > 0 ? q.c[2][1] : q.c[1][1];
+            auto at = [&](double u, double v) { const double z = std::max(d.z_tail + 0.05, std::min(d.z_nose - 0.05, d.zR + u * wb)); return std::array<double, 2>{d.zR + u * wb, B.y_low(z) + (B.y_e(z) - B.y_low(z)) * v}; };
+            const bool arc = q.c.size() > 4;
+            const auto A = arc ? at(0.22, 0.10) : at(u0, v0), C = arc ? at(1.02, 0.79) : at(u1, v1);
+            double tx = C[0] - A[0], ty = C[1] - A[1]; const double l = std::hypot(tx, ty); tx /= l; ty /= l;
+            const double sgn = q.up > 0 ? 1 : -1, nx = -ty * sgn, ny = tx * sgn, e = nx * A[0] + ny * A[1], len = std::fabs(q.up);
+            p.fade.push_back({float(nx), float(ny), float(e - len), float(len)});
+        }
+        if (q.ends[0] > -5) p.fade.push_back({1.f, 0.f, float(d.zR + q.ends[0] * wb), float(q.run)});
+        if (q.ends[1] < 5) p.fade.push_back({-1.f, 0.f, float(-(d.zR + q.ends[1] * wb)), float(q.run)});
+        P.push_back(std::move(p));
+    }
+    return P;
 }
 
 // The proportions a spec starts from: its body's archetype, or the template of a freely chosen style.
@@ -946,6 +1030,7 @@ Design specDesign(int body, const Spec& s, int* donor) {
     static const bool show = std::getenv("VG_DESIGN") != nullptr;
     if (show) {
         auto pc = [&](double z) { return 100.0 * (d.z_nose - z) / d.L; };
+        std::fprintf(stderr, "NOSE face %.3f prow %.3f bow %.3f rtop %.3f rchin %.3f rake %.3f chin %.3f taper %.3f edge %.2f foh %.3f step %.3f\n", d.front_face, d.prow, d.bow_f, d.r_top_f, d.r_chin, d.front_rake, d.chin_f, d.taper_f, d.nose_edge, d.z_nose - d.zF, d.bumper_step);
         std::fprintf(stderr, "DESIGN %-12s L %.3f W %.3f H %.3f | %% cowl %.1f hdr %.1f rhdr %.1f deck %.1f axF %.1f axR %.1f | nose %.3f fenF %.3f belt %.3f/%.3f tip %.3f chin %.3f sill %.3f | ws %.1f bl %.1f pow %.2f tumble %.1f\n", d.style.c_str(), d.L, d.W, d.H,
                      pc(d.z_cowl), pc(d.z_hdr), pc(d.z_rhdr), pc(d.z_blb), pc(d.zF), pc(d.zR), d.y_hf, d.y_fender_f, d.y_belt_f, d.y_belt_r, d.y_tt, d.y_chin, d.y_sill, d.ws_rake, d.bl_rake, d.hood_pow, d.tumble);
         for (auto& n : d.notes) std::fprintf(stderr, "    %s\n", n.c_str());
@@ -1057,6 +1142,15 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     });
     for (auto& t : trim) for (auto& g : skin)
         if (g.name == t.first || (t.first == "Trunk" && (g.name == "Trunk_Lid" || g.name == "Tailgate" || g.name == "Engine_Cover"))) { appendPart(g.mesh, t.second); break; }
+    std::vector<Pressing> sideP; float sideIn = 0;      // the lining goes in with the skin
+    if (recipe) {
+        const auto P = sidePressings(body, s);
+        if (!P.empty()) {
+            const float in = 0.35f * float(d.W);
+            parallelTasks(int(skin.size()), [&](int i) { press(skin[size_t(i)].mesh, P, lod, in); });
+            sideP = P; sideIn = in;
+        }
+    }
     for (auto& g : skin) {
         KPart kp;
         kp.name = g.name; kp.kind = g.kind; kp.category = KC_EXTERIOR;
@@ -1116,6 +1210,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
             v.pos[0] = std::copysign(ax, v.pos[0]);
         }
         mark("envelope");
+        press(aux.interior, sideP, std::max(lod, 2), sideIn); press(aux.underbody, sideP, std::max(lod, 2), sideIn);      // cabin lining and wheel arch liners
         add(std::move(aux.interior), KC_INTERIOR);
         add(std::move(aux.underbody), KC_UNDERBODY);
         {
