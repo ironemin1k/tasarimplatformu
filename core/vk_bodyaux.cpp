@@ -1,6 +1,7 @@
 // vk_bodyaux.cpp - cabin, underbody, bays, sockets and hubs of a runtime body (see vk_bodyaux.h).
 #include "vk_bodyaux.h"
 #include "vk_cabin.h"
+#include "vk_engine.h"
 #include "vk_cdt.h"
 
 #include <algorithm>
@@ -694,7 +695,8 @@ void buildUndertray(Ctx& c, PartBuilder& out) {
     out.add(solidify(m, 0.006, [&](int) { return mc; }));
 }
 
-void tubBox(Ctx& c, PartBuilder& out, double za, double zb, int mat, double depthFloor, const double* lamp) {
+// the inside of the box under an opening: half width, top and floor; ok = false where there is no depth for one
+TubDims tubDims(const Ctx& c, double za, double zb, double depthFloor, const double* lamp) {
     const Body& b = c.b;
     double xsMin = 1e300, ytop = 1e300;
     for (double z : np_linspace(za, zb, 8)) {
@@ -714,9 +716,17 @@ void tubBox(Ctx& c, PartBuilder& out, double za, double zb, int mat, double dept
         if (zb > zh - reach && za < zh + reach && ybot < r + reach) xw = std::min(xw, std::max(0.2, xIn));
     }
     for (double z : np_linspace(za, zb, 8)) ytop = std::min(ytop, topY(b, xw, z) - 0.006);
-    if (ytop - ybot < 0.08) return;
+    TubDims t;
+    t.ok = ytop - ybot >= 0.08;
+    t.xw = xw, t.ytop = ytop, t.ybot = ybot, t.za = za, t.zb = zb, t.lx = lamp ? lamp[0] : 1e9, t.lz = lamp ? lamp[1] : 1e9;
+    return t;
+}
+
+void tubBox(PartBuilder& out, const TubDims& t, int mat) {
+    if (!t.ok) return;
+    const double xw = t.xw, ytop = t.ytop, ybot = t.ybot, za = t.za, zb = t.zb, lamp[2] = {t.lx, t.lz};
     std::vector<std::pair<double, double>> half = {{xw, za}, {xw, zb}};
-    if (lamp && lamp[0] < xw && za + 0.05 < lamp[1] && lamp[1] < zb)
+    if (lamp[0] < xw && za + 0.05 < lamp[1] && lamp[1] < zb)
         half = {{xw, za}, {xw, lamp[1]}, {lamp[0], lamp[1]}, {lamp[0], zb}};
     std::vector<std::pair<double, double>> plan = half;
     for (auto it = half.rbegin(); it != half.rend(); ++it) plan.push_back({-it->first, it->second});
@@ -742,41 +752,45 @@ void tubBox(Ctx& c, PartBuilder& out, double za, double zb, int mat, double dept
     out.add(m);
 }
 
-void buildEngineBay(Ctx& c, PartBuilder& out) {
-    const Body& b = c.b;
-    const Design& d = c.d;
-    const HalfMesh& hm = c.hm;
-    auto extent = [&](uint8_t lab, double& zmin, double& zmax) {
-        zmin = 1e300, zmax = -1e300;
-        bool any = false;
-        for (size_t t = 0; t < hm.T.size(); ++t) {
-            if (hm.L[t] != lab) continue;
-            any = true;
-            for (int k = 0; k < 3; ++k) {
-                double z = hm.P[size_t(hm.T[t][size_t(k)])].z;
-                zmin = std::min(zmin, z), zmax = std::max(zmax, z);
-            }
+bool labelExtent(const HalfMesh& hm, uint8_t lab, double& zmin, double& zmax) {
+    zmin = 1e300, zmax = -1e300;
+    bool any = false;
+    for (size_t t = 0; t < hm.T.size(); ++t) {
+        if (hm.L[t] != lab) continue;
+        any = true;
+        for (int k = 0; k < 3; ++k) {
+            double z = hm.P[size_t(hm.T[t][size_t(k)])].z;
+            zmin = std::min(zmin, z), zmax = std::max(zmax, z);
         }
-        return any;
-    };
+    }
+    return any;
+}
+
+TubDims engineTub(const Ctx& c) {
+    const Body& b = c.b;
     double qmin, qmax;
-    if (extent(LB_HOOD, qmin, qmax)) {
-        double za = qmin + 0.02, zb = qmax - 0.04;
-        double lx = 1e300, lz = 1e300;
-        for (double s : {0.46, 0.71, 0.96})
-            for (double t : {0.55, 0.72, 0.90}) {
-                V p = auxFrontPoint(b, s, t);
-                lx = std::min(lx, p.x), lz = std::min(lz, p.z);
-            }
-        double lamp[2] = {lx - 0.03, lz - 0.30};
-        tubBox(c, out, za, zb, c.mat("Plastic_Black_Satin"), d.y_sill + 0.10, lamp);
-    }
-    if (extent(LB_TRUNK, qmin, qmax)) {
-        double za = qmin + 0.03, zb = qmax - 0.03;
-        if (!d.is_hatch && !d.open_bed)
-            tubBox(c, out, za, zb, d.style != "supercar" ? c.mat("Carpet") : c.mat("Plastic_Black_Satin"),
-                   d.y_sill + 0.12, nullptr);
-    }
+    if (!labelExtent(c.hm, LB_HOOD, qmin, qmax)) return {};
+    double lx = 1e300, lz = 1e300;
+    for (double s : {0.46, 0.71, 0.96})
+        for (double t : {0.55, 0.72, 0.90}) {
+            V p = auxFrontPoint(b, s, t);
+            lx = std::min(lx, p.x), lz = std::min(lz, p.z);
+        }
+    double lamp[2] = {lx - 0.03, lz - 0.30};
+    // the bonnet's rear corners run back beside the windscreen: the bay itself starts at the scuttle, ahead of the cabin
+    double za = c.d.soft ? std::max(qmin + 0.02, std::min(c.d.z_cowl + 0.015, qmax - 0.45)) : qmin + 0.02;
+    return tubDims(c, za, qmax - 0.04, c.d.y_sill + 0.10, lamp);
+}
+
+TubDims bootTub(const Ctx& c) {
+    double qmin, qmax;
+    if (c.d.is_hatch || c.d.open_bed || !labelExtent(c.hm, LB_TRUNK, qmin, qmax)) return {};
+    return tubDims(c, qmin + 0.03, qmax - 0.03, c.d.y_sill + 0.12, nullptr);
+}
+
+void buildEngineBay(Ctx& c, PartBuilder& out) {
+    tubBox(out, engineTub(c), c.mat("Plastic_Black_Satin"));
+    tubBox(out, bootTub(c), c.d.style != "supercar" ? c.mat("Carpet") : c.mat("Plastic_Black_Satin"));
 }
 
 // ------------------------------------------------------------------------------------------ bays
@@ -1052,6 +1066,16 @@ std::vector<std::pair<double, double>> auxUndertrayOutline(const Body& b, double
     for (const V2& p : undertrayOutline(c)) r.push_back({p.x, p.y});
     return r;
 }
+
+static Ctx tubCtx(const Body& b, const HalfMesh& hm) {
+    const Design& d = b.d;
+    Ctx c{b, d, hm, [](const char*) { return 0; }, Lod(1.0)};
+    c.x_hub_f = b.X(b.zF, d.rf) - d.tuck_f - 0.5 * d.twf;
+    c.x_hub_r = b.X(b.zR, d.rr) - d.tuck_r - 0.5 * d.twr;
+    return c;
+}
+TubDims auxEngineTub(const Body& b, const HalfMesh& hm) { return engineTub(tubCtx(b, hm)); }
+TubDims auxBootTub(const Body& b, const HalfMesh& hm) { return bootTub(tubCtx(b, hm)); }
 
 // ------------------------------------------------------------------------------------------ main entry
 AuxResult buildAux(const Body& b, const HalfMesh& hm, const MatLookup& mat, double lodScale) {

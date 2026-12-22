@@ -1,0 +1,464 @@
+// vk_engine.cpp - engine bay and load space (see vk_engine.h).
+//
+// Every item asks the car how much height there is above its own footprint, so nothing ever reaches the bonnet.
+#include "vk_engine.h"
+#include "vk_bodyaux.h"
+#include "vk_cabin_mesh.h"
+#include <cmath>
+
+namespace vg::gen {
+using namespace cab;
+
+void addEngineMaterials(std::vector<Material>& mats) {
+    Material b{};
+    for (auto& m : mats) if (m.name == "Dash_Soft") b = m;
+    if (b.name.empty()) return;
+    auto add = [&](const char* n, float r, float g, float bl, float metal, float rough, float cc = 0) {
+        Material m = b; m.name = n; m.base[0] = r; m.base[1] = g; m.base[2] = bl; m.metallic = metal; m.roughness = rough; m.clearcoat = cc; m.clearcoatRoughness = 0.08f;
+        mats.push_back(m);
+    };
+    add("Eng_Cast", 0.40f, 0.40f, 0.41f, 0.9f, 0.46f);
+    add("Eng_Plastic", 0.022f, 0.022f, 0.024f, 0, 0.52f);
+    add("Eng_Red", 0.40f, 0.018f, 0.012f, 0.1f, 0.42f, 0.4f);
+    add("Eng_Tank", 0.60f, 0.58f, 0.50f, 0, 0.36f);
+    add("Eng_Yellow", 0.72f, 0.46f, 0.02f, 0, 0.45f);
+    add("Eng_Blue", 0.02f, 0.10f, 0.38f, 0, 0.45f);
+    add("Eng_Steel", 0.55f, 0.55f, 0.56f, 1, 0.34f);
+}
+
+namespace {
+enum Kind { EN_CLASSIC, EN_MODERN, EN_SPORT, EN_UPRIGHT };
+
+// outline of the bonnet or boot lid seen from above
+struct Lid {
+    double z0 = 1e9, z1 = -1e9; std::vector<double> front, back, side;      // foremost and rearmost z over |x| in 2 cm steps; widest |x| over z
+    Lid(const HalfMesh& hm, int lab) {
+        for (size_t t = 0; t < hm.T.size(); ++t) if (hm.L[t] == lab) for (int q : hm.T[t]) z0 = std::min(z0, hm.P[size_t(q)].z), z1 = std::max(z1, hm.P[size_t(q)].z);
+        if (z1 < z0) return;
+        front.assign(64, -1e9); back.assign(64, 1e9); side.assign(size_t((z1 - z0) / 0.02) + 2, 0);
+        for (size_t t = 0; t < hm.T.size(); ++t) if (hm.L[t] == lab) for (int k = 0; k < 3; ++k) for (int e = 0; e <= 4; ++e) {
+            const auto &A = hm.P[size_t(hm.T[t][size_t(k)])], &C = hm.P[size_t(hm.T[t][size_t((k + 1) % 3)])]; double w = 0.25 * e, x = mix(A.x, C.x, w), z = mix(A.z, C.z, w);
+            size_t q = std::min<size_t>(63, size_t(std::max(0.0, x) / 0.02)); front[q] = std::max(front[q], z); back[q] = std::min(back[q], z); double& s = side[std::min(side.size() - 1, size_t((z - z0) / 0.02))]; s = std::max(s, x);
+        }
+        for (size_t i = 1; i < front.size(); ++i) if (front[i] < -1e8) front[i] = front[i - 1], back[i] = back[i - 1];
+        for (size_t i = 1; i < side.size(); ++i) if (side[i] <= 0) side[i] = side[i - 1];
+    }
+    static double at(const std::vector<double>& t, double u) { u = std::min(std::max(u, 0.0), double(t.size()) - 1.001); size_t i = size_t(u); return mix(t[i], t[i + 1], u - double(i)); }
+    double zf(double x) const { return at(front, std::fabs(x) / 0.02 - 0.5); }
+    double zb(double x) const { return at(back, std::fabs(x) / 0.02 - 0.5); }
+    double xs(double z) const { return at(side, (z - z0) / 0.02 - 0.5); }
+};
+
+struct Bay {
+    const Body& b; const Design& d;
+    TubDims t; double dir;               // dir +1: bulkhead behind the engine, -1: engine behind the cabin
+    double z0, len;                      // bulkhead, usable length
+    double lenB;                         // the same, for what stands beside the engine: ends where lamps narrow the bay
+    double f; Kind kind; bool fine, brace;
+    struct { int cast, plastic, red, tank, yellow, blue, steel, rubber, paint, metal, felt; } m;
+    int n(double k, int lo) const { return std::max(lo, int(std::lround(k / f))); }
+    double half() const { double w = std::min(0.30, std::max(0.17, 0.54 * t.xw)); return t.xw - w < 0.12 ? std::min(0.30, t.xw - 0.055) : w; }      // half width of the engine
+    double z(double c) const { return z0 + dir * c; }
+    double top(double x, double zz) const { return b.top_y(std::fabs(x), zz); }
+    // height free above a footprint centred at (a, c)
+    double room(double a, double c, double ha, double hc) const {
+        double y = 1e9;
+        for (int i = -1; i <= 1; ++i) for (int j = -2; j <= 2; ++j) y = std::min(y, top(a + i * ha, z(c + 0.5 * j * hc)));
+        return y - 0.052;
+    }
+    // (a to the viewer's right, b away from the viewer, h up): somebody bending over the bay from the open end
+    Chart lie(double a, double c, double y) const { return [=, D = dir, Z = z(c)](double u, double v, double h) { return V{D * a + D * u, y + h, Z - D * v}; }; }
+    V at(double a, double y, double c) const { return {dir * a, y, z(c)}; }
+};
+
+void cap(Msh& m, const Chart& c, double r, double h, int mat, int seg) {      // ribbed screw cap
+    std::vector<P2> o; for (int i = 0; i < seg; ++i) { double t = 2 * PI * i / seg, q = r * (i % 2 ? 0.94 : 1.0); o.push_back({q * std::cos(t), q * std::sin(t)}); }
+    plate(m, c, o, 0, h, 0.18 * r, 1, mat, mat);
+    plate(m, shifted(c, 0, 0, h), rrect(1.3 * r, 0.32 * r, 0.12 * r, 1), 0, 0.22 * r, 0.05 * r, 1, mat, mat);
+}
+
+void hose(Msh& m, const Bay& B, const std::vector<V>& p, double r, int mat, int clampMat, bool ribs = false) {
+    auto c = spline(p, B.n(ribs ? 14 : 8, 3));
+    sweep(m, c, {0, 0, 0}, circle(r, B.n(14, 5)), [&](int i) { return ribs && B.fine && i > 2 && i + 3 < int(c.size()) ? 1 + 0.075 * (i % 2) : 1.0; }, mat, false, 1);
+    if (!B.fine || clampMat < 0) return;
+    for (int e = 0; e < 2; ++e) {
+        size_t i = e ? c.size() - 2 : 1; V d = unit(c[i + 1 < c.size() ? i + 1 : i] - c[i - 1]);
+        tube(m, {c[i] - d * 0.005, c[i] + d * 0.005}, r * 1.09, B.n(16, 6), clampMat, false, 1);
+    }
+}
+
+void engineItself(const Bay& B, Msh& m) {
+    const double xw = B.t.xw, hw = B.half(), c0 = 0.085, c1 = std::min(c0 + (B.kind == EN_MODERN ? 0.52 : 0.62), (hw + 0.02 > B.t.lx ? B.lenB + 0.10 : B.len) - 0.13), L = c1 - c0, cm = 0.5 * (c0 + c1);
+    if (L < 0.22) return;
+    const double yT = std::min(B.room(0, cm, hw, 0.5 * L), B.t.ybot + 0.62) - (B.kind == EN_SPORT ? 0.030 : 0.0), yB = B.t.ybot + 0.012;
+    if (yT - yB < 0.16) return;
+    const int sg = B.n(3, 1), rs = B.n(4, 1);
+    // block with its flanges
+    plate(m, B.lie(0, cm, yB), rrect(1.5 * hw, L * 0.96, 0.03, rs), 0, yT - yB - 0.105, 0.012, sg, B.m.cast, B.m.cast);
+    if (B.fine) for (int k = 0; k < 2; ++k) plate(m, B.lie(0, cm, yT - 0.150 - 0.055 * k), rrect(1.5 * hw + 0.022, L * 0.96 + 0.022, 0.034, rs), 0, 0.010, 0.003, 1, B.m.cast, B.m.cast);
+    auto bolts = [&](double a, double c, double w, double l, double y, int nb) {
+        if (!B.fine) return;
+        for (int i = 0; i < nb; ++i) for (int s = -1; s <= 1; s += 2) plate(m, B.lie(a + s * 0.5 * w, c + (double(i) / (nb - 1) - 0.5) * l, y), circle(0.0055, 6), 0, 0.006, 0.0012, 1, B.m.steel, B.m.steel);
+    };
+    if (B.kind == EN_SPORT || B.kind == EN_CLASSIC) {
+        // cam covers in crackle red or bare metal; between them plenum and runners
+        const bool vee = B.kind == EN_SPORT || hw > 0.24;
+        const double wH = vee ? 0.56 * hw : 0.74 * hw, aH = vee ? 0.70 * hw : 0.30 * hw, yH = yT - (vee ? 0.030 : 0.012);
+        for (int s = vee ? -1 : 1; s <= 1; s += 2) {
+            Chart c = B.lie(s * aH, cm, yH - 0.095);
+            plate(m, c, rrect(wH + 0.020, L * 0.92, 0.022, rs), 0, 0.030, 0.004, 1, B.m.cast, B.m.cast);
+            plate(m, c, rrect(wH, L * 0.90, 0.026, rs), 0.030, 0.095, 0.016, sg, B.kind == EN_SPORT ? B.m.red : B.m.cast, B.kind == EN_SPORT ? B.m.red : B.m.cast, 0.004, B.n(2, 0));
+            if (B.fine) {
+                for (int k = -2; k <= 2; ++k) plate(m, shifted(c, k * wH * 0.15, 0, 0.094), rrect(0.0070, L * 0.62, 0.003, 1), 0, 0.0085, 0.002, 1, B.m.steel, B.m.steel);
+                bolts(s * aH, cm, wH + 0.004, L * 0.80, yH - 0.066, 5);
+            }
+            if (s > 0) cap(m, shifted(c, 0, L * 0.38, 0.094), 0.021, 0.020, B.m.plastic, B.n(20, 8));
+        }
+        const double aP = vee ? 0.0 : -0.62 * hw, yP = yT - 0.012;
+        sweep(m, {B.at(aP, yP - 0.040, c0 + 0.03), B.at(aP, yP - 0.040, c1 - 0.05)}, {0, 1, 0}, circle(0.040, B.n(20, 8)), [](int) { return 1.0; }, B.m.cast);
+        const int nr = B.fine ? 4 : 0;
+        for (int i = 0; i < nr; ++i) for (int s = vee ? -1 : 1; s <= 1; s += 2) {
+            double c = c0 + 0.07 + (L - 0.14) * (i + 0.5) / nr;
+            tube(m, spline({B.at(aP + s * 0.018, yP - 0.028, c), B.at(aP + s * 0.055, yP - 0.022, c), B.at(aP + s * (vee ? 0.40 * hw : 0.52 * hw), yP - 0.055, c), B.at(aP + s * (vee ? 0.46 * hw : 0.60 * hw), yH - 0.105, c)}, B.n(5, 2)), 0.0165, B.n(12, 5), B.m.cast, false, 1);
+        }
+        if (B.fine && vee) text(m, [=](double x, double y, double h) { return B.lie(0, cm, yP - 0.0005)(x, y, h - (x * x > 1 ? 0.0 : 0.0)); }, "V", 0, 0, 0.030, 0.0012, B.m.metal, 0.16);
+    } else {
+        // a moulded cover with a raised spine, two recessed bands and the maker's name
+        const double wC = 1.62 * hw, y = yT - 0.075;
+        Chart c = B.lie(0, cm, y);
+        plate(m, c, rpoly({{-0.5 * wC, -0.5 * L, 0.05}, {0.5 * wC, -0.5 * L, 0.05}, {0.46 * wC, 0.5 * L, 0.04}, {-0.46 * wC, 0.5 * L, 0.04}}, rs), 0, 0.052, 0.020, sg, B.m.plastic, B.m.plastic, 0.005, B.n(3, 0));
+        plate(m, c, rrect(0.52 * wC, 0.80 * L, 0.03, rs), 0.050, 0.070, 0.007, sg, B.m.plastic, B.m.plastic, 0.002, 1);
+        if (B.fine) {
+            for (int s = -1; s <= 1; s += 2) {
+                plate(m, shifted(c, s * 0.29 * wC, 0, 0.054), rrect(0.020, 0.74 * L, 0.008, 2), 0, 0.0055, 0.002, 1, B.kind == EN_MODERN ? B.m.metal : B.m.plastic, B.kind == EN_MODERN ? B.m.metal : B.m.plastic);
+                for (int k = 0; k < 5; ++k) plate(m, shifted(c, s * 0.385 * wC, (k - 2) * 0.135 * L, 0.050), rrect(0.11 * wC, 0.062 * L, 0.007, 2), 0, 0.0085, 0.003, 1, B.m.plastic, B.m.plastic);
+            }
+            text(m, c, "VALTORRE", 0, -0.24 * L, 0.030, 0.0730, B.m.metal, 0.15);
+        }
+        cap(m, shifted(c, 0.36 * wC, 0.40 * L, 0.052), 0.021, 0.018, B.m.plastic, B.n(20, 8));
+        plate(m, B.lie(0, cm, yT - 0.125), rrect(1.56 * hw, 0.95 * L, 0.03, rs), 0, 0.045, 0.004, 1, B.m.cast, B.m.cast);
+    }
+    if (B.fine) {      // dipstick, belt drive at the open end
+        V r = B.at(-0.86 * hw, yT - 0.055, c0 + 0.62 * L); std::vector<V> o; for (int i = 0; i < 14; ++i) o.push_back(r + V{0, 0.013 * std::sin(2 * PI * i / 14), 0.013 * std::cos(2 * PI * i / 14)});
+        tube(m, o, 0.0030, 6, B.m.yellow, true); tube(m, {r + V{0, -0.013, 0}, B.at(-0.80 * hw, yT - 0.20, c0 + 0.60 * L)}, 0.0035, 6, B.m.steel);
+    }
+    struct Pul { double a, y, r; } P[4] = {{0.0, yT - 0.30, 0.070}, {0.52 * hw, yT - 0.165, 0.036}, {-0.50 * hw, yT - 0.175, 0.045}, {0.02, yT - 0.150, 0.030}};
+    if (B.f < 3 && yT - 0.37 > yB) {
+        for (auto& p : P) {
+            Chart c = [=](double x, double y, double h) { return B.at(p.a + x, p.y + y, c1 + 0.006 + h); };
+            lathe(m, c, {{0, 0}, {p.r, 0}, {p.r, 0.004}, {p.r - 0.004, 0.006}, {p.r - 0.004, 0.022}, {p.r, 0.024}, {p.r, 0.028}, {0.6 * p.r, 0.026}, {0.5 * p.r, 0.016}, {0.24 * p.r, 0.016}, {0.22 * p.r, 0.030}, {0, 0.031}}, B.n(24, 8), {B.m.steel});
+        }
+        std::vector<V> belt; auto arc = [&](const Pul& p, double t0, double t1) { int k = B.n(9, 4); for (int i = 0; i <= k; ++i) { double t = (t0 + (t1 - t0) * i / k) * PI / 180; belt.push_back(B.at(p.a + (p.r - 0.001) * std::cos(t), p.y + (p.r - 0.001) * std::sin(t), c1 + 0.020)); } };
+        arc(P[0], -150, -25); arc(P[1], -25, 85); arc(P[3], 80, 100); arc(P[2], 95, 205);
+        V ax = unit(B.at(0, 0, 1) - B.at(0, 0, 0));
+        sweep(m, belt, ax, rrect(0.0035, 0.017, 0.001, 1), [](int) { return 1.0; }, B.m.rubber, true);
+        plate(m, [=](double x, double y, double h) { return B.at(0.56 * hw + x, yT - 0.165 + y, c1 - 0.105 + h); }, circle(0.056, B.n(20, 8)), 0, 0.100, 0.010, sg, B.m.cast, B.m.cast);      // alternator
+    }
+}
+
+// boxes, tanks and lines around the engine; the +a side is the driver's when the engine sits in front
+void ancillaries(const Bay& B, Msh& m) {
+    const double xw = B.t.xw, hw = B.half(), side = xw - hw - 0.030, w = std::min(0.185, side - 0.012), a = xw - 0.5 * w - 0.014;
+    const int sg = B.n(3, 1), rs = B.n(4, 1);
+    if (w < 0.075) return;
+    const double base = B.t.ybot + 0.10;
+    auto box = [&](double s, double c, double l, double h, double& y0, double& y1) {      // room for a box; false when there is none
+        y1 = std::min(B.room(s * a, c, 0.5 * w, 0.5 * l), B.t.ytop + 0.03); y0 = std::max(base, y1 - h); return y1 - y0 > 0.09;
+    };
+    double y0, y1;
+    // ---- air box with a ribbed lid, corrugated duct to the throttle
+    const double lA = std::min(0.23, 0.32 * B.lenB), cA = B.lenB - (B.lenB < B.len ? 0.02 : 0.07) - 0.5 * lA;
+    if (box(1, cA, lA, 0.20, y0, y1)) {
+        Chart c = B.lie(a, cA, y0); double h = y1 - y0;
+        plate(m, c, rrect(w * 0.96, lA * 0.96, 0.022, rs), 0, h * 0.62, 0.004, 1, B.m.plastic, B.m.plastic);
+        plate(m, c, rrect(w, lA, 0.025, rs), h * 0.60, h - 0.008, 0.014, sg, B.m.plastic, B.m.plastic, 0.002, 1);
+        if (B.fine) {
+            for (int k = -2; k <= 2; ++k) plate(m, shifted(c, 0, k * lA * 0.15, h - 0.008), rrect(w * 0.70, 0.010, 0.004, 2), 0, 0.006, 0.002, 1, B.m.plastic, B.m.plastic);
+            for (int k = -1; k <= 1; k += 2) { Chart q = [=](double x, double y, double z) { return c(-0.5 * w - z, k * lA * 0.28 + x, h * 0.58 + y); }; plate(m, q, rrect(0.016, 0.042, 0.004, 2), 0, 0.005, 0.0015, 1, B.m.steel, B.m.steel); }
+        }
+        double cE = std::max(0.16, cA - 0.5 * lA - 0.13), yE = std::min(B.room(hw * 0.9, cE, 0.05, 0.05) - 0.030, y1 - 0.04);
+        hose(m, B, {B.at(a - 0.10 * w, y0 + 0.55 * h, cA - 0.5 * lA + 0.012), B.at(a - 0.12 * w, y0 + 0.62 * h, cA - 0.5 * lA - 0.045), B.at(0.5 * (a + hw), yE - 0.012, cE + 0.012), B.at(hw * 0.86, yE - 0.030, cE)}, 0.031, B.m.rubber, B.m.steel, true);
+    }
+    // ---- battery on the other side, by the bulkhead
+    const double lB = std::min(0.25, 0.34 * B.lenB), cB = 0.055 + 0.5 * lB;
+    if (box(-1, cB, lB, 0.19, y0, y1)) {
+        Chart c = B.lie(-a, cB, y0); double h = y1 - y0 - 0.018;
+        plate(m, c, rrect(w * 0.94, lB, 0.008, 1), 0, h * 0.80, 0.002, 1, B.m.plastic, B.m.plastic);
+        plate(m, c, rrect(w * 0.96, lB * 1.01, 0.010, rs), h * 0.79, h, 0.005, sg, B.m.felt, B.m.felt);
+        for (int s = -1; s <= 1; s += 2) {
+            Chart q = shifted(c, -0.28 * w, s * 0.34 * lB, h);
+            lathe(m, q, {{0.0125, -0.002}, {0.0105, 0.014}, {0.0, 0.0145}}, B.n(12, 6), {B.m.steel});
+            if (s > 0) plate(m, shifted(q, 0.008, 0), rrect(0.052, 0.040, 0.008, rs), 0.001, 0.0165, 0.004, sg, B.m.red, B.m.red);
+        }
+        if (B.fine) {
+            plate(m, c, rrect(w * 1.02, 0.026, 0.004, 1), h * 0.70, h + 0.003, 0.002, 1, B.m.plastic, B.m.plastic);
+            for (int k = 0; k < 6; ++k) plate(m, shifted(c, 0.20 * w, (k - 2.5) * 0.13 * lB, h), circle(0.0085, 12), 0, 0.003, 0.001, 1, B.m.plastic, B.m.plastic);
+            tube(m, spline({c(-0.24 * w, 0.34 * lB, h + 0.010), c(0.30 * w, 0.30 * lB, h + 0.012), c(0.56 * w, 0.10 * lB, h * 0.6), c(0.60 * w, -0.50 * lB, h * 0.35)}, 7), 0.0055, 7, B.m.red);
+            tube(m, spline({c(-0.28 * w, -0.34 * lB, h + 0.008), c(-0.46 * w, -0.46 * lB, h + 0.004), c(-0.44 * w, -0.56 * lB, h * 0.5)}, 6), 0.0055, 7, B.m.rubber);
+        }
+    }
+    // ---- coolant tank and fuse box ahead of it
+    const double cT = B.lenB - (B.lenB < B.len ? 0.11 : 0.17);
+    if (cT - 0.10 > cB + 0.5 * lB + 0.03 && box(-1, cT, 0.17, 0.15, y0, y1)) {
+        Chart c = B.lie(-a, cT, 0.5 * (y0 + y1) - 0.010); double h = 0.5 * (y1 - y0) - 0.014;
+        pillow(m, c, 0.46 * w, 0.080, h, 0.55, 0.55, B.n(26, 8), B.n(14, 4), B.m.tank);
+        if (B.fine) { std::vector<V> o; auto r = rrect(0.93 * w, 0.163, 0.05, 5); for (auto& q : r) o.push_back(c(q.x, q.y, 0)); sweep(m, o, {0, 1, 0}, rrect(0.005, 0.004, 0.001, 1), [](int) { return 1.0; }, B.m.tank, true); }
+        cap(m, shifted(c, 0.12 * w, 0.02, h - 0.004), 0.022, 0.020, B.kind == EN_CLASSIC ? B.m.steel : B.m.plastic, B.n(24, 8));
+        hose(m, B, {c(-0.10 * w, 0.050, -h * 0.4), c(-0.55 * w - 0.01, 0.10, -h * 0.5), B.at(-hw * 0.80, y0 + 0.03, cT - 0.18)}, 0.011, B.m.rubber, -1);
+    }
+    const double cM = 0.5 * (cB + 0.5 * lB + cT - 0.09);
+    if (cT - 0.09 - (cB + 0.5 * lB) > 0.15 && box(-1, cM, 0.12, 0.12, y0, y1)) {
+        Chart c = B.lie(-a, cM, y0); double h = y1 - y0 - 0.010;
+        plate(m, c, rrect(w * 0.80, 0.115, 0.012, rs), 0, h * 0.7, 0.003, 1, B.m.plastic, B.m.plastic);
+        plate(m, c, rrect(w * 0.84, 0.121, 0.014, rs), h * 0.68, h, 0.008, sg, B.m.plastic, B.m.plastic);
+        if (B.fine) for (int k = -1; k <= 1; ++k) plate(m, shifted(c, k * 0.20 * w, 0, h), rrect(0.12 * w, 0.078, 0.004, 2), 0, 0.0035, 0.0012, 1, B.m.plastic, B.m.plastic);
+    }
+    // ---- brake servo, master cylinder and reservoir on the driver's side
+    const double rS = std::min(0.105, 0.5 * w + 0.004), aS = xw - rS - 0.014; const double yS = std::min(B.room(aS, 0.07, rS, 0.07) - rS - 0.004, B.t.ytop - 0.6 * rS);
+    if (B.dir > 0 && yS - rS > base - 0.05) {
+        Chart c = [=](double x, double y, double h) { return B.at(aS + x, yS + y, 0.006 + h); };
+        lathe(m, c, {{0, 0}, {rS * 0.92, 0}, {rS, 0.008}, {rS, 0.034}, {rS * 0.965, 0.040}, {rS * 0.95, 0.052}, {rS * 0.80, 0.072}, {rS * 0.40, 0.080}, {0.026, 0.082}, {0.026, 0.092}, {0.017, 0.096}, {0.017, 0.185}, {0.012, 0.190}, {0, 0.190}}, B.n(36, 10), {B.m.plastic, B.m.plastic, B.m.plastic, B.m.plastic, B.m.plastic, B.m.plastic, B.m.plastic, B.m.plastic, B.m.cast});
+        double yR = yS + 0.018, hR = std::min(0.055, B.room(aS, 0.145, 0.04, 0.06) - yR - 0.020);
+        if (hR > 0.020) { Chart q = B.lie(aS, 0.150, yR); plate(m, q, rrect(0.060, 0.100, 0.012, rs), 0, hR, 0.008, sg, B.m.tank, B.m.tank); cap(m, shifted(q, 0, 0.015, hR), 0.019, 0.015, B.m.yellow, B.n(20, 8)); }
+        if (B.fine) for (int k = 0; k < 2; ++k) tube(m, spline({c(-0.014, -0.004, 0.120 + 0.035 * k), c(-0.045, 0.004, 0.125 + 0.035 * k), c(-0.055 - 0.012 * k, -0.06, 0.10), c(-0.06 - 0.012 * k, -0.10, 0.012)}, 6), 0.0028, 6, B.m.steel);
+    }
+    // ---- washer filler behind the air box
+    double cW = cA - 0.5 * lA - 0.075;
+    if (cW > 0.27) { double yW = B.room(a + 0.25 * w, cW, 0.03, 0.03) - 0.028; Chart q = B.lie(a + 0.22 * w, cW, yW); tube(m, {q(0, 0, -0.16), q(0, 0, 0.001)}, 0.014, B.n(12, 6), B.m.tank, false, 1); cap(m, q, 0.023, 0.014, B.m.blue, B.n(22, 8)); }
+    // ---- radiator hoses and the lines along the bulkhead
+    if (B.dir > 0) {
+        double yh = std::min(B.room(0.6 * hw, B.len - 0.04, 0.03, 0.05) - 0.045, B.t.ytop - 0.03);
+        hose(m, B, {B.at(0.30, yh - 0.03, B.len + 0.015), B.at(0.29, yh - 0.02, B.len - 0.045), B.at(0.55 * hw, yh - 0.015, B.len - 0.085), B.at(0.34 * hw, yh - 0.060, B.len - 0.150)}, 0.0185, B.m.rubber, B.m.steel);
+        hose(m, B, {B.at(-0.30, B.t.ybot + 0.09, B.len + 0.015), B.at(-0.29, B.t.ybot + 0.09, B.len - 0.05), B.at(-0.6 * hw, B.t.ybot + 0.13, B.len - 0.12), B.at(-0.5 * hw, B.t.ybot + 0.16, B.len - 0.20)}, 0.0185, B.m.rubber, B.m.steel);
+    }
+    if (B.fine) for (int k = 0; k < 2; ++k) {
+        double y = B.room(0, 0.03, xw * 0.8, 0.02) - 0.045 - 0.022 * k;
+        tube(m, spline({B.at(-xw * 0.80, y - 0.09, 0.022), B.at(-xw * 0.72, y - 0.01, 0.020), B.at(-xw * 0.3, y, 0.020), B.at(xw * 0.18, y, 0.020), B.at(xw * 0.27, y - 0.05, 0.024), B.at(xw * 0.28, y - 0.16, 0.050)}, 7), k ? 0.0065 : 0.0045, 8, k ? B.m.steel : B.m.rubber);
+    }
+}
+
+// inner wings with the strut towers, and the bulkhead out to the skin: painted like the shell
+void structure(const Bay& B, Msh& m) {
+    const Body& b = B.b; const Design& d = B.d; const double xw = B.t.xw;
+    auto skin = [&](double z, double y) {
+        double ye = b.y_e(z); if (y < ye - 0.02) return b.X(z, y);
+        double lo = 0, hi = b.x_e(z); for (int i = 0; i < 22; ++i) { double c = 0.5 * (lo + hi); (b.top_y(c, z) > y ? lo : hi) = c; }
+        return lo;
+    };
+    const int ax = B.dir > 0 ? 0 : 1; const double zh = ax ? b.zR : b.zF, yh = ax ? d.rr : d.rf, R = (ax ? d.Rar : d.Raf) + 0.022;
+    auto arch = [&](double z) { double q = R * R - (z - zh) * (z - zh); return q > 0 ? yh + std::sqrt(q) : -1e9; };
+    if (B.dir > 0) {
+        const double z = B.t.za;
+        double lo = std::max(d.y_sill + 0.03, arch(z) + 0.006), hi = std::max(B.t.ytop - 0.004, std::min(B.top(xw, z), B.top(0.9 * skin(z, B.t.ytop), z)) - 0.055); int n = B.n(8, 3);
+        if (hi - lo > 0.05) for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 2; ++k) {
+            size_t f0 = m.F.size();
+            sheet(m, n + 1, 2, [&](int i, int j) { double y = mix(lo, hi, double(i) / n), xo = std::max(xw, skin(z, std::min(y, B.t.ytop - 0.004)) - 0.058); return V{s * (j ? xo : xw - 0.004), y, z + (k ? 0.003 : -0.003)}; }, [&](int, int) { return B.m.paint; });
+            m.towards(f0, {0, 0, k ? 1.0 : -1.0});
+        }
+    }
+    const double zs = B.t.za + 0.004, ze = B.dir > 0 ? std::min(B.t.zb - 0.01, B.t.lz - 0.01) : B.t.zb - 0.01;
+    if (ze - zs < 0.15) return;
+    const int n = B.n(16, 5);
+    auto shelf = [&](double z) { return std::max(B.t.ytop - 0.030, arch(z) + 0.004); };
+    auto outer = [&](double z) { double y = shelf(z); return std::max(xw + 0.004, skin(z, y) - 0.060); };
+    for (int s = -1; s <= 1; s += 2) {
+        for (int k = 0; k < 2; ++k) {
+            size_t f0 = m.F.size();
+            sheet(m, n + 1, 3, [&](int i, int j) { double z = mix(zs, ze, double(i) / n), xo = outer(z), y = std::min(shelf(z), B.top(xo, z) - 0.030); return V{s * (j == 0 ? xw - 0.003 : j == 1 ? xo - 0.010 : xo), y - (k ? 0.003 : 0) + (j == 2 ? 0.010 : 0), z}; }, [&](int, int) { return B.m.paint; });
+            m.towards(f0, {0, k ? -1.0 : 1.0, 0});
+        }
+        // strut tower
+        double zt = std::min(ze - 0.09, std::max(zs + 0.09, zh - 0.03)), r = std::min(0.078, 0.5 * (outer(zt) - xw) - 0.006), x = 0.5 * (outer(zt) + xw);
+        double y0 = shelf(zt) - 0.004, h = std::min(0.050, B.top(x + r, zt) - 0.050 - y0);
+        for (int q = -1; q <= 1; ++q) h = std::min(h, B.top(x + r, zt + q * r) - 0.050 - y0);
+        if (r > 0.032 && h > 0.012) {
+            Chart c = [=](double u, double v, double w) { return V{s * (x + u), y0 + w, zt + v}; };
+            lathe(m, c, {{r, 0}, {r * 0.93, h * 0.55}, {r * 0.80, h * 0.86}, {r * 0.62, h * 0.92}, {r * 0.56, h * 0.80}, {r * 0.30, h * 0.80}, {r * 0.27, h * 1.0}, {0, h * 1.04}}, B.n(30, 9), {B.m.paint, B.m.paint, B.m.paint, B.m.paint, B.m.rubber, B.m.rubber, B.m.steel});
+            if (B.fine) for (int q = 0; q < 3; ++q) { double t = 2.1 * q + 0.5; plate(m, shifted(c, 0.71 * r * std::cos(t), 0.71 * r * std::sin(t), h * 0.88), circle(0.0075, 6), 0, 0.010, 0.0015, 1, B.m.steel, B.m.steel); }
+            if (B.kind == EN_SPORT && s > 0 && B.brace) {      // brace from tower to tower, arched over the engine
+                std::vector<V> p; double yb = y0 + h + 0.004, yc = std::min(B.top(0, zt), B.top(0.5 * x, zt)) - 0.062;
+                if (yc > yb - 0.02) { for (int i = -6; i <= 6; ++i) { double u = i / 6.0; p.push_back({u * x, mix(std::max(yc, yb), yb, std::pow(std::fabs(u), 3.0)), zt}); } sweep(m, p, {0, 1, 0}, rrect(0.034, 0.018, 0.008, B.n(3, 1)), [](int) { return 1.0; }, B.m.steel); }
+            }
+        }
+    }
+}
+
+// black mouldings: the tray at the foot of the windscreen, and the cover from the radiator out to both corners
+void covers(const Bay& B, const Lid& lid, Msh& m) {
+    if (lid.front.empty()) return;
+    const double xw = B.t.xw; const int P = B.m.plastic;
+    auto side = [&](double z) { return lid.xs(z) + 0.004; };
+    {   // tray: up from the bulkhead, level under the rear of the bonnet, a lip at its front edge
+        const double z1 = B.t.za + 0.075, W = std::max(side(z1), side(z1 + 0.06)); const int n = B.n(28, 8);
+        auto zr = [&](double x) { return std::min(z1 - 0.045, lid.zb(x) - 0.004); };
+        const double fr[6] = {0, 0.02, 0.5, 0.92, 1, 1}, dy[6] = {-0.060, -0.031, -0.032, -0.031, -0.035, -0.050};
+        for (int k = 0; k < 2; ++k) {
+            size_t f0 = m.F.size();
+            sheet(m, 2 * n + 1, 6, [&](int i, int j) { double x = W * (double(i) / n - 1), z = mix(zr(x), z1, fr[j]); return V{x, B.top(x, std::max(z, lid.zb(x) + 0.004)) + dy[j] - (k ? 0.003 : 0), z - (k && j > 3 ? 0.003 : 0)}; }, [&](int, int) { return P; });
+            m.towards(f0, {0, k ? -1.0 : 1.0, k ? -0.3 : 0.3});
+        }
+        if (B.fine) for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 13; ++i) {      // intake louvres
+            double x = s * (0.12 + 0.022 * i), z0 = zr(x) + 0.012, z = 0.5 * (z0 + z1); if (std::fabs(x) > W - 0.10 || z1 - z0 < 0.03) break;
+            plate(m, [=, &B](double a, double c, double h) { return V{x + a, B.top(x + a, z) - 0.0315 + h, z + c}; }, rrect(0.007, 0.62 * std::min(0.09, z1 - z0), 0.003, 2), 0, 0.004, 0.0015, 1, P, P);
+        }
+        // from the box up to the tray, between the side panels of the bulkhead
+        const int k = B.n(10, 3); size_t f0 = m.F.size();
+        sheet(m, 2 * k + 1, 2, [&](int i, int j) { double x = xw * (double(i) / k - 1), z = B.t.za - 0.004; return V{x, j ? std::max(B.t.ytop - 0.012, B.top(x, std::max(z, lid.zb(x) + 0.01)) - 0.038) : B.t.ytop - 0.016, z}; }, [&](int, int) { return P; });
+        m.towards(f0, {0, 0, 1});
+    }
+    const double zr = B.z(B.len) - 0.012, ze = std::min(B.t.zb - 0.01, B.t.lz - 0.01) - 0.012, zEnd = lid.zf(0) - 0.012;
+    if (zEnd - zr < 0.03) return;
+    const double zs = std::min(ze, zr - 0.03);
+    std::vector<double> rows; { int a = B.n(9, 3), b = B.n(9, 3); for (int i = 0; i < a; ++i) rows.push_back(mix(zs, zr, double(i) / a)); for (int i = 0; i <= b; ++i) rows.push_back(mix(zr, zEnd, double(i) / b)); }
+    const int nA = B.n(9, 3), nB = B.n(20, 6), nz = int(rows.size());
+    auto inner = [&](double z) { double x = z < B.t.lz - 0.006 ? xw : std::min(xw, B.t.lx); return std::min(x - 0.006, side(z) - 0.02); };
+    auto at = [&](int i, double z) {
+        double xi = inner(z), xo = side(z), x = i < nA ? mix(-xo, -xi, double(i) / nA) : i <= nA + nB ? mix(-xi, xi, double(i - nA) / nB) : mix(xi, xo, double(i - nA - nB) / nA);
+        z = std::min(z, lid.zf(x) - 0.010); return V{x, B.top(x, z) - 0.031 - 0.026 * ramp(0.03, 0.16, lid.zf(x) - z) * ramp(0, 0.05, xo - std::fabs(x)), z};
+    };
+    const int nx = 2 * nA + nB + 1;
+    for (int k = 0; k < 2; ++k) {
+        size_t f0 = m.F.size();
+        sheet(m, nx, nz, [&](int i, int j) { V v = at(i, rows[size_t(j)]); v.y -= k ? 0.003 : 0; return v; }, [&](int i, int j) { return i >= nA && i < nA + nB && rows[size_t(j)] < zr - 1e-6 ? -1 : P; });
+        m.towards(f0, {0, k ? -1.0 : 1.0, 0});
+    }
+    // its edge towards the engine turns down
+    { std::vector<V> e; for (int j = 0; j < nz && rows[size_t(j)] < zr + 1e-6; ++j) e.push_back(at(nA, rows[size_t(j)])); for (int i = nA + 1; i < nA + nB; ++i) e.push_back(at(i, zr)); for (int j = nz - 1; j >= 0; --j) if (rows[size_t(j)] < zr + 1e-6) e.push_back(at(nA + nB, rows[size_t(j)]));
+      size_t f0 = m.F.size(); sheet(m, int(e.size()), 2, [&](int i, int j) { V v = e[size_t(i)]; v.y -= j ? 0.022 : 0.0015; return v; }, [&](int, int) { return P; }); size_t f1 = m.F.size(); std::vector<std::array<int, 3>> F(m.F.begin() + long(f0), m.F.begin() + long(f1)); for (auto& q : F) m.tri(q[0], q[2], q[1], P); }
+    if (!B.fine) return;
+    auto on = [&](double x, double z, double h) { return V{x, B.top(x, z) - 0.031 - 0.026 * ramp(0.03, 0.16, lid.zf(x) - z) * ramp(0, 0.05, side(z) - std::fabs(x)) + h, z}; };
+    for (int i = -2; i <= 2; ++i) for (int r = 0; r < 2; ++r) {      // push clips
+        double x = 0.17 * i, z = r ? lid.zf(x) - 0.035 : zr + 0.022; if (z < zr + 0.01) continue;
+        plate(m, [=](double a, double c, double h) { return on(x + a, z + c, h); }, circle(0.0085, 14), -0.001, 0.0030, 0.0015, 1, B.m.rubber, B.m.rubber);
+    }
+    const double zc = 0.5 * (zr + zEnd - 0.01);
+    if (zEnd - zr > 0.10) for (int i = -7; i <= 7; ++i) plate(m, [=](double a, double c, double h) { return on(0.034 * i + a, zc + c, h); }, rrect(0.013, 0.40 * (zEnd - zr), 0.005, 3), -0.001, 0.0040, 0.0020, 2, P, P);
+    for (int s = -1; s <= 1; s += 2) {      // service lids in the corners
+        double z = 0.5 * (zs + zr), xi = inner(z), xo = side(z), w = std::min(0.17, xo - xi - 0.05), l = std::min(0.15, zr - zs - 0.03), x = s * 0.5 * (xi + xo); if (w < 0.07 || l < 0.06) continue;
+        plate(m, [=](double a, double c, double h) { return on(x + a, z + c, h); }, rrect(w, l, 0.022, 5), -0.001, 0.0065, 0.0030, 2, P, P);
+        Chart q = [=](double a, double c, double h) { return on(x + 0.0 + a, z + c, h + 0.006); };
+        if (B.t.xw - B.half() < 0.12) cap(m, q, 0.019, 0.010, s > 0 ? B.m.blue : B.m.yellow, 22);
+    }
+}
+
+// rear engine under a short lid: a moulded deck across the opening with two cooling fans
+void fanDeck(const Body& b, const Lid& lid, double f, int plastic, int metal, int rubber, Msh& m) {
+    const double len = lid.z1 - lid.z0; if (len < 0.08) return;
+    auto n = [&](double k, int lo) { return std::max(lo, int(std::lround(k / f))); };
+    double W = 0; for (double s : lid.side) W = std::max(W, s);
+    W += 0.014;
+    const int nx = n(30, 10), nz = n(8, 3);
+    // the lid's own outline: rear edge over x (the tail curves), front edge at its foremost row
+    auto P = [&](double x, double z, double dy) { return V{x, b.top_y(std::fabs(x), z) + dy, z}; };
+    for (int k = 0; k < 2; ++k) {
+        size_t f0 = m.F.size();
+        sheet(m, 2 * nx + 1, nz + 1, [&](int i, int j) { double x = W * (double(i) / nx - 1), z = mix(std::max(lid.z0 - 0.012, -1e9), lid.z1 + 0.012, double(j) / nz); return P(x, z, -0.055 - 0.025 * std::pow(1 - std::fabs(2.0 * j / nz - 1), 0.5) * (1 - std::pow(std::fabs(x) / W, 6)) - (k ? 0.003 : 0)); }, [&](int, int) { return plastic; });
+        m.towards(f0, {0, k ? -1.0 : 1.0, 0});
+    }
+    const double r = std::min(0.105, 0.5 * len - 0.018), zc = 0.5 * (lid.z0 + lid.z1); if (r < 0.035) return;
+    for (int s = -1; s <= 1; s += 2) {
+        V o = P(s * 1.55 * std::max(r, 0.07), zc, -0.079); double sl = (b.top_y(std::fabs(o.x), zc + 0.03) - b.top_y(std::fabs(o.x), zc - 0.03)) / 0.06;
+        Chart c = plane(o, {1, 0, 0}, V{0, -sl, -1}); if (c(0, 0, 1).y < o.y) c = plane(o, {1, 0, 0}, V{0, sl, 1});
+        if (c(0, 0, 1).y < o.y) c = plane(o, {-1, 0, 0}, V{0, sl, 1});
+        bezel(m, c, circle(r + 0.010, n(40, 12)), circle(r, n(40, 12)), 0, 0.011, 0.0015, 0.003, plastic, rubber);
+        lathe(m, shifted(c, 0, 0, 0.002), {{0.30 * r, 0}, {0.29 * r, 0.007}, {0, 0.0085}}, n(24, 8), {plastic});
+        if (f < 3) for (int k = 0; k < 9; ++k) {      // blades
+            double a0 = 2 * PI * k / 9; size_t f0 = m.F.size();
+            sheet(m, 5, 3, [&](int i, int j) { double q = mix(0.29, 0.95, i / 4.0) * r, a = a0 + 0.42 * (j / 2.0) + 0.35 * i / 4.0; return c(q * std::cos(a), q * std::sin(a), 0.0025 + 0.0030 * j); }, [&](int, int) { return metal; });
+            m.towards(f0, {0, 1, 0});
+        }
+        if (f < 2) for (int k = 1; k <= 3; ++k) { std::vector<V> p; for (auto& q : circle(r * (0.30 + 0.22 * k), 40)) p.push_back(c(q.x, q.y, 0.0125)); tube(m, p, 0.0013, 5, metal, true); }
+        if (f < 2) for (int k = 0; k < 4; ++k) { double a = PI * (0.25 + 0.5 * k); tube(m, {c(0.28 * r * std::cos(a), 0.28 * r * std::sin(a), 0.0125), c((r + 0.003) * std::cos(a), (r + 0.003) * std::sin(a), 0.0125)}, 0.0016, 5, metal); }
+    }
+}
+
+// a felt-lined luggage box where the engine is somewhere else
+void frontBoot(const Bay& B, Msh& m) {
+    const double xw = B.t.xw - 0.016, c0 = 0.02, c1 = B.t.zb - B.t.za - 0.02, y0 = std::max(B.t.ybot + 0.02, B.t.ytop - 0.42);
+    double ye = std::min(B.t.zb - B.t.za, B.t.lz > B.t.za + 0.2 ? B.t.lz - B.t.za : 1e9) - 0.015; const double L = std::min(c1, ye) - c0, cm = c0 + 0.5 * L;
+    if (L < 0.2 || B.t.ytop - y0 < 0.08) return;
+    const int rs = B.n(6, 2); Chart c = B.lie(0, cm, 0);
+    auto o = rrect(2 * xw, L, 0.07, rs), i = rrect(2 * xw - 0.05, L - 0.05, 0.05, rs);
+    bezel(m, c, o, i, B.t.ytop - 0.030, B.t.ytop - 0.012, y0, 0.006, B.m.plastic, B.m.felt);
+    if (B.fine) {
+        std::vector<V> p; for (auto& q : rrect(2 * xw - 0.022, L - 0.022, 0.06, 6)) p.push_back(c(q.x, q.y, B.t.ytop - 0.008));
+        tube(m, p, 0.006, 8, B.m.rubber, true);
+        plate(m, shifted(c, 0, 0, y0), rrect(2 * xw - 0.12, L - 0.12, 0.04, 4), 0, 0.008, 0.004, 2, B.m.felt, B.m.felt);
+    }
+}
+
+// load space of a hatchback, estate or van: a floor above the crash rails, and the sill between floor and tailgate
+void loadSpace(const Body& b, const EndGuide& g, const PanelSeams& s, double f, int felt, int plastic, int metal, Msh& m) {
+    const Design& d = b.d;
+    if (g.np < 4 || !s.ok || s.yTrunk > 100 || d.open_bed || !d.is_hatch) return;
+    const double yb = g.P[size_t(g.np - 1)][1], yt = g.P.back()[1], rail = yb + 0.42 * (std::min(double(s.yTail), yt) - yb) + 0.05, ySill = s.yTrunk - 0.006;
+    double yF = rail + 0.068; if (yF > ySill - 0.004) yF = ySill - 0.004;
+    if (yF < rail + 0.056) return;
+    float a[3], n[3]; const int N = std::max(6, int(std::lround(26 / f)));
+    const double R = d.Rar + 0.09, xIn = b.X(b.zR, d.rr) - d.tuck_r - d.twr - 0.085;
+    // the sill follows the tail: (inset, height) from the opening's edge over the beam and down behind it
+    struct Row { double in, y; }; const Row r[5] = {{0.022, ySill}, {0.030, ySill + 0.004}, {0.190, ySill + 0.004}, {0.200, ySill - 0.004}, {0.200, yF - 0.004}};
+    double phi0 = 1; for (double p = 1; p > 0.05; p -= 0.02) { g.at(float(p), float((ySill - yb) / std::max(0.05, yt - yb)), a, n); if (n[2] < 0.55f) break; phi0 = p; }
+    std::vector<V> edge;
+    size_t f0 = m.F.size();
+    sheet(m, 2 * N + 1, 5, [&](int i, int j) {
+        double t = double(i) / N - 1, phi = phi0 + (1 - phi0) * (1 - std::fabs(t)), sx = t > 0 ? -1 : 1;
+        g.at(float(phi), float((ySill - yb) / std::max(0.05, yt - yb)), a, n);
+        double l = std::hypot(n[0], n[2]) + 1e-9, nx = i == N ? 0 : n[0] / l, nz = i == N ? 1 : n[2] / l;
+        V v{sx * std::max(0.0, a[0] - nx * r[j].in - 0.03), r[j].y, -(a[2] - nz * r[j].in)};
+        if (j == 4) edge.push_back(v); return v; }, [&](int, int j) { return j == 2 ? plastic : j < 2 ? plastic : felt; });
+    m.towards(f0, {0, 1, 0});
+    if (f < 2) for (int k = -1; k <= 1; ++k) { std::vector<V> p; for (int i = N / 2; i <= 2 * N - N / 2; ++i) { double t = double(i) / N - 1, phi = phi0 + (1 - phi0) * (1 - std::fabs(t)); g.at(float(phi), float((ySill - yb) / std::max(0.05, yt - yb)), a, n); p.push_back({(t > 0 ? -1 : 1) * std::max(0.0, a[0] - 0.03), ySill + 0.0045, -(a[2] - 0.110 - 0.016 * k)}); } sweep(m, p, {0, 1, 0}, rrect(0.007, 0.004, 0.0015, 1), [](int) { return 1.0; }, metal); }
+    // floor: from the sill to the back of the rear seat, narrow between the wheelhouses
+    const double z1 = -b.zR > 0 ? b.zR + 0.10 : b.zR; const int M = std::max(5, int(std::lround(14 / f)));
+    size_t f1 = m.F.size();
+    sheet(m, 2 * N + 1, M + 1, [&](int i, int j) {
+        V e = edge[size_t(i)]; double w = double(j) / M, z = mix(e.z, std::max(z1, e.z + 0.05), w), x = e.x;
+        double lim = std::min(b.X(z, yF) - 0.105, std::fabs(z - b.zR) < R ? xIn : 1e9);
+        double half = std::fabs(edge[0].x), k = half > 1e-6 ? x / half : 0;
+        x = mix(x, k * lim, std::min(1.0, 3 * w)); if (std::fabs(x) > lim) x = std::copysign(lim, x);
+        return V{x, yF, z}; }, [&](int, int) { return felt; });
+    m.towards(f1, {0, 1, 0});
+}
+
+Part join(const char* name, std::vector<Msh>& out) {
+    Part part; part.name = name; part.kind = PK_STATIC;
+    std::vector<std::vector<uint32_t>> by(256);
+    for (auto& m : out) {
+        uint32_t base = uint32_t(part.verts.size());
+        for (size_t i = 0; i < m.P.size(); ++i) { Vertex v{}; const V &p = m.P[i], &q = m.N[i]; v.pos[0] = float(p.x); v.pos[1] = float(p.y); v.pos[2] = float(p.z); v.nrm[0] = float(q.x); v.nrm[1] = float(q.y); v.nrm[2] = float(q.z); part.verts.push_back(v); }
+        for (size_t i = 0; i < m.F.size(); ++i) for (int c : m.F[i]) by[size_t(m.M[i] & 255)].push_back(base + uint32_t(c));
+    }
+    for (int k = 0; k < 256; ++k) if (!by[size_t(k)].empty()) { part.submeshes.push_back({k, uint32_t(part.indices.size()), uint32_t(by[size_t(k)].size())}); part.indices.insert(part.indices.end(), by[size_t(k)].begin(), by[size_t(k)].end()); }
+    return part;
+}
+}  // namespace
+
+Part buildEngine(const Body& b, const HalfMesh& hm, const EndGuide& rear, const PanelSeams& s, const std::function<int(const char*)>& mat, double lodScale) {
+    const Design& d = b.d; const std::string& st = d.style;
+    const bool mid = st == "supercar" || st == "rear_engine";
+    Kind kind = st == "van" || st == "pickup" || st == "offroad" ? EN_UPRIGHT : d.k_rail < 0.0545 && !mid && st != "suv" ? EN_CLASSIC : mid || st == "fastback_gt" || st == "coupe" ? EN_SPORT : EN_MODERN;
+    const double f = np_interp(lodScale, {1.0, 1.5, 2.2, 3.4}, {1.0, 1.7, 3.4, 5.0});
+    const TubDims front = auxEngineTub(b, hm), boot = auxBootTub(b, hm);
+    auto bay = [&](const TubDims& t, double dir) {
+        Bay B{b, d, t, dir, dir > 0 ? t.za : t.zb, 0, 0, f, kind, lodScale < 1.9, !mid && dir > 0, {}};
+        B.m = {mat("Eng_Cast"), mat("Eng_Plastic"), mat("Eng_Red"), mat("Eng_Tank"), mat("Eng_Yellow"), mat("Eng_Blue"), mat("Eng_Steel"), mat("Dash_Rubber"), mat("Door_Jamb_Paint"), mat("Dash_Metal"), mat("Carpet")};
+        B.len = t.zb - t.za - 0.02;
+        if (dir > 0) B.len = std::min(B.len, auxFrontPoint(b, 0.0, 0.5).z - 0.285 - t.za);      // the radiator pack of the crash structure
+        B.lenB = B.len;
+        if (dir > 0 && t.lz < t.za + B.len) B.lenB = std::max(0.2, t.lz - t.za - 0.01);
+        return B;
+    };
+    const Lid lid(hm, LB_HOOD);
+    std::vector<Msh> out(6);
+    std::vector<std::function<void(Msh&)>> job(6, [](Msh&) {});
+    Bay F = bay(front, 1), E = bay(mid ? boot : front, mid ? -1 : 1);
+    if (front.ok) job[0] = [&](Msh& m) { structure(F, m); if (mid) frontBoot(F, m); }, job[4] = [&](Msh& m) { covers(F, lid, m); };
+    if (E.t.ok && E.len > 0.30) { job[1] = [&](Msh& m) { engineItself(E, m); }; job[2] = [&](Msh& m) { ancillaries(E, m); }; }
+    else if (mid) { job[1] = [&](Msh& m) { fanDeck(b, Lid(hm, LB_TRUNK), f, mat("Eng_Plastic"), mat("Eng_Steel"), mat("Dash_Rubber"), m); }; }
+    job[3] = [&](Msh& m) { loadSpace(b, rear, s, f, mat("Carpet"), mat("Eng_Plastic"), mat("Dash_Metal"), m); };
+    parallelTasks(6, [&](int i) { job[size_t(i)](out[size_t(i)]); out[size_t(i)].shade(i == 0 ? 34 : 40); });
+    return join("Engine", out);
+}
+
+}  // namespace vg::gen

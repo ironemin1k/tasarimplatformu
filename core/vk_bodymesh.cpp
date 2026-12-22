@@ -819,6 +819,28 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             });
         };
         real(eF, fz, 1.0, b.fe_x, b.fe_z); real(eR, rz, -1.0, b.re_x, b.re_z);
+        // the same for the feet of the screens: the edges of bonnet and boot run at a distance from them, and where the
+        // surface bends the estimate jumps, which showed as a notch in the shut line
+        auto foot = [&](Field& e) {
+            vector<V2> L, best;
+            for (auto& c : G->contours(e, 0.0)) if (c.first.size() > best.size()) best = c.first;
+            for (V2 q : best) { V2 p{G->sample(X, q), G->sample(Z, q)}; if (L.empty() || std::hypot(p.x - L.back().x, p.y - L.back().y) > 0.010) L.push_back(p); }
+            if (L.size() < 8) return;
+            parallelFor(int(nA), [&](int ii) {
+                for (size_t k = size_t(ii) * nB, end = k + nB; k < end; ++k) {
+                    if (e[k] > -0.030 || e[k] < -0.25) continue;
+                    double m = 1e9;
+                    for (size_t i = 0; i + 1 < L.size(); ++i) {
+                        const double ux = L[i + 1].x - L[i].x, uz = L[i + 1].y - L[i].y, px = X[k] - L[i].x, pz = Z[k] - L[i].y;
+                        const double t = clampd((px * ux + pz * uz) / (ux * ux + uz * uz + 1e-18), 0.0, 1.0), dx = px - ux * t, dz = pz - uz * t;
+                        m = std::min(m, dx * dx + dz * dz);
+                    }
+                    const double w = clampd((-0.030 - e[k]) / 0.020, 0.0, 1.0);
+                    e[k] = -(w * std::sqrt(m) - (1.0 - w) * e[k]);
+                }
+            });
+        };
+        foot(sWH); if (!isHatch && !D.open_bed) foot(sBH);
     }
     const double kc = 0.03, a_belt = 0.006, a_glass = D.soft ? 0.011 : a_belt;   // on one line with the door's upper edge the glass would get teeth
     auto F1 = [&](auto fn) { return fmap(N, fn); };
@@ -976,8 +998,8 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         // rails and belt reflect in one clean stroke. Where the two sets meet a fine even lattice takes over.
         auto edge = std::make_shared<Field>(sR), above = std::make_shared<Field>(sBelt);
         // the gaps of bonnet and boot have lines of their own; a row that runs into one at a shallow angle would close it
-        auto atGap = [=](V2 q) { return G->sample(*Gh, q) > -0.016 || std::fabs(G->sample(*Gtr, q)) < 0.014; };
-        auto rows = [&](const Field& F, double lvl, const Field& keep, double lo) {
+        auto atGap = [=](V2 q) { return G->sample(*Gh, q) > -0.016 || std::fabs(G->sample(*Gtr, q)) < (isHatch ? 0.017 : 0.014); };
+        auto rows = [&](const Field& F, double lvl, const Field& keep, double lo, bool gapToo = false) {
             for (auto& c : G->contours(F, lvl)) {
                 vector<V2> cur;
                 auto flush = [&] {
@@ -991,7 +1013,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
                     }
                     cur.clear();
                 };
-                for (V2 q : c.first) if (G->sample(keep, q) > lo && !atGap(q)) cur.push_back(q); else flush();
+                for (V2 q : c.first) if (G->sample(keep, q) > lo && (gapToo || !atGap(q))) cur.push_back(q); else flush();
                 flush();
             }
         };
@@ -999,20 +1021,34 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         for (double lvl : {-0.030, -0.014, 0.0, 0.014}) rows(*edge, lvl, *above, 0.009);
         for (double lvl : {-0.013, -0.006, 0.0}) rows(*above, lvl, *edge, -0.030);
         rows(*above, 0.019, *edge, EDGE + 0.004);
+        // a hatch opens along the pillar: its shut line gets a companion on either side there
+        const bool alongPillar = isHatch && !b.gate && !D.open_bed;
+        auto pillar = std::make_shared<Field>(F1([&](size_t i) { return std::min(0.046 + sR[i], 0.040 - sR[i]); }));
+        if (alongPillar) for (double lvl : {-(GAP / 2 + 0.008), GAP / 2 + 0.008}) rows(*Gtr, lvl, *pillar, 0.0, true);
+        // the feet of the screens: rows along the round between glass and bonnet or deck, up to the pillars' own lattice
+        auto inward = std::make_shared<Field>(F1([&](size_t i) { return -sR[i]; }));
+        auto footW = std::make_shared<Field>(sWH), footB = std::make_shared<Field>(sBH);
+        const double FOOT_LO = -0.036, FOOT_HI = 0.012 + FRIT, IN = 0.050;
+        for (auto& f : {footW, footB}) for (double lvl : {-0.030, -0.018, -0.006, 0.004, 0.012 + 0.5 * FRIT}) rows(*f, lvl, *inward, IN);
         auto base = chart.pointsFn;
-        const double fine = std::max(0.0055, 0.4 * chart.h);
+        const double fine = std::max(0.0038, 0.28 * chart.h);
         chart.pointsFn = [=](vector<V2>& p, vector<double>& sp) {
             base(p, sp);
             size_t k = 0;
             for (size_t i = 0; i < p.size(); ++i) {
                 const double e = G->sample(*edge, p[i]), a = G->sample(*above, p[i]);
                 const bool rail = e > -0.046 && e < 0.026 && a > -0.020, foot = a > -0.020 && a < FOOT && e > -0.046;
-                if ((!rail && !foot) || atGap(p[i])) { p[k] = p[i]; sp[k++] = sp[i]; }
+                const bool screen = e < -IN && ((G->sample(*footW, p[i]) > FOOT_LO && G->sample(*footW, p[i]) < FOOT_HI) || (G->sample(*footB, p[i]) > FOOT_LO && G->sample(*footB, p[i]) < FOOT_HI));
+                const bool gap = alongPillar && G->sample(*pillar, p[i]) > 0 && std::fabs(G->sample(*Gtr, p[i])) < 0.019;
+                if (((!rail && !foot && !screen) || atGap(p[i])) && !gap) { p[k] = p[i]; sp[k++] = sp[i]; }
             }
             p.resize(k); sp.resize(k);
             for (size_t i = 0; i < nA; ++i) for (size_t j = 0; j < nB; ++j) {      // the corners
                 const double e = (*edge)[i * nB + j], a = (*above)[i * nB + j];
-                if (a > -0.020 && a < FOOT + 0.004 && e > -0.046 && e < EDGE + 0.004 && !atGap({A[i], Bv[j]})) { p.push_back({A[i], Bv[j]}); sp.push_back(fine); }
+                if (a > -0.020 && a < FOOT + 0.004 && e > -0.046 && e < EDGE + 0.004 && !atGap({A[i], Bv[j]})) {
+                    p.push_back({A[i], Bv[j]}); sp.push_back(fine);
+                    if (i + 1 < nA && j + 1 < nB) { p.push_back({0.5 * (A[i] + A[i + 1]), 0.5 * (Bv[j] + Bv[j + 1])}); sp.push_back(fine); }
+                }
             }
         };
     }

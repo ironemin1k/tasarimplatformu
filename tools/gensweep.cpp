@@ -25,7 +25,7 @@ static int pokesOut(const VehicleMesh& m, bool verbose) {
     const float c = 0.025f;
     const int NX = int((m.bmax[0] - m.bmin[0]) / c) + 3, NZ = int((m.bmax[2] - m.bmin[2]) / c) + 3;
     std::vector<float> top(size_t(NX) * size_t(NZ), -1e9f);
-    auto inner = [](const Part& p) { return p.name == "Interior" || p.name == "Underbody"; };
+    auto inner = [](const Part& p) { return p.name == "Interior" || p.name == "Underbody" || p.name == "Engine"; };
     for (auto& p : m.parts) {
         if (inner(p)) continue;
         for (size_t i = 0; i + 2 < p.indices.size(); i += 3) {

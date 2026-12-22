@@ -8,6 +8,7 @@
 #include "vk_bodymesh.h"
 #include "vk_bodyaux.h"
 #include "vk_cabin.h"
+#include "vk_engine.h"
 #include <cstdio>
 #include <algorithm>
 #include <array>
@@ -481,7 +482,12 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
                 uint64_t k = (uint64_t(uint32_t(lo)) << 32) | uint32_t(hi);
                 auto it = cut.find(k);
                 if (it != cut.end()) return it->second;
-                double t = dist[size_t(lo)] / (dist[size_t(lo)] - dist[size_t(hi)]);
+                // the search above only sees 2 cm: a vertex farther off gets the distance the edge itself allows, so the
+                // flange keeps its width where the mesh is coarser (it used to shrink to nothing there)
+                double l = std::sqrt(vdot(vsub(P[size_t(lo)], P[size_t(hi)]), vsub(P[size_t(lo)], P[size_t(hi)])));
+                double dl = std::min(dist[size_t(lo)], dist[size_t(hi)] + l), dh = std::min(dist[size_t(hi)], dist[size_t(lo)] + l);
+                if (dl * dh >= 0) dl = dist[size_t(lo)], dh = dist[size_t(hi)];
+                double t = dl / (dl - dh);
                 Q.push_back(vadd(Q[size_t(lo)], vmul(vsub(Q[size_t(hi)], Q[size_t(lo)]), t)));
                 QN.push_back(vadd(QN[size_t(lo)], vmul(vsub(QN[size_t(hi)], QN[size_t(lo)]), t)));
                 int id = int(Q.size() - 1);
@@ -909,7 +915,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
 
     int donor = a;
     Design d = recipe ? specDesign(a, s, &donor) : resolve(ARCHETYPES[a]);
-    if (recipe) addCabinMaterials(B->mats, d);
+    if (recipe) addCabinMaterials(B->mats, d), addEngineMaterials(B->mats);
     B->recipeShaped = recipe;
     if (recipe) for (int p = 0; p < P_COUNT; ++p) if (recipeSlider(p)) B->baked[p] = s.get(p);
     static const bool prof = std::getenv("VG_PROF") != nullptr;
@@ -1000,6 +1006,8 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         {
             auto m = [&](const char* n) { for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == n) return int(i); return 0; };
             if (B->seams.ok) add(crashStructure(B->endF, B->endR, B->seams, m("Alu_Satin"), m("Plastic_Black_Satin"), lod), KC_UNDERBODY);
+            add(buildEngine(body, hm, B->endR, B->seams, m, kLodScale[lod]), KC_UNDERBODY);
+            mark("engine");
         }
         // tyres and brakes: the kit body's, scaled to the recipe's wheel size
         const float oldR[2] = {B->tyreR[0], B->tyreR[1]}, oldW[2] = {B->tyreW[0], B->tyreW[1]};

@@ -602,7 +602,7 @@ struct Dash {
     }
     DashSec at(double x) const {
         const double Z = p.zDash, T = p.yDash, ax = std::fabs(x), bow = (th == TH_CLASSIC ? 0.045 : th == TH_UPRIGHT ? 0.03 : 0.10) * ax * ax, z = Z + bow;
-        const double Tz = std::min(p.zDashF + 0.16, std::max(p.zDashF + 0.03, p.d.z_fc - 0.05)), drop = 0.010 * ax * ax;
+        const double Tz = std::min(p.zDashF + 0.065, std::max(p.zDashF + 0.03, p.d.z_fc - 0.05)), drop = 0.010 * ax * ax;
         switch (th) {
         case TH_CLASSIC: return {{{Tz, T + 0.055, 0}, {z + 0.030, T - drop, 0.035}, {z + 0.002, T - 0.060, 0.012}, {z + 0.022, T - 0.068, 0.003}, {z + 0.030, T - 0.150, 0.003}, {z + 0.004, T - 0.158, 0.010}, {z + 0.012, B + 0.115, 0.05}, {z + 0.075, B, 0.04}, {z + 0.30, B + 0.03, 0}}};
         case TH_SPORT: return {{{Tz, T + 0.055, 0}, {z + 0.050, T - drop, 0.045}, {z + 0.004, T - 0.070, 0.020}, {z + 0.026, T - 0.080, 0.003}, {z + 0.040, T - 0.150, 0.003}, {z + 0.022, T - 0.160, 0.010}, {z + 0.045, B + 0.10, 0.07}, {z + 0.14, B + 0.01, 0.04}, {z + 0.30, B + 0.03, 0}}};
@@ -1176,7 +1176,9 @@ static void sills(const CabinPlan& p, Msh& m) {
 static void lining(const CabinPlan& p, Msh& m) {
     const auto& T = p.m; const HalfMesh& h = p.hm; const Design& D = p.d;
     const size_t nv = h.P.size(), nt = h.T.size();
-    const double zr = D.is_hatch ? D.z_tail + (p.van ? 0.16 : 0.24) : D.open_bed ? -1e9 : std::min(p.zFloorR, D.z_blb - 0.22);
+    double zr = D.is_hatch ? D.z_tail + (p.van ? 0.16 : 0.24) : D.open_bed ? -1e9 : std::min(p.zFloorR, D.z_blb - 0.22);
+    if (D.style == "supercar" || D.style == "rear_engine")      // the engine bay is not lined
+        for (size_t t = 0; t < nt; ++t) if (h.L[t] == LB_TRUNK) for (int q : h.T[t]) zr = std::max(zr, h.P[size_t(q)].z + 0.010);
     std::vector<char> use(nt, 0); std::vector<unsigned char> edge(nv, 0);   // 1 glass, 2 shut line
     for (size_t t = 0; t < nt; ++t) {
         const auto& q = h.T[t]; int l = h.L[t];
@@ -1355,7 +1357,9 @@ static void rearEnd(const CabinPlan& p, Msh& m) {
         while (x > 0.2 && (p.top(x, z) < h + 0.028 || p.top(x, z - 0.035) < h + 0.020)) x -= 0.008;
         return x;
     };
-    double za = zb; while (za > (D.open_bed ? D.z_split + 0.05 : D.z_tail + 0.07) && za > zb - 1.6 && width(za - 0.02, y) > 0.36 && p.top(0, za - 0.02) > y + 0.030) za -= 0.02;
+    // it ends where the boot lid begins: what lies under the lid is the boot or the engine
+    double zLid = -1e9; if (!D.is_hatch && !D.open_bed) for (size_t t = 0; t < p.hm.T.size(); ++t) if (p.hm.L[t] == LB_TRUNK) for (int q : p.hm.T[t]) zLid = std::max(zLid, p.hm.P[size_t(q)].z);
+    double za = zb; while (za > std::max(zLid + 0.012, D.open_bed ? D.z_split + 0.05 : D.z_tail + 0.07) && za > zb - 1.6 && width(za - 0.02, y) > 0.36 && p.top(0, za - 0.02) > y + 0.030) za -= 0.02;
     if (zb - za > 0.05) {
         const int n = p.n((zb - za) / 0.03, 4), k = p.n(12, 4); size_t f0 = m.F.size();
         std::vector<P2> pr; pr.push_back({zb - 0.006, y - 0.022}); for (int i = 0; i <= 3; ++i) { double t = 0.5 * PI * i / 3; pr.push_back({zb - 0.012 + 0.012 * std::cos(t), y - 0.012 + 0.012 * std::sin(t)}); }

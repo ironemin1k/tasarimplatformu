@@ -141,7 +141,7 @@ std::string pieceOf(const Part& p) {
     if (starts(n, "Grille_") || starts(n, "Bay_Grille")) return "Grille";
     if (starts(n, "Bumper_F_") || n == "Bumper_Cover_F") return "Bumper_F";
     if (starts(n, "Bumper_R_") || n == "Bumper_Cover_R") return "Bumper_R";
-    if (n == "Body" || n == "Interior" || n == "Underbody" || n == "Crash_Structure" || n == "Bed") return "";
+    if (n == "Body" || n == "Interior" || n == "Underbody" || n == "Crash_Structure" || n == "Engine" || n == "Bed") return "";
     return n;
 }
 const float kSheet = 6.3f;   // kg per m2 of 0.8 mm steel
@@ -188,7 +188,7 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
             const Part& p = m.parts[size_t(i)];
             D3 pc; double A = areaOf(p, &pc);
             // both faces of a sheet are in the mesh; the shell also carries engine, axles and frame
-            double k = p.name == "Interior" ? 11.0 : p.name == "Underbody" ? 55.0 : p.name == "Crash_Structure" ? 6.0 : (p.name == "Body" || p.name == "Bed") ? 1.9 * kSheet
+            double k = p.name == "Interior" ? 11.0 : p.name == "Underbody" ? 55.0 : p.name == "Crash_Structure" ? 6.0 : p.name == "Engine" ? 40.0 : (p.name == "Body" || p.name == "Bed") ? 1.9 * kSheet
                        : isPanel(q) ? 1.0 * kSheet : 2.0;
             M += k * A; c = c + pc * (k * A);
         }

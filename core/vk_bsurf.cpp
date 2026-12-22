@@ -1273,6 +1273,9 @@ double Body::stand(double rise, double s) {
 // The edge between screen and side keeps its rounding down to the body and dies into it: both rises are blended first and
 // stood on the body together. Blending two feet instead leaves a knife edge where the pillar gets low.
 double Body::soft_stand(double ra, double sa, double rb, double sb) const {
+    // where the plan turns in at the tail the wall runs away sideways and its slope along the car grows without limit; with
+    // that slope a point far below the foot counted as standing next to it and the deck got a ragged ridge
+    sb = std::min(sb, 1.25 / std::fabs(tanA));
     const double t = npclip(0.5 + 0.5 * (rb - ra) / k_rail, 0.0, 1.0);
     return stand(smin(ra, rb, k_rail), sb + (sa - sb) * t * t * (3.0 - 2.0 * t));
 }
