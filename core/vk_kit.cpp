@@ -889,6 +889,10 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                     L.cu = 0.15f * tx;
                     L.cv = 0.16f * ty;
                 }
+                if (B.seams.ok && !kBed) {      // larger lamps on generated tails, grown away from the bumper seam and the corner
+                    const float gu = (M.flags & MODF_FULL_WIDTH) ? 0.f : 0.24f, gv = 0.30f;
+                    L.su += gu; L.cu -= gu; L.sv += gv; L.cv += gv;
+                }
                 break;
             default:
                 break;
