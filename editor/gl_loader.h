@@ -28,7 +28,9 @@
   X(PFNGLPIXELSTOREIPROC, PixelStorei) X(PFNGLDEPTHFUNCPROC, DepthFunc) X(PFNGLCOLORMASKPROC, ColorMask) \
   X(PFNGLPOLYGONOFFSETPROC, PolygonOffset) X(PFNGLREADBUFFERPROC, ReadBuffer) X(PFNGLDRAWBUFFERSPROC, DrawBuffers) \
   X(PFNGLBLENDFUNCSEPARATEPROC, BlendFuncSeparate) X(PFNGLTEXPARAMETERFPROC, TexParameterf) X(PFNGLCLEARDEPTHPROC, ClearDepth) \
-  X(PFNGLGETINTEGERVPROC, GetIntegerv) X(PFNGLDRAWBUFFERPROC, DrawBuffer) X(PFNGLGETSTRINGPROC, GetString)
+  X(PFNGLGETINTEGERVPROC, GetIntegerv) X(PFNGLDRAWBUFFERPROC, DrawBuffer) X(PFNGLGETSTRINGPROC, GetString) \
+  X(PFNGLTEXIMAGE2DMULTISAMPLEPROC, TexImage2DMultisample) X(PFNGLGENQUERIESPROC, GenQueries) X(PFNGLBEGINQUERYPROC, BeginQuery) \
+  X(PFNGLENDQUERYPROC, EndQuery) X(PFNGLGETQUERYOBJECTIVPROC, GetQueryObjectiv) X(PFNGLGETQUERYOBJECTUI64VPROC, GetQueryObjectui64v)
 
 #define VGL_DECL(T, N) extern T vgl##N;
 VGL_FUNCS(VGL_DECL)
@@ -110,3 +112,9 @@ bool vglLoad(void* (*getProc)(const char*));
 #define glGetIntegerv vglGetIntegerv
 #define glDrawBuffer vglDrawBuffer
 #define glGetString vglGetString
+#define glTexImage2DMultisample vglTexImage2DMultisample
+#define glGenQueries vglGenQueries
+#define glBeginQuery vglBeginQuery
+#define glEndQuery vglEndQuery
+#define glGetQueryObjectiv vglGetQueryObjectiv
+#define glGetQueryObjectui64v vglGetQueryObjectui64v

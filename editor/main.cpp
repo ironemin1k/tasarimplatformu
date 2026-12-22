@@ -1285,10 +1285,12 @@ int main(int argc, char** argv) {
             static uint64_t lastShown = 0; static int shownCount = 0;
             double tnow = now();
             if (bf > 0 && bf <= benchFrames) ft.push_back((tnow - bt) * 1000.0);
+            if (bf == 0) A.R.resetGpuMs();   // leave the thumbnails out
             bt = tnow;
             if (gShownSerial != lastShown) { lastShown = gShownSerial; ++shownCount; if (bf <= benchFrames + 1) lat.push_back(A.lastLatency * 1000.0); }
             if (bf < benchFrames) {
                 A.editingSlider = true;
+                A.camGoal.yaw += 0.01f;   // a turning camera: every frame is really drawn
                 A.spec.set(P_HOOD_H, 0.8f * std::sin(bf * 0.07f));
                 A.spec.set(P_WHEELBASE, 0.6f * std::sin(bf * 0.045f));
                 changed();
@@ -1302,6 +1304,7 @@ int main(int argc, char** argv) {
                 std::printf("bench: sürüklerken %d araç ekrana geldi, düzenlemeden ekrana gecikme ort %.0f ms, %%95 %.0f ms\n", shownCount, 
                             [&] { double a = 0; for (double x : lat) a += x; return lat.empty() ? 0 : a / lat.size(); }(), pc(lat, 0.95));
                 std::printf("bench: bırakınca LOD0 %.0f ms sonra ekranda\n", (tnow - settleT) * 1000.0);
+                std::printf("bench: GPU kare süresi ort %.2f ms\n", A.R.gpuMs());
                 break;
             }
             ++bf;
