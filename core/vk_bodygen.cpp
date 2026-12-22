@@ -9,6 +9,7 @@
 #include "vk_bodyaux.h"
 #include "vk_cabin.h"
 #include "vk_engine.h"
+#include "vk_trim.h"
 #include <cstdio>
 #include <algorithm>
 #include <array>
@@ -986,7 +987,14 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         } catch (...) { auxErr = std::current_exception(); }
     });
     struct Join { std::thread& t; ~Join() { if (t.joinable()) t.join(); } } joinAux{auxTh};
-    for (auto& g : buildExterior(body, hm, B->mats, kLodScale[lod], recipe)) {
+    std::vector<GenPart> skin; std::vector<std::pair<std::string, Part>> trim;
+    parallelTasks(recipe ? 2 : 1, [&](int job) {
+        if (job == 0) skin = buildExterior(body, hm, B->mats, kLodScale[lod], recipe);
+        else trim = buildTrim(body, hm, s.geti(P_WINDOW_TRIM), [&](const char* n) { for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == n) return int(i); return 0; }, kLodScale[lod]);
+    });
+    for (auto& t : trim) for (auto& g : skin)
+        if (g.name == t.first || (t.first == "Trunk" && (g.name == "Trunk_Lid" || g.name == "Tailgate" || g.name == "Engine_Cover"))) { appendPart(g.mesh, t.second); break; }
+    for (auto& g : skin) {
         KPart kp;
         kp.name = g.name; kp.kind = g.kind; kp.category = KC_EXTERIOR;
         std::memcpy(kp.pivot, g.pivot, sizeof(kp.pivot)); std::memcpy(kp.axis, g.axis, sizeof(kp.axis));

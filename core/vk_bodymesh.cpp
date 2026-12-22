@@ -358,6 +358,20 @@ template <class Fn> Field fmap(size_t n, Fn fn) { Field o(n); for (size_t i = 0;
 // ------------------------------------------------------------------------------------------ mesher
 const double EPS_L = 0.002, EPS_A = 0.006;
 
+// Rows along the shoulder line, as heights from it: where its bend starts and where it has settled, and the edge
+// where the round of the shoulder begins (Body::X_at: ye - ht). The curvature jumps there, so without a row on it the
+// highlight gets teeth.
+double roundEdge(const Body& b) { return b.crease_off - 0.060; }
+vector<double> lineRows(const Body& b) {
+    vector<double> o{-0.0130, -0.0045, 0.0045, 0.0130};
+    const double e = roundEdge(b);
+    size_t k = 0;
+    for (size_t i = 1; i < o.size(); ++i) if (std::fabs(o[i] - e) < std::fabs(o[k] - e)) k = i;
+    if (std::fabs(o[k] - e) < 0.0060) o[k] = e; else o.push_back(e);
+    std::sort(o.begin(), o.end());
+    return o;
+}
+
 struct Mesher {
     const Body& b;
     MeshDensity dn;
@@ -445,6 +459,13 @@ struct Mesher {
         for (size_t i = 0; i < P.size(); ++i) P[i] = {pr->x[i], pr->y[i], 0};
         vector<double> sp = cs(P, pr->v, dn.hc), pos, ps;
         adaptivePositions(pr->v, sp, 0.3, nullptr, pos, ps);
+        if (b.d.line > 0.0) {      // the rows beside the shoulder line run on into the end charts
+            const vector<double> rows = lineRows(b);
+            const double at = interp(b.line_y(0, z), pr->y, pr->v);
+            pos.erase(std::remove_if(pos.begin(), pos.end(), [&](double v) { for (double r : rows) if (std::fabs(v - at - r) < 0.0062) return true; return std::fabs(v - at) < 0.0190; }), pos.end());
+            for (double off : rows) pos.push_back(interp(b.line_y(0, z) + off, pr->y, pr->v));
+            std::sort(pos.begin(), pos.end());
+        }
         vs.assign(1, 0.0);
         vs.insert(vs.end(), pos.begin(), pos.end());
         vs.push_back(pr->v.back());
@@ -520,7 +541,7 @@ struct Mesher {
                 double keepOff[2] = {-1, -1}, anchor = 0;
                 const bool lined = b.d.line > 0.0;
                 if (lined) anchor = interp(b.line_y(0, z), pr->y, pr->v);
-                for (int w = 0; w < 2; ++w) if ((w ? b.d.swage : b.d.line) > 0.0 && (!w || b.line_k(w, z) >= 0.10)) keepOff[w] = interp(b.line_y(w, z), pr->y, pr->v);
+                for (int w = 0; w < 2; ++w) if ((w ? b.d.swage : b.d.line) > 0.0 && (w ? b.line_k(w, z) >= 0.10 : true)) keepOff[w] = interp(b.line_y(w, z), pr->y, pr->v);
                 if (lined) {
                     const double na = std::min((std::fabs(z - b.zF) - D.Raf) / 0.30, (std::fabs(z - b.zR) - D.Rar) / 0.36), fine = dn.rowMax * (0.75 + 0.45 * sstep(na - 0.4));
                     for (size_t i = 0; i < sp.size(); ++i) {
@@ -531,6 +552,7 @@ struct Mesher {
                 adaptivePositions(pr->v, sp, 0.5, lined ? &anchor : nullptr, pos, ps);
                 for (size_t i = 0; i < pos.size(); ++i) {
                     bool stray = false; for (double k : keepOff) stray |= k >= 0 && std::fabs(pos[i] - k) < 0.020;
+                    if (lined && std::fabs(pos[i] - anchor - roundEdge(b)) < 0.0064) stray = true;
                     if (D.arch_lip > 0.0 && !stray) {      // the rolled lip has rows of its own (sideFeatures)
                         const double y = interp(pos[i], pr->v, pr->y);
                         for (int a = 0; a < 2; ++a) { double R; const double q = b.arch_dist(a, z, y, &R); stray |= (q - 1.0) * R < 0.034; }
@@ -718,13 +740,22 @@ struct Mesher {
             }
         };
         auto topPhis = std::make_shared<vector<double>>(phis);
-        ch.pointsFn = [this, e, S, topPhis](vector<V2>& pts, vector<double>& spc) {
+        // the round of the shoulder starts at the same height all along the end: one row runs along that edge
+        const double edge = b.d.line > 0.0 ? (b.line_y(0, colP.front().z) + roundEdge(b) - ec.yl_end) / (ec.ye_end - ec.yl_end) : -1.0;
+        ch.pointsFn = [this, e, S, topPhis, edge](vector<V2>& pts, vector<double>& spc) {
             for (size_t k = 1; k + 1 < topPhis->size(); ++k) {
                 double sg = (*topPhis)[k] * S;
                 auto pr = e->profile(sg / S);
                 vector<double> sp = cs(pr->pts, pr->v, dn.hMax), pos, ps;
-                adaptivePositions(pr->v, sp, 0.5, nullptr, pos, ps);
-                for (size_t i = 0; i < pos.size(); ++i) { pts.push_back({sg, pos[i]}); spc.push_back(std::min(ps[i], dn.rowMax)); }
+                double at = 0;
+                if (edge > 0.0) {
+                    at = interp(edge, pr->tau, pr->v);
+                    for (size_t i = 0; i < sp.size(); ++i) if (std::fabs(pr->v[i] - at) < 0.030) sp[i] = std::min(sp[i], 0.75 * dn.rowMax);
+                }
+                adaptivePositions(pr->v, sp, 0.5, edge > 0.0 ? &at : nullptr, pos, ps);
+                for (size_t i = 0; i < pos.size(); ++i) {
+                    if (edge > 0.0 && std::fabs(pos[i] - at) < 0.0040 && (*topPhis)[k] <= 0.85 * e->phi_c) continue;      // on the line below
+                    pts.push_back({sg, pos[i]}); spc.push_back(std::min(ps[i], dn.rowMax)); }
             }
         };
         vector<V2> bnd;
@@ -741,6 +772,11 @@ struct Mesher {
             bnd.push_back({0.0, k < colV.size() - 1 ? ec.v_of_tau(0.0, tau) : ec.profile(0.0)->v.back()}); ex.push_back(toV3(colP[k]));
         }
         ch.setBoundary(bnd, ex);
+        if (edge > 0.0) {      // held as a line, or triangles reach across it and the highlight gets teeth
+            vector<V2> ln;
+            for (size_t k = 1; k + 1 < phis.size() && phis[k] <= 0.85 * ec.phi_c; ++k) { auto pr = ec.profile(phis[k]); ln.push_back({phis[k] * S, interp(edge, pr->tau, pr->v)}); }
+            if (ln.size() > 2) ch.addLine(ln, false, {}, false);
+        }
     }
 
     void buildCharts() {
@@ -1270,10 +1306,10 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
     // the sharp lines of the flank get a row of edges on either side, so that they stay crisp
     for (int w = 0; w < 2; ++w) {
         if ((w ? b.d.swage : b.d.line) <= 0.0) continue;
-        for (double off : {-0.0130, -0.0045, 0.0045, 0.0130}) {      // where the bend starts and where it has settled
+        for (double off : w ? vector<double>{-0.0130, -0.0045, 0.0045, 0.0130} : lineRows(b)) {      // where the bend starts and where it has settled
             vector<V2> cur;
             auto flush = [&] { if (cur.size() > 4) chart.addLine(resample(cur, false, chart.hc), false, {}, false); cur.clear(); };
-            for (double z : linspace(b.z_rc + 0.02, b.z_fc - 0.02, 160)) {
+            for (double z : linspace(b.z_rc + 0.006, b.z_fc - 0.006, 164)) {
                 if (w && b.line_k(w, z) < 0.12) { flush(); continue; }     // the shoulder line keeps its rows to the ends of the car
                 auto pr = b.side_profile(z);
                 cur.push_back({z, interp(b.line_y(w, z) + off, pr->y, pr->v)});

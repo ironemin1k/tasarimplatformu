@@ -892,15 +892,17 @@ bool roofStrip(const Body& b, const HalfMesh& hm, PatchFn& fn) {
         }
     }
     const bool hatch = b.d.is_hatch; int n = 0;
-    while (n < N && g[size_t(n)] > g[0] - 0.085 && g[size_t(n)] > -1e8 && (!hatch || l[size_t(n)] - g[size_t(n)] > 0.035)) ++n;
+    while (n < N && g[size_t(n)] > g[0] - 0.050 && g[size_t(n)] > -1e8 && (!hatch || l[size_t(n)] - g[size_t(n)] > 0.035)) ++n;
     if (n < 15) return false;
-    auto fit = [&](const std::vector<double>& t) {      // a + b x^2 + c x^4, least squares: no steps from the mesh
-        double A[3][4] = {};
-        for (int i = 0; i < n; ++i) { double x = S * (i + 0.5), x2 = x * x, f[3] = {1, x2, x2 * x2}; for (int p = 0; p < 3; ++p) { for (int q = 0; q < 3; ++q) A[p][q] += f[p] * f[q]; A[p][3] += f[p] * t[size_t(i)]; } }
-        for (int p = 0; p < 3; ++p) for (int r = 0; r < 3; ++r) if (r != p) { double m = A[r][p] / A[p][p]; for (int q = p; q < 4; ++q) A[r][q] -= m * A[p][q]; }
-        return std::array<double, 3>{A[0][3] / A[0][0], A[1][3] / A[1][1], A[2][3] / A[2][2]};
+    // a + b x^2, least squares, bowed backwards at most: the turned-in corners of the glass must not put waves in a wing
+    auto fit = [&](const std::vector<double>& t) {
+        double s0 = 0, s2 = 0, s4 = 0, y0 = 0, y2 = 0;
+        for (int i = 0; i < n; ++i) { double x = S * (i + 0.5), x2 = x * x; s0 += 1; s2 += x2; s4 += x2 * x2; y0 += t[size_t(i)]; y2 += x2 * t[size_t(i)]; }
+        const double k = std::min(0.0, (s0 * y2 - s2 * y0) / (s0 * s4 - s2 * s2));
+        return std::array<double, 3>{(y0 - k * s2) / s0, k, 0.0};
     };
-    const auto rear = fit(g), front = hatch ? fit(l) : rear; const double W = S * n - 0.03;
+    auto rear = fit(g), front = hatch ? fit(l) : rear; const double W = S * n - 0.03;
+    for (int i = 0; i < n; ++i) { const double x = S * (i + 0.5); rear[0] = std::max(rear[0], g[size_t(i)] - rear[1] * x * x); if (hatch) front[0] = std::min(front[0], l[size_t(i)] - front[1] * x * x); }
     fn = [&b, rear, front, W, hatch](double u, double v) {
         const double x = u * W, x2 = x * x; auto at = [&](const std::array<double, 3>& k) { return k[0] + k[1] * x2 + k[2] * x2 * x2; };
         const double z = lerp(at(rear) - 0.004, at(front) + (hatch ? -0.012 : 0.070), 0.5 * (v + 1));
