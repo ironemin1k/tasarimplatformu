@@ -19,7 +19,7 @@ struct Res { double bentArea = 0, area = 0; size_t bent = 0; };
 
 static bool outside(const Material& m) {
     const std::string& n = m.name;
-    if (m.role == R_PAINT || m.role == R_GLASS) return true;
+    if (m.role == R_PAINT || m.role == R_PAINT2 || m.role == R_GLASS) return true;
     for (const char* k : {"Chrome", "Plastic_Black", "Trim", "Grille", "Carbon", "Alu_"}) if (n.find(k) != std::string::npos) return true;
     return false;
 }

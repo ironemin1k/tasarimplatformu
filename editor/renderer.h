@@ -48,12 +48,14 @@ private:
     struct GPUPart {
         unsigned vao = 0, vbo = 0, ibo = 0;
         std::vector<vg::Submesh> subs;
+        std::vector<float> section;   // 4 per submesh: radii and width of round detail (tyre, disc)
         int kind = 0;
         float pivot[3], axis[3], openAngle = 0;
         bool left = false;
     };
     std::vector<GPUPart> parts_, wheel_, wheelRear_;
-    std::vector<int> matKind_;
+    std::vector<int> matKind_, detail_;
+    unsigned detailTex_[16] = {};
     vg::WheelInstance wheels_[4];
     std::vector<vg::Material> mats_;
     float bmin_[3] = {-1, 0, -2}, bmax_[3] = {1, 1.4f, 2};

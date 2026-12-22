@@ -41,7 +41,9 @@
 namespace vg::gen {
 
 // ------------------------------------------------------------------------------------------ archetypes
-enum class BodyStyle { sedan, fastback, fastback_gt, supercar, hatch, suv, offroad };
+// The first seven are the Blender generator's; the rest exist only at runtime (see STYLE_TEMPLATES).
+enum class BodyStyle { sedan, fastback, fastback_gt, supercar, hatch, suv, offroad, rear_engine, wagon, van, pickup };
+constexpr int BODY_STYLE_COUNT = 11;
 const char* body_style_name(BodyStyle s);
 bool body_style_from_name(const std::string& name, BodyStyle& out);
 
@@ -71,6 +73,9 @@ struct Archetype {
 
 constexpr int ARCHETYPE_COUNT = 9;
 extern const Archetype ARCHETYPES[ARCHETYPE_COUNT];
+// The proportions a free style choice starts from: the archetype of the style, or a template of its own for the
+// styles no archetype has. `donor` is the kit body whose tested ride travel the style takes over.
+const Archetype& style_template(BodyStyle s, int* donor = nullptr);
 
 // ------------------------------------------------------------------------------------------ proportions
 struct StyleWindow {  // proportions.STYLE[style]; every entry is (lo, hi)
@@ -102,10 +107,25 @@ struct Design {
     DefaultMods default_mods{};
     std::string desc;
     double tuck_f = 0, tuck_r = 0;
+    // runtime shape vocabulary (the defaults leave the Blender generator's surface untouched)
+    double fender_f = 0, fender_r = 0;   // separate fenders: height of the ridge over the wheels above the hood / deck
+    double k_hdr = 0.11, k_rail = 0.065; // roof edge radii: windscreen header and side rail
+    bool two_tone = false;               // the skin above the belt line is a paint area of its own
+    bool open_bed = false;               // pickup: the deck is an open load bed, the tailgate folds down
+    double z_bed = 0, z_split = 0;       // front edge of the bed opening; shut line between cab and bed
+    double gate_x = 0.90;                // half width of the tailgate as a share of the shoulder
+    double deck_inset = 0.12;            // how far the greenhouse stands in from the shoulder at the tail
     std::vector<std::string> notes;  // the solver's notes (second value of resolve())
 };
 
-Design resolve(const Archetype& cfg);
+// Free adjustments of the solver itself, all [-1, 1], 0 = the style's own value.
+struct Tune {
+    double roofline = 0;   // -1 upright notchback / square tail .. +1 fastback sweep
+    double deck_len = 0;   // boot lid / bed length
+};
+Design resolve(const Archetype& cfg, const Tune& tune = Tune());
+// Boxy (+1) or round (-1) sections, corners, plan view and roof edges.
+void apply_box(Design& d, double box);
 
 struct Ratios {
     double L_D, WB_D, FOH_L, ROH_L, H_D, W_D, belt_H, ws, bl, tumble;
@@ -252,6 +272,7 @@ public:
     // ---- side chart
     double y_e(double z) const { return y_e(z, true); }
     double y_e(double z, bool scalar_call) const;
+    double fender_bump(double z) const;  // height the separate fenders add to the shoulder
     void y_e(const double* z, double* out, std::size_t n) const;
     double arch_y(int axle, double z) const;
     double crown(double z) const;
@@ -320,7 +341,7 @@ public:
 
     // Everything top_y needs that depends on z only (exposed for the mesher's own batching).
     struct ZCtx {
-        double z, wh, wd, wc, xsh, ye, crown, ledge, dome, qd, xb, Pw, rf_y;
+        double z, wh, wd, wc, xsh, ye, crown, ledge, dome, qd, xb, Pw, rf_y, valley;
     };
     ZCtx zctx(double z, bool scalar_call = true) const;
     void zctx_h(double z, bool scalar_call, ZCtx& c) const;  // only the fields H needs

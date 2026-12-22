@@ -373,7 +373,7 @@ int main(int argc, char** argv) {
     std::uniform_real_distribution<float> U(-1.f, 1.f), U01(0.f, 1.f);
     // sliders that change shape (colours and choices stay at the factory value)
     std::vector<int> shapeIds = {P_FRONT_OH, P_REAR_OH, P_WHEELBASE, P_WIDTH, P_ROOF, P_RIDE, P_WHEEL_SIZE, P_TRACK};
-    for (int p = P_REGION_FIRST; p < P_COUNT; ++p) shapeIds.push_back(p);
+    for (int p = P_REGION_FIRST; p < P_REGION_END; ++p) shapeIds.push_back(p);
     int total = 0, failed = 0;
     auto t0 = std::chrono::steady_clock::now();
     int onlyBody = std::getenv("SWEEP_BODY") ? std::atoi(std::getenv("SWEEP_BODY")) : -1;
@@ -390,13 +390,13 @@ int main(int argc, char** argv) {
             }
             return s;
         };
-        auto regionOnly = [&](float t) { Spec s = fac; for (int p = P_REGION_FIRST; p < P_COUNT; ++p) s.set(p, t); return s; };
+        auto regionOnly = [&](float t) { Spec s = fac; for (int p = P_REGION_FIRST; p < P_REGION_END; ++p) s.set(p, t); return s; };
         cases.push_back({"bolge+1", regionOnly(1)});
         cases.push_back({"bolge-1", regionOnly(-1)});
         cases.push_back({"hepsi+1", setAll(fac, [](int, int) { return 1.f; })});
         cases.push_back({"hepsi-1", setAll(fac, [](int, int) { return -1.f; })});
         cases.push_back({"dama", setAll(fac, [](int, int i) { return (i & 1) ? 1.f : -1.f; })});
-        for (int p = P_REGION_FIRST; p < P_COUNT; ++p)
+        for (int p = P_REGION_FIRST; p < P_REGION_END; ++p)
             for (float t : {-1.f, 1.f}) { Spec s = fac; s.set(p, t); cases.push_back({std::string(paramInfo(p).id) + (t > 0 ? "+1" : "-1"), s}); }
         for (int k = 0; k < nRand; ++k) {
             bool corner = k % 2 == 1;   // every other random case sits on a corner of the slider cube

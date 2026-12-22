@@ -13,6 +13,8 @@
 #include <functional>
 #include <algorithm>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "vk_damage.h"
+#include <array>
 #include "../third_party/stb_image_write.h"
 #include <chrono>
 #include <cstdio>
@@ -307,7 +309,8 @@ static bool paramSlider(int pid, const char* labelOverride = nullptr) {
     float v = A.spec.get(pid);
     char val[48];
     if (pi.enumCount > 0) std::snprintf(val, sizeof(val), "%s", pi.enumNames[A.spec.geti(pid)]);
-    else if (pid >= P_REGION_FIRST) {
+    else if (pid > P_REGION_END && pi.unit[0] == 0) std::snprintf(val, sizeof(val), std::fabs(v) < 0.004f ? "fabrika" : "%+.0f", v * 100);
+    else if (pid >= P_REGION_FIRST && pid < P_REGION_END) {
         float cm = v * shapeTravel(*A.kit, A.spec, pid) * 100.f;
         if (std::fabs(v) < 0.004f) std::snprintf(val, sizeof(val), "fabrika");
         else std::snprintf(val, sizeof(val), "%+.1f cm", cm);
@@ -517,6 +520,11 @@ static void tabStart() {
     imageCards("bodies", kitBodyCount(*A.kit), A.thumbs, A.spec.geti(P_BODY), 9.f / 16.f,
                [](int i) { return std::string(kitBodyName(*A.kit, i)); }, [](int i) { return std::string(kitBodyDesc(*A.kit, i)); },
                [](int i) { pushUndo(); A.spec = factorySpec(*A.kit, i); A.activePreset = i; changed(); });
+    if (gRuntimeBody) {
+        sectionTitle("Gövde Tipi", "Seçtiğin arketipin malzemesi ve parçaları kalır; oranlar, kapılar, bagaj ve kabin bu araç sınıfına göre yeniden kurulur.");
+        paramChips(P_STYLE);
+        paramChips(P_DOORS);
+    }
     sectionTitle("Hızlı İlham");
     if (ImGui::Button("Rastgele özel bir araç tasarla", ImVec2(-1, 34 * A.ui))) randomize();
 }
@@ -587,6 +595,40 @@ static void tabRegions() {
     A.regionScroll = false;
 }
 
+// Build a car from its measurements (public data sheet numbers): the solver moves the proportion sliders.
+static void dimensionPanel() {
+    static float cm[7] = {};
+    static std::string note;
+    sectionTitle("Ölçüyle kur", "Santimetre olarak gir; boş (0) bıraktığın ölçü olduğu gibi kalır. Önce gövde tipini seç.");
+    Dimensions have = measureDimensions(*A.kit, A.spec);
+    const char* names[7] = {"Uzunluk", "Genişlik", "Yükseklik", "Dingil mesafesi", "Ön çıkıntı", "Ön lastik çapı", "Arka lastik çapı"};
+    const float now[7] = {have.length, have.width, have.height, have.wheelbase, have.frontOverhang, have.tyreFront, have.tyreRear};
+    for (int i = 0; i < 7; ++i) {
+        ImGui::PushID(i);
+        ImGui::SetNextItemWidth(96 * A.ui);
+        ImGui::InputFloat("##cm", &cm[i], 0, 0, "%.1f");
+        cm[i] = std::max(0.f, std::min(900.f, cm[i]));
+        ImGui::SameLine();
+        ImGui::Text("%s", names[i]);
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Text, kMuted); ImGui::Text("şu an %.1f", now[i] * 100); ImGui::PopStyleColor();
+        ImGui::PopID();
+    }
+    if (ImGui::Button("Ölçüleri uygula", ImVec2(-1, 0))) {
+        pushUndo();
+        Dimensions w{cm[0] / 100, cm[1] / 100, cm[2] / 100, cm[3] / 100, cm[4] / 100, cm[5] / 100, cm[6] / 100};
+        Dimensions r = fitDimensions(*A.kit, A.spec, w);
+        const float got[7] = {r.length, r.width, r.height, r.wheelbase, r.frontOverhang, r.tyreFront, r.tyreRear};
+        note.clear();
+        for (int i = 0; i < 7; ++i) if (cm[i] > 0 && std::fabs(got[i] * 100 - cm[i]) > 1.5f) {
+            char t[96]; std::snprintf(t, sizeof(t), "%s%s %.1f cm'de kaldı", note.empty() ? "" : ", ", names[i], got[i] * 100); note += t;
+        }
+        note = note.empty() ? "Bütün ölçüler tuttu." : "Bu gövde tipinin sınırı: " + note + ".";
+        changed();
+    }
+    if (!note.empty()) { ImGui::PushStyleColor(ImGuiCol_Text, kMuted); ImGui::TextWrapped("%s", note.c_str()); ImGui::PopStyleColor(); }
+}
+
 static void tabShape() {
     sectionTitle("Hızlı Karakter", "Tek tıkla birbirine bağlı oranları birlikte kaydırır.");
     stepRow("Daha sakin", "Daha alçak ve geniş", "Sportiflik", kSport);
@@ -600,6 +642,11 @@ static void tabShape() {
 
     sectionTitle("Silüet Dönüşümü", "Aynı gövdeyi arkadan itiş uzun kaputlu GT'ye, dik sedana veya akıcı fastback'e dönüştür.");
     for (int p : {P_DASH_AXLE, P_ROOFLINE, P_RAKE, P_PLAN_TAPER}) paramSlider(p);
+    if (gRuntimeBody) {
+        sectionTitle("Karakter", "Köşeli seksenlerden yuvarlak hatlara: kesitler, çamurluk sırtları ve bel çizgisi.");
+        for (int p : {P_BOX, P_FENDER_F, P_FENDER_R, P_BELT, P_DECK_LEN, P_NOSE_CURVE, P_TAIL_CURVE}) paramSlider(p);
+        dimensionPanel();
+    }
 }
 
 static void tabWheels() {
@@ -608,6 +655,7 @@ static void tabWheels() {
                [](int i) { return std::string(kitWheelName(*A.kit, i)); }, nullptr,
                [](int i) { pushUndo(); A.spec.seti(P_WHEEL, i); changed(); });
     paramSlider(P_WHEEL_SIZE); paramSlider(P_TRACK);
+    if (gRuntimeBody) { paramSlider(P_TYRE_D); paramSlider(P_TYRE_W); }
     sectionTitle("Renk");
     paramChips(P_RIM_COLOR); paramChips(P_CALIPER);
 }
@@ -623,6 +671,10 @@ static void tabColor() {
     }
     ImGui::SameLine(); ImGui::PushStyleColor(ImGuiCol_Text, kMuted); ImGui::TextUnformatted("Özel renk"); ImGui::PopStyleColor();
     paramChips(P_FINISH);
+    if (gRuntimeBody) {
+        paramChips(P_TWOTONE);
+        if (A.spec.geti(P_TWOTONE) == 1) colorSwatches("paint2", P_PAINT2_R, 26 * A.ui);
+    }
     sectionTitle("Kaplama, süs, cam ve kabin");
     paramChips(P_BODY_TRIM);
     paramChips(P_BRIGHT);
@@ -634,6 +686,7 @@ static void tabAll() {
     sectionTitle("Tüm ayarlar", "Her ayar .vveh tarifinde tek bayt olarak saklanır.");
     std::vector<const char*> groups = {"Parçalar", "Oranlar", "Tekerlek", "Renk"};
     for (int i = P_REGION_FIRST; i < P_COUNT; ++i) {
+        if (i >= P_REGION_END && !gRuntimeBody) break;
         bool have = false;
         for (const char* g : groups) if (!std::strcmp(g, paramInfo(i).group)) have = true;
         if (!have) groups.push_back(paramInfo(i).group);
@@ -881,6 +934,30 @@ static int pickRegion(float px, float py, float W, float H) {
 }
 
 // ------------------------------------------------------------------ main
+// --explode: the damage output (vk_damage) made visible: pieces moved away from the shell, windows in shards
+static float gExplode = 0;
+static void explodeMesh(VehicleMesh& m, float t) {
+    auto D = buildDamage(m);
+    std::vector<std::array<float, 3>> off(m.parts.size(), {0.f, 0.f, 0.f});
+    for (auto& q : D) if (q.parent >= 0) {
+        float d[3] = {q.center[0] * 0.9f, std::max(0.f, q.center[1] - 0.55f) * 0.9f, q.center[2] * 0.30f};
+        if (q.wheel >= 0) { for (int c = 0; c < 3; ++c) m.wheels[q.wheel].pos[c] += d[c] * t * 0.8f; continue; }
+        for (int i : q.parts) for (size_t c = 0; c < 3; ++c) off[size_t(i)][c] = d[c] * t;
+    }
+    std::vector<Part> glass;
+    auto panes = findPanes(m);
+    for (auto& g : panes) {
+        ShatterOptions so; so.hasImpact = true; for (int c = 0; c < 3; ++c) so.impact[c] = g.center[c];
+        for (auto& x : shatterPane(m, g, so)) {
+            for (size_t c = 0; c < 3; ++c) { float k = off[size_t(g.part)][c] + (x.center[c] - g.center[c]) * 0.35f * t + (c == 0 ? 0.25f * x.center[0] * t : c == 1 ? 0.10f * t : 0.f); for (auto& v : x.mesh.verts) v.pos[c] += k; }
+            glass.push_back(std::move(x.mesh));
+        }
+    }
+    for (auto& g : panes) removePane(m, g);
+    for (size_t i = 0; i < off.size(); ++i) for (auto& v : m.parts[i].verts) for (size_t c = 0; c < 3; ++c) v.pos[c] += off[i][c];
+    for (auto& g : glass) m.parts.push_back(std::move(g));
+}
+
 static void regenerateIfNeeded() {
     if (A.tab == kTabLamp) {   // the lamp workshop owns the view
         if (!L.shown) { L.carCam = A.camGoal; if (L.built) lampCamera(false); }
@@ -901,6 +978,7 @@ static void regenerateIfNeeded() {
         auto t0 = std::chrono::high_resolution_clock::now();
         std::string lampErr; o.lampError = &lampErr;
         A.mesh = assemble(*A.kit, A.spec, o);
+        if (gExplode > 0) explodeMesh(A.mesh, gExplode);
         if (!lampErr.empty()) say("Far takılamadı: " + lampErr);
         A.genMs = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
         if (A.region >= 0) markRegion(A.mesh, A.region);
@@ -988,6 +1066,7 @@ int main(int argc, char** argv) {
         else if (a == "--doors" && i + 1 < argc) A.doorGoal = float(std::atof(argv[++i]));
         else if (a == "--hood" && i + 1 < argc) A.hoodGoal = float(std::atof(argv[++i]));
         else if (a == "--trunk" && i + 1 < argc) A.trunkGoal = float(std::atof(argv[++i]));
+        else if (a == "--explode" && i + 1 < argc) gExplode = float(std::atof(argv[++i]));
         else if (a == "--noui") noUI = true;
         else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
         else if (a == "--gen") gRuntimeBody = true;

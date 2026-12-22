@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <unordered_map>
 #include <utility>
 
@@ -711,6 +712,7 @@ void tubBox(Ctx& c, PartBuilder& out, double za, double zb, int mat, double dept
         double reach = r + 0.12;
         if (zb > zh - reach && za < zh + reach && ybot < r + reach) xw = std::min(xw, std::max(0.2, xIn));
     }
+    for (double z : np_linspace(za, zb, 8)) ytop = std::min(ytop, topY(b, xw, z) - 0.006);
     if (ytop - ybot < 0.08) return;
     std::vector<std::pair<double, double>> half = {{xw, za}, {xw, zb}};
     if (lamp && lamp[0] < xw && za + 0.05 < lamp[1] && lamp[1] < zb)
@@ -770,7 +772,7 @@ void buildEngineBay(Ctx& c, PartBuilder& out) {
     }
     if (extent(LB_TRUNK, qmin, qmax)) {
         double za = qmin + 0.03, zb = qmax - 0.03;
-        if (!d.is_hatch)
+        if (!d.is_hatch && !d.open_bed)
             tubBox(c, out, za, zb, d.style != "supercar" ? c.mat("Carpet") : c.mat("Plastic_Black_Satin"),
                    d.y_sill + 0.12, nullptr);
     }
@@ -800,8 +802,11 @@ void buildInterior(Ctx& c, PartBuilder& out, AuxResult::Cabin& ii) {
     else if (style == "sedan") hp = 0.22;
     else if (style == "hatch") hp = 0.24;
     else if (style == "suv") hp = 0.30;
-    else if (style == "offroad") hp = 0.32;
-    const double y_floor = D.y_sill + 0.075;
+    else if (style == "offroad" || style == "pickup") hp = 0.32;
+    else if (style == "rear_engine") hp = 0.15;
+    else if (style == "van") hp = 0.34;
+    // a van's cabin sits on top of the front wheels
+    const double y_floor = D.y_sill + (style == "van" ? 0.20 : 0.075);
     const double z_cowl = D.z_cowl;
     const double y_belt = D.y_belt_f;
     auto x_in = [&](double z, double y) { return Xb(b, z, y) - 0.075; };
@@ -812,13 +817,20 @@ void buildInterior(Ctx& c, PartBuilder& out, AuxResult::Cabin& ii) {
     const double z_dash_rear = z_cowl - 0.47;
     double z_hp_f = z_cowl - (style == "supercar" ? 1.0 : 1.10);
     if (c.hm.st.z_B) z_hp_f = std::max(z_hp_f, *c.hm.st.z_B + 0.10);
+    if (style == "pickup")   // a very short cab: the front seats move up until their backrests clear the cab's rear glass
+        while (z_hp_f < z_cowl - 0.86 && topY(b, 0.45, z_hp_f - 0.40) - 0.065 < y_floor + hp + 0.62) z_hp_f += 0.02;
     bool seats_rear = style != "supercar";
     double z_hp_r = z_hp_f - 0.84;
     double z_rear_limit = D.z_blb + (!D.is_hatch ? 0.30 : 0.0);
-    if (style == "hatch" || style == "suv" || style == "offroad" || style == "fastback" || style == "fastback_gt")
+    if (style == "hatch" || style == "suv" || style == "offroad" || style == "fastback" || style == "fastback_gt" || style == "wagon" || style == "van")
         z_rear_limit = std::max(D.z_tail + 0.55, D.z_rhdr - 0.25);
     if (seats_rear && z_hp_r - 0.32 < z_rear_limit) {
         z_hp_r = z_rear_limit + 0.32;
+        if (z_hp_f - z_hp_r < 0.66) seats_rear = false;
+    }
+    if (seats_rear && style == "pickup") {   // an upright cab wall right behind the bench: its backrest stays in front of the glass
+        double yb = y_floor + hp + 0.04;
+        while (z_hp_f - z_hp_r >= 0.66 && topY(b, 0.45, z_hp_r - 0.36) - 0.065 < yb + 0.50) z_hp_r += 0.02;
         if (z_hp_f - z_hp_r < 0.66) seats_rear = false;
     }
     const double x_drv = std::min(0.37, 0.5 * x_in(z_hp_f, y_belt - 0.05));
@@ -974,6 +986,17 @@ void buildInterior(Ctx& c, PartBuilder& out, AuxResult::Cabin& ii) {
         PolyMesh m;
         double w = bench_w > 0 ? bench_w : 0.50;
         double cz = z_hp + 0.20;
+        {   // the outer top corner of the backrest stays inside the side glass (narrow, strongly leaning greenhouses)
+            double yt = y_cush + 0.66, zt = z_hp - 0.30, xo = std::fabs(x) + 0.5 * w;
+            yt = std::min(yt, roof_in(std::fabs(x), z_hp - 0.15) - 0.12 + 0.06);
+            double lim = xo;
+            while (lim > 0.40 && topY(b, lim, zt) < yt + 0.02) lim -= 0.005;
+            if (lim < xo) {
+                double d_ = xo - lim, in = std::min(d_, std::max(0.0, std::fabs(x) - 0.5 * w - 0.03));
+                x = std::copysign(std::fabs(x) - in, x);
+                w -= std::min(0.12, 2.0 * (d_ - in));
+            }
+        }
         RB(m, {x, y_cush - 0.06, cz}, {w, 0.14, 0.50}, 0.04, mLeather);
         if (!rear)
             for (int sx : {-1, 1}) RB(m, {x + sx * (w * 0.5 - 0.035), y_cush - 0.02, cz}, {0.07, 0.17, 0.46}, 0.03, mLeather2);
@@ -989,7 +1012,7 @@ void buildInterior(Ctx& c, PartBuilder& out, AuxResult::Cabin& ii) {
                     if (yc + 0.02 > roof_in(std::fabs(x + dx_), zc + dz_) + 0.02) return false;
             return true;
         };
-        if (rear)
+        if (rear || style == "pickup")
             while (hb > 0.36 && !(clear(hb, true) && clear(hb, false))) hb -= 0.01;
         double by = y_cush + 0.5 * hb * std::cos(rec);
         double bz = z_hp - 0.06 - 0.5 * hb * std::sin(rec);
@@ -999,7 +1022,7 @@ void buildInterior(Ctx& c, PartBuilder& out, AuxResult::Cabin& ii) {
                 RB(m, {x + sx * (w * 0.5 - 0.035), by, bz + 0.03}, {0.07, hb * 0.86, 0.17}, 0.03, mLeather2, rec);
         double hy = y_cush + hb * std::cos(rec) + 0.08;
         double hz = z_hp - 0.06 - hb * std::sin(rec) - 0.03;
-        if (hy + 0.09 < roof - 0.02 && (!rear || clear(hb, true)))
+        if (hy + 0.09 < roof - 0.02 && ((!rear && style != "pickup") || clear(hb, true)))
             RB(m, {x, hy, hz}, {std::min(0.26, w * 0.55), 0.17, 0.10}, 0.04, mLeather2, rec);
         finishObj(m);
     };
@@ -1013,6 +1036,11 @@ void buildInterior(Ctx& c, PartBuilder& out, AuxResult::Cabin& ii) {
         y_cr = std::max(y_cr, y_floor + 0.14);
         seat(xr, z_hp_r, y_cr, 0.52, true);
         seat(-xr, z_hp_r, y_cr, 0.52, true);
+        // a van has a third row over the rear axle
+        if (style == "van" && z_hp_r - 0.90 - 0.45 > D.z_tail + 0.35) {
+            seat(xr, z_hp_r - 0.90, y_cr + 0.06, 0.52, true);
+            seat(-xr, z_hp_r - 0.90, y_cr + 0.06, 0.52, true);
+        }
     }
 
     // ---- headliner: the roof skin offset inwards, between the headers and the rails
@@ -1021,15 +1049,26 @@ void buildInterior(Ctx& c, PartBuilder& out, AuxResult::Cabin& ii) {
         double z0 = D.z_rhdr - 0.02, z1 = D.z_hdr + 0.02;
         int nz = c.lod.hz, nx = c.lod.hx;
         std::vector<std::vector<int>> grid;
+        // a header that bows forwards at its ends: there the rows would run down into the rear window, so the cloth
+        // ends where the roof does (measured on the first row, one start per column)
+        std::vector<double> zst(size_t(2 * nx + 1), z0);
+        {
+            auto s = b.section(z0);
+            double xr_ = np_interp(s->uR, s->u, s->x) - 0.03;
+            for (int j = -nx; j <= nx; ++j) {
+                double x = std::fabs(xr_ * j / nx), &z = zst[size_t(j + nx)];
+                while (z < z0 + 0.45 && topY(b, x, z) < topY(b, x, z + 0.12) - 0.055) z += 0.01;
+            }
+        }
         for (int i = 0; i <= nz; ++i) {
             double z = z0 + (z1 - z0) * i / nz;
             auto s = b.section(z);
             double xr_ = np_interp(s->uR, s->u, s->x) - 0.03;
             std::vector<int> row;
             for (int j = -nx; j <= nx; ++j) {
-                double x = xr_ * j / nx;
-                double y = topY(b, std::fabs(x), z) - 0.035;
-                row.push_back(m.addV({x, y, z}));
+                double x = xr_ * j / nx, zj = std::max(z, zst[size_t(j + nx)] + 1e-4 * i);
+                double y = topY(b, std::fabs(x), zj) - 0.035;
+                row.push_back(m.addV({x, y, zj}));
             }
             grid.push_back(row);
         }
@@ -1046,8 +1085,20 @@ void buildInterior(Ctx& c, PartBuilder& out, AuxResult::Cabin& ii) {
         PolyMesh m;
         double za = D.z_blb + 0.03, zb = z_hp_r - 0.30;
         if (zb - za > 0.05) {
-            double yps = D.y_belt_r - 0.03;
+            double yps = std::min({D.y_belt_r - 0.03, topY(b, 0.0, za) - 0.05, topY(b, 0.0, za - 0.02) - 0.05});   // a sloping tail lies below the belt
             double xs = x_in(0.5 * (za + zb), yps) - 0.02;
+            for (double z : {za, za - 0.02, zb}) xs = std::min(xs, Xb(b, z, yps + 0.01) - 0.025);   // a tail that narrows quickly
+            for (double h : {0.6, 0.8, 1.0})   // and in front of the tail, which curves forwards towards its corners
+                for (double ph : np_linspace(0.0, 1.0, 41)) {
+                    Vec3 q = b.rear->points(ph, h);
+                    if (q.x > 0.3 && q.z > za - 0.045) xs = std::min(xs, q.x - 0.02);
+                }
+            auto under = [&](double x) {   // and below the skin where the deck rolls over to the side
+                for (double z : {za - 0.02, za, 0.5 * (za + zb), zb}) if (topY(b, x, z) < yps + 0.018) return false;
+                return true;
+            };
+            while (xs > 0.45 && !under(xs)) xs -= 0.01;
+            while (yps > y_floor + 0.25 && !under(xs)) yps -= 0.01;
             RB(m, {0.0, yps, 0.5 * (za + zb)}, {2 * xs, 0.02, zb - za}, 0.008, mCarpet);
             double xw = xs;
             for (int ax = 0; ax < 2; ++ax) {
@@ -1090,10 +1141,15 @@ std::array<BayDef, BAY_COUNT> bayDefs(const Body& b, const Stations& st) {
                            return R(0.86 * u, lerp(0.06, gate ? 0.30 : 0.36, 0.5 * (v + 1)));
                        }, {0.0, -0.10, -1.0}};
     int pk_rear = gate ? PK_TRUNK : PK_STATIC;
+    if (d.open_bed)   // on the posts beside the tailgate
+        B[BAY_TAILLAMP] = {PK_STATIC, [R](double u, double v) {
+                               return R(lerp(0.885, 1.045, 0.5 * (u + 1)), lerp(0.50, 0.90, 0.5 * (v + 1)));
+                           }, {0.45, 0.04, -1.0}};
+    else
     B[BAY_TAILLAMP] = {pk_rear, [R](double u, double v) {
                            return R(lerp(0.46, 0.90, 0.5 * (u + 1)), lerp(0.52, 0.74, 0.5 * (v + 1)));
                        }, {0.18, 0.08, -1.0}};
-    B[BAY_TAILBAR] = {pk_rear, [R](double u, double v) { return R(0.88 * u, lerp(0.54, 0.72, 0.5 * (v + 1))); },
+    B[BAY_TAILBAR] = {pk_rear, [R, tb = d.open_bed ? 0.76 : 0.88](double u, double v) { return R(tb * u, lerp(0.54, 0.72, 0.5 * (v + 1))); },
                       {0.0, 0.06, -1.0}};
     auto top = [&b](double x, double z) { return V{x, b.top_y(std::fabs(x), z), z}; };
     const double z_hr = d.z_cowl + 0.10, z_hf = b.z_nose_top - 0.10;
@@ -1368,7 +1424,7 @@ AuxResult buildAux(const Body& b, const HalfMesh& hm, const MatLookup& mat, doub
         dp[k] = makePatch(defs[size_t(k)].fn, defs[size_t(k)].hint);
         conformPatch(dp[k], defs[size_t(k)].fn, defs[size_t(k)].margin);
         BayPatch& bp = R.bays[k];
-        bp.valid = 1;
+        bp.valid = d.open_bed && k == BAY_SPOILER_DECK ? 0 : 1;
         bp.hostKind = uint8_t(defs[size_t(k)].host);
         for (int iv = 0; iv < 5; ++iv)
             for (int iu = 0; iu < 5; ++iu)

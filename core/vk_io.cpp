@@ -4,6 +4,10 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include "vk_detail.h"
+#define STB_IMAGE_WRITE_STATIC
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "../third_party/stb_image_write.h"
 
 namespace vg {
 
@@ -167,18 +171,55 @@ std::vector<uint8_t> bakeVMesh(const VehicleMesh& m) {
 }
 
 // ------------------------------------------------------------------ glTF binary
-std::vector<uint8_t> buildGLB(const VehicleMesh& m) {
+// PNG in memory for the pictures inside a .glb (encoder: third_party/stb_image_write, MIT)
+static std::vector<uint8_t> pngBytes(const std::vector<uint8_t>& rgb, int n) {
+    std::vector<uint8_t> out;
+    stbi_write_png_to_func([](void* c, void* d, int k) { auto& o = *static_cast<std::vector<uint8_t>*>(c); o.insert(o.end(), static_cast<uint8_t*>(d), static_cast<uint8_t*>(d) + k); }, &out, n, n, 3, rgb.data(), n * 3);
+    return out;
+}
+
+std::vector<uint8_t> buildGLB(const VehicleMesh& src) {
+    VehicleMesh m = src;
+    applyDetailUVs(m);
     std::string js;
     std::vector<uint8_t> bin;
     auto align4 = [&]() { while (bin.size() % 4) bin.push_back(0); };
     std::vector<std::string> bufferViews, accessors, meshes, nodes, mats;
-    char buf[1024];
+    char buf[1400];
+    // two pictures per used pattern: the normal map, and occlusion / roughness / metal
+    std::vector<std::string> images; int texOf[DK_COUNT]; std::fill(texOf, texOf + DK_COUNT, -1);
+    for (auto& mt : m.materials) {
+        int k = detailKind(mt);
+        if (k == DK_NONE || texOf[k] >= 0) continue;
+        texOf[k] = int(images.size());
+        const DetailTexture& t = detailTexture(k);
+        std::vector<uint8_t> nm(size_t(t.size) * size_t(t.size) * 3), orm(nm.size());
+        for (size_t i = 0; i < nm.size() / 3; ++i) {
+            const uint8_t* q = &t.px[4 * i];
+            float x = q[0] / 127.5f - 1, y = q[1] / 127.5f - 1, z = std::sqrt(std::max(0.f, 1 - x * x - y * y));
+            nm[3 * i] = q[0]; nm[3 * i + 1] = q[1]; nm[3 * i + 2] = uint8_t(std::lround(127.5f * (z + 1)));
+            orm[3 * i] = q[3]; orm[3 * i + 1] = q[2]; orm[3 * i + 2] = 255;
+        }
+        for (auto* pic : {&nm, &orm}) {
+            std::vector<uint8_t> png = pngBytes(*pic, t.size);
+            align4();
+            std::snprintf(buf, sizeof(buf), "{\"buffer\":0,\"byteOffset\":%zu,\"byteLength\":%zu}", bin.size(), png.size());
+            bin.insert(bin.end(), png.begin(), png.end());
+            images.push_back("{\"bufferView\":" + std::to_string(bufferViews.size()) + ",\"mimeType\":\"image/png\"}");
+            bufferViews.push_back(buf);
+        }
+    }
     for (auto& mt : m.materials) {
         bool tr = mt.flags & MF_TRANSPARENT;
+        char mr[64] = "", nt[160] = "";
+        if (int t = texOf[detailKind(mt)] + 1) {
+            std::snprintf(mr, sizeof(mr), ",\"metallicRoughnessTexture\":{\"index\":%d}", t);
+            std::snprintf(nt, sizeof(nt), ",\"normalTexture\":{\"index\":%d},\"occlusionTexture\":{\"index\":%d}", t - 1, t);
+        }
         std::snprintf(buf, sizeof(buf),
-                      "{\"name\":\"%s\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[%.4f,%.4f,%.4f,%.3f],\"metallicFactor\":%.3f,\"roughnessFactor\":%.3f},"
+                      "{\"name\":\"%s\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[%.4f,%.4f,%.4f,%.3f],\"metallicFactor\":%.3f,\"roughnessFactor\":%.3f%s}%s,"
                       "\"emissiveFactor\":[%.3f,%.3f,%.3f]%s,\"extensions\":{\"KHR_materials_clearcoat\":{\"clearcoatFactor\":%.3f,\"clearcoatRoughnessFactor\":%.3f}}}",
-                      mt.name.c_str(), mt.base[0], mt.base[1], mt.base[2], tr ? mt.opacity : 1.f, mt.metallic, mt.roughness,
+                      mt.name.c_str(), mt.base[0], mt.base[1], mt.base[2], tr ? mt.opacity : 1.f, mt.metallic, mt.roughness, mr, nt,
                       (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL | MF_SCREEN)) ? mt.emissive[0] : 0.f, (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL | MF_SCREEN)) ? mt.emissive[1] : 0.f,
                       (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL | MF_SCREEN)) ? mt.emissive[2] : 0.f, tr ? ",\"alphaMode\":\"BLEND\"" : "", mt.clearcoat, mt.clearcoatRoughness);
         mats.push_back(buf);
@@ -253,6 +294,12 @@ std::vector<uint8_t> buildGLB(const VehicleMesh& m) {
     for (size_t i = 0; i < meshes.size(); ++i) js += (i ? "," : "") + meshes[i];
     js += "],\"materials\":[";
     for (size_t i = 0; i < mats.size(); ++i) js += (i ? "," : "") + mats[i];
+    if (!images.empty()) {
+        js += "],\"samplers\":[{\"magFilter\":9729,\"minFilter\":9987,\"wrapS\":10497,\"wrapT\":10497}],\"images\":[";
+        for (size_t i = 0; i < images.size(); ++i) js += (i ? "," : "") + images[i];
+        js += "],\"textures\":[";
+        for (size_t i = 0; i < images.size(); ++i) js += (i ? "," : "") + ("{\"sampler\":0,\"source\":" + std::to_string(i) + "}");
+    }
     js += "],\"accessors\":[";
     for (size_t i = 0; i < accessors.size(); ++i) js += (i ? "," : "") + accessors[i];
     js += "],\"bufferViews\":[";

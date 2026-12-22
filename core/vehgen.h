@@ -28,7 +28,7 @@ enum MatFlag : uint32_t {
 };
 // What the recipe may recolour
 enum MatRole : int {
-    R_NONE, R_PAINT, R_RIM, R_RIM_ACCENT, R_CALIPER, R_BRIGHT, R_GLASS, R_LEATHER, R_INT_TRIM, R_BODY_TRIM, R_ROLE_COUNT
+    R_NONE, R_PAINT, R_RIM, R_RIM_ACCENT, R_CALIPER, R_BRIGHT, R_GLASS, R_LEATHER, R_INT_TRIM, R_BODY_TRIM, R_PAINT2, R_ROLE_COUNT
 };
 struct Material {
     std::string name;
@@ -106,7 +106,7 @@ size_t kitByteSize(const Kit& k);
 
 // ---------------------------------------------------------------- recipe (.vveh)
 // NOTE: All discrete choices and colour parameters MUST precede P_REGION_FIRST;
-// everything from P_REGION_FIRST..P_COUNT-1 is a continuous [-1, 1] shaping/layout slider.
+// everything from P_REGION_FIRST..P_REGION_END-1 is a continuous [-1, 1] shaping/layout slider.
 enum ParamId : int {
     P_BODY,                                         // which body archetype from the kit
     P_FRONT_OH, P_REAR_OH, P_WHEELBASE, P_WIDTH, P_ROOF, P_RIDE,   // global proportions
@@ -126,8 +126,15 @@ enum ParamId : int {
     P_HEAD_Y, P_HEAD_SIZE, P_HEAD_X, P_HEAD_SLANT,
     P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y,
     P_TAILL_Y, P_TAILL_SIZE, P_TAILL_X,
+    // runtime generated bodies only (v6): the body style as a free choice and the wider shape vocabulary
+    P_STYLE,                                        // 0 = the archetype's own style
+    P_DOORS,                                        // 0 = the style's own door count
+    P_TWOTONE,                                      // the second colour above the belt line
+    P_PAINT2_R, P_PAINT2_G, P_PAINT2_B,
+    P_TYRE_D, P_TYRE_W,                             // tyre diameter and width
+    P_BOX, P_FENDER_F, P_FENDER_R, P_BELT, P_DECK_LEN, P_NOSE_CURVE, P_TAIL_CURVE,
     P_COUNT,
-    P_REGION_FIRST = P_NOSE_H, P_REGION_COUNT = P_COUNT - P_NOSE_H
+    P_REGION_FIRST = P_NOSE_H, P_REGION_END = P_STYLE, P_REGION_COUNT = P_REGION_END - P_NOSE_H
 };
 struct ParamInfo {
     const char* id;        // stable ascii id
@@ -154,7 +161,7 @@ struct Spec {
     void  setNorm(int id, float n01);
     float norm(int id) const;   // 0..1 along the slider
 };
-// .vveh v5 (loads v2..v4 transparently with new params at factory defaults)
+// .vveh v6 (loads v2..v5 transparently with new params at factory defaults)
 std::vector<uint8_t> saveSpec(const Spec& s);
 bool loadSpec(const uint8_t* data, size_t size, Spec& out, std::string* err = nullptr);
 bool saveSpecFile(const Spec& s, const char* path);
@@ -192,6 +199,16 @@ const char* finishName(int i);
 
 // factory look of each body (paint, wheels, default matched modules) as a recipe
 Spec factorySpec(const Kit& k, int body);
+
+// Overall dimensions in metres (0 = leave as it is). fitDimensions moves the proportion sliders of a runtime generated
+// car until its body measures them; returns what the car measures afterwards. Sliders at their stop or a style whose
+// proportions do not allow a size leave a difference: compare the result with the request.
+struct Dimensions {
+    float length = 0, width = 0, height = 0, wheelbase = 0, frontOverhang = 0;
+    float tyreFront = 0, tyreRear = 0;      // tyre diameters
+};
+Dimensions measureDimensions(const Kit& k, const Spec& s);
+Dimensions fitDimensions(const Kit& k, Spec& s, const Dimensions& want);
 
 // ---------------------------------------------------------------- assembly
 struct GenOptions {

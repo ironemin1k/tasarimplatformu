@@ -1,6 +1,7 @@
 // renderer.cpp - preview renderer (see renderer.h)
 #include "gl_loader.h"
 #include "renderer.h"
+#include "vk_detail.h"
 #include <cmath>
 #include <cstring>
 #include <cstdio>
@@ -205,8 +206,9 @@ void main() {
 const char* kPBRVS = R"(#version 330 core
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV;
 uniform mat4 uModel, uVP, uLightVP; uniform int uMirrorY;
-out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vLS;
+out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vLS; out vec3 vO; out vec3 vON;
 void main() {
+    vO = aP; vON = aN;
     vec4 w = uModel * vec4(aP, 1.0);
     vec3 n = mat3(uModel) * aN;
     if (uMirrorY == 1) { w.y = -w.y; n.y = -n.y; }
@@ -216,7 +218,30 @@ void main() {
 )";
 
 const char* kPBRFS = R"(
-in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vLS; out vec4 frag;
+in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vLS; in vec3 vO; in vec3 vON; out vec4 frag;
+uniform mat4 uModel; uniform sampler2D uDetail; uniform int uDetailKind; uniform float uDetailTile, uDetailTurns; uniform vec4 uSection;
+// the same coordinates as applyDetailUVs (core/vk_detail.cpp), per pixel; T and B: directions of growing u and v
+vec4 detailAt(out vec3 T, out vec3 B) {
+    vec3 n = abs(normalize(vON)); vec2 uv, texel;
+    float px = max(length(dFdx(vO)), length(dFdy(vO)));
+    if (uDetailTurns < 0.5) {
+        if (n.x >= n.y && n.x >= n.z) { uv = vO.zy; T = vec3(0, 0, 1); B = vec3(0, 1, 0); }
+        else if (n.y >= n.z) { uv = vO.xz; T = vec3(1, 0, 0); B = vec3(0, 0, 1); }
+        else { uv = vO.xy; T = vec3(1, 0, 0); B = vec3(0, 1, 0); }
+        uv /= uDetailTile; texel = vec2(512.0 / uDetailTile);
+    } else {
+        float r = max(length(vO.yz), 1e-4); vec2 d = vO.yz / r;
+        T = vec3(0.0, -d.y, d.x); B = vec3(0.0, d);
+        float v = (r - uSection.x) / max(uSection.y - uSection.x, 1e-4), span = uSection.y - uSection.x;
+        if (uDetailKind == 5) {
+            if (v > 0.85 && n.x < 0.75) { v = 0.5 + 0.5 * clamp((vO.x - uSection.z) / (uSection.w - uSection.z), 0.001, 0.999); B = vec3(1, 0, 0); span = 2.0 * (uSection.w - uSection.z); }
+            else { v = 0.5 * min(v, 0.999); span *= 2.0; }
+        }
+        uv = vec2(atan(vO.z, vO.y) / 6.2831853 * uDetailTurns, v);
+        texel = vec2(512.0 * uDetailTurns / (6.2831853 * r), 512.0 / span);
+    }
+    return textureLod(uDetail, uv, max(0.0, log2(px * max(texel.x, texel.y)) - 0.5));
+}
 uniform vec3 uCam, uBase, uEmis; uniform float uMetal, uRough, uCC, uCCR, uFlake, uOpacity, uEmisK;
 uniform samplerCube uSpec; uniform sampler2D uLUT; uniform sampler2DShadow uShadow;
 uniform vec3 uSunDir, uSunCol; uniform float uMaxLod; uniform int uMirrorY; uniform int uTransparent; uniform int uMatKind;
@@ -235,16 +260,25 @@ float D_GGX(float nh, float a) { float a2 = a * a; float d = nh * nh * (a2 - 1.0
 void main() {
     vec3 N = normalize(vN);
     vec3 V = normalize(uCam - vP);
+    float dRough = 1.0, dOcc = 1.0;
+    if (uDetailKind > 0) {
+        vec3 T, B; vec4 d = detailAt(T, B);
+        vec2 s = d.xy * 2.0 - 1.0;
+        mat3 M = mat3(uModel); T = M * T; B = M * B;
+        if (uMirrorY == 1) { T.y = -T.y; B.y = -B.y; }
+        N = normalize(N * sqrt(max(0.05, 1.0 - dot(s, s))) + T * s.x + B * s.y);
+        dRough = d.z; dOcc = d.w;
+    }
     // double sided: turn the smooth normal towards the viewer. Going by the triangle's winding
     // instead flipped single triangles whose winding disagrees with their neighbours, which
     // showed as teeth in the reflections on glass and trim.
     if (dot(N, V) < 0.0) N = -N;
     float nv = max(dot(N, V), 1e-3);
-    float rough = clamp(uRough, 0.03, 1.0);
-    vec3 base = uBase;
+    float rough = clamp(uRough * dRough, 0.03, 1.0);
+    vec3 base = uBase * mix(1.0, dOcc, 0.6);
     // tyre: subtle sidewall sheen variation; rubber is darker in the grooves
-    if (uMatKind == 1) { rough = 0.78; }
-    float occ = uMatKind == 2 ? 0.32 : 1.0;
+    if (uMatKind == 1) { rough = 0.78 * dRough; }
+    float occ = (uMatKind == 2 ? 0.32 : 1.0) * dOcc;
     vec3 f0 = mix(vec3(0.04), base, uMetal);
     vec3 R = reflect(-V, N);
     vec2 brdf = texture(uLUT, vec2(nv, rough)).rg;
@@ -540,6 +574,8 @@ void Renderer::uploadPart(GPUPart& g, const Part& p) {
     glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 32, (void*)24);
     glBindVertexArray(0);
     g.subs = p.submeshes; g.kind = p.kind;
+    g.section.assign(4 * p.submeshes.size(), 0.f);
+    if (p.kind == PK_WHEEL_ROT) for (size_t i = 0; i < p.submeshes.size(); ++i) detailSection(p, p.submeshes[i], &g.section[4 * i]);
     std::memcpy(g.pivot, p.pivot, 12); std::memcpy(g.axis, p.axis, 12); g.openAngle = p.openAngle;
     g.left = p.name.size() > 2 && p.name.substr(p.name.size() - 2) == "_L";
 }
@@ -556,8 +592,18 @@ void Renderer::setVehicle(const VehicleMesh& m) {
 void Renderer::setMaterials(const std::vector<Material>& mats) {
     mats_ = mats;
     matKind_.assign(mats_.size(), 0);
+    detail_.assign(mats_.size(), 0);
     for (size_t i = 0; i < mats_.size(); ++i) {
         const std::string& n = mats_[i].name;
+        int dk = detail_[i] = detailKind(mats_[i]);
+        if (dk && !detailTex_[dk]) {
+            const DetailTexture& t = detailTexture(dk);
+            glGenTextures(1, &detailTex_[dk]); glBindTexture(GL_TEXTURE_2D, detailTex_[dk]);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, t.size, t.size, 0, GL_RGBA, GL_UNSIGNED_BYTE, t.px.data());
+            glGenerateMipmap(GL_TEXTURE_2D);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        }
         if (n.rfind("Tyre", 0) == 0) matKind_[i] = 1;
         else if (mats_[i].role == R_LEATHER || n.find("Carpet") != std::string::npos || n.find("Alcantara") != std::string::npos ||
                  n.find("Headliner") != std::string::npos || n.find("Dash") != std::string::npos || n.find("Floor_Mat") != std::string::npos)
@@ -639,6 +685,14 @@ void Renderer::drawParts(unsigned prog, bool transparentPass, const RenderSettin
                 glUniform1i(U(prog, "uTransparent"), tr ? 1 : 0);
                 int mk = sm.material < int(matKind_.size()) ? matKind_[sm.material] : 0;
                 glUniform1i(U(prog, "uMatKind"), mk);
+                int dk = sm.material < int(detail_.size()) ? detail_[sm.material] : 0;
+                glUniform1i(U(prog, "uDetailKind"), dk);
+                if (dk) {
+                    glUniform1f(U(prog, "uDetailTile"), detailTile(dk)); glUniform1f(U(prog, "uDetailTurns"), float(detailTurns(dk)));
+                    const float* q = &p.section[4 * size_t(&sm - p.subs.data())];
+                    glUniform4f(U(prog, "uSection"), q[0], q[1], q[2], q[3]);
+                    glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, detailTex_[dk]); glUniform1i(U(prog, "uDetail"), 3);
+                }
             }
             glDrawElements(GL_TRIANGLES, sm.indexCount, GL_UNSIGNED_INT, (void*)(size_t(sm.firstIndex) * 4));
         }

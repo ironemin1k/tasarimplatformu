@@ -72,6 +72,8 @@ bool decodeMesh(const KMesh& m, int lod, Part& out);
 std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lod, std::string* err = nullptr);
 // The shape sliders that the generator turns into recipe values (proportions and P_NOSE_H..P_PLAN_TAPER).
 bool recipeSlider(int param);
+// Recipe values with no counterpart in the bend field: they always need a newly generated body.
+bool recipeOnly(int param);
 // Sliders drive the generated recipe (VG_RECIPE=0: they only bend the generated archetype, as on the kit bodies)
 bool recipeSlidersEnabled();
 

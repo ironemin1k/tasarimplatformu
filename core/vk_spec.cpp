@@ -18,6 +18,11 @@ static const char* E_BRIGHT[] = {"Krom", "Parlak siyah", "Saten siyah", "Füme k
 static const char* E_INT[] = {"Fabrika", "Siyah", "Konyak", "Bordo", "Krem", "Gri", "Lacivert"};
 static const char* E_TRIM[] = {"Fabrika", "Saten siyah", "Parlak siyah", "Gövde rengi", "Antrasit karbon", "Alüminyum koruma"};
 
+static const char* E_STYLE[] = {"Gövdenin kendi stili", "Sedan", "Fastback sedan", "Coupé / Muscle", "Orta motorlu", "Hatchback", "SUV / Crossover",
+                                "Arazi", "Arkadan motorlu", "Station wagon", "Minibüs", "Pikap"};
+static const char* E_DOORS[] = {"Stile göre", "2 kapı", "4 kapı"};
+static const char* E_TWOTONE[] = {"Tek renk", "Üst gövde ikinci renk"};
+
 #define C(id, lab, grp, mn, mx, df, unit, tip) {id, lab, grp, mn, mx, df, 0, nullptr, unit, tip}
 #define E(id, lab, grp, df, arr, tip) {id, lab, grp, 0, float(sizeof(arr) / sizeof(arr[0]) - 1), df, int(sizeof(arr) / sizeof(arr[0])), arr, "", tip}
 #define KB(id, lab, grp, code, tip) {id, lab, grp, 0, 255, 0, code, nullptr, "", tip}
@@ -90,6 +95,22 @@ static const ParamInfo kParams[P_COUNT] = {
     R("taill_y", "Stop yüksekliği", "Stoplar", "Stopları arka yüzey boyunca yukarı/aşağı kaydırır"),
     R("taill_size", "Stop boyutu", "Stoplar", "Stop modülünü arka yüzey üzerinde büyütür ya da küçültür"),
     R("taill_x", "Stop açıklığı", "Stoplar", "Stopları merkeze yaklaştırır ya da dış köşelere açar"),
+    // runtime generated bodies
+    E("style", "Gövde tipi", "Gövde tipi", 0, E_STYLE, "Gövdeden bağımsız araç sınıfı: oranlar, kapılar, bagaj ve kabin bu tipe göre kurulur"),
+    E("doors", "Kapı sayısı", "Gövde tipi", 0, E_DOORS, ""),
+    E("twotone", "İki renk", "Renk", 0, E_TWOTONE, "Bel çizgisinin üstü ikinci renge boyanır"),
+    C("paint2_r", "İkinci boya R", "Renk", 0.f, 1.f, 0.90f, "", ""),
+    C("paint2_g", "İkinci boya G", "Renk", 0.f, 1.f, 0.90f, "", ""),
+    C("paint2_b", "İkinci boya B", "Renk", 0.f, 1.f, 0.88f, "", ""),
+    C("tyre_d", "Lastik çapı", "Tekerlek", -0.20f, 0.20f, 0, "%", "Lastik dış çapı; davlumbaz, göbek ve oran sınırları birlikte değişir"),
+    C("tyre_w", "Lastik genişliği", "Tekerlek", -0.30f, 0.30f, 0, "%", "Lastik taban genişliği"),
+    R("box", "Köşeli / Yuvarlak", "Karakter", "Kesitleri, köşeleri ve tavan kenarlarını birlikte yuvarlar ya da keskinleştirir"),
+    R("fender_f", "Ayrı ön çamurluk", "Karakter", "Ön çamurluk kaputun üstüne ayrı bir sırt olarak yükselir"),
+    R("fender_r", "Arka kalça sırtı", "Karakter", "Arka tekerleğin üstünde omuz ayrı bir sırt olarak yükselir"),
+    R("belt", "Bel çizgisi yüksekliği", "Karakter", "Kapı üst kenarı: gövde ile cam yüksekliğinin payı"),
+    R("deck_len", "Bagaj / kasa uzunluğu", "Karakter", "Arka camın arkasındaki bagaj ya da pikap kasası"),
+    R("nose_curve", "Burun kavisi", "Karakter", "Üstten bakışta ön yüzün yay derinliği"),
+    R("tail_curve", "Kuyruk kavisi", "Karakter", "Üstten bakışta arka yüzün yay derinliği"),
 };
 #undef C
 #undef E
@@ -183,7 +204,7 @@ static uint16_t crc16(const uint8_t* d, size_t n) {
     }
     return c;
 }
-static const uint8_t kVersion = 5;
+static const uint8_t kVersion = 6;
 // the seven headlamp modules of v4 -> the closest far atölyesi template
 static const uint8_t kV4Lamp[7] = {6, 0, 1, 9, 5, 8, 10};
 

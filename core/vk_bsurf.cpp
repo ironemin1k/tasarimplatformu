@@ -217,6 +217,73 @@ const Archetype ARCHETYPES[ARCHETYPE_COUNT] = {
      8, {1, 3, 3, 1, 2, 2, 1, 2}},
 };
 
+// Styles no archetype has. Proportions from public dimensions of the class, not from any one car.
+static const Archetype kRearEngine =
+    {"arka_motorlu", "Arka motorlu", "Arka motorlu spor coup\xC3\xA9", 2, "rear_engine",
+     4.50, 1.86, 1.295, 2.46, 0.99,
+     0.342, 0.356, 0.250, 0.305, 0.258, 0.266,
+     0.028, 0.030, 0.012, 0.012,
+     0.125, 0.50, 0.64, 0.86, 0.845, 0.90,
+     0.89, 0.755, 0.25, 0.42,
+     0.76, 0.66, 1.20, 0.72, 0.050,
+     0.80, 0.82, 0.30, 0.22,
+     0.034, 0.056, 0.026, 0.066, 0.046, 0.0,
+     false, {0.5f, 0.5f, 0.5f}, {0.08f, 0.08f, 0.09f}, {0.72f, 0.06f, 0.05f}, 0, {0, 0, 1, 1, 0, 0, 0, 1}};
+static const Archetype kWagon =
+    {"station", "Station wagon", "Uzun tavanl\xC4\xB1 aile arac\xC4\xB1", 4, "wagon",
+     4.78, 1.85, 1.455, 2.84, 0.90,
+     0.340, 0.340, 0.235, 0.235, 0.248, 0.248,
+     0.034, 0.034, 0.014, 0.014,
+     0.150, 0.56, 0.75, 0.92, 0.91, 0.97,
+     0.99, 0.96, 0.27, 0.42,
+     0.82, 2.06, 0.40, 0.72, 0.044,
+     0.83, 0.85, 0.24, 0.16,
+     0.026, 0.030, 0.016, 0.062, 0.036, 0.0,
+     false, {0.5f, 0.5f, 0.5f}, {0.08f, 0.08f, 0.09f}, {0.2f, 0.2f, 0.2f}, 3, {6, 0, 2, 2, 0, 0, 0, 0}};
+static const Archetype kVan =
+    {"minibus", "Minib\xC3\xBCs", "Tek hacimli yolcu minib\xC3\xBCs\xC3\xBC", 4, "van",
+     4.90, 1.90, 1.970, 3.00, 0.92,
+     0.342, 0.342, 0.225, 0.225, 0.225, 0.225,
+     0.042, 0.042, 0.014, 0.014,
+     0.210, 0.62, 0.98, 1.14, 1.12, 1.15,
+     1.16, 1.13, 0.32, -0.42,
+     0.84, 3.10, 0.22, 0.86, 0.040,
+     0.90, 0.95, 0.24, 0.08,
+     0.016, 0.016, 0.008, 0.052, 0.036, 0.15,
+     false, {0.5f, 0.5f, 0.5f}, {0.12f, 0.12f, 0.13f}, {0.2f, 0.2f, 0.2f}, 3, {7, 0, 0, 0, 0, 0, 0, 3}};
+static const Archetype kPickup =
+    {"pikap", "Pikap", "\xC3\x87ift kabinli pikap", 4, "pickup",
+     5.36, 1.92, 1.850, 3.26, 0.90,
+     0.388, 0.388, 0.265, 0.265, 0.235, 0.235,
+     0.075, 0.075, 0.014, 0.014,
+     0.300, 0.84, 1.10, 1.20, 1.17, 1.20,
+     1.21, 1.20, 0.50, 0.44,
+     0.72, 1.30, 0.20, 0.80, 0.034,
+     0.90, 0.94, 0.16, 0.08,
+     0.040, 0.040, 0.006, 0.052, 0.036, 0.45,
+     true, {0.5f, 0.5f, 0.5f}, {0.12f, 0.12f, 0.13f}, {0.2f, 0.2f, 0.2f}, 7, {0, 5, 4, 4, 5, 0, 0, 3}};
+
+const Archetype& style_template(BodyStyle s, int* donor) {
+    auto give = [&](const Archetype& a, int d) -> const Archetype& {
+        if (donor) *donor = d;
+        return a;
+    };
+    switch (s) {
+        case BodyStyle::sedan: return give(ARCHETYPES[3], 3);
+        case BodyStyle::fastback: return give(ARCHETYPES[4], 4);
+        case BodyStyle::fastback_gt: return give(ARCHETYPES[8], 8);
+        case BodyStyle::supercar: return give(ARCHETYPES[0], 0);
+        case BodyStyle::hatch: return give(ARCHETYPES[1], 1);
+        case BodyStyle::suv: return give(ARCHETYPES[2], 2);
+        case BodyStyle::offroad: return give(ARCHETYPES[7], 7);
+        case BodyStyle::rear_engine: return give(kRearEngine, 8);
+        case BodyStyle::wagon: return give(kWagon, 3);
+        case BodyStyle::van: return give(kVan, 2);
+        case BodyStyle::pickup: return give(kPickup, 7);
+    }
+    return give(ARCHETYPES[3], 3);
+}
+
 const char* body_style_name(BodyStyle s) {
     switch (s) {
         case BodyStyle::sedan: return "sedan";
@@ -226,13 +293,18 @@ const char* body_style_name(BodyStyle s) {
         case BodyStyle::hatch: return "hatch";
         case BodyStyle::suv: return "suv";
         case BodyStyle::offroad: return "offroad";
+        case BodyStyle::rear_engine: return "rear_engine";
+        case BodyStyle::wagon: return "wagon";
+        case BodyStyle::van: return "van";
+        case BodyStyle::pickup: return "pickup";
     }
     return "?";
 }
 
 bool body_style_from_name(const std::string& name, BodyStyle& out) {
     static const BodyStyle all[] = {BodyStyle::sedan, BodyStyle::fastback, BodyStyle::fastback_gt, BodyStyle::supercar,
-                                    BodyStyle::hatch, BodyStyle::suv, BodyStyle::offroad};
+                                    BodyStyle::hatch, BodyStyle::suv, BodyStyle::offroad, BodyStyle::rear_engine,
+                                    BodyStyle::wagon, BodyStyle::van, BodyStyle::pickup};
     for (BodyStyle s : all)
         if (name == body_style_name(s)) {
             out = s;
@@ -245,21 +317,33 @@ bool body_style_from_name(const std::string& name, BodyStyle& out) {
 const StyleWindow& style_window(BodyStyle s) {
     //                                WB_D          L_D         FOH_L           ROH_L           H_D
     //                                W_D           belt_H        ws        bl        tumble    roof_L
-    static const StyleWindow sedan = {{3.95, 4.60}, {6.6, 8.1}, {0.170, 0.215}, {0.200, 0.250}, {1.95, 2.30},
+    static const StyleWindow sedan = {{3.95, 4.60}, {6.6, 8.1}, {0.165, 0.215}, {0.190, 0.250}, {1.95, 2.30},
                                       {2.55, 2.90}, {0.60, 0.70}, {56, 64}, {58, 70}, {20, 27}, {0.20, 0.30}};
     static const StyleWindow fastback = {{4.00, 4.60}, {6.8, 8.1}, {0.170, 0.210}, {0.195, 0.240}, {1.90, 2.15},
                                          {2.60, 2.95}, {0.60, 0.70}, {58, 66}, {66, 76}, {22, 30}, {0.16, 0.24}};
-    static const StyleWindow fastback_gt = {{3.95, 4.40}, {6.6, 7.6}, {0.180, 0.215}, {0.190, 0.235}, {1.85, 2.10},
+    static const StyleWindow fastback_gt = {{3.70, 4.40}, {6.4, 7.6}, {0.170, 0.225}, {0.190, 0.245}, {1.80, 2.10},
                                             {2.65, 2.95}, {0.62, 0.72}, {58, 66}, {66, 76}, {22, 30}, {0.13, 0.20}};
-    static const StyleWindow supercar = {{3.70, 4.10}, {6.2, 7.0}, {0.190, 0.230}, {0.200, 0.250}, {1.60, 1.85},
+    static const StyleWindow supercar = {{3.60, 4.10}, {6.0, 7.0}, {0.180, 0.230}, {0.190, 0.250}, {1.60, 1.85},
                                          {2.75, 3.05}, {0.62, 0.72}, {64, 72}, {68, 80}, {28, 36}, {0.11, 0.17}};
-    static const StyleWindow hatch = {{3.80, 4.20}, {5.8, 6.7}, {0.175, 0.215}, {0.150, 0.200}, {2.05, 2.35},
+    static const StyleWindow hatch = {{3.80, 4.35}, {5.8, 7.2}, {0.170, 0.215}, {0.150, 0.225}, {2.05, 2.35},
                                       {2.60, 2.85}, {0.60, 0.68}, {55, 62}, {30, 52}, {18, 25}, {0.30, 0.40}};
     static const StyleWindow suv = {{3.45, 4.00}, {5.9, 7.0}, {0.180, 0.220}, {0.190, 0.240}, {2.20, 2.55},
                                     {2.45, 2.80}, {0.60, 0.68}, {52, 60}, {28, 48}, {16, 23}, {0.32, 0.42}};
     static const StyleWindow offroad = {{3.30, 3.70}, {5.5, 6.2}, {0.160, 0.200}, {0.180, 0.230}, {2.20, 2.50},
                                         {2.30, 2.60}, {0.60, 0.68}, {30, 48}, {6, 22}, {8, 16}, {0.38, 0.48}};
+    static const StyleWindow rear_engine = {{3.35, 3.90}, {6.0, 7.0}, {0.195, 0.235}, {0.215, 0.265}, {1.80, 2.05},
+                                            {2.55, 2.95}, {0.62, 0.72}, {56, 66}, {66, 76}, {22, 32}, {0.11, 0.19}};
+    static const StyleWindow wagon = {{3.95, 4.60}, {6.5, 7.8}, {0.170, 0.215}, {0.190, 0.245}, {1.95, 2.35},
+                                      {2.55, 2.90}, {0.59, 0.69}, {55, 64}, {20, 48}, {17, 26}, {0.36, 0.50}};
+    static const StyleWindow van = {{3.40, 4.90}, {6.2, 8.2}, {0.165, 0.260}, {0.170, 0.260}, {2.55, 3.15},
+                                    {2.45, 3.00}, {0.52, 0.62}, {36, 56}, {6, 24}, {6, 15}, {0.50, 0.74}};
+    static const StyleWindow pickup = {{3.90, 4.60}, {6.3, 7.4}, {0.150, 0.195}, {0.195, 0.260}, {2.15, 2.50},
+                                       {2.25, 2.65}, {0.58, 0.68}, {40, 56}, {6, 24}, {8, 17}, {0.20, 0.32}};
     switch (s) {
+        case BodyStyle::rear_engine: return rear_engine;
+        case BodyStyle::wagon: return wagon;
+        case BodyStyle::van: return van;
+        case BodyStyle::pickup: return pickup;
         case BodyStyle::sedan: return sedan;
         case BodyStyle::fastback: return fastback;
         case BodyStyle::fastback_gt: return fastback_gt;
@@ -271,15 +355,25 @@ const StyleWindow& style_window(BodyStyle s) {
     return sedan;
 }
 
-Design resolve(const Archetype& cfg) {
+Design resolve(const Archetype& cfg, const Tune& tune) {
     Design d;
     std::vector<std::string>& notes = d.notes;
     BodyStyle st;
     if (!body_style_from_name(cfg.body_style, st)) throw std::invalid_argument("unknown body_style");
     using BS = BodyStyle;
-    const bool sup = st == BS::supercar, off = st == BS::offroad, suv = st == BS::suv;
-    const bool fb = st == BS::fastback || st == BS::fastback_gt;
-    const StyleWindow& S = style_window(st);
+    const bool van = st == BS::van, pick = st == BS::pickup, reng = st == BS::rear_engine;
+    const bool sup = st == BS::supercar, off = st == BS::offroad || pick, suv = st == BS::suv;
+    const bool fb = st == BS::fastback || st == BS::fastback_gt || reng;
+    StyleWindow S = style_window(st);
+    const double sweep = clamp_py(tune.roofline, -1.0, 1.0);
+    const bool gate_style = st == BS::hatch || suv || st == BS::offroad || st == BS::wagon || van;
+    if (sweep > 0 && !pick) {   // towards a fastback: a flatter rear screen under a shorter roof
+        S.bl[1] += sweep * std::max(0.0, (gate_style ? 68.0 : 77.0) - S.bl[1]);
+        S.roof_L[0] += sweep * std::min(0.0, (gate_style ? 0.22 : 0.13) - S.roof_L[0]);
+    } else if (sweep < 0 && !pick) {   // towards a notchback: a steeper screen under a longer roof
+        S.bl[0] -= -sweep * std::max(0.0, S.bl[0] - (gate_style ? 10.0 : 34.0));
+        S.roof_L[1] += -sweep * 0.08;
+    }
 
     auto fit = [&](const char* name, double v, double lo, double hi) {
         double w = clamp_py(v, lo, hi);
@@ -339,7 +433,7 @@ Design resolve(const Archetype& cfg) {
     d.waist = clamp_py(cfg.waist_tuck, 0.0, 0.035);
     d.undercut = clamp_py(cfg.undercut, 0.035, 0.075);
     d.r_top = clamp_py(cfg.catwalk, 0.028, 0.050);
-    d.y_chin = d.y_sill + ((suv || off) ? 0.07 : 0.03);
+    d.y_chin = d.y_sill + (pick ? 0.12 : (suv || off) ? 0.07 : 0.03);
     d.y_tail_bot = clamp_py(cfg.tail_bot_y, d.y_sill + 0.04, 0.45 * H);
 
     // ---- 3. belt / shoulder / hood heights
@@ -360,16 +454,19 @@ Design resolve(const Archetype& cfg) {
     d.y_tt = clamp_py(cfg.deck_tip_y, d.y_tail_bot + 0.30, d.y_belt_r + 0.02);
     d.hood_crown = clamp_py(cfg.roof_crown * 0.95, 0.030, 0.048);
     d.deck_crown = !off ? 0.026 : 0.018;
-    d.hood_pow = sup ? 1.55 : off ? 2.4 : suv ? 1.9 : 1.75;
+    d.hood_pow = van ? 2.6 : sup ? 1.55 : off ? 2.4 : suv ? 1.9 : 1.75;
     d.hood_dome = sup ? 0.008 : st == BS::fastback_gt ? 0.012 : st == BS::fastback ? 0.009 : off ? 0.010 : 0.007;
     d.crease = off ? 0.10 : suv ? 0.20 : sup ? 0.22 : 0.24;
     d.bumper_step = off ? 0.030 : suv ? 0.022 : sup ? 0.012 : 0.016;
 
     // ---- 4. greenhouse
-    d.is_hatch = st == BS::hatch || suv || off || fb;
-    d.gate_rear = st == BS::hatch || suv || off;
+    d.is_hatch = gate_style || (fb && !reng);
+    d.gate_rear = gate_style || pick;
+    d.open_bed = pick;
+    if (reng) { d.fender_f = 0.030; d.fender_r = 0.0; }
     d.H_roof = H;
-    const double dash = clamp_py(cfg.dash_to_axle, sup ? 0.18 : 0.26, 0.60);
+    const double dash = van ? clamp_py(cfg.dash_to_axle, std::max(-0.48, 0.46 - FOH), 0.10)   // the nose keeps room for a bonnet
+                             : clamp_py(cfg.dash_to_axle, sup ? 0.18 : 0.26, 0.72);
     d.z_cowl = d.zF - dash;
     d.y_cowl = d.y_belt_f - (!off ? 0.015 : 0.0);
     const double p = 2.0 + 1.4 * d.arch_trap;
@@ -414,10 +511,20 @@ Design resolve(const Archetype& cfg) {
         case BS::hatch: deck_k = 0.021; break;
         case BS::suv: deck_k = 0.020; break;
         case BS::offroad: deck_k = 0.017; break;
+        case BS::rear_engine: deck_k = 0.105; break;
+        case BS::wagon: deck_k = 0.020; break;
+        case BS::van: deck_k = 0.012; break;
+        case BS::pickup: deck_k = 0.340; break;
     }
+    if (!gate_style && !pick) deck_k += sweep > 0 ? sweep * std::min(0.0, 0.080 - deck_k) : -sweep * std::max(0.0, 0.205 - deck_k);
+    if (!gate_style) deck_k += (pick ? 0.045 : 0.035) * clamp_py(tune.deck_len, -1.0, 1.0);
     const double deck = deck_k * L;
+    if (sweep > 0 && !pick) bl += sweep * (S.bl[1] - bl);
+    if (sweep < 0 && !pick) bl += sweep * (bl - S.bl[0]);
     double y_blb;
-    if (d.is_hatch && !fb)
+    if (pick)
+        y_blb = d.y_belt_r - 0.01;
+    else if (d.is_hatch && !fb)
         y_blb = d.y_tt + 0.02;
     else if (fb)
         y_blb = d.y_tt + 0.03;
@@ -463,6 +570,10 @@ Design resolve(const Archetype& cfg) {
         case BS::hatch: soft = 0.45; break;
         case BS::suv: soft = 0.40; break;
         case BS::offroad: soft = 0.22; break;
+        case BS::rear_engine: soft = 0.60; break;
+        case BS::wagon: soft = 0.42; break;
+        case BS::van: soft = 0.34; break;
+        case BS::pickup: soft = 0.24; break;
     }
     d.front_face = 1.0 - soft * 0.88;
     d.prow = sup ? 0.010 : st == BS::fastback_gt ? 0.022 : suv ? 0.018 : off ? 0.020 : 0.016;
@@ -478,6 +589,10 @@ Design resolve(const Archetype& cfg) {
         case BS::sedan: d.r_top_f = 0.065; d.r_top_r = 0.07; d.front_rake = 0.10; d.rear_rake = 0.05; d.side_bulge = 0.024; break;
         case BS::hatch: d.r_top_f = 0.065; d.r_top_r = 0.032; d.front_rake = 0.10; d.rear_rake = 0.018; d.side_bulge = 0.024; break;
         case BS::suv: d.r_top_f = 0.055; d.r_top_r = 0.032; d.front_rake = 0.08; d.rear_rake = 0.018; d.side_bulge = 0.022; break;
+        case BS::rear_engine: d.r_top_f = 0.10; d.r_top_r = 0.10; d.front_rake = 0.15; d.rear_rake = 0.07; d.side_bulge = 0.034; break;
+        case BS::wagon: d.r_top_f = 0.065; d.r_top_r = 0.032; d.front_rake = 0.10; d.rear_rake = 0.018; d.side_bulge = 0.022; break;
+        case BS::van: d.r_top_f = 0.070; d.r_top_r = 0.025; d.front_rake = 0.10; d.rear_rake = 0.008; d.side_bulge = 0.014; break;
+        case BS::pickup: d.r_top_f = 0.035; d.r_top_r = 0.022; d.front_rake = 0.03; d.rear_rake = 0.004; d.side_bulge = 0.012; break;
         case BS::offroad: d.r_top_f = 0.03; d.r_top_r = 0.025; d.front_rake = 0.02; d.rear_rake = 0.01; d.side_bulge = 0.010; break;
     }
     d.r_chin = !off ? 0.07 : 0.04;
@@ -494,7 +609,57 @@ Design resolve(const Archetype& cfg) {
     d.desc = cfg.desc;
     d.tuck_f = cfg.tuck_f;
     d.tuck_r = cfg.tuck_r;
+    if (pick) {
+        d.z_split = d.z_blb - 0.075;
+        d.z_bed = d.z_split - 0.045;
+        d.gate_x = 0.80;
+        d.deck_crown = 0.004;
+    }
+    if (van) { d.deck_inset = 0.045; d.gh_taper_r = 0.012; d.gh_taper_f = 0.03; }
+    if (st == BS::wagon) { d.deck_inset = 0.060; d.gh_taper_r = 0.022; }
     return d;
+}
+
+void apply_box(Design& d, double box) {
+    box = clamp_py(box, -1.0, 1.0);
+    auto mix = [](double a, double b, double t) { return a + (b - a) * t; };
+    if (box > 0) {
+        d.r_top *= 1.0 - 0.35 * box;
+        d.side_bulge *= 1.0 - 0.60 * box;
+        d.undercut *= 1.0 - 0.25 * box;
+        d.waist *= 1.0 - 0.7 * box;
+        d.r_top_f *= 1.0 - 0.50 * box;
+        d.r_top_r *= 1.0 - 0.45 * box;
+        d.r_chin *= 1.0 - 0.35 * box;
+        d.front_rake *= 1.0 - 0.70 * box;
+        d.rear_rake *= 1.0 - 0.60 * box;
+        d.front_face = mix(d.front_face, std::max(d.front_face, 0.86), box);
+        d.rear_face = mix(d.rear_face, std::max(d.rear_face, 0.90), box);
+        d.bow_f = mix(d.bow_f, 0.035, 0.75 * box);
+        d.bow_r = mix(d.bow_r, 0.020, 0.75 * box);
+        d.taper_f *= 1.0 - 0.6 * box;
+        d.taper_r *= 1.0 - 0.6 * box;
+        d.hood_crown *= 1.0 - 0.30 * box;
+        d.roof_crown = mix(d.roof_crown, 0.026, box);
+        d.tumble = mix(d.tumble, std::max(8.0, 0.72 * d.tumble), box);
+        d.k_hdr = mix(d.k_hdr, 0.070, box);
+        d.k_rail = mix(d.k_rail, 0.042, box);
+    } else if (box < 0) {
+        const double r = -box;
+        d.r_top = mix(d.r_top, 0.056, r);
+        d.side_bulge += 0.016 * r;
+        d.r_top_f = mix(d.r_top_f, std::max(d.r_top_f, 0.13), r);
+        d.r_top_r = mix(d.r_top_r, std::max(d.r_top_r, d.gate_rear ? 0.045 : 0.12), r);
+        d.front_face = mix(d.front_face, std::min(d.front_face, 0.48), r);
+        d.rear_face = mix(d.rear_face, std::min(d.rear_face, 0.60), r);
+        d.bow_f = mix(d.bow_f, std::max(d.bow_f, 0.16), r);
+        d.bow_r = mix(d.bow_r, std::max(d.bow_r, d.gate_rear ? 0.05 : 0.10), r);
+        d.hood_crown = mix(d.hood_crown, 0.055, r);
+        d.roof_crown = mix(d.roof_crown, 0.062, r);
+        d.crease *= 1.0 - 0.7 * r;
+        d.k_hdr = mix(d.k_hdr, 0.14, r);
+        d.k_rail = mix(d.k_rail, 0.085, r);
+    }
 }
 
 Ratios ratios(const Design& d) {
@@ -618,8 +783,8 @@ Body::Body(const Design& dd) : d(dd) {
     zR = D.zR;
     z_fc = D.z_fc;
     z_rc = D.z_rc;
-    k_hdr = 0.11;
-    k_rail = 0.065;
+    k_hdr = D.k_hdr;
+    k_rail = D.k_rail;
     tanA = std::tan(radians(D.tumble));
     sW = 1.0 / std::tan(radians(D.ws_rake));
     sB = 1.0 / std::tan(radians(D.bl_rake));
@@ -673,7 +838,7 @@ Body::Body(const Design& dd) : d(dd) {
 void Body::build_gate() {
     gate.reset();
     if (!d.gate_rear) return;
-    const double x = 0.90 * sh_x[0];
+    const double x = d.gate_x * sh_x[0];
     std::vector<double> ph = np_linspace(0.0, 1.0, 1500);
     std::vector<Vec3> P(ph.size());
     EndChart::Plan pl = rear->plan(1.0);
@@ -707,7 +872,28 @@ std::array<double, 2> Body::gate_phis(double gap) const {
 }
 
 // ------------------------------------------------------------------ side chart
+double Body::fender_bump(double z) const {
+    double y = 0.0;
+    if (d.fender_f != 0.0) {
+        const double t = std::fabs(z - (zF + 0.02)) / 0.62;
+        if (t < 1.0) { const double k = 1.0 - t * t; y += d.fender_f * k * k * k; }
+    }
+    if (d.fender_r != 0.0) {
+        const double t = std::fabs(z - (zR + 0.03)) / 0.66;
+        if (t < 1.0) { const double k = 1.0 - t * t; y += d.fender_r * k * k * k; }
+    }
+    return y;
+}
+
 double Body::y_e(double z, bool scalar_call) const {
+    if (d.fender_f != 0.0 || d.fender_r != 0.0) {
+        const double fb = fender_bump(z);
+        if (z > hl.zA) {
+            const double dz = std::max(z - hl.zA, 0.0);
+            return hl.yA + hl.mA * dz - (hl.yA + hl.mA * hl.Lz - hl.yN) * npow(dz / hl.Lz, hl.p) + fb;
+        }
+        return ye_curve(npclip(z, z_rc, hl.zA), scalar_call) + fb;
+    }
     if (z > hl.zA) {
         const double dz = std::max(z - hl.zA, 0.0);
         return hl.yA + hl.mA * dz - (hl.yA + hl.mA * hl.Lz - hl.yN) * npow(dz / hl.Lz, hl.p);
@@ -878,13 +1064,15 @@ void Body::zctx_h(double z, bool scalar_call, ZCtx& c) const {
     const double t = npclip((z - z_A) / (D.z_nose - z_A), 0.0, 1.0);
     c.qd = 0.66 - 0.20 * t;
     c.dome = D.hood_dome * (1.0 - 0.90 * sstep(t)) * sstep((z - z_A + 0.10) / 0.30);
+    // between separate fenders the hood and the deck stay where they were
+    c.valley = (D.fender_f != 0.0 || D.fender_r != 0.0) ? fender_bump(z) * (wh + wd) : 0.0;
     c.xb = c.Pw = c.rf_y = std::numeric_limits<double>::quiet_NaN();
 }
 
 Body::ZCtx Body::zctx(double z, bool scalar_call) const {
     ZCtx c;
     zctx_h(z, scalar_call, c);
-    const double wr = 0.036 * c.wc + 0.15 * c.wh + 0.12 * c.wd;  // x_bw
+    const double wr = 0.036 * c.wc + 0.15 * c.wh + d.deck_inset * c.wd;  // x_bw
     c.xb = x_e(z) - wr - 0.004 - gh_taper(z);
     c.Pw = H_at(c, c.xb);
     const double zm = 0.5 * (d.z_hdr + d.z_rhdr);  // Rf
@@ -899,6 +1087,7 @@ double Body::H_at(const ZCtx& c, double x) const {
     const double q = std::min(x / c.xsh, 1.0);
     double y = c.ye + c.crown * (1.0 - q * q);
     y = y + c.ledge * sstep((c.xsh - x) / 0.036);
+    if (c.valley != 0.0) y = y - c.valley * sstep((0.90 - q) / 0.42);
     return y + c.dome * sstep((c.qd + 0.08 - q) / 0.16);
 }
 
@@ -931,7 +1120,7 @@ double Body::gh_taper(double z) const {
 double Body::x_bw(double z) const {
     auto [wh, wd] = zone(z);
     const double wc = 1.0 - wh - wd;
-    const double wr = 0.036 * wc + 0.15 * wh + 0.12 * wd;
+    const double wr = 0.036 * wc + 0.15 * wh + d.deck_inset * wd;
     return x_e(z) - wr - 0.004 - gh_taper(z);
 }
 

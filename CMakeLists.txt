@@ -17,10 +17,13 @@ endif()
 # ---- vehgen: the engine-side core. Link this into your game. Its only third-party
 # code is meshoptimizer's decoders and simplifier (MIT), compiled in.
 add_library(vehgen STATIC core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp core/vk_lampfit.cpp core/vk_grille.cpp
-            core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_bodygen.cpp
+            core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_bodygen.cpp core/vk_damage.cpp core/vk_detail.cpp
             third_party/meshoptimizer/vertexcodec.cpp third_party/meshoptimizer/indexcodec.cpp
             third_party/meshoptimizer/simplifier.cpp third_party/meshoptimizer/allocator.cpp)
 target_include_directories(vehgen PUBLIC core)
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+target_link_libraries(vehgen PUBLIC Threads::Threads)
 
 option(VG_BUILD_EDITOR "Build the editor (needs OpenGL 3.3)" ON)
 option(VG_BUILD_VULKAN_SAMPLE "Build the Vulkan sample (needs Vulkan SDK)" OFF)
@@ -32,8 +35,9 @@ target_link_libraries(vgcli vehgen)
 option(VG_BUILD_KIT_TOOLS "Build kitbuild, isect_kit, normcheck, sweep and audit" ON)
 if(VG_BUILD_KIT_TOOLS)
   file(GLOB MESHOPT_SRC third_party/meshoptimizer/*.cpp)
-  add_executable(kitbuild tools/kitbuild.cpp core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp core/vk_lampfit.cpp core/vk_grille.cpp core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_bodygen.cpp ${MESHOPT_SRC})
+  add_executable(kitbuild tools/kitbuild.cpp core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp core/vk_lampfit.cpp core/vk_grille.cpp core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_bodygen.cpp core/vk_detail.cpp ${MESHOPT_SRC})
   target_include_directories(kitbuild PRIVATE core)
+  target_link_libraries(kitbuild Threads::Threads)
   add_executable(isect_kit tools/isect_kit.cpp)
   target_link_libraries(isect_kit vehgen)
   add_executable(normcheck tools/normcheck.cpp)
@@ -59,6 +63,10 @@ if(VG_BUILD_KIT_TOOLS)
   target_link_libraries(auxtest vehgen)
   add_executable(gensweep tools/gensweep.cpp)
   target_link_libraries(gensweep vehgen)
+  add_executable(classtest tools/classtest.cpp)
+  target_link_libraries(classtest vehgen)
+  add_executable(damagetest tools/damagetest.cpp)
+  target_link_libraries(damagetest vehgen)
 endif()
 
 if(VG_BUILD_EDITOR)

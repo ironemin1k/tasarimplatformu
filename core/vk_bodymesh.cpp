@@ -774,7 +774,14 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     const double s_side = 0.060, s_front = 0.035, s_rear = 0.035;
     auto Gh = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(ES[i] - s_side, eF[i] - s_front, 0.06), -sWH[i] - 0.08, 0.05); }));
     auto Gtr = std::make_shared<Field>(N);
-    if (b.gate) {
+    const bool bed = D.open_bed;
+    if (bed) {   // the opening of the load bed, out to the tailgate's side gaps
+        const auto& g = *b.gate;
+        for (size_t i = 0; i < N; ++i) {
+            double c = g.c + (1.0 - g.c) * clampd((Z[i] - g.z) / 0.08, 0.0, 1.0);
+            (*Gtr)[i] = smin((g.x - X[i]) / c, D.z_bed - Z[i], 0.06);
+        }
+    } else if (b.gate) {
         const auto& g = *b.gate;
         Field a1 = F1([&](size_t i) { return smax(yw[i], Hh[i], 0.02) - Bk[i]; });
         Field sa = sd(a1), sHB = sd(diff(Hh, Bk));
@@ -835,9 +842,31 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         add(*Gtr, GAP / 2, nullptr); add(*Gtr, -GAP / 2, nullptr);
     }
     double zclip[2] = {z_dr - 0.03, z_df + 0.03};
+    auto Gup = std::make_shared<Field>();   // two-tone: inside the foot of the front and rear screens
+    if (D.two_tone) {
+        Field f = sd(diff(Gt, Hh));
+        *Gup = F1([&](size_t i) { return f[i] - 0.004; });
+        auto part = [&](const Field& F, double level, const Field& keep, double lo) {
+            for (auto& c : G->contours(F, level)) {
+                vector<V2> cur;
+                auto flush = [&] { if (cur.size() > 2) lines.push_back({resample(cur, false, chart.hc), false}); cur.clear(); };
+                for (V2 q : c.first) if (G->sample(keep, q) > lo) cur.push_back(q); else flush();
+                flush();
+            }
+        };
+        part(*Gdz, 0.0, *Gup, 0.0);
+        part(*Gup, 0.0, sBelt, a_belt + 0.004);
+    } else
     add(*Gdz, 0.0, zclip);
     vector<double> cuts{z_df, z_dr};
     if (z_B) cuts.push_back(*z_B);
+    if (bed)   // the shut line between cab and bed runs across the whole car
+        for (double zz : {D.z_split - GAP / 2, D.z_split + GAP / 2}) {
+            double l = b.ell(zz), L = b.section(zz)->L;
+            vector<V2> ln;
+            for (double u : linspace(L, 0.0, size_t(std::max(2, int(L / chart.hc)) + 1))) ln.push_back({l, u});
+            lines.push_back({ln, false});
+        }
     for (double zc : cuts) {
         for (double zz : {zc - GAP / 2, zc + GAP / 2}) {
             double l = b.ell(zz);
@@ -862,6 +891,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     else doors->push_back({LB_DOOR_F, z_dr, z_df});
     auto cutsP = std::make_shared<vector<double>>(cuts);
     const Body* bp = &b;
+    const double zSplit = D.z_split;
     chart.labelFn = [=](const V2* c, size_t n, int* lab) {
         for (size_t i = 0; i < n; ++i) {
             int out = LB_BODY; bool done = false;
@@ -875,10 +905,12 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             double gh = G->sample(*Gh, c[i]);
             put(gh > GAP / 2, LB_HOOD); put(gh > -GAP / 2, LB_GAP);
             double gt = G->sample(*Gtr, c[i]);
+            if (bed) { put(gt > -GAP / 2, LB_BED); put(std::fabs(zc - zSplit) < GAP / 2, LB_GAP); }
             put(gt > GAP / 2, LB_TRUNK); put(gt > -GAP / 2, LB_GAP);
             bool gd = G->sample(*Gdz, c[i]) > 0;
             for (double z : *cutsP) put(gd && std::fabs(zc - z) < GAP / 2, LB_GAP);
             for (auto& r : *doors) put(gd && zc > r.za && zc < r.zb, r.lab);
+            if ((out == LB_BODY || out == LB_TRUNK) && !gd && !Gup->empty() && G->sample(*Gup, c[i]) > 0) out |= LB_UPPER;
             lab[i] = out;
         }
     };
@@ -1007,7 +1039,17 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
             chart.addLine(ln, false, {}, false);
         }
     }
-    chart.labelFn = [G, Fd, z_B](const V2* c, size_t n, int* lab) {
+    const bool bed = b.d.open_bed;
+    const double zSplit = b.d.z_split;
+    if (bed)
+        for (double zz : {zSplit - GAP / 2, zSplit + GAP / 2}) {
+            auto pr = b.side_profile(zz);
+            int n = std::max(2, int(pr->v.back() / chart.hc));
+            vector<V2> ln;
+            for (double v : linspace(0.0, pr->v.back(), size_t(n + 1))) ln.push_back({zz, v});
+            chart.addLine(ln, false, {}, false);
+        }
+    chart.labelFn = [G, Fd, z_B, bed, zSplit](const V2* c, size_t n, int* lab) {
         for (size_t i = 0; i < n; ++i) {
             double f = G->sample(*Fd, c[i]), z = c[i].x;
             bool door = f > GAP / 2, gap = std::fabs(f) <= GAP / 2;
@@ -1017,6 +1059,7 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
                 door = door && !gap;
                 if (door) out = z > *z_B ? LB_DOOR_F : (z < *z_B ? LB_DOOR_R : LB_BODY);
             } else if (door) out = LB_DOOR_F;
+            if (bed && std::fabs(z - zSplit) < GAP / 2) gap = true;
             if (gap) out = LB_GAP;
             lab[i] = out;
         }
@@ -1028,7 +1071,7 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
 // ------------------------------------------------------------------------------------------ public
 const char* labelName(int l) {
     static const char* n[LB_COUNT] = {"body", "door_f", "door_r", "gap", "hood", "trunk", "glass_ws", "frit_ws", "glass_bk", "frit_bk",
-                                      "glass_sf", "frit_sf", "glass_sr", "frit_sr", "glass_sq", "frit_sq"};
+                                      "glass_sf", "frit_sf", "glass_sr", "frit_sr", "glass_sq", "frit_sq", "bed"};
     return (l >= 0 && l < LB_COUNT) ? n[l] : "?";
 }
 
@@ -1041,6 +1084,19 @@ Stations stations(const Body& b) {
         st.z_B = st.z_df - 0.53 * (st.z_df - st.z_dr);
     } else {
         st.z_dr = std::max(b.zR + D.Rar + 0.10, st.z_df - 1.22);
+    }
+    if (D.style == "van") {   // the front doors sit over the wheels, a sliding door behind them
+        st.z_df = std::min(D.z_cowl - 0.06, b.zF + 0.62 * D.Raf);
+        if (D.doors >= 4) {
+            st.z_B = std::min(st.z_df - 0.98, b.zF - D.Raf - 0.42);
+            st.z_dr = std::max(b.zR + 0.45 * D.Rar, *st.z_B - 1.20);
+        } else {
+            st.z_dr = std::min(st.z_df - 1.02, b.zF - D.Raf - 0.42);
+        }
+    }
+    if (D.open_bed) {   // the cab ends at the bed
+        st.z_dr = std::max(D.z_split + 0.10, D.doors >= 4 ? -1e9 : st.z_df - 1.25);
+        if (D.doors >= 4) st.z_B = st.z_df - 0.53 * (st.z_df - st.z_dr);
     }
     st.y_db = D.y_sill + 0.07;
     return st;
@@ -1183,7 +1239,7 @@ HalfMesh buildHalf(const Body& b, const MeshDensity& dens) {
             if (prof) {
                 Vec3 c{(P2[size_t(t[0])].x + P2[size_t(t[1])].x + P2[size_t(t[2])].x) / 3, (P2[size_t(t[0])].y + P2[size_t(t[1])].y + P2[size_t(t[2])].y) / 3,
                        (P2[size_t(t[0])].z + P2[size_t(t[1])].z + P2[size_t(t[2])].z) / 3};
-                std::fprintf(stderr, "    turned at %.3f %.3f %.3f label %s chart %d area %.2e\n", c.x, c.y, c.z, labelName(Label(L[k])), int(chartOf[k]), 0.5 * norm(fn));
+                std::fprintf(stderr, "    turned at %.3f %.3f %.3f label %s chart %d area %.2e\n", c.x, c.y, c.z, labelName(Label(L[k] & ~LB_UPPER)), int(chartOf[k]), 0.5 * norm(fn));
                 const Chart& ch = *charts[chartOf[k] == 0 ? 0 : chartOf[k] == 1 ? 1 : chartOf[k] == 2 ? 2 : 3];
                 auto lt = ch.tris[size_t(localOf[k])];
                 for (int q = 0; q < 3; ++q) {
@@ -1193,7 +1249,8 @@ HalfMesh buildHalf(const Body& b, const MeshDensity& dens) {
             }
         }
         out.T.push_back(t);
-        out.L.push_back(L[k]);
+        out.L.push_back(uint8_t(L[k] & ~LB_UPPER));
+        if (b.d.two_tone) out.upper.push_back(L[k] & LB_UPPER ? 1 : 0);
     }
     mark("merge");
     out.P = std::move(P2);

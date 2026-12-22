@@ -1,0 +1,193 @@
+// vk_detail.cpp - computed surface patterns and their texture coordinates.
+#include "vk_detail.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <map>
+#include <mutex>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace vg {
+namespace {
+const float kPi = 3.14159265358979f;
+const int kSize = 512;
+bool has(const std::string& s, const char* p) { return s.find(p) != std::string::npos; }
+
+uint32_t hash(int x, int y, int s) { uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u + uint32_t(s) * 2147483647u; h = (h ^ (h >> 13)) * 1274126177u; return h ^ (h >> 16); }
+float rnd(int x, int y, int s) { return float(hash(x, y, s) & 0xffffff) / 16777215.f; }
+int wrap(int a, int n) { a %= n; return a < 0 ? a + n : a; }
+float smooth(float a, float b, float x) { float t = std::min(1.f, std::max(0.f, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+// value noise and cell noise on an n x m lattice that repeats
+float noise(float u, float v, int n, int m, int s) {
+    float x = u * n, y = v * m; int i = int(std::floor(x)), j = int(std::floor(y)); float a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b);
+    auto r = [&](int p, int q) { return rnd(wrap(p, n), wrap(q, m), s); };
+    return (r(i, j) * (1 - a) + r(i + 1, j) * a) * (1 - b) + (r(i, j + 1) * (1 - a) + r(i + 1, j + 1) * a) * b;
+}
+void cells(float u, float v, int n, int s, float* f1, float* f2) {
+    float x = u * n, y = v * n; int i = int(std::floor(x)), j = int(std::floor(y)); float a = 9, b = 9;
+    for (int q = -1; q <= 1; ++q) for (int p = -1; p <= 1; ++p) {
+        int ci = wrap(i + p, n), cj = wrap(j + q, n);
+        float dx = i + p + 0.15f + 0.7f * rnd(ci, cj, s) - x, dy = j + q + 0.15f + 0.7f * rnd(ci, cj, s + 1) - y, d = std::sqrt(dx * dx + dy * dy);
+        if (d < a) { b = a; a = d; } else if (d < b) b = d;
+    }
+    *f1 = a; *f2 = b;
+}
+
+// height in millimetres, roughness factor and occlusion of one texel
+struct H { float h, r, o; };
+H sample(int kind, float u, float v) {
+    switch (kind) {
+    case DK_LEATHER: {   // pebbles with soft valleys, a second finer set, a few pores
+        float w = 0.012f * (noise(u, v, 9, 9, 5) - 0.5f), a, b, c, d;
+        cells(u + w, v - w, 34, 11, &a, &b); cells(u, v, 71, 17, &c, &d);
+        float peb = smooth(0.f, 0.34f, b - a), fine = smooth(0.f, 0.4f, d - c), pore = smooth(0.10f, 0.f, c) * (rnd(int(u * 71), int(v * 71), 3) > 0.7f ? 1.f : 0.f);
+        return {0.075f * peb + 0.018f * fine - 0.03f * pore + 0.03f * noise(u, v, 6, 6, 2), 1.f - 0.16f * peb, 0.74f + 0.26f * peb};
+    }
+    case DK_CLOTH: {     // suede: short fibres combed in patches
+        float n = noise(u, v, 128, 128, 21), m = noise(u, v, 256, 200, 22), p = noise(u, v, 7, 7, 23);
+        return {0.05f * n + 0.05f * m + 0.02f * p, 0.90f + 0.10f * p, 0.82f + 0.18f * n};
+    }
+    case DK_CARPET: {    // loops standing close together
+        float a, b; cells(u, v, 58, 31, &a, &b);
+        float loop = std::sqrt(std::max(0.f, 1.f - std::min(1.f, a * 1.5f) * std::min(1.f, a * 1.5f))), f = noise(u, v, 230, 230, 33);
+        return {0.42f * loop + 0.10f * f, 1.f, 0.45f + 0.55f * loop};
+    }
+    case DK_SOFT: {      // moulded dash skin: fine even grain
+        float a, b; cells(u, v, 60, 41, &a, &b); float g = smooth(0.f, 0.3f, b - a);
+        return {0.045f * g + 0.012f * noise(u, v, 12, 12, 43), 1.f - 0.10f * g, 0.86f + 0.14f * g};
+    }
+    case DK_TYRE: {      // v 0..0.5 sidewall from the bead outwards, 0.5..1 tread from edge to edge
+        if (v < 0.5f) {
+            float s = v * 2, h = 0, o = 1, r = 1;
+            h += 0.7f * smooth(0.10f, 0.12f, s) * smooth(0.17f, 0.15f, s);                                  // rim protector
+            for (float c : {0.24f, 0.27f, 0.80f}) h += 0.35f * smooth(0.006f, 0.002f, std::fabs(s - c));    // moulding rings
+            float band = smooth(0.32f, 0.33f, s) * smooth(0.74f, 0.73f, s);                                 // fine radial serration
+            h += band * 0.16f * (0.5f + 0.5f * std::sin(2 * kPi * u * 72));
+            r -= 0.12f * band;
+            float blk = smooth(0.86f, 0.90f, s) * (0.5f + 0.5f * std::sin(2 * kPi * u * 6) > 0.18f ? 1.f : 0.f);   // shoulder blocks
+            h += 1.2f * blk; o -= 0.25f * smooth(0.86f, 0.90f, s) * (1 - blk);
+            return {h + 0.02f * noise(u, v, 90, 90, 51), r, o};
+        }
+        float t = (v - 0.5f) * 2, g = 0;
+        for (float c : {0.22f, 0.41f, 0.59f, 0.78f}) g = std::max(g, smooth(0.030f, 0.018f, std::fabs(t - c)));   // four long grooves
+        float side = std::fabs(t - 0.5f) * 2, skew = 0.35f * (t - 0.5f);
+        float ph = u * 6 + skew * (t < 0.5f ? 1.f : -1.f) * 2, sip = std::fabs(ph - std::floor(ph) - 0.5f);
+        float sh = smooth(0.66f, 0.70f, side);
+        g = std::max(g, smooth(0.060f, 0.035f, sip) * sh);                                                         // shoulder slots
+        float p2 = u * 12 - skew * 3, s2 = std::fabs(p2 - std::floor(p2) - 0.5f);
+        g = std::max(g, 0.45f * smooth(0.045f, 0.02f, s2) * (1 - sh));                                             // sipes
+        return {-3.2f * g + 0.03f * noise(u, v, 120, 120, 53), 1.f, 1.f - 0.72f * g};
+    }
+    case DK_DISC: {      // v over the radius: turning marks and three staggered rows of drilled holes
+        float ring = noise(0.5f, v, 1, 256, 61) * 0.6f + noise(0.5f, v, 1, 97, 62) * 0.4f, hole = 0;
+        const float rows[3] = {0.58f, 0.72f, 0.86f};
+        for (int k = 0; k < 3; ++k) {
+            float du = u - (0.2f + 0.3f * k); du -= std::floor(du + 0.5f);
+            float dx = du * 0.105f, dy = (v - rows[k]) * 0.115f, d = std::sqrt(dx * dx + dy * dy);   // about metres on a common disc
+            hole = std::max(hole, smooth(0.0040f, 0.0030f, d));
+        }
+        return {0.014f * ring - 1.2f * hole, 0.80f + 0.20f * ring, 1.f - 0.93f * hole};
+    }
+    default: return {0, 1, 1};
+    }
+}
+
+DetailTexture make(int kind) {
+    DetailTexture t; t.size = kSize;
+    const int n = kSize;
+    std::vector<H> h(size_t(n) * n);
+    for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) h[size_t(j) * n + i] = sample(kind, (i + 0.5f) / n, (j + 0.5f) / n);
+    // millimetres per texel along u and v
+    float mu = 1000.f * detailTile(kind) / n, mv = mu;
+    if (kind == DK_TYRE) { mu = 1000.f * 2.1f / detailTurns(kind) / n; mv = 0.6f; }
+    if (kind == DK_DISC) { mu = 1000.f * 0.9f / detailTurns(kind) / n; mv = 0.23f; }
+    const bool round = detailTurns(kind) > 0;
+    t.px.resize(size_t(n) * n * 4);
+    for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) {
+        auto at = [&](int a, int b) { return h[size_t(round ? std::min(n - 1, std::max(0, b)) : wrap(b, n)) * n + wrap(a, n)].h; };
+        float dx = (at(i + 1, j) - at(i - 1, j)) / (2 * mu), dy = (at(i, j + 1) - at(i, j - 1)) / (2 * mv);
+        float l = 1.f / std::sqrt(dx * dx + dy * dy + 1);
+        const H& c = h[size_t(j) * n + i];
+        uint8_t* q = &t.px[(size_t(j) * n + i) * 4];
+        auto u8 = [](float x) { return uint8_t(std::lround(255.f * std::min(1.f, std::max(0.f, x)))); };
+        q[0] = u8(0.5f - 0.5f * dx * l); q[1] = u8(0.5f - 0.5f * dy * l); q[2] = u8(c.r); q[3] = u8(c.o);
+    }
+    return t;
+}
+}  // namespace
+
+int detailKind(const Material& m) {
+    const std::string& n = m.name;
+    if (has(n, "Tyre")) return DK_TYRE;
+    if (has(n, "Brake_Disc")) return DK_DISC;
+    if (has(n, "Alcantara") || has(n, "Headliner")) return DK_CLOTH;
+    if (m.role == R_LEATHER || has(n, "Leather")) return DK_LEATHER;
+    if (has(n, "Carpet") || has(n, "Floor_Mat")) return DK_CARPET;
+    if (has(n, "Dash_Soft")) return DK_SOFT;
+    return DK_NONE;
+}
+float detailTile(int k) { return k == DK_LEATHER ? 0.085f : k == DK_CLOTH ? 0.09f : k == DK_CARPET ? 0.11f : k == DK_SOFT ? 0.07f : 1.f; }
+int detailTurns(int k) { return k == DK_TYRE ? 10 : k == DK_DISC ? 9 : 0; }
+const DetailTexture& detailTexture(int kind) {
+    static DetailTexture t[DK_COUNT]; static std::once_flag f[DK_COUNT];
+    kind = std::max(0, std::min(DK_COUNT - 1, kind));
+    std::call_once(f[kind], [&] { t[kind] = make(kind); });
+    return t[kind];
+}
+
+void detailSection(const Part& p, const Submesh& s, float out[4]) {
+    out[0] = 1e9f; out[1] = 0; out[2] = 1e9f; out[3] = -1e9f;
+    for (uint32_t i = 0; i < s.indexCount; ++i) {
+        const float* q = p.verts[p.indices[s.firstIndex + i]].pos; float r = std::hypot(q[1], q[2]);
+        out[0] = std::min(out[0], r); out[1] = std::max(out[1], r); out[2] = std::min(out[2], q[0]); out[3] = std::max(out[3], q[0]);
+    }
+}
+
+void applyDetailUVs(VehicleMesh& m) {
+    auto work = [&](Part& p) {
+        std::map<std::pair<uint32_t, int>, uint32_t> split;
+        std::vector<char> used(p.verts.size(), 0);
+        for (auto& v : p.verts) v.uv[0] = v.uv[1] = 0;
+        auto vertex = [&](uint32_t i, int key, float u, float v) {
+            auto it = split.find({i, key});
+            if (it != split.end()) return it->second;
+            uint32_t id = i;
+            if (used[i]) { id = uint32_t(p.verts.size()); Vertex c = p.verts[i]; p.verts.push_back(c); if (!p.restPos.empty()) for (size_t k = 0; k < 3; ++k) p.restPos.push_back(p.restPos[3 * size_t(i) + k]); }
+            else used[i] = 1;
+            p.verts[id].uv[0] = u; p.verts[id].uv[1] = v;
+            return split[{i, key}] = id;
+        };
+        for (auto& s : p.submeshes) {
+            int k = detailKind(m.materials[size_t(s.material)]), turns = detailTurns(k);
+            float sec[4], tile = detailTile(k);
+            if (turns) detailSection(p, s, sec);
+            for (uint32_t t = s.firstIndex; t + 2 < s.firstIndex + s.indexCount; t += 3) {
+                uint32_t* id = &p.indices[t];
+                float P[3][3], n[3] = {0, 0, 0};
+                for (int c = 0; c < 3; ++c) { std::memcpy(P[c], p.verts[id[c]].pos, 12); for (int q = 0; q < 3; ++q) n[q] += p.verts[id[c]].nrm[q]; }
+                if (k == DK_NONE) { for (int c = 0; c < 3; ++c) id[c] = vertex(id[c], 0, 0, 0); continue; }
+                float ax = std::fabs(n[0]), ay = std::fabs(n[1]), az = std::fabs(n[2]);
+                if (!turns) {
+                    int a = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2, iu = a == 0 ? 2 : 0, iv = a == 1 ? 2 : 1;
+                    for (int c = 0; c < 3; ++c) id[c] = vertex(id[c], 1 + a, P[c][iu] / tile, P[c][iv] / tile);
+                    continue;
+                }
+                float r = (std::hypot(P[0][1], P[0][2]) + std::hypot(P[1][1], P[1][2]) + std::hypot(P[2][1], P[2][2])) / 3;
+                bool tread = k == DK_TYRE && r > sec[0] + 0.85f * (sec[1] - sec[0]) && ax < 0.75f * std::sqrt(ax * ax + ay * ay + az * az);
+                float a0 = std::atan2(P[0][2], P[0][1]);
+                for (int c = 0; c < 3; ++c) {
+                    float a = std::atan2(P[c][2], P[c][1]), w = 0;
+                    if (a - a0 > kPi) w = -1; else if (a - a0 < -kPi) w = 1;
+                    float rr = std::hypot(P[c][1], P[c][2]), v = (rr - sec[0]) / std::max(1e-4f, sec[1] - sec[0]);
+                    if (k == DK_TYRE) v = tread ? 0.5f + 0.5f * std::min(0.999f, std::max(0.001f, (P[c][0] - sec[2]) / (sec[3] - sec[2]))) : 0.5f * std::min(0.999f, v);
+                    id[c] = vertex(id[c], 10 + int(tread) + 2 * int(w + 1), (a / (2 * kPi) + w) * turns, v);
+                }
+            }
+        }
+    };
+    for (auto* l : {&m.parts, &m.wheel, &m.wheelRear}) for (auto& p : *l) work(p);
+}
+
+}  // namespace vg

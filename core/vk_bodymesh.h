@@ -20,10 +20,12 @@ enum Label : uint8_t {
     LB_BODY, LB_DOOR_F, LB_DOOR_R, LB_GAP, LB_HOOD, LB_TRUNK,
     LB_GLASS_WS, LB_FRIT_WS, LB_GLASS_BK, LB_FRIT_BK,
     LB_GLASS_SF, LB_FRIT_SF, LB_GLASS_SR, LB_FRIT_SR, LB_GLASS_SQ, LB_FRIT_SQ,
-    LB_COUNT
+    LB_BED,                            // the open load bed of a pickup: no skin here
+    LB_COUNT,
+    LB_UPPER = 64                      // flag on a chart label while meshing: above the belt line
 };
 const char* labelName(int l);              // the Python label strings ("body", "door_f", "glass_ws", ...)
-inline bool labelIsGlassOrFrit(int l) { return l >= LB_GLASS_WS; }
+inline bool labelIsGlassOrFrit(int l) { return l >= LB_GLASS_WS && l <= LB_FRIT_SQ; }
 
 struct Stations {                          // body_features.stations
     double z_df = 0, z_dr = 0, y_db = 0;
@@ -45,6 +47,7 @@ struct HalfMesh {
     std::vector<Vec3> P, N;                // welded vertices, surface normals (unit, outward)
     std::vector<std::array<int, 3>> T;     // outward (CCW seen from outside)
     std::vector<uint8_t> L;                // Label per triangle
+    std::vector<uint8_t> upper;            // two-tone bodies: 1 = skin above the belt line (empty otherwise)
     Stations st;
     std::vector<double> gatePhis;          // tailgate side gap on the rear edge (empty without a tailgate)
     int turned = 0;                        // triangles that run against the surface (should be 0)

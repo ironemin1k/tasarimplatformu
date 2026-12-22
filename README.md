@@ -1,6 +1,8 @@
 # Valtorre Araç Stüdyosu
 
-Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 90 bayt** olur (kendi çizdiği far varsa 100–250 bayt daha). Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 14,6 MB) kurar.
+Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 100 bayt** olur (kendi çizdiği far varsa 100–250 bayt daha). Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 14,6 MB) kurar.
+
+![Aynı üreticiden 12 araç sınıfı: hiper spor, kupe, sedan, GT, hatchback, muscle, pikap, minibüs...](docs/img/siniflar.png)
 
 ![9 fabrika gövdesi](docs/img/yeni_govdeler.png)
 
@@ -33,6 +35,17 @@ Sürüm 2'de araçlar formülle üretilmiyor:
 - **Jantlar kütüphaneden:** 9 aracın jantı ve 3 mod jant her gövdeye takılabilir; jant o aracın lastiğine ve frenine göre ölçeklenir, kaliperin içine girecekse kol yüzü dışa çekilir.
 - **Renkler:** boya (5 tip), jant, kaliper, krom süsler, cam koyuluğu, döşeme.
 - **Kapılarda** gövdeyle aynı yüzeyden çıkan gömme kapı kolu, **aynalar** ön yan camın köşesinde, kapıya iki ayakla bağlı (4 tasarım).
+
+## Sürüm 4: gövde çalışma anında tariften üretiliyor
+
+Gövde artık hazır bir modeli bükerek değil, C++ üreticisiyle (`core/vk_bsurf`, `vk_bodymesh`, `vk_bodyaux`, `vk_bodygen`) tariften baştan kuruluyor. 9 Valtorre bu üreticinin hazır tarifleri. Yeni olanlar:
+
+- **11 gövde tarzı:** sedan, fastback, kupe / GT, ortadan motorlu, hatchback, SUV, arazi, arkadan motorlu, station, minibüs, pikap; hepsi her tabana uygulanabilir, 2 ya da 4 kapı.
+- **Karakter sürgüleri:** köşelilik, ön ve arka çamurluk kası, tavan çizgisi, cam altı çizgisi, bagaj boyu, burun ve kuyruğun üstten kavisi, lastik çapı ve genişliği.
+- **Ölçüyle kur:** Oranlar sekmesine uzunluk, genişlik, yükseklik, dingil ve lastik çapını santimle yaz; sürgüler o ölçüye oturur (`vg::fitDimensions`).
+- **İki renk boya:** cam altı çizgisinin üstü ikinci renk.
+
+`tools/classtest.cpp` 12 araç sınıfını yalnızca dış ölçülerinden kurar ve sonucu ölçer: hepsinde sapma 1 cm ya da daha az. Ölçüler genel bilgiden yazıldı, üretici kataloğundan doğrulanmadı; hiçbir gerçek aracın geometrisi kullanılmadı. `classtest valtorre.vkit klasör` bu 12 tarifi `.vveh` olarak yazar, editörde açılır.
 
 ## Sürüm 3: bölge bölge düzenleme
 
@@ -117,12 +130,12 @@ Sütun, ön cam ve kapı üstü birleşimlerinde görülen tırtıkların iki ne
 
 | Sekme | Ne yapar |
 |---|---|
-| **Gövde** | 9 Valtorre: Sferza, Gemma, Ondina, Lucerna, Solenne, Sovrana, Rocca, Corteo, Strale; rastgele araç |
+| **Gövde** | 9 Valtorre: Sferza, Gemma, Ondina, Lucerna, Solenne, Sovrana, Rocca, Corteo, Strale; gövde tarzı, kapı sayısı; rastgele araç |
 | **Parçalar** | Far (13 şablon ya da atölyede çizilen far), 18 ızgara, ön ve arka tampon, stop, kaput, spoyler, ayna; far ve ızgaranın boyu, yüksekliği, açıklığı, eğimi |
 | **Bölgeler** | Araca tıkla: o bölge turuncu yanar, sürgüleri açılır. 12 bölge, her birinin kendi sürgüleri; "bu bölgeyi fabrika hâline döndür" |
-| **Oranlar** | "Hızlı oran" düğmeleri (Sportiflik, Boy, Arazi duruşu, Kabin) ve ön çıkıntı, dingil, arka çıkıntı, genişlik, tavan, yerden yükseklik sürgüleri |
+| **Oranlar** | "Hızlı oran" düğmeleri (Sportiflik, Boy, Arazi duruşu, Kabin) ve ön çıkıntı, dingil, arka çıkıntı, genişlik, tavan, yerden yükseklik sürgüleri; karakter sürgüleri; santimle "Ölçüyle kur" |
 | **Tekerlek** | 12 jant (görselli), jant çapı (lastik dış çapı aynı kalır), dışa açıklık, jant ve kaliper rengi |
-| **Renk** | İtalyan paleti + özel renk, boya tipi, krom süsler, cam koyuluğu, döşeme |
+| **Renk** | İtalyan paleti + özel renk, iki renk boya, boya tipi, krom süsler, cam koyuluğu, döşeme |
 | **Tümü** | Bütün ayarlar |
 | **Far** | Far atölyesi: gerçek ölçülü şablonlar, şekil ve serbest çizim, iç parçalar (aşağıda) |
 
@@ -198,7 +211,7 @@ Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerek
 
 | | Boyut |
 |---|---|
-| `.vveh` araç tarifi | **85–90 bayt** (kendi çizilmiş far varsa +100–250 bayt) |
+| `.vveh` araç tarifi | **yaklaşık 100 bayt** (kendi çizilmiş far varsa +100–250 bayt) |
 | `valtorre.vkit` ortak kütüphane | **14,6 MB** (9 gövde + 12 jant + 30 modül, her biri 4 LOD; 13 far şablonu ve 18 ızgara kodda; oyunla bir kez gelir) |
 | `.vmesh` pişmiş araç (Lucerna, LOD0) | 2,2 MB (kütüphaneyi kullanmak istemeyen motorlar için) |
 
@@ -217,7 +230,7 @@ Süre, kütüphane belleğe açıldıktan sonra aracın kurulması (çözme, far
 
 ## Oyuna entegrasyon (Vulkan / C++)
 
-`core/` klasöründeki 7 `.cpp` dosyasını ve başlıklarını, `third_party/meshoptimizer/` altındaki `vertexcodec.cpp` ve `indexcodec.cpp` ile birlikte projene ekle (C++17) ya da CMake ile `vehgen` kütüphanesini bağla.
+`core/` klasöründeki bütün `.cpp` dosyalarını ve başlıklarını, `third_party/meshoptimizer/` altındaki `vertexcodec.cpp`, `indexcodec.cpp`, `simplifier.cpp` ve `allocator.cpp` ile birlikte projene ekle (C++17) ya da CMake ile `vehgen` kütüphanesini bağla.
 
 ```cpp
 #include "vehgen.h"
@@ -226,10 +239,11 @@ Süre, kütüphane belleğe açıldıktan sonra aracın kurulması (çözme, far
 std::shared_ptr<vg::Kit> kit = vg::loadKitFile("valtorre.vkit");
 
 vg::Spec spec;
-vg::loadSpecFile("araclar/Valtorre Lucerna.vveh", spec);   // ~90 bayt
+vg::loadSpecFile("araclar/Valtorre Lucerna.vveh", spec);   // ~100 bayt
 
 vg::GenOptions opt;
 opt.lod = 0;                                   // 0 en detaylı ... 3 en hafif
+opt.runtimeBody = true;                        // gövdeyi tariften üret (gövde tarzları ve karakter sürgüleri bunu ister)
 vg::VehicleMesh car = vg::assemble(*kit, spec, opt);   // 0,2–0,5 sn (far ve ızgara burada kesilir); iş parçacığında çalıştırılabilir
 
 // Kolay yol: tek vertex/index tamponu, malzemeye göre alt parçalar
@@ -249,6 +263,31 @@ Işıklar malzeme bayraklarıyla gelir: `MF_LIGHT_HEAD`, `MF_LIGHT_DRL`, `MF_LIG
 
 Koordinatlar: metre, +Y yukarı, araç +Z'ye bakar, sol taraf +X, üçgenler önden saat yönünün tersine. Parçalar çift yüzlü çizilmeli (cull kapalı).
 
+### Parçalanma (`core/vk_damage.h`)
+
+Fizik ve hasar kuralları senin motorunda; kütüphane onun ihtiyacı olan veriyi verir:
+
+```cpp
+#include "vk_damage.h"
+
+auto pieces = vg::buildDamage(car);      // gövde, kapılar, kaput, bagaj, tamponlar, aynalar, farlar, tekerlekler
+// her parça: kütle, ağırlık merkezi, dışbükey çarpışma gövdeleri (en çok 64 nokta),
+//            bağlantılar: menteşe / kilit / cıvata / poyra, konumu, ekseni ve kopma kuvveti
+auto panes = vg::findPanes(car);         // ön, arka ve yan camlar
+vg::ShatterOptions so; so.hasImpact = true; so.impact[0] = x; so.impact[1] = y; so.impact[2] = z;
+auto shards = vg::shatterPane(car, panes[0], so);   // kapalı, kalınlığı olan kırıklar; darbeye yakın yerde küçük
+vg::removePane(car, panes[0]);           // sağlam camı kaldırır; öteki camların indeksleri geçerli kalır
+vg::refinePanels(car, 0.03f);            // sac panelleri en uzun kenar 3 cm olacak şekilde sıklaştırır: bükülmeye hazır
+```
+
+![buildDamage ve shatterPane çıktısı: ayrılmış parçalar ve kırılmış camlar](docs/img/parcalanma.png)
+
+`tools/damagetest.cpp` bunu 9 gövdede, 11 tarzın hepsini gövdelere dağıtarak ölçer (20 araç): gövdeler kapalı ve dışbükey, mesh gövdeden en çok 17 mm taşar, kırıklar kapalıdır ve alanları camın alanına eşittir. Kütle ve kopma kuvvetleri makul başlangıç değerleridir, gerçek bir araçtan ölçülmedi. Editörde `--explode 0.75` aynı görünümü çizer.
+
+### İnce yüzey dokuları (`core/vk_detail.h`)
+
+Deri, süet tavan, halı, torpido, lastik yanağı ve sırtı, delikli fren diski için hesaplanan normal + pürüzlülük + örtülme dokuları (512×512, dikişsiz). `vg::applyDetailUVs(car)` doku koordinatlarını yazar, `vg::detailTexture(vg::detailKind(malzeme))` pikselleri verir. `.glb` çıktısında gömülüdür, editör önizlemesi aynılarını kullanır.
+
 **Çalışan örnek:** `sample/vulkan_sample.cpp` kütüphaneyi ve bir `.vveh` dosyasını okur, aracı kurar, Vulkan ile ekran dışında çizer ve PNG yazar.
 
 ```
@@ -261,7 +300,7 @@ build/vulkan_sample valtorre.vkit presets/solenne.vveh solenne.png 1
 
 ## Dosya formatları
 
-**`.vveh`** (sürüm 5): `"VVEH"`, sürüm, parametre sayısı, her parametre 1 bayt (gövde, oranlar, jant, renkler, modül seçimleri, bölge sürgüleri; bölge sürgülerinde 128 tam olarak fabrika), isim uzunluğu + isim (UTF-8), 2 bayt far tarifi uzunluğu + `.vfar` tarifi (yoksa 0), CRC-16. Sürüm 2–4 dosyaları açılır: oranlar metre olarak korunur (sürgü aralıkları genişlediği için bayt değeri değişir, en çok 1,3 mm yuvarlama), bölge sürgüleri aynı biçimi verir. İlk sürümün (formülle üretilen) dosyaları açılmaz.
+**`.vveh`** (sürüm 6): `"VVEH"`, sürüm, parametre sayısı, her parametre 1 bayt (gövde, oranlar, jant, renkler, modül seçimleri, bölge sürgüleri; bölge sürgülerinde 128 tam olarak fabrika), isim uzunluğu + isim (UTF-8), 2 bayt far tarifi uzunluğu + `.vfar` tarifi (yoksa 0), CRC-16. Sürüm 2–5 dosyaları açılır: oranlar metre olarak korunur (sürgü aralıkları genişlediği için bayt değeri değişir, en çok 1,3 mm yuvarlama), bölge sürgüleri aynı biçimi verir. İlk sürümün (formülle üretilen) dosyaları açılmaz.
 
 **`.vkit`** (sürüm 3): gövde ve jant blokları; gövde başına yer işaretleri (bel çizgisi, teker yuvaları, ön ve arka camın alt ve üst kenarı, kaput ve bagaj yüksekliği, far ve stop merkezleri) ve modüllerin oturduğu 5×5'lik yuva yamaları; her parça 16 bit konum + 16 bit oktahedral normal olarak kuantize, meshoptimizer'ın vertex/index kodlayıcısıyla sıkıştırılmış, 4 LOD. Ayrıntı: `core/vk_format.h`.
 
@@ -289,6 +328,9 @@ build/normcheck valtorre.vkit [gövde#]
 build/sweep valtorre.vkit [rastgele ayar sayısı] [lod] [tohum] [--csv sonuc.csv]
 build/audit valtorre.vkit [gövde#] [--lod n] [--csv sonuc.csv]
 build/fittest valtorre.vkit [rastgele far] [gövde#]        # FIT_LOD=1 ile LOD1
+build/gensweep valtorre.vkit [araç] [lod] [tohum] [gövde#]  # rastgele tarifler, bütün tarzlar
+build/classtest valtorre.vkit [tarif klasörü]              # ölçüsünden 12 araç sınıfı
+build/damagetest valtorre.vkit [lod] [gövde#]              # parçalar, çarpışma gövdeleri, cam kırıkları
 ```
 
 ## Derleme
@@ -301,7 +343,7 @@ cmake --build build --config Release
 cmake -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --build build-win
 ```
 
-Kökteki `AracStudyosu.exe`, MSVC ile statik çalışma zamanıyla derlenmiş sürümdür (yalnızca Windows'un kendi DLL'lerini kullanır). `.github/workflows/build.yml` her push'ta Windows (MSVC) ve Linux derlemesini yapar, exe'yi Türkçe karakterli bir klasörde yazılımsal OpenGL ile açar; Linux'ta kesişme, normal, far/ızgara takma (LOD0 ve LOD1) ve tarama testini (her gövde için 71 ayar, LOD2) çalıştırır ve denetimin listesini yazdırır.
+Kökteki `AracStudyosu.exe`, MSVC ile statik çalışma zamanıyla derlenmiş sürümdür (yalnızca Windows'un kendi DLL'lerini kullanır). `.github/workflows/build.yml` her push'ta Windows (MSVC) ve Linux derlemesini yapar, exe'yi Türkçe karakterli bir klasörde yazılımsal OpenGL ile açar; Linux'ta kesişme, normal, far/ızgara takma (LOD0 ve LOD1), rastgele tarif, araç sınıfı, parçalanma ve tarama testlerini (her gövde için 71 ayar, LOD2) çalıştırır ve denetimin listesini yazdırır.
 
 ## Şu anki durum (dürüst)
 
@@ -314,9 +356,11 @@ Hazır olanlar:
 - Far atölyesi stüdyonun içinde: gerçek ölçülü şablonlar, şekil sürgüleri, serbest çizim, iç parça grupları.
 
 Henüz AAA seviyesinde olmayanlar:
-- Gövdeler 9 modelden biri olmak zorunda; iki gövdenin önünü ve arkasını birleştirmek gibi parça karıştırma yok. Oranlar gövdeye göre ±%10–20, bölge sürgüleri gövdeye göre 3–33 cm aralığında; daha büyük değişiklik, gerilme sınırını aşıp yüzeyleri katlayabileceği için kapalı.
+- Araç sınıfları silüet, oran ve duruşlarıyla ayrışıyor, ama yüzey dili ortak: ön tampon altı, hava girişleri ve kapı yüzeyleri birbirine benziyor. Belirli bir modelin birebir yüz ifadesi, keskin gövde kıvrımları ve hava kanalları yapılamıyor.
+- Ön ve arka tampon sacı ile çamurluklar ana gövdenin parçası; parçalanmada yalnız tampon çıtası ayrılıyor, tamponun tamamı değil.
+- Hız hedefinin gerisinde: tam detayda araç kurmak 0,3–0,6 sn, sürgü çekerken önizleme 0,1 sn civarı (hedef 0,15 sn ve 0,03 sn idi).
 - İç mekân sade: koltuklar, torpido, gösterge, orta ekran, konsol, direksiyon ve tavan döşemesi var ama basit formlarda. Motor bölmesi motorsuz, koyu bir havuz.
-- Doku (texture) yok. Kir, hasar, çıkartma yok.
+- Kir ve çıkartma yok. Lastik yanağında yazı yok. Hasarın kendisi (bükülme, kopma kararı) motorun işi; kütüphane yalnızca verisini üretir.
 - Modern far şablonlarının ölçüleri tahmini. Stoplar, tamponlar, aynalar ve spoylerler hâlâ hazır modül; far gibi serbest çizilemiyor.
 - Çok uçta birleşen iki kıvrımda (ör. Corteo'da arka cam dibi) yakın planda tek tek iğne üçgenler var (gövde başına birkaç tane, çoğu 1 mm'den dar).
 - Önizlemede ekran-uzayı gölge (AO) yok; asıl görüntü senin motorunun ışıklandırmasına bağlı.

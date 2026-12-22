@@ -16,7 +16,45 @@ using namespace vg;
 
 static bool recipeParam(int p) {
     if (p == P_FRONT_OH || p == P_REAR_OH || p == P_WHEELBASE || p == P_WIDTH || p == P_ROOF || p == P_RIDE) return true;
-    return p >= P_NOSE_H && p <= P_PLAN_TAPER;
+    return (p >= P_NOSE_H && p <= P_PLAN_TAPER) || (p >= P_TYRE_D && p < P_COUNT);
+}
+
+// Cabin and tubs that stand out of the skin: the top of the exterior as a height map (2.5 cm cells), and every
+// inner vertex that lies above all the skin around it.
+static int pokesOut(const VehicleMesh& m, bool verbose) {
+    const float c = 0.025f;
+    const int NX = int((m.bmax[0] - m.bmin[0]) / c) + 3, NZ = int((m.bmax[2] - m.bmin[2]) / c) + 3;
+    std::vector<float> top(size_t(NX) * size_t(NZ), -1e9f);
+    auto inner = [](const Part& p) { return p.name == "Interior" || p.name == "Underbody"; };
+    for (auto& p : m.parts) {
+        if (inner(p)) continue;
+        for (size_t i = 0; i + 2 < p.indices.size(); i += 3) {
+            const float *A = p.verts[p.indices[i]].pos, *B = p.verts[p.indices[i + 1]].pos, *C = p.verts[p.indices[i + 2]].pos;
+            float e = std::max({std::hypot(A[0] - B[0], A[2] - B[2]), std::hypot(A[0] - C[0], A[2] - C[2]), std::hypot(B[0] - C[0], B[2] - C[2])});
+            int n = std::max(1, int(std::ceil(e / (0.7f * c))));
+            for (int a = 0; a <= n; ++a) for (int b = 0; a + b <= n; ++b) {
+                float u = float(a) / n, v = float(b) / n, w = 1 - u - v;
+                int x = int((w * A[0] + u * B[0] + v * C[0] - m.bmin[0]) / c) + 1, z = int((w * A[2] + u * B[2] + v * C[2] - m.bmin[2]) / c) + 1;
+                if (x < 0 || z < 0 || x >= NX || z >= NZ) continue;
+                float& t = top[size_t(z) * size_t(NX) + size_t(x)];
+                t = std::max(t, w * A[1] + u * B[1] + v * C[1]);
+            }
+        }
+    }
+    int bad = 0;
+    for (auto& p : m.parts) {
+        if (!inner(p)) continue;
+        for (auto& v : p.verts) {
+            int x = int((v.pos[0] - m.bmin[0]) / c) + 1, z = int((v.pos[2] - m.bmin[2]) / c) + 1;
+            bool above = x > 0 && z > 0 && x + 1 < NX && z + 1 < NZ;
+            for (int dx = -1; dx <= 1 && above; ++dx) for (int dz = -1; dz <= 1 && above; ++dz)
+                above = top[size_t(z + dz) * size_t(NX) + size_t(x + dx)] < v.pos[1] - 0.012f;
+            if (!above) continue;
+            if (verbose && bad < 6) std::printf("     %s sacin ustunde: (%.3f %.3f %.3f)\n", p.name.c_str(), double(v.pos[0]), double(v.pos[1]), double(v.pos[2]));
+            ++bad;
+        }
+    }
+    return bad;
 }
 
 int main(int argc, char** argv) {
@@ -50,6 +88,7 @@ int main(int argc, char** argv) {
     for (int b = 0; b < kitBodyCount(*kit); ++b) {
         if (only >= 0 && b != only) continue;
         int bodyFails = 0;
+        rng.seed(seed * 1009u + unsigned(b));   // every body its own cars, also when the bodies run side by side
         for (int n = 0; n < perBody; ++n) {
             Spec s = factorySpec(*kit, b);
             std::string set;
@@ -67,6 +106,14 @@ int main(int argc, char** argv) {
                 if (U(rng) < 0.35f) v = 0.f;   // many sliders left alone, as a player would
                 s.set(p, v);
                 if (v != 0.f) { char t[48]; std::snprintf(t, sizeof(t), " --set %s=%.3g", pi.id, double(s.get(p))); set += t; }
+            }
+            if (!one) {   // the style (0 = the archetype's own), the doors and the paint split
+                int st = int(U(rng) * float(paramInfo(P_STYLE).enumCount)) % paramInfo(P_STYLE).enumCount;
+                if (const char* f = std::getenv("GS_STYLE")) st = std::atoi(f);
+                s.seti(P_STYLE, st);
+                if (U(rng) < 0.3f) s.seti(P_DOORS, U(rng) < 0.5f ? 1 : 2);
+                if (U(rng) < 0.3f) s.seti(P_TWOTONE, 1);
+                for (int p : {P_STYLE, P_DOORS, P_TWOTONE}) if (s.geti(p)) { char t[48]; std::snprintf(t, sizeof(t), " --set %s=%d", paramInfo(p).id, s.geti(p)); set += t; }
             }
             GenOptions o; o.lod = lod; o.runtimeBody = true;
             std::string lampErr; o.lampError = &lampErr;
@@ -86,7 +133,7 @@ int main(int argc, char** argv) {
                     if (p.name == "Body") groundY = std::min(groundY, v.pos[1]);
                 }
             }
-            if (!hasBody || !hasHood || !hasDoor) why.push_back("eksik panel");
+            if (!hasBody || !hasHood || !hasDoor) why.push_back(std::string("eksik panel:") + (hasBody ? "" : " govde") + (hasHood ? "" : " kaput") + (hasDoor ? "" : " kapi"));
             if (nan) why.push_back("NaN");
             if (groundY < 0.05f) { char t[64]; std::snprintf(t, sizeof(t), "yere cok yakin %.3f", double(groundY)); why.push_back(t); }
             // body metal inside a tyre
@@ -111,6 +158,7 @@ int main(int argc, char** argv) {
                 }
             }
             if (inside) { char t[64]; std::snprintf(t, sizeof(t), "lastik icinde %d nokta", inside); why.push_back(t); }
+            if (int k = pokesOut(m, std::getenv("GS_VERBOSE") != nullptr)) { char t[64]; std::snprintf(t, sizeof(t), "ic parca sacin ustunde %d nokta", k); why.push_back(t); }
             if (!lampErr.empty()) ++lampMiss;
             if (!why.empty()) {
                 ++fails; ++bodyFails;

@@ -177,7 +177,7 @@ float shapeScale(const Kit& k, const Spec& s) {
     return f.scale();
 }
 float shapeTravel(const Kit& k, const Spec& s, int param) {
-    if (k.bodies.empty() || param < P_REGION_FIRST || param >= P_COUNT) return 0;
+    if (k.bodies.empty() || param < P_REGION_FIRST || param >= P_REGION_END) return 0;
     const KBody& B = k.bodies[std::min<int>(s.geti(P_BODY), int(k.bodies.size()) - 1)];
     if (!B.hasShape) return 0;
     ShapeBody sb = makeShapeBody(B);
@@ -306,6 +306,10 @@ static void recolour(std::vector<Material>& mats, const Spec& s) {
         switch (m.role) {
         case R_PAINT:
             for (int i = 0; i < 3; ++i) m.base[i] = paint[i];
+            applyFinish(m, s.geti(P_FINISH));
+            break;
+        case R_PAINT2:
+            for (int i = 0; i < 3; ++i) m.base[i] = s2l(s.get(P_PAINT2_R + i));
             applyFinish(m, s.geti(P_FINISH));
             break;
         case R_RIM: {
@@ -576,7 +580,13 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     const KBody* Bp = &kit.bodies[std::min<int>(s.geti(P_BODY), int(kit.bodies.size()) - 1)];
     std::shared_ptr<const KBody> genBody;   // keeps a runtime generated body alive for this build
     if (opt.runtimeBody) {
-        genBody = generatedBody(kit, opt.recipeBase ? *opt.recipeBase : s, opt.lod, opt.lampError);
+        if (opt.recipeBase) {
+            // what the bend field has no term for (style, tyres, box, fenders...) has to be generated even during a drag
+            Spec rb = *opt.recipeBase;
+            for (int p = 0; p < P_COUNT; ++p) if (recipeOnly(p)) rb.q[p] = s.q[p];
+            rb.q[P_BODY] = s.q[P_BODY];
+            genBody = generatedBody(kit, rb, opt.lod, opt.lampError);
+        } else genBody = generatedBody(kit, s, opt.lod, opt.lampError);
         if (genBody) Bp = genBody.get();
     }
     const KBody& B = *Bp;
@@ -604,14 +614,14 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     float midSpan = std::max(0.25f, baseWB - 2.f * (aF + aR) * 0.5f);
     float targetWB = baseWB + (kW - 1.f) * midSpan;
     float minWB = 3.20f * DW, maxWB = 4.70f * DW;
-    if (targetWB < minWB) kW = 1.f + (minWB - baseWB) / midSpan;
-    if (targetWB > maxWB) kW = 1.f + (maxWB - baseWB) / midSpan;
+    if (!B.recipeShaped && targetWB < minWB) kW = 1.f + (minWB - baseWB) / midSpan;
+    if (!B.recipeShaped && targetWB > maxWB) kW = 1.f + (maxWB - baseWB) / midSpan;
 
     // Enforce roof-height-to-wheel-diameter envelope [1.56, 2.72]
     float greenH = std::max(0.20f, baseH - belt);
     float targetH = belt + greenH * kRoof;
-    if (targetH < 1.56f * DW) kRoof = std::max(0.75f, (1.56f * DW - belt) / greenH);
-    if (targetH > 2.72f * DW) kRoof = std::min(1.30f, (2.72f * DW - belt) / greenH);
+    if (!B.recipeShaped && targetH < 1.56f * DW) kRoof = std::max(0.75f, (1.56f * DW - belt) / greenH);
+    if (!B.recipeShaped && targetH > 2.72f * DW) kRoof = std::min(1.30f, (2.72f * DW - belt) / greenH);
 
     Bend bend;
     bend.sx = 1.f + sv(P_WIDTH);
