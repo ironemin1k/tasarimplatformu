@@ -816,6 +816,7 @@ void recipeDesign(Design& d, const Spec& s) {
     d.hood_dome = std::max(0.0, d.hood_dome + 0.012 * g(P_HOOD_DOME));
     d.crease = std::max(0.0, d.crease * (1.0 + 0.8 * g(P_SCULPT)));
     apply_box(d, g(P_BOX));
+    d.soft = true;
     d.line = std::max(0.0, std::min(1.0, 0.5 + 0.5 * g(P_CREASE)));
     d.swage = std::max(0.0, std::min(1.0, 0.4 + (g(P_SWAGE) > 0 ? 0.6 : 0.4) * g(P_SWAGE)));
     d.r_top_f *= 1.0 - 0.25 * d.line; d.r_top_r *= 1.0 - 0.40 * d.line;   // crisper edges of bonnet and tail with it
@@ -898,7 +899,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
 
     for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == "Panel_Gap") {   // what lies behind the gaps stays on the shell
         Material m = B->mats[i];
-        m.name = "Panel_Frame";
+        m.name = "Panel_Frame"; m.base[0] = m.base[1] = m.base[2] = 0.004f; m.metallic = 0; m.roughness = 0.95f; m.clearcoat = 0;
         B->mats.push_back(m);
         break;
     }

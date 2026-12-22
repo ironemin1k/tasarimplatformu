@@ -92,7 +92,7 @@ vec3 envStudio(vec3 d) {
     // crisp upper edge. A door shows the gradient, the shoulder above it one clean unbroken line.
     float y = p.y, side = k == t.x ? smoothstep(8.6, 5.0, abs(p.z)) : smoothstep(3.9, 1.7, abs(p.x));
     float wash = smoothstep(0.15, 1.9, y); wash *= wash;
-    float strip = smoothstep(1.55, 2.15, y) * smoothstep(2.42, 2.36, y), above = smoothstep(2.3, 2.5, y) * smoothstep(5.2, 2.4, y);
+    float strip = smoothstep(1.55, 2.15, y) * smoothstep(2.50, 2.34, y), above = smoothstep(2.3, 2.5, y) * smoothstep(5.2, 2.4, y);
     vec3 tint = k == t.x ? vec3(0.95, 0.975, 1.0) : (p.z > 0.0 ? vec3(1.0, 0.965, 0.92) : vec3(0.88, 0.94, 1.0));
     float amp = k == t.x ? 1.0 : 0.62;
     return 0.022 + tint * amp * side * (0.70 * wash * (1.0 - above) + 8.0 * strip + 0.16 * above);
@@ -432,18 +432,21 @@ void main() {
     vec3 sun = uSunCol * nl * sh;
     col += (kdiff / 3.14159 + (f0 + (1.0 - f0) * fh) * D_GGX(nh, a) * G * 0.25 * uSunSpec) * sun * mix(1.0, ao, 0.5);
 #ifndef MIRROR
-    // ---- flakes: tilted mirrors in cells that keep their size on screen, two sizes blended
+    // ---- flakes: small round tilted mirrors of a fixed size. Once they are smaller than a pixel they only
+    // add up to the metallic sheen above, so they fade out instead of turning into square noise.
     if (uFlake > 0.0) {
-        float lv = max(0.0, log2(max(length(dFdx(vO)), length(dFdy(vO))) / 0.0006)), l0 = floor(lv);
-        vec3 fl = vec3(0.0);
+        float px = max(length(dFdx(vO)), length(dFdy(vO)));
         for (int i = 0; i < 2; ++i) {
-            vec3 h = hash33(floor(vO / (0.0006 * exp2(l0 + float(i)))) + 11.0 * l0 + 11.0 * float(i));
-            vec3 Nf = normalize(N + (h - 0.5) * 0.75);
-            float s = pow(max(dot(Nf, H), 0.0), 350.0) * uSunSpec * 9.0;
+            float cs = i == 0 ? 0.0007 : 0.0013, fade = 1.0 - smoothstep(0.22, 0.75, px / cs);
+            if (fade <= 0.0) continue;
+            vec3 q = vO / cs + 37.0 * float(i), c = floor(q), h = hash33(c), h2 = hash33(c + 71.0);
+            float m = smoothstep(0.42, 0.42 - max(0.12, px / cs), length(q - c - 0.5 - 0.16 * (h2 - 0.5)));
+            vec3 Nf = normalize(N + (h - 0.5) * 0.60);
+            float s = pow(max(dot(Nf, H), 0.0), 350.0) * uSunSpec * 6.0;
             vec3 e = textureLod(uSpec, reflect(-V, Nf), 2.0).rgb;
-            fl += (uSunCol * nl * sh * s + e * 0.55 * step(0.62, h.z) - 0.21 * e) * (i == 0 ? 1.0 - fract(lv) : fract(lv)) * exp2(-1.0 * (l0 + float(i)));
+            vec3 fl = (uSunCol * nl * sh * s + e * (0.40 * step(0.62, h.z) - 0.10)) * m * fade * (i == 0 ? 0.6 : 0.4);
+            col = max(col + mix(base, vec3(dot(base, vec3(0.333))) + 0.02, 0.35) * fl * uFlake * so * 0.6, col * 0.6);
         }
-        col = max(col + mix(base, vec3(dot(base, vec3(0.333))) + 0.02, 0.35) * fl * uFlake * so * 0.6, col * 0.4);
     }
 #endif
     // ---- clear coat: a second, smooth surface over everything

@@ -115,6 +115,7 @@ struct Design {
     double z_bed = 0, z_split = 0;       // front edge of the bed opening; shut line between cab and bed
     double gate_x = 0.90;                // half width of the tailgate as a share of the shoulder
     double deck_inset = 0.12;            // how far the greenhouse stands in from the shoulder at the tail
+    bool soft = false;                   // flares blend without a jump in curvature (not in Python)
     double line = 0, swage = 0;          // sharp character line under the shoulder, scallop over the sill (0..1; not in Python)
     std::vector<std::string> notes;  // the solver's notes (second value of resolve())
 };
@@ -279,6 +280,7 @@ public:
     };
     FlankCtx flank(double z) const;
     double X_at(const FlankCtx& c, double y) const;
+    double soft_stand(double ra, double sa, double rb, double sb) const;
     double line_y(int which, double z) const;
     double line_k(int which, double z) const;
     double fender_bump(double z) const;  // height the separate fenders add to the shoulder

@@ -489,6 +489,7 @@ struct Mesher {
             for (size_t i = 0; i < n; ++i) {
                 auto pr = b.side_profile(uv[i].x);
                 out[i] = {interp(uv[i].y, pr->v, pr->x), interp(uv[i].y, pr->v, pr->y), uv[i].x};
+                if (b.d.line > 0.0 || b.d.swage > 0.0) out[i].x = b.X(uv[i].x, out[i].y);     // the sampled profile rounds the sharp lines off unevenly
             }
         };
         ch.normalFn = [this](const V2* uv, size_t n, V3d* out) {
@@ -507,14 +508,31 @@ struct Mesher {
             }
         };
         ch.pointsFn = [this](vector<V2>& pts, vector<double>& spc) {
+            const Design& D = b.d;
             for (size_t k = 1; k + 1 < shZ.size(); ++k) {
                 double z = shZ[k];
                 auto pr = b.side_profile(z);
                 vector<Vec3> P(pr->x.size());
                 for (size_t i = 0; i < P.size(); ++i) P[i] = {pr->x[i], pr->y[i], 0};
                 vector<double> sp = cs(P, pr->v, dn.hMax), pos, ps;
-                adaptivePositions(pr->v, sp, 0.5, nullptr, pos, ps);
-                for (size_t i = 0; i < pos.size(); ++i) { pts.push_back({z, pos[i]}); spc.push_back(std::min(ps[i], dn.rowMax)); }
+                // the sharp lines have rows of their own: a stray point between those makes the edge ragged. Their bend also
+                // must not drive the spacing, and the rows run parallel to the shoulder line, so reflections stay calm.
+                double keepOff[2] = {-1, -1}, anchor = 0;
+                const bool lined = b.d.line > 0.0;
+                if (lined) anchor = interp(b.line_y(0, z), pr->y, pr->v);
+                for (int w = 0; w < 2; ++w) if ((w ? b.d.swage : b.d.line) > 0.0 && (!w || b.line_k(w, z) >= 0.10)) keepOff[w] = interp(b.line_y(w, z), pr->y, pr->v);
+                if (lined) {
+                    const double na = std::min((std::fabs(z - b.zF) - D.Raf) / 0.30, (std::fabs(z - b.zR) - D.Rar) / 0.36), fine = dn.rowMax * (0.75 + 0.45 * sstep(na - 0.4));
+                    for (size_t i = 0; i < sp.size(); ++i) {
+                        if (std::fabs(pr->v[i] - anchor) < 0.030 || (keepOff[1] >= 0 && std::fabs(pr->v[i] - keepOff[1]) < 0.030)) sp[i] = fine;
+                        if (pr->y[i] > D.rf) sp[i] = std::min(sp[i], fine);
+                    }
+                }
+                adaptivePositions(pr->v, sp, 0.5, lined ? &anchor : nullptr, pos, ps);
+                for (size_t i = 0; i < pos.size(); ++i) {
+                    bool stray = false; for (double k : keepOff) stray |= k >= 0 && std::fabs(pos[i] - k) < 0.020;
+                    if (!stray) { pts.push_back({z, pos[i]}); spc.push_back(std::min(ps[i], dn.rowMax)); }
+                }
             }
         };
         vector<V2> bnd;
@@ -782,11 +800,19 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     Field fz = fmap(N, [&](size_t i) { return X[i] <= b.fe_x.back() ? interp(X[i], b.fe_x, b.fe_z) : big + Z[i]; });
     Field rz = fmap(N, [&](size_t i) { return X[i] <= b.re_x.back() ? interp(X[i], b.re_x, b.re_z) : Z[i] - big; });
     Field eF = sd(diff(fz, Z)), eR = sd(diff(Z, rz));
-    const double kc = 0.03, a_belt = 0.006;
+    const double kc = 0.03, a_belt = 0.006, a_glass = D.soft ? 0.011 : a_belt;   // on one line with the door's upper edge the glass would get teeth
     auto F1 = [&](auto fn) { return fmap(N, fn); };
     auto Gws = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(sW[i] - 0.045, sWy[i] - 0.050, kc), sWH[i] - 0.012, kc); }));
     auto Gbk = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(sB[i] - 0.040, sBy[i] - 0.050, kc), sBH[i] - 0.012, kc); }));
-    Field Gs = F1([&](size_t i) { return smin(sR[i] - 0.030, sBelt[i] - a_belt, kc); });
+    Field Gs = F1([&](size_t i) { return smin(sR[i] - 0.030, sBelt[i] - a_glass, kc); });
+    if (D.soft) {     // where pillar and belt close in on each other the glass ends in a round corner, not in a needle
+        double za = 1e9, zb = -1e9;
+        for (size_t i = 0; i < nA; ++i) {
+            double open = -1; for (size_t j = 0; j < nB; ++j) open = std::max(open, std::min(sR[i * nB + j] - 0.030, sBelt[i * nB + j] - a_glass));
+            if (open > 0.017) { za = std::min(za, Z[i * nB]); zb = std::max(zb, Z[i * nB]); }
+        }
+        if (zb > za) for (size_t i = 0; i < N; ++i) Gs[i] = smin(Gs[i], smin(Z[i] - za, zb - Z[i], kc), kc);
+    }
     double z_df = st.z_df, z_dr = st.z_dr;
     std::optional<double> z_B = st.z_B;
     double zinMin = 1e300; bool anyIn = false;
@@ -926,6 +952,48 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             lines.push_back({ln, false});
         }
     }
+    if (D.soft) {     // rows along the edge between roof, screens and side and along the foot of the side windows: pillars, roof
+        // rails and belt reflect in one clean stroke. Where the two sets meet a fine even lattice takes over.
+        auto edge = std::make_shared<Field>(sR), above = std::make_shared<Field>(sBelt);
+        auto rows = [&](const Field& F, double lvl, const Field& keep, double lo) {
+            for (auto& c : G->contours(F, lvl)) {
+                vector<V2> cur;
+                auto flush = [&] {
+                    if (cur.size() > 12) {       // read off a grid the line trembles by fractions of a millimetre: enough to show in a reflection
+                        vector<V2> r = resample(cur, false, 0.5 * chart.hc), t = r;
+                        for (int it = 0; it < 40; ++it) {
+                            for (size_t k = 1; k + 1 < r.size(); ++k) t[k] = {0.25 * r[k - 1].x + 0.5 * r[k].x + 0.25 * r[k + 1].x, 0.25 * r[k - 1].y + 0.5 * r[k].y + 0.25 * r[k + 1].y};
+                            r.swap(t);
+                        }
+                        if (r.size() > 3) lines.push_back({resample(r, false, chart.hc), false});
+                    }
+                    cur.clear();
+                };
+                for (V2 q : c.first) if (G->sample(keep, q) > lo) cur.push_back(q); else flush();
+                flush();
+            }
+        };
+        const double EDGE = 0.045, FOOT = 0.034;
+        for (double lvl : {-0.030, -0.014, 0.0, 0.014}) rows(*edge, lvl, *above, 0.009);
+        for (double lvl : {-0.013, -0.006, 0.0}) rows(*above, lvl, *edge, -0.030);
+        rows(*above, 0.019, *edge, EDGE + 0.004);
+        auto base = chart.pointsFn;
+        const double fine = std::max(0.0055, 0.4 * chart.h);
+        chart.pointsFn = [=](vector<V2>& p, vector<double>& sp) {
+            base(p, sp);
+            size_t k = 0;
+            for (size_t i = 0; i < p.size(); ++i) {
+                const double e = G->sample(*edge, p[i]), a = G->sample(*above, p[i]);
+                const bool rail = e > -0.046 && e < 0.026 && a > -0.020, foot = a > -0.020 && a < FOOT && e > -0.046;
+                if (!rail && !foot) { p[k] = p[i]; sp[k++] = sp[i]; }
+            }
+            p.resize(k); sp.resize(k);
+            for (size_t i = 0; i < nA; ++i) for (size_t j = 0; j < nB; ++j) {      // the corners
+                const double e = (*edge)[i * nB + j], a = (*above)[i * nB + j];
+                if (a > -0.020 && a < FOOT + 0.004 && e > -0.046 && e < EDGE + 0.004) { p.push_back({A[i], Bv[j]}); sp.push_back(fine); }
+            }
+        };
+    }
     for (auto& ln : lines) chart.addLine(ln.first, ln.second, {}, false);
 
     // ---- face labels
@@ -951,7 +1019,9 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             double gt = G->sample(*Gtr, c[i]);
             if (bed) { put(gt > -GAP / 2, LB_BED); put(std::fabs(zc - zSplit) < GAP / 2, LB_GAP); }
             put(gt > GAP / 2, LB_TRUNK); put(gt > -GAP / 2, LB_GAP);
-            bool gd = G->sample(*Gdz, c[i]) > 0;
+            const double gdv = G->sample(*Gdz, c[i]);
+            bool gd = gdv > 0;
+            if (!gd && gdv > a_belt - a_glass - 0.004) for (auto& g : *Gp) gd |= G->sample(g.second, c[i]) > -0.010;    // the narrow strip under the glass belongs to the door
             for (double z : *cutsP) put(gd && std::fabs(zc - z) < GAP / 2, LB_GAP);
             for (auto& r : *doors) put(gd && zc > r.za && zc < r.zb, r.lab);
             if ((out == LB_BODY || out == LB_TRUNK) && !gd && !Gup->empty() && G->sample(*Gup, c[i]) > 0) out |= LB_UPPER;
@@ -1096,11 +1166,11 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
     // the sharp lines of the flank get a row of edges on either side, so that they stay crisp
     for (int w = 0; w < 2; ++w) {
         if ((w ? b.d.swage : b.d.line) <= 0.0) continue;
-        for (double off : {-0.0045, 0.0045}) {
+        for (double off : {-0.0130, -0.0045, 0.0045, 0.0130}) {      // where the bend starts and where it has settled
             vector<V2> cur;
             auto flush = [&] { if (cur.size() > 4) chart.addLine(resample(cur, false, chart.hc), false, {}, false); cur.clear(); };
             for (double z : linspace(b.z_rc + 0.02, b.z_fc - 0.02, 160)) {
-                if (b.line_k(w, z) < 0.12) { flush(); continue; }
+                if (w && b.line_k(w, z) < 0.12) { flush(); continue; }     // the shoulder line keeps its rows to the ends of the car
                 auto pr = b.side_profile(z);
                 cur.push_back({z, interp(b.line_y(w, z) + off, pr->y, pr->v)});
             }

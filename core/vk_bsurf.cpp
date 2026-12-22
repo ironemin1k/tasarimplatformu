@@ -973,6 +973,8 @@ Body::FlankCtx Body::flank(double z) const {
     return c;
 }
 
+static double softer(double x) { x = npclip(x, 0.0, 1.0); return x * x * x * (x * (6.0 * x - 15.0) + 10.0); }
+
 double Body::X_at(const FlankCtx& c, double y) const {
     static const double k009sq = std::pow(0.009, 2.0);  // Python constant 0.009 ** 2
     const Design& D = d;
@@ -991,7 +993,7 @@ double Body::X_at(const FlankCtx& c, double y) const {
         if (!c.nearArch[axle]) continue;
         const double R = c.R[axle], q = std::max(y - c.yh[axle], 0.0) / R;
         const double r = npow(c.ap[axle] + npow(q, c.p), 1.0 / c.p);
-        fl = fl + (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - sstep((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33)));
+        fl = fl + (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - (D.soft ? softer((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33)) : sstep((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33))));
         dist = std::min(dist, (r - 1.0) * R);
     }
     const double sn = std::sin(kPi * npclip((y - yl) / h, 0.0, 1.0));
@@ -1004,7 +1006,7 @@ double Body::X_at(const FlankCtx& c, double y) const {
         return u * std::exp(1.0 - u);
     };
     double cut = 0.0;
-    if (c.k0 > 0.0) cut += 0.0125 * c.k0 * dive(ye - crease_off - y, 0.060) * (0.25 + 0.75 * sstep(dist / 0.12));
+    if (c.k0 > 0.0) cut += 0.0125 * c.k0 * dive(ye - crease_off - y, 0.060) * (0.25 + 0.75 * softer(dist / 0.22));
     if (c.k1 > 0.0) cut += 0.0145 * c.k1 * dive(y - c.y1, 0.080) * sstep((ye - crease_off - 0.05 - y) / 0.10);
     return x - cut;
 }
@@ -1268,6 +1270,13 @@ double Body::stand(double rise, double s) {
     return q <= -t ? 0.0 : (q < t * std::cos(th) ? arc : rise);
 }
 
+// The edge between screen and side keeps its rounding down to the body and dies into it: both rises are blended first and
+// stood on the body together. Blending two feet instead leaves a knife edge where the pillar gets low.
+double Body::soft_stand(double ra, double sa, double rb, double sb) const {
+    const double t = npclip(0.5 + 0.5 * (rb - ra) / k_rail, 0.0, 1.0);
+    return stand(smin(ra, rb, k_rail), sb + (sa - sb) * t * t * (3.0 - 2.0 * t));
+}
+
 TopParts Body::top_y_at(const ZCtx& c, const ZCtx& cp, const ZCtx& cm, double x) const {
     const double e = 0.0015;
     const double h = H_at(c, x);
@@ -1280,6 +1289,7 @@ TopParts Body::top_y_at(const ZCtx& c, const ZCtx& cp, const ZCtx& cm, double x)
     const double g = std::hypot(Gt_at(c, xp, fp) - Gt_at(c, xm, fm), Gt_at(cp, x, f0) - Gt_at(cm, x, f0)) / (2.0 * e);
     const double wx = std::fabs(wall_at(c, xp) - wall_at(c, xm)) / (2.0 * e);
     const double wz = std::fabs(wall_at(cp, x) - wall_at(cm, x)) / (2.0 * e);
+    if (d.soft) return TopParts{h + soft_stand(gt - h, g, yw - h, std::hypot(wx, wz)), h, gt, yw, smin(gt, yw, k_rail)};
     const double a = stand(gt - h, g), cc = stand(yw - h, std::hypot(wx, wz));
     const double y = h + smin(a, cc, std::max(std::min(k_rail, 2.0 * std::min(a, cc)), 1e-9));
     return TopParts{y, h, gt, yw, smin(gt, yw, k_rail)};
@@ -1290,6 +1300,7 @@ double Body::belt(double x, double z, double h, double gt, double yw) const {
     const double g = std::hypot(Gt(x + e, z) - Gt(x - e, z), Gt(x, z + e) - Gt(x, z - e)) / (2.0 * e);
     const double wx = std::fabs(wall(x + e, z) - wall(x - e, z)) / (2.0 * e);
     const double wz = std::fabs(wall(x, z + e) - wall(x, z - e)) / (2.0 * e);
+    if (d.soft) return h + soft_stand(gt - h, g, yw - h, std::hypot(wx, wz));
     const double a = stand(gt - h, g), c = stand(yw - h, std::hypot(wx, wz));
     return h + smin(a, c, std::max(std::min(k_rail, 2.0 * std::min(a, c)), 1e-9));
 }

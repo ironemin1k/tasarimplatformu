@@ -48,10 +48,8 @@ float loopDist(const Loops& L, D3 p, float cap) {       // to the lamp openings,
     for (auto& l : L) for (auto& q : l) { float x = std::fabs(q[0]) - float(std::fabs(p.x)), y = q[1] - float(p.y), z = q[2] - float(p.z); m = std::min(m, x * x + y * y + z * z); }
     return std::sqrt(m);
 }
-bool nearLoop(const Loops& L, const Vertex& v, float d) {
-    for (auto& l : L) for (auto& q : l) { float x = std::fabs(q[0]) - std::fabs(v.pos[0]), y = q[1] - v.pos[1], z = q[2] - v.pos[2]; if (x * x + y * y + z * z < d * d) return true; }
-    return false;
-}
+// 1 well away from the lamps, almost 0 at their edge: hem and strip get shallow there, because the lamp's pocket starts behind them
+double besideLamp(const Loops& L, D3 p) { return std::max(0.02, std::min(1.0, (loopDist(L, p, 0.02f) - 0.002) / 0.016)); }
 struct Side {
     const Part& src; const std::vector<double>& f; double sign; const Field& field; const PanelMats& M; const Loops& lamp;
     Builder B;
@@ -111,7 +109,7 @@ struct Side {
         for (size_t i = 0; i < of.size(); ++i) {
             D3 p = posOf(B.v[of[i]]), n = nrmOf(B.v[of[i]]), w = unit(dir[i]);
             first[i] = uint32_t(B.v.size());
-            const double low = std::max(0.02, std::min(1.0, (loopDist(lamp, p, 0.02f) - 0.002) / 0.016));   // tapers off beside a lamp: its pocket starts there
+            const double low = besideLamp(lamp, p);
             for (int r = 0; r < rows; ++r) {
                 D3 q = p - n * (depth[r] * low);
                 if (r == rows - 1 && low == 1.0) {            // the lower edge follows the seam surface, as the inner skin does
@@ -139,9 +137,6 @@ void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, co
             double lo = 1e9, hi = -1e9;
             for (int k = 0; k < 3; ++k) { uint32_t v = src.indices[i + uint32_t(k)]; q[size_t(n++)] = {posOf(src.verts[v]), nrmOf(src.verts[v]), f[v]}; lo = std::min(lo, f[v]); hi = std::max(hi, f[v]); }
             if (lo > kStripHalf || hi < -kStripHalf) continue;
-            // moved inwards it would run into the lamp's pocket, which closes the gap there by itself
-            bool pocket = false; for (int k = 0; k < 3; ++k) pocket |= nearLoop(lamp, src.verts[src.indices[i + uint32_t(k)]], 0.017f);
-            if (pocket) continue;
             for (double s : {1.0, -1.0}) {
                 int m = 0;
                 for (int k = 0; k < n; ++k) {
@@ -153,7 +148,10 @@ void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, co
             }
             if (n < 3) continue;
             uint32_t base = uint32_t(B.v.size());
-            for (int k = 0; k < n; ++k) { D3 u = unit(q[size_t(k)].n); B.v.push_back(vert(q[size_t(k)].p - u * kStrip, u)); }
+            for (int k = 0; k < n; ++k) {
+                D3 u = unit(q[size_t(k)].n);
+                B.v.push_back(vert(q[size_t(k)].p - u * (0.0009 + (kStrip - 0.0009) * besideLamp(lamp, q[size_t(k)].p)), u));
+            }
             for (int k = 1; k + 1 < n; ++k) B.tri(M.frame, base, base + uint32_t(k), base + uint32_t(k) + 1);
         }
     }
