@@ -169,7 +169,7 @@ void tile(Mesher& M, int mat, const std::vector<P2>& cell, const std::vector<P2>
 }
 
 void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
-    float in = GAP + d.frameW + (d.pattern == PT_FINS || d.pattern == PT_BLADES ? -0.0004f : 0.0010f);
+    float in = GAP + d.frameW + (d.pattern == PT_FINS || d.pattern == PT_BLADES ? 0.0004f : 0.0010f);
     std::vector<P2> L, Lh; R.at(in, L); R.at(in + 0.004f, Lh);
     float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
     for (auto& q : L) { x0 = std::min(x0, q[0]); x1 = std::max(x1, q[0]); y0 = std::min(y0, q[1]); y1 = std::max(y1, q[1]); }
@@ -365,13 +365,19 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
         int fm = d.frame == FR_LIGHT ? G_LIGHT : (d.frame == FR_PAINT ? G_PAINT : d.frameMat);
         if (d.pattern == PT_PIPE) {   // a tailpipe: rolled edge, steel wall, soot inside
             double w = 0.0045;
-            sweepRing(frame, R, {{g + 0.004, 0.050, G_STEEL}, {g + 0.004, -0.014, G_STEEL}, {g + 0.004 + 0.3 * w, -0.0165, G_STEEL}, {g + 0.004 + 0.7 * w, -0.0165, G_STEEL}, {g + 0.004 + w, -0.014, G_STEEL}, {g + 0.004 + w, 0.012, G_SOOT}, {g + 0.004 + w, d.depth - 0.002, G_SOOT}}, -1);
+            sweepRing(frame, R, {{g + 0.004, std::min(0.050, d.depth - 0.003), G_STEEL}, {g + 0.004, -0.014, G_STEEL}, {g + 0.004 + 0.3 * w, -0.0165, G_STEEL}, {g + 0.004 + 0.7 * w, -0.0165, G_STEEL}, {g + 0.004 + w, -0.014, G_STEEL}, {g + 0.004 + w, 0.012, G_SOOT}, {g + 0.004 + w, d.depth - 0.002, G_SOOT}}, -1);
             continue;
         }
         const double bk = std::min(0.026, d.depth - 0.0035), bk2 = std::min(0.032, d.depth - 0.0025);      // stays in front of the pocket's floor
         if (fw > 0) sweepRing(frame, R, {{g, bk, base0}, {g, 0.0020, fm}, {g + 0.12 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + 0.32 * fw, -up, fm}, {g + 0.62 * fw, -up, fm},
                              {g + 0.86 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + fw, 0.0026, base0}, {g + fw, bk2, base0}}, -1);
+        const size_t from = pat.p.verts.size();
         pattern(pat, d, R, m.lod);
+        float deep = 0; for (size_t i = from; i < pat.p.verts.size(); ++i) deep = std::max(deep, -pat.p.verts[i].pos[2]);
+        if (deep > d.depth - 0.003f) {       // a shallow pocket: the whole pattern gets flatter and stays in front of the floor
+            const float k = (d.depth - 0.003f) / deep;
+            for (size_t i = from; i < pat.p.verts.size(); ++i) if (pat.p.verts[i].pos[2] < 0) pat.p.verts[i].pos[2] *= k;
+        }
     }
     for (int k = 0; k < 3; ++k) {
         Mesher& M = k == 0 ? bay : k == 1 ? frame : pat;

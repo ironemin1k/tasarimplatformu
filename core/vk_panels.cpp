@@ -42,13 +42,23 @@ struct Builder {
 };
 
 // One side of a cut: the triangles of `src` where sign * f >= gap / 2, with a hem along the new edges
+using Loops = std::vector<std::vector<std::array<float, 3>>>;
+float loopDist(const Loops& L, D3 p, float cap) {       // to the lamp openings, no further than cap
+    float m = cap * cap;
+    for (auto& l : L) for (auto& q : l) { float x = std::fabs(q[0]) - float(std::fabs(p.x)), y = q[1] - float(p.y), z = q[2] - float(p.z); m = std::min(m, x * x + y * y + z * z); }
+    return std::sqrt(m);
+}
+bool nearLoop(const Loops& L, const Vertex& v, float d) {
+    for (auto& l : L) for (auto& q : l) { float x = std::fabs(q[0]) - std::fabs(v.pos[0]), y = q[1] - v.pos[1], z = q[2] - v.pos[2]; if (x * x + y * y + z * z < d * d) return true; }
+    return false;
+}
 struct Side {
-    const Part& src; const std::vector<double>& f; double sign; const Field& field; const PanelMats& M;
+    const Part& src; const std::vector<double>& f; double sign; const Field& field; const PanelMats& M; const Loops& lamp;
     Builder B;
     std::vector<int> map;
     std::unordered_map<uint64_t, uint32_t> cut;
     std::vector<double> g;
-    Side(const Part& s, const std::vector<double>& f_, double sg, const Field& fl, const PanelMats& m) : src(s), f(f_), sign(sg), field(fl), M(m), map(s.verts.size(), -1), g(s.verts.size()) {
+    Side(const Part& s, const std::vector<double>& f_, double sg, const Field& fl, const PanelMats& m, const Loops& l) : src(s), f(f_), sign(sg), field(fl), M(m), lamp(l), map(s.verts.size(), -1), g(s.verts.size()) {
         for (size_t i = 0; i < g.size(); ++i) { g[i] = sign * f[i] - kGap / 2; if (std::fabs(g[i]) < 8e-5) g[i] = 0; }   // a point next to the line lies on it: no slivers
     }
     uint32_t keep(uint32_t i) { if (map[i] < 0) { map[i] = int(B.v.size()); B.v.push_back(src.verts[i]); } return uint32_t(map[i]); }
@@ -101,9 +111,10 @@ struct Side {
         for (size_t i = 0; i < of.size(); ++i) {
             D3 p = posOf(B.v[of[i]]), n = nrmOf(B.v[of[i]]), w = unit(dir[i]);
             first[i] = uint32_t(B.v.size());
+            const double low = std::max(0.02, std::min(1.0, (loopDist(lamp, p, 0.02f) - 0.002) / 0.016));   // tapers off beside a lamp: its pocket starts there
             for (int r = 0; r < rows; ++r) {
-                D3 q = p - n * depth[r];
-                if (r == rows - 1) {            // the lower edge follows the seam surface, as the inner skin does
+                D3 q = p - n * (depth[r] * low);
+                if (r == rows - 1 && low == 1.0) {            // the lower edge follows the seam surface, as the inner skin does
                     const double e = 5e-4; D3 G{(field(q + D3{e, 0, 0}) - field(q - D3{e, 0, 0})) / (2 * e), (field(q + D3{0, e, 0}) - field(q - D3{0, e, 0})) / (2 * e), (field(q + D3{0, 0, e}) - field(q - D3{0, 0, e})) / (2 * e)};
                     G = G - n * dot(G, n); double g2 = dot(G, G), df = sign * kGap / 2 - field(q);
                     if (g2 > 0.05 && std::fabs(df) < 0.02) q = q + G * (df / g2);
@@ -119,11 +130,6 @@ struct Side {
 };
 
 // the strip behind the gap: the outer skin within a few millimetres of the seam, moved inwards
-using Loops = std::vector<std::vector<std::array<float, 3>>>;
-bool nearLoop(const Loops& L, const Vertex& v, float d) {
-    for (auto& l : L) for (auto& q : l) { float x = q[0] - v.pos[0], y = q[1] - v.pos[1], z = q[2] - v.pos[2]; if (x * x + y * y + z * z < d * d) return true; }
-    return false;
-}
 void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, const Loops& lamp, Builder& B) {
     std::vector<int> map(src.verts.size(), -1);
     for (auto& sm : src.submeshes) {
@@ -134,7 +140,7 @@ void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, co
             for (int k = 0; k < 3; ++k) { uint32_t v = src.indices[i + uint32_t(k)]; q[size_t(n++)] = {posOf(src.verts[v]), nrmOf(src.verts[v]), f[v]}; lo = std::min(lo, f[v]); hi = std::max(hi, f[v]); }
             if (lo > kStripHalf || hi < -kStripHalf) continue;
             // moved inwards it would run into the lamp's pocket, which closes the gap there by itself
-            bool pocket = false; for (int k = 0; k < 3; ++k) pocket |= nearLoop(lamp, src.verts[src.indices[i + uint32_t(k)]], 0.009f);
+            bool pocket = false; for (int k = 0; k < 3; ++k) pocket |= nearLoop(lamp, src.verts[src.indices[i + uint32_t(k)]], 0.017f);
             if (pocket) continue;
             for (double s : {1.0, -1.0}) {
                 int m = 0;
@@ -162,7 +168,7 @@ bool split(Part& p, const Field& field, const PanelMats& M, const Loops& lamp, P
     int nm = 0; for (auto& s : p.submeshes) nm = std::max(nm, s.material);
     std::vector<char> clip(size_t(nm) + 1, 0);
     for (int m : {M.paint, M.paint2, M.jamb, M.gap}) if (m >= 0 && m <= nm) clip[size_t(m)] = 1;
-    Side a(p, f, 1, field, M), b(p, f, -1, field, M);
+    Side a(p, f, 1, field, M, lamp), b(p, f, -1, field, M, lamp);
     a.run(clip); b.run(clip);
     strip(p, f, M, lamp, b.B);
     a.B.finish(panel);
@@ -311,8 +317,8 @@ Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, i
     float a[3], n[3];
     for (int end = 0; end < 2; ++end) {
         const EndGuide& g = end ? R : F; double sgn = end ? -1 : 1, yb = g.P[size_t(g.np - 1)][1], yt = g.P.back()[1];
-        double y = end ? yb + 0.42 * (std::min(double(s.yTail), yt) - yb) + 0.05 : yb + 0.50 * (yt - yb);
-        beam(g, sgn, 0.34f, y, end ? 0.125 : 0.120, sec, alu);
+        double y = end ? yb + 0.42 * (std::min(double(s.yTail), yt) - yb) + 0.05 : yb + 0.40 * (yt - yb);
+        beam(g, sgn, end ? 0.34f : 0.40f, y, end ? 0.125 : 0.125, sec, alu);
         g.at(0.62f, float((y - yb) / (yt - yb)), a, n);
         double z0 = a[2] - 0.17, x = std::min(0.46, double(a[0]));
         double zAxle = (end ? -s.zR : s.zF) + (end ? s.archR : s.archF) * 0.4;
@@ -333,7 +339,7 @@ Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, i
             for (int i = 0; i < fins; ++i) { double yy = y0 + 0.02 + (y1 - y0 - 0.04) * (i + 0.5) / fins; box(alu, {-xr + 0.045, yy - 0.0022, zr - 0.002}, {xr - 0.045, yy + 0.0022, zr + 0.004}); }
             for (double sx : {-1.0, 1.0}) box(alu, {sx * (xr - 0.022) - 0.020, y0 + 0.004, zr - 0.050}, {sx * (xr - 0.022) + 0.020, y1 - 0.004, zr + 0.010});
         }
-        beam(g, 1, 0.30f, y1 + 0.02, 0.105, {{0, -0.016}, {0, 0.012}, {0.050, 0.016}, {0.050, -0.016}}, black);
+        beam(g, 1, 0.66f, y1 + 0.02, 0.150, {{0, -0.016}, {0, 0.012}, {0.050, 0.016}, {0.050, -0.016}}, black);
     }
     Part p; p.name = "Crash_Structure"; p.kind = PK_STATIC; B.finish(p);
     return p;
