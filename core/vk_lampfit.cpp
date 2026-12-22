@@ -442,7 +442,17 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
     bx0 = std::max(bx0, lay.grilleEdge + 0.022f);
     if (bx1 - bx0 < 0.08f || by1 - by0 < 0.05f) return m;
     // ---- rotation, scale and position
-    float ang = 0.16f * lay.slant;
+    // the bonnet's edge over the lamp: the upper border of the bay
+    P2 rim[33];
+    for (int i = 0; i <= 32; ++i) { float S[3], N[3]; bay.eval(-1.f + i / 16.f, 1, S, N); rim[i] = {S[0], S[1]}; }
+    float tilt = 0;
+    if (lay.snug > 0) {
+        float n = 0, sx = 0, sy = 0, xx = 0, xy = 0;
+        for (auto& q : rim) if (q[0] > bx0 && q[0] < bx0 + 0.85f * (bx1 - bx0)) { n += 1; sx += q[0]; sy += q[1]; xx += q[0] * q[0]; xy += q[0] * q[1]; }
+        const float det = n * xx - sx * sx;
+        if (n > 3 && det > 1e-6f) tilt = lay.snug * std::max(-0.20f, std::min(0.10f, std::atan((n * xy - sx * sy) / det)));
+    }
+    float ang = 0.16f * lay.slant + tilt;
     m.c = std::cos(ang); m.s = std::sin(ang);
     float mn[2] = {1e9f, 1e9f}, mx[2] = {-1e9f, -1e9f};
     for (auto& L : lamp->cutInner) for (auto& p : L) {
@@ -470,6 +480,14 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
     float fx = std::max(0.f, std::min(1.f, 0.58f + 0.50f * lay.x)), fy = std::max(0.f, std::min(1.f, 0.62f + 0.50f * lay.y));
     m.ox = bx0 + fx * slackX - m.kx * mn[0];
     m.oy = by0 + fy * slackY - m.ky * mn[1];
+    if (lay.snug > 0) {      // up until the first point of the outline comes close to the edge
+        float room = 1e9f;
+        for (auto& L : lamp->cutInner) for (auto& p : L) {
+            const float x = m.ox + m.kx * (m.c * p[0] - m.s * p[1]), y = m.oy + m.ky * (m.s * p[0] + m.c * p[1]);
+            for (int i = 0; i < 32; ++i) if (rim[i][0] <= x && x < rim[i + 1][0]) { const float t = (x - rim[i][0]) / std::max(1e-6f, rim[i + 1][0] - rim[i][0]); room = std::min(room, rim[i][1] + t * (rim[i + 1][1] - rim[i][1]) - y); }
+        }
+        if (room < 0.25f) { const float up = room * (room < 0 ? 1.f : lay.snug * std::max(0.f, std::min(1.f, 1.f + std::min(0.f, lay.y)))); m.oy += up; by1 += std::max(0.f, up); }
+    }
     m.SkinGrid::build(bay, bx0, bx1, by0, by1, 45, 33);
     auto put = [&](const std::vector<P2>& in) {
         std::vector<P2> o;

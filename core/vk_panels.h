@@ -24,6 +24,7 @@ struct PanelSeams {              // landmarks of a generated body (rest space), 
     float zTailCorner = 0;                // where the flank turns into the tail
     float yChin = 0, yNose = 0;           // lower and upper edge of the nose
     bool band = false;                    // the style wears a separate bumper bar
+    float noseEdge = 0;                   // Design::nose_edge: lamps and grille move up to the bonnet's edge
 };
 // The skin of the nose or tail as a grid, seen from the front (the tail turned by 180 degrees): phi 0 at the flank .. 1 in
 // the middle, tau 0 lower edge .. 1 upper edge, left half of the car

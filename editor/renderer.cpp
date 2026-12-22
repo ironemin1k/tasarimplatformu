@@ -110,33 +110,36 @@ vec3 envOutdoor(vec3 d) {
     float y = d.y, az = atan(d.z, d.x);
     float c = max(dot(d, kSunDir), 0.0);
     // sky: blue overhead, pale and warm at the horizon, warmer towards the sun
-    vec3 sky = mix(vec3(0.86, 0.84, 0.80), vec3(0.38, 0.57, 0.88), smoothstep(0.0, 0.20, y));
-    sky = mix(sky, vec3(0.12, 0.26, 0.60), smoothstep(0.12, 0.95, y));
+    vec3 sky = mix(vec3(0.88, 0.87, 0.85), vec3(0.36, 0.54, 0.84), smoothstep(0.0, 0.30, y));
+    sky = mix(sky, vec3(0.075, 0.18, 0.46), smoothstep(0.16, 0.90, y));
     sky += vec3(1.0, 0.80, 0.55) * (0.30 * pow(c, 6.0) + 0.8 * pow(c, 60.0)) + vec3(1.0, 0.93, 0.80) * 6.0 * pow(c, 900.0);
     if (y > 0.0) {   // thin high clouds
         vec2 q = d.xz / (y + 0.14);
         float cl = smoothstep(0.46, 0.80, fbm(q * vec2(0.75, 1.5) + 3.7 + 0.6 * fbm(q * 2.1)));
-        sky = mix(sky, vec3(1.25, 1.20, 1.14) + vec3(0.5, 0.36, 0.2) * pow(c, 5.0), cl * 0.72 * smoothstep(0.02, 0.22, y));
+        sky = mix(sky, vec3(1.25, 1.20, 1.14) + vec3(0.5, 0.36, 0.2) * pow(c, 5.0), cl * 0.80 * smoothstep(0.02, 0.22, y));
     }
     vec3 col = sky;
-    // four ridges of hills, hazier with distance, cypresses on the nearer ones
-    for (int i = 0; i < 4; ++i) {
+    // two ridges of hills in the haze
+    for (int i = 0; i < 2; ++i) {
         float fi = float(i), u = az * (2.2 + 1.3 * fi) + 11.0 * fi;
         // the noise is not periodic: fade the seam at az = +-pi, which lies behind a cypress-free saddle
         float seam = smoothstep(3.14159, 2.6, abs(az));
         float h = (0.085 - 0.021 * fi) * (0.35 + 0.65 * seam * (0.75 * vnoise(vec2(u, 3.0 + fi)) + 0.25 * vnoise(vec2(u * 3.7, 9.0 + fi))) );
         vec3 near = mix(vec3(0.17, 0.19, 0.075), vec3(0.36, 0.29, 0.14), smoothstep(0.35, 0.7, vnoise(vec2(az * 26.0 + 7.0 * fi, y * 160.0))));
         vec3 hc = mix(near, vec3(0.60, 0.66, 0.74), 0.80 - 0.25 * fi) * (0.85 + 0.35 * max(0.0, cos(az - 0.845)));
-        if (i > 1) {
-            float s = az * (55.0 + 18.0 * fi), ci = floor(s), r = hash12(vec2(ci, fi));
-            float w = 1.0 - abs(fract(s) - 0.5) * 2.6;
-            float tr = step(0.66, r) * (0.012 + 0.016 * fract(r * 37.0)) * sqrt(max(w, 0.0)) * seam;
-            float tm = smoothstep(h + tr + 0.0015, h + tr - 0.0015, y) * step(h - 0.002, y) * step(1e-4, tr);
-            col = mix(col, mix(vec3(0.045, 0.065, 0.03), vec3(0.60, 0.66, 0.74), 0.42 - 0.12 * fi), tm);
-        }
         col = mix(col, hc, smoothstep(h + 0.0015, h - 0.0015, y));
     }
-    return mix(col, vec3(0.34, 0.30, 0.235), smoothstep(0.004, -0.004, y));
+    // the edge of a wood round the test ground: the dark band that draws the shoulder and the sides of a car in its paint
+    for (int i = 0; i < 2; ++i) {
+        float fi = float(i), u = az * (7.0 + 5.0 * fi) + 31.0 * fi, seam = smoothstep(3.14159, 2.9, abs(az));
+        float crown = 1.0 - abs(2.0 * fract(az * (34.0 + 17.0 * fi) + 2.0 * vnoise(vec2(u * 3.0, 4.0))) - 1.0);
+        float h = (0.078 - 0.026 * fi) * (0.40 + 0.60 * seam * vnoise(vec2(u, 1.0 + fi))) + 0.013 * seam * sqrt(crown) * (0.4 + 0.6 * vnoise(vec2(u * 5.0, 7.0))) + 0.004 * seam * vnoise(vec2(az * 260.0, 3.0));
+        float leaf = vnoise(vec2(az * 190.0, y * 260.0)) * 0.6 + 0.4 * vnoise(vec2(az * 60.0, y * 90.0));
+        vec3 tree = mix(vec3(0.016, 0.026, 0.012), vec3(0.085, 0.105, 0.036), leaf * smoothstep(-0.03, 0.03, y - h + 0.035)) * (0.75 + 0.45 * max(0.0, -cos(az - 0.845)));
+        col = mix(col, mix(tree, vec3(0.52, 0.60, 0.70), 0.20 - 0.14 * fi), smoothstep(h + 0.0022, h - 0.0022, y));
+    }
+    col = mix(col, vec3(0.13, 0.145, 0.055), smoothstep(0.012, 0.008, y));   // grass verge
+    return mix(col, vec3(0.135, 0.13, 0.122), smoothstep(0.004, -0.004, y));
 }
 vec3 envNight(vec3 d) {
     float y = d.y, az = atan(d.z, d.x);
@@ -575,10 +578,19 @@ void main() {
     float fine = 1.0 - smoothstep(0.004, 0.03, px), n = fbm(p * 0.55), g = vnoise(p * 60.0) * fine + 0.5 * (1.0 - fine);
     float tone = 0.86 + 0.28 * n, gloss = 1.0;
     if (uEnv == 1) {
-        vec2 q = p / vec2(1.2, 0.8); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 c = floor(q), e = min(fract(q), 1.0 - fract(q)) * vec2(1.2, 0.8);
-        float joint = smoothstep(0.004 + px * 0.5, 0.011 + px * 1.5, min(e.x, e.y)), far = smoothstep(0.02, 0.2, px);
-        tone = (0.80 + 0.30 * n + 0.16 * (hash12(c) - 0.5) + 0.16 * (g - 0.5)) * mix(mix(0.58, 1.0, joint), 0.95, far);
-        gloss = joint * (0.5 + n);
+        // asphalt: stones of about 8 mm in binder, worn paler where wheels run, one painted line for scale
+        vec2 q = p / 0.008, c = floor(q); float md = 1.0, id = 0.0;
+        float stone = 1.0 - smoothstep(0.004, 0.014, px);
+        if (stone > 0.0) for (int j = -1; j <= 1; ++j) for (int i = -1; i <= 1; ++i) {
+            vec2 k = c + vec2(i, j); float r = hash12(k); vec2 e = q - k - 0.5 - 0.85 * (vec2(r, fract(r * 57.0)) - 0.5);
+            float dd = dot(e, e); if (dd < md) { md = dd; id = fract(r * 91.0); }
+        }
+        float agg = mix(1.0, mix(0.50, 0.72 + 0.75 * id, smoothstep(0.30, 0.10, md)), stone);
+        float mid = vnoise(p * 22.0) * (1.0 - smoothstep(0.01, 0.05, px)) + 0.5 * smoothstep(0.01, 0.05, px);
+        tone = agg * (0.72 + 0.34 * n + 0.22 * (mid - 0.5) + 0.16 * fbm(p * vec2(1.6, 0.16) + 40.0));
+        float line = smoothstep(0.062 + px, 0.056, abs(p.x + 2.75)) * smoothstep(0.30, 0.52, vnoise(p * 34.0) * 0.45 + 0.42);
+        tone = mix(tone, 5.2 * (0.85 + 0.25 * mid), 0.80 * line);
+        gloss = (0.35 + 0.9 * n) * mix(1.0, 0.7 + 0.5 * id, stone);
     } else if (uEnv == 2) {
         tone = 0.75 + 0.5 * g; gloss = 0.45 + 0.75 * smoothstep(0.30, 0.70, n);
     } else gloss = 0.82 + 0.36 * n;
@@ -1035,7 +1047,7 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
     struct Place { float dir[3], col[3], spec, spread, pool, floor[3], floorRough, mirror, exposure; };
     static const Place places[3] = {
         {{0.10f, 0.985f, 0.14f}, {0.35f, 0.345f, 0.335f}, 0.f, 60.f, 7.0f, {0.056f, 0.057f, 0.060f}, 0.16f, 1.0f, 1.04f},     // studio: the softboxes do the work
-        {{0.5919f, 0.4520f, 0.6673f}, {4.6f, 3.9f, 3.05f}, 1.f, 5.f, 0.f, {0.30f, 0.265f, 0.215f}, 0.42f, 0.40f, 0.72f},      // Toscana, late afternoon
+        {{0.5919f, 0.4520f, 0.6673f}, {5.4f, 4.65f, 3.7f}, 1.f, 4.f, 0.f, {0.125f, 0.121f, 0.115f}, 0.46f, 0.26f, 0.80f},      // Toscana, late afternoon
         {{-0.12f, 0.96f, 0.25f}, {0.55f, 0.62f, 0.75f}, 0.4f, 22.f, 7.0f, {0.035f, 0.035f, 0.038f}, 0.20f, 0.75f, 1.35f}};    // night street
     const Place& pl = places[rs.env >= 0 && rs.env < 3 ? rs.env : 0];
     const float expo = rs.exposure * pl.exposure;

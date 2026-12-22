@@ -281,19 +281,31 @@ std::vector<Material> grilleMaterials(int design) {
     return M;
 }
 
-GrilleMount mountGrille(int design, const BayPatch& bay, float gw, float gh, float gy, float shrink, int lod) {
+GrilleMount mountGrille(int design, const BayPatch& bay, float gw, float gh, float gy, float shrink, int lod, float snug) {
     GrilleMount m;
     const Design& d = designs()[std::max(0, std::min(grilleCount() - 1, design))];
     if (d.o.empty()) return m;               // a closed nose
     float x0, x1, y0, y1;
     if (!m.skinGrid.box(bay, x0, x1, y0, y1)) return m;
+    if (snug > 0) {      // only as far up as the face still stands: where it rolls over into the bonnet nothing can be cut into it
+        snug *= std::max(0.f, 1.f - (1.f - shrink) * 20.f);      // a cut that failed is tried again further down
+        const float full = y1, low = y0 + 0.80f * (y1 - y0);
+        for (int j = 16; j >= 0; --j) {
+            float nz = 1, y = 1e9f;
+            for (int i = 0; i <= 8; ++i) { float S[3], N[3]; bay.eval(-1.f + i / 4.f, -1.f + j / 8.f, S, N); nz = std::min(nz, N[2] / std::max(1e-6f, std::sqrt(N[0] * N[0] + N[1] * N[1] + N[2] * N[2]))); y = std::min(y, S[1]); }
+            y1 = std::max(low, std::min(full, y));
+            if (nz > 0.62f || y <= low) break;
+        }
+        y1 = std::min(y1, low + (full - low) * (0.4f + 0.6f * std::min(1.f, snug / 0.5f)));
+    }
     float hwBay = std::min(-x0, x1), hBay = y1 - y0;
     // sliders: past the bay's edge there is no room, so the box is the hard limit
     float hw = std::min(hwBay, hwBay * d.w * (1.f + (gw > 0 ? 0.26f : 0.34f) * gw)) * shrink;
     float hh = 0.5f * std::min(hBay, hBay * d.h * (1.f + (gh > 0 ? 0.40f : 0.42f) * gh)) * shrink;
     hh = std::max(hh, d.o.size() > 2 ? 0.036f : 0.018f); hw = std::max(hw, d.o.size() == 2 ? 0.16f : 0.12f);
     float slack = std::max(0.f, hBay - 2 * hh);
-    m.oy = y0 + hh + slack * std::max(0.f, std::min(1.f, d.y + 0.5f * gy));
+    const float place = std::max(0.f, std::min(1.f, d.y + 0.5f * gy));
+    m.oy = y0 + hh + slack * (1.f - (1.f - place) * (1.f - 0.85f * snug * std::max(0.f, 1.f + std::min(0.f, gy))));
     m.halfW = hw; m.design = design; m.lod = lod; m.hh = hh;
     m.skinGrid.build(bay, x0, x1, y0, y1, 81, 33);
     for (auto& o : d.o) {

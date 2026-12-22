@@ -646,7 +646,7 @@ static void tabShape() {
     for (int p : {P_DASH_AXLE, P_ROOFLINE, P_RAKE, P_PLAN_TAPER}) paramSlider(p);
     if (gRuntimeBody) {
         sectionTitle("Karakter", "Köşeli seksenlerden yuvarlak hatlara: kesitler, çamurluk sırtları ve bel çizgisi.");
-        for (int p : {P_BOX, P_FENDER_F, P_FENDER_R, P_BELT, P_DECK_LEN, P_NOSE_CURVE, P_TAIL_CURVE, P_CREASE, P_SWAGE, P_ARCH_SPREAD, P_ARCH_LIP, P_CPILLAR, P_DLO_KICK, P_NOSE_DROP, P_CHIN, P_SIDE_INTAKE}) paramSlider(p);
+        for (int p : {P_BOX, P_FENDER_F, P_FENDER_R, P_BELT, P_DECK_LEN, P_NOSE_CURVE, P_TAIL_CURVE, P_CREASE, P_SWAGE, P_ARCH_SPREAD, P_ARCH_LIP, P_CPILLAR, P_DLO_KICK, P_NOSE_EDGE, P_NOSE_DROP, P_CHIN, P_SIDE_INTAKE}) paramSlider(p);
         dimensionPanel();
     }
 }
@@ -838,7 +838,7 @@ static void bottomBar(float W, float H) {
     ImGui::SetNextWindowPos(ImVec2(left + bw * 0.5f, H - 14 * A.ui), 0, ImVec2(0.5f, 1.0f));
     ImGui::SetNextWindowSize(ImVec2(0, 0));
     ImGui::Begin("##bottom", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
-    static const char* envs[] = {"Stüdyo", "Toscana", "Gece"};
+    static const char* envs[] = {"Stüdyo", "Açık hava", "Gece"};
     int e = A.rs.env;
     if (chips("env", envs, 3, &e)) A.rs.env = e;
     ImGui::SameLine(0, 18 * A.ui);

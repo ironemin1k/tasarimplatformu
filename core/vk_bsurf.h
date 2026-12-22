@@ -109,6 +109,7 @@ struct Design {
     std::string desc;
     double tuck_f = 0, tuck_r = 0;
     // runtime shape vocabulary (the defaults leave the Blender generator's surface untouched)
+    double nose_edge = 0;                // 0: the nose rolls over from the bonnet .. 1: a tight edge, with the shut line, lamps and grille right at it
     double fender_f = 0, fender_r = 0;   // separate fenders: height of the ridge over the wheels above the hood / deck
     double k_hdr = 0.11, k_rail = 0.065; // roof edge radii: windscreen header and side rail
     bool two_tone = false;               // the skin above the belt line is a paint area of its own

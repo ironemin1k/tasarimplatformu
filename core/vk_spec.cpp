@@ -130,6 +130,7 @@ static const ParamInfo kParams[P_COUNT] = {
     C("side_intake", "Yan hava girişi", "Karakter", 0.f, 1.f, 0.f, "", "Kapının arkasında, arka tekerin önünde derinleşen hava girişi; ortadan motorlu araçların imzası"),
     E("window_trim", "Cam çıtası", "Parçalar", 0, E_WTRIM, "Yan camların çevresindeki çıta"),
     E("engine", "Motor", "Parçalar", 0, E_ENGINE, "Motor bölmesindeki motor; Otomatik, araç tipine uyanı seçer"),
+    R("nose_edge", "Kaput ucu keskinliği", "Karakter", "-1 kaput yumuşakça buruna döner, +1 net kenar; far ve ızgara hemen altına oturur"),
 };
 #undef C
 #undef E

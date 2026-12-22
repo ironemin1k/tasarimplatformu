@@ -6,6 +6,12 @@ Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkl
 
 ![Aynı 12 sınıf arkadan: her birinin kendi stopu ve kuyruğu](docs/img/siniflar_arka.png)
 
+![Aynı 12 sınıf önden: kaput kenarının altına oturan far ve ızgaralar](docs/img/siniflar_on.png)
+
+![Açık hava, stüdyo ve gece ışığında yakın plan](docs/img/ortamlar.png)
+
+![Parçalanma: tampon, çamurluk, kapı, far ve camlar ayrı parça](docs/img/parcalar.png)
+
 ![Aynı 12 sınıfın motor bölmeleri: sıralı 4 ve 6, V6, V8, V12, boksör](docs/img/motorlar.png)
 
 ![9 fabrika gövdesi](docs/img/yeni_govdeler.png)
@@ -45,7 +51,7 @@ Sürüm 2'de araçlar formülle üretilmiyor:
 Gövde artık hazır bir modeli bükerek değil, C++ üreticisiyle (`core/vk_bsurf`, `vk_bodymesh`, `vk_bodyaux`, `vk_bodygen`) tariften baştan kuruluyor. 9 Valtorre bu üreticinin hazır tarifleri. Yeni olanlar:
 
 - **11 gövde tarzı:** sedan, fastback, kupe / GT, ortadan motorlu, hatchback, SUV, arazi, arkadan motorlu, station, minibüs, pikap; hepsi her tabana uygulanabilir, 2 ya da 4 kapı.
-- **Karakter sürgüleri:** köşelilik, ön ve arka çamurluk kası, tavan çizgisi, cam altı çizgisi, bagaj boyu, burun ve kuyruğun üstten kavisi, lastik çapı ve genişliği; çamurluk kasının yayılımı ve ağız dudağı, arka sütun kalınlığı, yan camın arka dönüşü, burun alçalması, çene.
+- **Karakter sürgüleri:** köşelilik, ön ve arka çamurluk kası, tavan çizgisi, cam altı çizgisi, bagaj boyu, burun ve kuyruğun üstten kavisi, lastik çapı ve genişliği; çamurluk kasının yayılımı ve ağız dudağı, arka sütun kalınlığı, yan camın arka dönüşü, burun alçalması, çene, **kaput ucu keskinliği** (kaputun yumuşakça buruna dönmesinden net kenara; far ve ızgara kaput çizgisinin hemen altına kendiliğinden yerleşir ve o çizgiyle birlikte eğilir).
 - **Stoplar araca göre üretiliyor** (`core/vk_taillamp.*`, 12 tasarım): kuyruğun yüzeyine oturur, bagaj aralığında ikiye bölünür, kapakla birlikte açılır ve kopar.
 - **Bagaj kapağı** sedan, fastback ve GT'de kuyruk kenarını aşıp tampona iner.
 - **Ölçüyle kur:** Oranlar sekmesine uzunluk, genişlik, yükseklik, dingil ve lastik çapını santimle yaz; sürgüler o ölçüye oturur (`vg::fitDimensions`).
@@ -148,7 +154,7 @@ Sütun, ön cam ve kapı üstü birleşimlerinde görülen tırtıkların iki ne
 | **Tümü** | Bütün ayarlar |
 | **Far** | Far atölyesi: gerçek ölçülü şablonlar, şekil ve serbest çizim, iç parçalar (aşağıda) |
 
-Alt çubuk: Stüdyo / Toscana / Gece ışığı, farlar, fren lambası, kapı-kaput-bagaj açma, döndürme, kamera açıları, 1920×1080 fotoğraf. Fare: araca tek tık bölge seçer, sol tuşla sürükle döndür, sağ tuş yükseklik, tekerlek yakınlaştır, çift tık sıfırla. Sürgü oynarken önizleme LOD2'de, bırakınca LOD0'da kurulur. `Ctrl+Z` / `Ctrl+Y` geri al / yinele, `Ctrl+S` kaydet.
+Alt çubuk: Stüdyo / Açık hava / Gece ışığı, farlar, fren lambası, kapı-kaput-bagaj açma, döndürme, kamera açıları, 1920×1080 fotoğraf. Fare: araca tek tık bölge seçer, sol tuşla sürükle döndür, sağ tuş yükseklik, tekerlek yakınlaştır, çift tık sıfırla. Sürgü oynarken önizleme LOD2'de, bırakınca LOD0'da kurulur. `Ctrl+Z` / `Ctrl+Y` geri al / yinele, `Ctrl+S` kaydet.
 
 ## Far atölyesi (oyunun içinde, Blender'sız)
 
@@ -368,9 +374,9 @@ Henüz AAA seviyesinde olmayanlar:
 - 12 araç sınıfı ölçüleri 1 cm içinde tutuyor (`classtest`) ve her sınıfın kendi ön ve arka yüzü var. Bunlar sınıf, belirli bir markanın kopyası değil; ölçüler bir kaynaktan doğrulanmadı.
 - 12 sınıf dört detay seviyesinde parçalanma testinden hatasız geçiyor (`damagetest valtorre.vkit 0 araç.vveh`); far, ızgara ve tamponlar 9 gövdede 2502 araçta 0 takılmayan, 0 kesişen (`fittest`).
 - Ön ve arka tamponlar ile ön çamurluklar ayrı parça: parçalanmada kopuyor, altından çarpışma traversi, radyatör ve motor bölmesi görünüyor. Rüzgârlıklar araca göre üretiliyor (`core/vk_spoiler.*`).
-- Hız (6 çekirdek, `--bench 60`; premium kupe, minibüs, hiper spor): sürüklerken 59 kare/sn, en uzun kare 22 ms; değişiklik ekrana ortalama 0,06–0,10 sn sonra geliyor; sürgü bırakılınca tam detay 0,67–1,15 sn sonra (hedef 0,15 sn idi, **tutmadı**). GPU kare süresi 1,3–1,5 ms. 12 sınıfta LOD0 601–885 bin, LOD1 296–421 bin, LOD2 144–209 bin, LOD3 65–94 bin üçgen.
+- Hız (6 çekirdek, `--bench 60`; premium kupe, minibüs, hiper spor): sürüklerken 59 kare/sn, en uzun kare 22 ms; değişiklik ekrana ortalama 0,07–0,10 sn sonra geliyor; sürgü bırakılınca tam detay 0,67–1,09 sn sonra (hedef 0,15 sn idi, **tutmadı**). GPU kare süresi 1,3–1,5 ms. 12 sınıfta LOD0 603–930 bin, LOD1 298–417 bin, LOD2 143–213 bin, LOD3 61–86 bin üçgen.
 - İç mekânda koltuklar, torpido, gösterge, orta ekran, konsol, direksiyon, kapı döşemesi ve tavan var; ama bütün sınıflar aynı düzeni paylaşıyor. Minibüsün bagaj kapağının içi gövde renginde.
-- Yumuşak hatlı modern sınıfların (premium kupe, üst orta sedan, hatchback) burun yüzeyi birbirine yakın; ayıran far, ızgara ve tampon.
+- Yumuşak hatlı modern sınıfların (premium kupe, üst orta sedan, hatchback) burun yüzeyi birbirine yakın; ayıran far, ızgara ve tampon. Tamponların kendi yüzeyi sade: gerçek araçlardaki kadar çok katmanı ve keskin kırımı yok.
 - Kir ve çıkartma yok. Lastik yanağında yazı yok. Hasarın kendisi (bükülme, kopma kararı) motorun işi; kütüphane yalnızca verisini üretir.
 - Modern far şablonlarının ölçüleri tahmini. Stop, tampon, ayna ve rüzgârlıklar hazır tasarımlardan araca göre üretiliyor; far gibi serbest çizilemiyor.
 - Çok uçta birleşen iki kıvrımda (ör. Corteo'da arka cam dibi) yakın planda tek tek iğne üçgenler var (gövde başına birkaç tane, çoğu 1 mm'den dar).

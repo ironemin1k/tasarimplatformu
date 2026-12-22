@@ -789,7 +789,7 @@ TubDims engineTub(const Ctx& c) {
     double lamp[2] = {lx - 0.03, lz - 0.30};
     // the bonnet's rear corners run back beside the windscreen: the bay itself starts at the scuttle, ahead of the cabin
     double za = c.d.soft ? std::max(qmin + 0.02, std::min(c.d.z_cowl + 0.015, qmax - 0.16)) : qmin + 0.02;
-    return tubDims(c, za, qmax - 0.04, c.d.y_sill + 0.10, lamp);
+    return tubDims(c, za, qmax - 0.04 - 0.10 * c.d.nose_edge, c.d.y_sill + 0.10, lamp);      // clear of a grille that reaches up to the bonnet's edge
 }
 
 TubDims bootTub(const Ctx& c) {
@@ -822,10 +822,11 @@ std::array<BayDef, BAY_COUNT> bayDefs(const Body& b, const Stations& st) {
     auto F = [&b](double s, double t) { return auxFrontPoint(b, s, t); };
     auto R = [&b](double s, double t) { return auxRearPoint(b, s, t); };
     const bool soft = d.soft;
-    B[BAY_HEADLAMP] = {PK_STATIC, [F, soft](double u, double v) {
-                           return soft ? F(lerp(0.44, 0.985, 0.5 * (u + 1)), lerp(0.52, 0.945, 0.5 * (v + 1))) : F(lerp(0.46, 0.96, 0.5 * (u + 1)), lerp(0.55, 0.90, 0.5 * (v + 1)));
+    const double lampTop = 0.945 + 0.035 * d.nose_edge;
+    B[BAY_HEADLAMP] = {PK_STATIC, [F, soft, lampTop](double u, double v) {
+                           return soft ? F(lerp(0.44, 0.985, 0.5 * (u + 1)), lerp(0.52, lampTop, 0.5 * (v + 1))) : F(lerp(0.46, 0.96, 0.5 * (u + 1)), lerp(0.55, 0.90, 0.5 * (v + 1)));
                        }, {0.20, 0.12, 1.0}};
-    double glo = 0.36, ghi = d.style != "supercar" ? 0.86 : 0.72;
+    double glo = 0.36, ghi = d.style != "supercar" ? 0.86 + 0.11 * d.nose_edge : 0.72;
     B[BAY_GRILLE] = {PK_STATIC, [F, glo, ghi](double u, double v) {
                          return F(0.44 * u, lerp(glo, ghi, 0.5 * (v + 1)));
                      }, {0.0, 0.05, 1.0}};

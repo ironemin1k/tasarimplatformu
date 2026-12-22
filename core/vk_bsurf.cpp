@@ -1511,7 +1511,7 @@ EndChart::EndChart(const Body& body, int sgn_) : b(&body), sgn(sgn_) {
         z_end = body.z_fc;
         z_tip = D.z_nose - D.prow;
         y_bot_c = D.y_chin;
-        r_top = D.r_top_f;
+        r_top = D.r_top_f * (1.0 - 0.55 * D.nose_edge);
         r_bot = D.r_chin;
         rake = D.front_rake;
         bow = D.bow_f;
@@ -1582,7 +1582,7 @@ double EndChart::y_side(double tau) const { return yl_end + (ye_end - yl_end) * 
 double EndChart::zc(double tau) const {
     const double h = std::max(y_top_c - y_bot_c, 0.1);
     const double tb = std::min(0.13 / h, 0.30);
-    const double tt = std::min(0.11 / h, 0.28);
+    const double tt = std::min((sgn > 0 ? 0.11 - 0.066 * b->d.nose_edge : 0.11) / h, 0.28);
     double ins = r_bot * eroll((tb - tau) / tb) +
                  r_top * eroll(npclip((tau - (1.0 - tt)) / tt, 0.0, 1.0) / std::hypot(1.0, top_slope * r_top / (tt * h)));
     const double a1 = npclip((tau - tau_bump) / (1.0 - tau_bump), 0.0, 1.0);

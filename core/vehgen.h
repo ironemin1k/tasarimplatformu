@@ -144,6 +144,7 @@ enum ParamId : int {
     P_SIDE_INTAKE,                                  // air intake in the flank ahead of the rear wheels
     P_WINDOW_TRIM,                                  // moulding around the side windows: black, bright, body colour
     P_ENGINE,                                       // what stands in the engine bay (0 = what suits the car)
+    P_NOSE_EDGE,                                    // edge between bonnet and front face: soft roll .. tight fold with lamps and grille right under it
     P_COUNT,
     P_REGION_FIRST = P_NOSE_H, P_REGION_END = P_STYLE, P_REGION_COUNT = P_REGION_END - P_NOSE_H
 };

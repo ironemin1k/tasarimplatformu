@@ -71,6 +71,12 @@ void parallelFor(int n, F&& fn, int serialBelow = 64) {
     Pool::get().run(n - 1, [&] { for (int i; (i = next.fetch_add(1)) < n;) fn(i); });
 }
 
+// The same for many cheap items: handed out in blocks of 32.
+template <class F>
+void parallelBlocks(size_t n, F&& fn) {
+    parallelFor(int((n + 31) / 32), [&](int b) { for (size_t i = size_t(b) * 32, e = std::min(n, i + 32); i < e; ++i) fn(i); }, 4);
+}
+
 double clampd(double v, double a, double b) { return v < a ? a : (v > b ? b : v); }
 
 vector<double> arange(double a, double b, double step) {
@@ -507,14 +513,14 @@ struct Mesher {
         Chart& ch = side;
         ch.h = dn.h; ch.hc = dn.hc;
         ch.mapFn = [this](const V2* uv, size_t n, V3d* out) {
-            for (size_t i = 0; i < n; ++i) {
+            parallelBlocks(n, [&](size_t i) {
                 auto pr = b.side_profile(uv[i].x);
                 out[i] = {interp(uv[i].y, pr->v, pr->x), interp(uv[i].y, pr->v, pr->y), uv[i].x};
                 if (b.d.line > 0.0 || b.d.swage > 0.0 || b.d.scoop > 0.0) out[i].x = b.X(uv[i].x, out[i].y);     // the sampled profile rounds the sharp lines off unevenly
-            }
+            });
         };
         ch.normalFn = [this](const V2* uv, size_t n, V3d* out) {
-            for (size_t i = 0; i < n; ++i) {
+            parallelBlocks(n, [&](size_t i) {
                 double z = uv[i].x;
                 auto pr = b.side_profile(z);
                 double y = interp(uv[i].y, pr->v, pr->y);
@@ -526,7 +532,7 @@ struct Mesher {
                     return Vec3{b.X(zz, yy), yy, zz};
                 };
                 out[i] = toV3(crossUnit(sub(pt(z + EPS_L, th), pt(z - EPS_L, th)), sub(pt(z, th + EPS_A), pt(z, th - EPS_A))));
-            }
+            });
         };
         ch.pointsFn = [this](vector<V2>& pts, vector<double>& spc) {
             const Design& D = b.d;
@@ -646,10 +652,10 @@ struct Mesher {
             return TopEval{x, y, z};
         };
         ch.mapFn = [evalTop](const V2* uv, size_t n, V3d* out) {
-            for (size_t i = 0; i < n; ++i) { TopEval e = evalTop(uv[i].x, uv[i].y, true); out[i] = {e.x, e.y, e.z}; }
+            parallelBlocks(n, [&](size_t i) { TopEval e = evalTop(uv[i].x, uv[i].y, true); out[i] = {e.x, e.y, e.z}; });
         };
         ch.normalFn = [this, evalTop](const V2* uv, size_t n, V3d* out) {
-            for (size_t i = 0; i < n; ++i) {
+            parallelBlocks(n, [&](size_t i) {
                 TopEval e = evalTop(uv[i].x, uv[i].y, false);
                 double z = e.z, x = e.x;
                 double w = clampd(x / std::max(b.x_e(z), 1e-6), 0.0, 1.0);
@@ -657,7 +663,7 @@ struct Mesher {
                 double zf = z + EPS_L, zb = z - EPS_L;
                 Vec3 along{0.0, b.top_y(x, zf) - b.top_y(x, zb), zf - zb};
                 out[i] = toV3(crossUnit(along, sub(pt(z, w + 0.0025), pt(z, w - 0.0025))));
-            }
+            });
         };
         // the plane the triangles are made in: the belt sits at its distance from the centre line
         auto uB = std::make_shared<vector<double>>(gl->size()), xB = std::make_shared<vector<double>>(gl->size());
@@ -934,7 +940,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         if (pc.zb) for (size_t i = 0; i < N; ++i) g[i] = smin(g[i], *pc.zb - Z[i], 0.012);
         Gp->push_back({pc.lab, std::move(g)});
     }
-    const double s_side = 0.060, s_front = 0.035, s_rear = 0.035;
+    const double s_side = 0.060, s_front = 0.035 - 0.022 * D.nose_edge, s_rear = 0.035;
     auto Gh = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(ES[i] - s_side, eF[i] - s_front, 0.06), -sWH[i] - 0.08, 0.05); }));
     auto Gtr = std::make_shared<Field>(N);
     const bool bed = D.open_bed;

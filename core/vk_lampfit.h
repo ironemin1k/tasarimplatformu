@@ -27,7 +27,8 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
 bool triangulateLoops(const std::vector<P2>& P, std::vector<int> outer, std::vector<std::vector<int>> holes, std::vector<std::array<int, 3>>& out);
 void splitLongEdges(std::vector<P2>& P, std::vector<std::array<int, 3>>& T, float maxLen);   // inner edges only; adds points
 
-struct LampLayout2 { float size = 0, x = 0, y = 0, slant = 0; float grilleEdge = 0, shrink = 1; };   // sliders -1..1, grille outer edge (m)
+struct LampLayout2 { float size = 0, x = 0, y = 0, slant = 0; float grilleEdge = 0, shrink = 1, snug = 0; };   // snug 0..1: tilt with the bonnet's edge and move up to it
+   // sliders -1..1, grille outer edge (m)
 
 struct LampMount : SkinGrid {
     bool ok = false;
@@ -65,7 +66,7 @@ struct GrilleMount {
 int grilleCount();
 const char* grilleName(int i);
 std::vector<Material> grilleMaterials(int design);
-GrilleMount mountGrille(int design, const BayPatch& bay, float w, float h, float y, float shrink, int lod);   // sliders -1..1
+GrilleMount mountGrille(int design, const BayPatch& bay, float w, float h, float y, float shrink, int lod, float snug = 0);   // sliders -1..1
 bool cutBodyForGrille(Part& body, GrilleMount& m, std::string* err = nullptr);
 void grilleParts(const GrilleMount& m, int matBase, std::vector<Part>& out);
 

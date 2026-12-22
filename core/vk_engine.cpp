@@ -499,9 +499,15 @@ void covers(const Bay& B, const Lid& lid, Msh& m) {
     std::vector<double> rows; { int a = B.n(9, 3), b = B.n(9, 3); for (int i = 0; i < a; ++i) rows.push_back(mix(zs, zr, double(i) / a)); for (int i = 0; i <= b; ++i) rows.push_back(mix(zr, zEnd, double(i) / b)); }
     const int nA = B.n(9, 3), nB = B.n(20, 6), nz = int(rows.size());
     auto inner = [&](double z) { double x = z < B.t.lz - 0.006 ? xw : std::min(xw, B.t.lx); return std::min(x - 0.006, side(z) - 0.02); };
+    // the tray lies 31 mm under the skin along the bonnet's edge and dips behind it; over lamps that sit right under the edge it stays high
+    const double high = std::min(1.0, 1.5 * B.d.nose_edge);
+    auto depth = [&](double x, double z) {
+        const double k = high * ramp(B.t.lx - 0.20, B.t.lx - 0.08, std::fabs(x)) * ramp(0.44, 0.32, lid.zf(x) - z);
+        return mix(0.031 + 0.026 * ramp(0.03, 0.16, lid.zf(x) - z) * ramp(0, 0.05, side(z) - std::fabs(x)), 0.020, k);
+    };
     auto at = [&](int i, double z) {
         double xi = inner(z), xo = side(z), x = i < nA ? mix(-xo, -xi, double(i) / nA) : i <= nA + nB ? mix(-xi, xi, double(i - nA) / nB) : mix(xi, xo, double(i - nA - nB) / nA);
-        z = std::min(z, lid.zf(x) - 0.010); return V{x, B.top(x, z) - 0.031 - 0.026 * ramp(0.03, 0.16, lid.zf(x) - z) * ramp(0, 0.05, xo - std::fabs(x)), z};
+        z = std::min(z, lid.zf(x) - 0.010); return V{x, B.top(x, z) - depth(x, z), z};
     };
     const int nx = 2 * nA + nB + 1;
     for (int k = 0; k < 2; ++k) {
@@ -513,7 +519,7 @@ void covers(const Bay& B, const Lid& lid, Msh& m) {
     { std::vector<V> e; for (int j = 0; j < nz && rows[size_t(j)] < zr + 1e-6; ++j) e.push_back(at(nA, rows[size_t(j)])); for (int i = nA + 1; i < nA + nB; ++i) e.push_back(at(i, zr)); for (int j = nz - 1; j >= 0; --j) if (rows[size_t(j)] < zr + 1e-6) e.push_back(at(nA + nB, rows[size_t(j)]));
       size_t f0 = m.F.size(); sheet(m, int(e.size()), 2, [&](int i, int j) { V v = e[size_t(i)]; v.y -= j ? 0.022 : 0.0015; return v; }, [&](int, int) { return P; }); size_t f1 = m.F.size(); std::vector<std::array<int, 3>> F(m.F.begin() + long(f0), m.F.begin() + long(f1)); for (auto& q : F) m.tri(q[0], q[2], q[1], P); }
     if (!B.fine) return;
-    auto on = [&](double x, double z, double h) { return V{x, B.top(x, z) - 0.031 - 0.026 * ramp(0.03, 0.16, lid.zf(x) - z) * ramp(0, 0.05, side(z) - std::fabs(x)) + h, z}; };
+    auto on = [&](double x, double z, double h) { return V{x, B.top(x, z) - depth(x, z) + h, z}; };
     for (int i = -2; i <= 2; ++i) for (int r = 0; r < 2; ++r) {      // push clips
         double x = 0.17 * i, z = r ? lid.zf(x) - 0.035 : zr + 0.022; if (z < zr + 0.01) continue;
         plate(m, [=](double a, double c, double h) { return on(x + a, z + c, h); }, circle(0.0085, 14), -0.001, 0.0030, 0.0015, 1, B.m.rubber, B.m.rubber);

@@ -730,7 +730,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     GrilleMount grille;
     int grilleMatBase = int(out.materials.size());
     float grilleShrink = 1.f;
-    auto remountGrille = [&]() { grille = mountGrille(s.geti(P_GRILLE), B.bays[BAY_GRILLE], s.get(P_GRILLE_W), s.get(P_GRILLE_H), s.get(P_GRILLE_Y), grilleShrink, opt.lod); };
+    auto remountGrille = [&]() { grille = mountGrille(s.geti(P_GRILLE), B.bays[BAY_GRILLE], s.get(P_GRILLE_W), s.get(P_GRILLE_H), s.get(P_GRILLE_Y), grilleShrink, opt.lod, B.seams.noseEdge); };
     if (B.hasBays && B.bays[BAY_GRILLE].valid) {
         remountGrille();
         auto gm = grilleMaterials(s.geti(P_GRILLE));
@@ -742,6 +742,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     if (B.hasBays && B.bays[BAY_HEADLAMP].valid) {
         ll.size = s.get(P_HEAD_SIZE); ll.x = s.get(P_HEAD_X); ll.y = s.get(P_HEAD_Y); ll.slant = s.get(P_HEAD_SLANT);
         if (grille.ok) ll.grilleEdge = grille.halfW;
+        ll.snug = B.seams.noseEdge;
         auto lb = lampJob.valid() ? lampJob.get() : lampForCar(s.geti(P_HEADLAMP), s.lamp, opt.lod, &lampErr);
         if (opt.lampError && opt.lampError->empty()) *opt.lampError = lampErr;
         lamp = mountLamp(std::move(lb), B.bays[BAY_HEADLAMP], ll);

@@ -620,6 +620,7 @@ PanelSeams measureSeams(const Body& b, const HalfMesh& hm, const BayPatch& tail,
     for (auto& row : tail.pos) for (auto& p : row) s.yTail = std::min(s.yTail, p[1]);
     s.zTailCorner = float(b.rear->points(0.10, 0.4).z);
     s.yChin = float(b.front->points(1.0, 0.0).y); s.yNose = float(b.front->points(1.0, 1.0).y);
+    s.noseEdge = float(d.nose_edge);
     s.band = band || d.style == "pickup" || d.style == "offroad" || d.style == "van";
     s.ok = true;
     return s;
@@ -871,6 +872,7 @@ void recipeDesign(Design& d, const Spec& s) {
     d.lid_rear = st == BodyStyle::sedan || st == BodyStyle::fastback || st == BodyStyle::fastback_gt || st == BodyStyle::rear_engine;
     if (d.lid_rear) d.gate_x = 0.79;
     d.engine = s.geti(P_ENGINE);
+    d.nose_edge = 0.75 + (g(P_NOSE_EDGE) > 0 ? 0.25 : 0.75) * g(P_NOSE_EDGE);
     if (st == BodyStyle::rear_engine || st == BodyStyle::fastback || st == BodyStyle::fastback_gt) d.ledge_end = d.zR - 0.05;
     d.bow_f = std::max(0.02, d.bow_f + 0.07 * g(P_NOSE_CURVE));
     d.bow_r = std::max(0.012, d.bow_r + (d.gate_rear ? 0.03 : 0.06) * g(P_TAIL_CURVE));
@@ -909,7 +911,7 @@ bool recipeSlider(int p) {
     return (p >= P_NOSE_H && p <= P_PLAN_TAPER) || recipeOnly(p);
 }
 bool recipeOnly(int p) {
-    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || (p >= P_CREASE && p <= P_ENGINE);
+    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || (p >= P_CREASE && p <= P_NOSE_EDGE);
 }
 bool recipeSlidersEnabled() {
     static const bool on = [] { const char* e = std::getenv("VG_RECIPE"); return !e || std::strcmp(e, "0") != 0; }();
