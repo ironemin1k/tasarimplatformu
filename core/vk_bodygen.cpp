@@ -7,6 +7,7 @@
 #include "vk_kit_internal.h"
 #include "vk_bodymesh.h"
 #include "vk_bodyaux.h"
+#include "vk_cabin.h"
 #include <cstdio>
 #include <algorithm>
 #include <array>
@@ -295,7 +296,7 @@ float openAngleFor(const Part& p, int kind, const float pivot[3], const float ax
     return s1 >= s2 ? ang : -ang;
 }
 
-vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vector<Material>& mats) {
+vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vector<Material>& mats, double lodScale, bool cards) {
     const Design& d = b.d;
     auto mat = [&](const char* name) {
         for (size_t i = 0; i < mats.size(); ++i) if (mats[i].name == name) return int(i);
@@ -328,6 +329,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
         return builders[name];
     };
     const int mPaint2 = mat("Paint_Body_2");
+    const auto cabin = cards ? planCabin(b, hm, mat, lodScale) : nullptr;
     auto skinNow = [&](PartBuilder& pb, const vector<char>& m, char mode, int inner) {
         Mesh mm = halfToMesh(P, N, T, m, mode);
         if (hm.upper.empty()) { dropSlivers(mm); pb.addShell(mm, mPaint, inner, mGap); return; }
@@ -541,6 +543,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             Mesh hnd = doorHandle(b, zr, b.y_e(zr) - 0.105, side);
             int hm_ = (d.style == "sedan" || d.style == "fastback") ? mChrome : mPaint;
             addMesh(door, hnd, vector<int>(hnd.F.size(), hm_));
+            if (cabin) todo[&door].push_back([&door, cabin, side, k = dd.lab == LB_DOOR_R] { CabinMesh c = buildDoorCard(*cabin, k, side); door.addMesh({std::move(c.P), std::move(c.N), std::move(c.F)}, c.mat); });
         }
     }
     for (int side : {1, -1}) glass(body, LB_GLASS_SQ, LB_FRIT_SQ, mSide, side > 0 ? 'L' : 'R');
@@ -843,6 +846,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
 
     int donor = a;
     Design d = recipe ? specDesign(a, s, &donor) : resolve(ARCHETYPES[a]);
+    if (recipe) addCabinMaterials(B->mats, d);
     B->recipeShaped = recipe;
     if (recipe) for (int p = 0; p < P_COUNT; ++p) if (recipeSlider(p)) B->baked[p] = s.get(p);
     static const bool prof = std::getenv("VG_PROF") != nullptr;
@@ -871,7 +875,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         } catch (...) { auxErr = std::current_exception(); }
     });
     struct Join { std::thread& t; ~Join() { if (t.joinable()) t.join(); } } joinAux{auxTh};
-    for (auto& g : buildExterior(body, hm, B->mats)) {
+    for (auto& g : buildExterior(body, hm, B->mats, kLodScale[lod], recipe)) {
         KPart kp;
         kp.name = g.name; kp.kind = g.kind; kp.category = KC_EXTERIOR;
         std::memcpy(kp.pivot, g.pivot, sizeof(kp.pivot)); std::memcpy(kp.axis, g.axis, sizeof(kp.axis));
