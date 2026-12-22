@@ -152,26 +152,42 @@ void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, co
                 }
                 q = o; n = m;
             }
-            if (n >= 3 && !lamp.empty()) {      // and it ends just before a lamp's opening
-                std::array<double, 8> d; bool near = false;
-                for (int k = 0; k < n; ++k) { d[size_t(k)] = loopDist(lamp, q[size_t(k)].p, 0.02f) - 0.0050; near |= d[size_t(k)] < 0; }
-                if (near) {
-                    int m = 0;
-                    for (int k = 0; k < n; ++k) {
-                        const Q &a = q[size_t(k)], &b = q[size_t((k + 1) % n)]; double ga = d[size_t(k)], gb = d[size_t((k + 1) % n)];
-                        if (ga >= 0) o[size_t(m++)] = a;
-                        if ((ga > 0 && gb < 0) || (ga < 0 && gb > 0)) { double t = ga / (ga - gb); o[size_t(m++)] = {a.p + (b.p - a.p) * t, a.n + (b.n - a.n) * t, a.f + (b.f - a.f) * t}; }
+            const auto emit = [&](const std::array<Q, 8>& c, int m) {
+                if (m < 3) return;
+                uint32_t base = uint32_t(B.v.size());
+                for (int k = 0; k < m; ++k) {
+                    D3 u = unit(c[size_t(k)].n);
+                    B.v.push_back(vert(c[size_t(k)].p - u * (0.0009 + (kStrip - 0.0009) * besideLamp(lamp, c[size_t(k)].p)), u));
+                }
+                for (int k = 1; k + 1 < m; ++k) B.tri(M.frame, base, base + uint32_t(k), base + uint32_t(k) + 1);
+            };
+            if (n < 3) continue;
+            double nearest = 1e9, edge = 0;
+            if (!lamp.empty()) for (int k = 0; k < n; ++k) {
+                nearest = std::min(nearest, double(loopDist(lamp, q[size_t(k)].p, 0.06f)));
+                D3 e = q[size_t((k + 1) % n)].p - q[size_t(k)].p; edge = std::max(edge, std::sqrt(dot(e, e)));
+            }
+            if (nearest > 0.006 + edge) { emit(q, n); continue; }
+            // it ends just before a lamp's opening: cut in small pieces there, so that the end follows the outline
+            const int N = std::max(1, std::min(8, int(std::ceil(edge / 0.005))));
+            const auto mix = [](const Q& a, const Q& b, double t) { return Q{a.p + (b.p - a.p) * t, a.n + (b.n - a.n) * t, a.f + (b.f - a.f) * t}; };
+            for (int t = 1; t + 1 < n; ++t) {
+                const Q A = q[0], E = q[size_t(t)], F = q[size_t(t) + 1];
+                const auto at = [&](int i, int j) { return i == 0 ? A : mix(mix(A, E, double(i) / N), mix(A, F, double(i) / N), double(j) / i); };
+                for (int i = 0; i < N; ++i) for (int j = 0; j <= 2 * i; ++j) {
+                    const int h = j / 2;
+                    std::array<Q, 8> c{}, w{}; int m = 0;
+                    if (j % 2 == 0) { c[0] = at(i, h); c[1] = at(i + 1, h); c[2] = at(i + 1, h + 1); }
+                    else { c[0] = at(i, h); c[1] = at(i + 1, h + 1); c[2] = at(i, h + 1); }
+                    double d[3]; for (int k = 0; k < 3; ++k) d[k] = loopDist(lamp, c[size_t(k)].p, 0.02f) - 0.0050;
+                    for (int k = 0; k < 3; ++k) {
+                        const double ga = d[k], gb = d[(k + 1) % 3];
+                        if (ga >= 0) w[size_t(m++)] = c[size_t(k)];
+                        if ((ga > 0 && gb < 0) || (ga < 0 && gb > 0)) w[size_t(m++)] = mix(c[size_t(k)], c[size_t((k + 1) % 3)], ga / (ga - gb));
                     }
-                    q = o; n = m;
+                    emit(w, m);
                 }
             }
-            if (n < 3) continue;
-            uint32_t base = uint32_t(B.v.size());
-            for (int k = 0; k < n; ++k) {
-                D3 u = unit(q[size_t(k)].n);
-                B.v.push_back(vert(q[size_t(k)].p - u * (0.0009 + (kStrip - 0.0009) * besideLamp(lamp, q[size_t(k)].p)), u));
-            }
-            for (int k = 1; k + 1 < n; ++k) B.tri(M.frame, base, base + uint32_t(k), base + uint32_t(k) + 1);
         }
     }
 }

@@ -364,8 +364,9 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
         double fw = d.frameW, g = GAP, up = d.frame == FR_LIGHT ? 0.0005 : (d.frame == FR_GLOSS ? 0.0015 : 0.0045);
         int fm = d.frame == FR_LIGHT ? G_LIGHT : (d.frame == FR_PAINT ? G_PAINT : d.frameMat);
         if (d.pattern == PT_PIPE) {   // a tailpipe: rolled edge, steel wall, soot inside
-            double w = 0.0045;
-            sweepRing(frame, R, {{g + 0.004, std::min(0.050, d.depth - 0.003), G_STEEL}, {g + 0.004, -0.014, G_STEEL}, {g + 0.004 + 0.3 * w, -0.0165, G_STEEL}, {g + 0.004 + 0.7 * w, -0.0165, G_STEEL}, {g + 0.004 + w, -0.014, G_STEEL}, {g + 0.004 + w, 0.012, G_SOOT}, {g + 0.004 + w, d.depth - 0.002, G_SOOT}}, -1);
+            double lo = 1e9, hi = -1e9; for (auto& q : d.c) { lo = std::min(lo, double(q[1])); hi = std::max(hi, double(q[1])); }
+            const double fit = std::min(1.0, std::max(0.3, (std::min(double(d.r), 0.5 * (hi - lo)) - g - 0.001) / 0.0085)), q = 0.004 * fit, w = 0.0045 * fit;      // a slim pipe has a thinner wall, or its corners fold
+            sweepRing(frame, R, {{g + q, std::min(0.050, d.depth - 0.003), G_STEEL}, {g + q, -0.014, G_STEEL}, {g + q + 0.3 * w, -0.0165, G_STEEL}, {g + q + 0.7 * w, -0.0165, G_STEEL}, {g + q + w, -0.014, G_STEEL}, {g + q + w, 0.012, G_SOOT}, {g + q + w, d.depth - 0.002, G_SOOT}}, -1);
             continue;
         }
         const double bk = std::min(0.026, d.depth - 0.0035), bk2 = std::min(0.032, d.depth - 0.0025);      // stays in front of the pocket's floor

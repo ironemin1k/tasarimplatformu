@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
         {"Ust orta sinif sedan", "ust_orta_sedan", 5, 4.868f, 1.854f, 1.471f, 2.874f, 0.652f, 0.652f,
          {{"style", 1}, {"crease", 0.5f}, {"swage", 0.7f}, {"doors", 2}, {"box", 0.15f}, {"headlamp", 6}, {"grille", 0}, {"wheel", 5}, {"taillamp", 0}, {"bumper_f", 2}, {"bumper_r", 2}, {"hood_mod", 0}, {"spoiler", 0}, {"paint_r", 0.06f}, {"paint_g", 0.07f}, {"paint_b", 0.09f}}},
         {"90'lar kompakt sedan", "doksanlar_sedan", 3, 4.433f, 1.698f, 1.393f, 2.700f, 0.627f, 0.627f,
-         {{"style", 1}, {"crease", 0.4f}, {"swage", -0.4f}, {"doors", 2}, {"box", 0.7f}, {"roofline", -0.45f}, {"belt", -0.4f}, {"tyre_w", -0.1f}, {"headlamp", 4}, {"grille", 11}, {"wheel", 3}, {"taillamp", 0}, {"bumper_f", 8}, {"bumper_r", 8}, {"hood_mod", 0}, {"spoiler", 0}, {"paint_r", 0.5f}, {"paint_g", 0.07f}, {"paint_b", 0.08f}}},
+         {{"style", 1}, {"crease", 0.4f}, {"swage", -0.4f}, {"doors", 2}, {"box", 0.7f}, {"roofline", -0.45f}, {"belt", -0.4f}, {"tyre_w", -0.1f}, {"headlamp", 1}, {"grille", 18}, {"wheel", 3}, {"taillamp", 0}, {"bumper_f", 8}, {"bumper_r", 8}, {"hood_mod", 0}, {"spoiler", 0}, {"paint_r", 0.5f}, {"paint_g", 0.07f}, {"paint_b", 0.08f}}},
         {"Arkadan motorlu spor", "arkadan_motorlu", 8, 4.519f, 1.852f, 1.298f, 2.450f, 0.672f, 0.700f,
          {{"style", 8}, {"crease", -1.0f}, {"swage", -0.6f}, {"box", -0.6f}, {"fender_f", 0.5f}, {"fender_r", 0.4f}, {"spoiler", 0}, {"headlamp", 0}, {"grille", 19}, {"wheel", 0}, {"taillamp", 1}, {"bumper_f", 6}, {"bumper_r", 6}, {"hood_mod", 0}, {"paint_r", 0.78f}, {"paint_g", 0.62f}, {"paint_b", 0.1f}}},
         {"Onden motorlu GT", "onden_motorlu_gt", 8, 4.656f, 1.974f, 1.301f, 2.670f, 0.690f, 0.700f,
@@ -45,7 +45,7 @@ int main(int argc, char** argv) {
         {"Yolcu minibusu", "yolcu_minibusu", 2, 4.904f, 1.904f, 1.970f, 3.000f, 0.680f, 0.680f,
          {{"style", 10}, {"crease", 0.2f}, {"swage", -0.3f}, {"doors", 2}, {"twotone", 1}, {"headlamp", 5}, {"grille", 18}, {"wheel", 2}, {"taillamp", 5}, {"bumper_f", 11}, {"bumper_r", 9}, {"hood_mod", 0}, {"spoiler", 0}, {"paint_r", 0.62f}, {"paint_g", 0.2f}, {"paint_b", 0.1f}}},
         {"90'lar koseli kupe", "doksanlar_koseli_kupe", 3, 4.600f, 1.785f, 1.360f, 2.665f, 0.653f, 0.653f,
-         {{"style", 1}, {"crease", 0.6f}, {"swage", 0.0f}, {"doors", 1}, {"box", 0.65f}, {"fender_f", 0.3f}, {"fender_r", 0.4f}, {"roofline", -0.1f}, {"headlamp", 4}, {"grille", 18}, {"wheel", 9}, {"taillamp", 3}, {"bumper_f", 9}, {"bumper_r", 8}, {"hood_mod", 0}, {"spoiler", 2}, {"paint_r", 0.16f}, {"paint_g", 0.28f}, {"paint_b", 0.62f}}},
+         {{"style", 1}, {"crease", 0.6f}, {"swage", 0.0f}, {"doors", 1}, {"box", 0.65f}, {"fender_f", 0.3f}, {"fender_r", 0.4f}, {"roofline", -0.1f}, {"headlamp", 3}, {"grille", 18}, {"wheel", 9}, {"taillamp", 3}, {"bumper_f", 9}, {"bumper_r", 8}, {"hood_mod", 0}, {"spoiler", 2}, {"paint_r", 0.16f}, {"paint_g", 0.28f}, {"paint_b", 0.62f}}},
         {"90'lar yuvarlak kupe", "doksanlar_yuvarlak_kupe", 8, 4.515f, 1.810f, 1.275f, 2.550f, 0.645f, 0.645f,
          {{"style", 3}, {"crease", -1.0f}, {"swage", -0.2f}, {"doors", 1}, {"box", -0.8f}, {"fender_f", 0.4f}, {"fender_r", 0.6f}, {"headlamp", 5}, {"grille", 19}, {"wheel", 0}, {"taillamp", 3}, {"bumper_f", 10}, {"bumper_r", 0}, {"hood_mod", 0}, {"spoiler", 2}, {"mirror", 0}, {"paint_r", 0.85f}, {"paint_g", 0.85f}, {"paint_b", 0.84f}}},
     };

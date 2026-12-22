@@ -153,103 +153,169 @@ RIM_DESIGNS = [
 ]
 
 
-def populate_rim_bmesh(bm, radius, width, x_outer_min, design_idx, m_rim, m_barrel):
+def _lathe(bm, prof, n, close_end=False):
+    """Turns prof = [(x, radius, material), ...] around the hub axis; the material of a band is the one of its end point."""
+    rings = []
+    for ia in range(n):
+        a = 2.0 * math.pi * ia / n
+        ca, sa = math.cos(a), math.sin(a)
+        rings.append([bm.verts.new(Vector((r * ca, x, r * sa))) for (x, r, _) in prof])
+    out = []
+    for ia in range(n):
+        ib = (ia + 1) % n
+        for j in range(len(prof) - 1):
+            f = bm.faces.new((rings[ia][j], rings[ib][j], rings[ib][j + 1], rings[ia][j + 1]))
+            f.material_index = prof[j + 1][2]
+            f.smooth = True
+            out.append(f)
+    if close_end:
+        c = bm.verts.new(Vector((0.0, prof[-1][0], 0.0)))
+        for ia in range(n):
+            f = bm.faces.new((rings[ia][-1], rings[(ia + 1) % n][-1], c))
+            f.material_index = prof[-1][2]
+            f.smooth = True
+            out.append(f)
+    return out
+
+
+def _face_towards(faces, want):
+    """Flips faces whose normal disagrees with want(centre)."""
+    for f in faces:
+        f.normal_update()
+        if f.normal.dot(want(f.calc_center_median())) < 0:
+            f.normal_flip()
+
+
+def populate_rim_bmesh(bm, radius, width, x_outer_min, design_idx, m_rim, m_barrel, m_chrome=None, m_cap=None):
     """Populates bm with a detailed 3D wheel rim in left-wheel hub space (+X outward, radius in YZ)."""
     _, n_spokes, style, dish = RIM_DESIGNS[design_idx % len(RIM_DESIGNS)]
+    m_chrome = m_rim if m_chrome is None else m_chrome
+    m_cap = m_barrel if m_cap is None else m_cap
     hw = 0.5 * width
     x_out = max(hw, x_outer_min + 0.010)
     x_in = -hw
+    R = radius
+    away = Vector((0, 1, 0))
+    axis_in = lambda c: Vector((-c.x, 0, -c.z)).normalized() + 0.35 * away
 
-    # 1. Outer lip + deep stepped barrel + center hub boss
-    barrel_prof = [
-        (x_in,        radius * 0.96),
-        (x_in,        radius * 0.90),
-        (x_out - 0.038, radius * 0.89),
-        (x_out - 0.016, radius * 0.95),
-        (x_out,       radius * 1.00),
-        (x_out + 0.004, radius * 0.985),
-        (x_out - 0.010, radius * 0.93),
-    ]
-    N_R = 40
-    brings = []
-    for ia in range(N_R):
-        a = 2.0 * math.pi * ia / N_R
-        ca, sa = math.cos(a), math.sin(a)
-        brings.append([bm.verts.new(Vector((rad * ca, xl, rad * sa))) for (xl, rad) in barrel_prof])
-    for ia in range(N_R):
-        ib = (ia + 1) % N_R
-        for j in range(len(barrel_prof) - 1):
-            f = bm.faces.new((brings[ia][j], brings[ib][j], brings[ib][j + 1], brings[ia][j + 1]))
-            f.material_index = m_rim if j >= 3 else m_barrel
-            f.smooth = True
+    # 1. Barrel with drop centre, stepped lip and rounded outer edge
+    barrel = _lathe(bm, [
+        (x_in,           R * 0.965, m_barrel), (x_in + 0.002,   R * 0.925, m_barrel), (x_in + 0.010,   R * 0.905, m_barrel),
+        (x_in + 0.060,   R * 0.880, m_barrel), (x_out - 0.052,  R * 0.880, m_barrel), (x_out - 0.034,  R * 0.900, m_barrel),
+        (x_out - 0.030,  R * 0.908, m_rim),    (x_out - 0.0285, R * 0.918, m_rim),    (x_out - 0.0265, R * 0.930, m_rim),
+        (x_out - 0.012,  R * 0.942, m_rim),    (x_out - 0.002,  R * 0.952, m_rim),    (x_out + 0.0025, R * 0.960, m_rim),
+        (x_out + 0.004,  R * 0.970, m_rim),    (x_out + 0.0032, R * 0.984, m_rim),    (x_out,          R * 0.996, m_rim),
+        (x_out - 0.004,  R * 1.000, m_rim)], 80)
+    _face_towards(barrel, axis_in)
 
-    # Center hub cylinder + lug recess
-    r_hub = radius * 0.25
-    x_hub_face = x_out - dish
-    hub_prof = [
-        (x_hub_face - 0.045, r_hub * 0.92),
-        (x_hub_face,         r_hub),
-        (x_hub_face + 0.004, r_hub * 0.65),
-        (x_hub_face - 0.014, r_hub * 0.36),
-        (x_hub_face - 0.014, 0.008),
-    ]
-    hrings = []
-    for ia in range(30):
-        a = 2.0 * math.pi * ia / 30
-        ca, sa = math.cos(a), math.sin(a)
-        hrings.append([bm.verts.new(Vector((rad * ca, xl, rad * sa))) for (xl, rad) in hub_prof])
-    for ia in range(30):
-        ib = (ia + 1) % 30
-        for j in range(len(hub_prof) - 1):
-            f = bm.faces.new((hrings[ia][j], hrings[ib][j], hrings[ib][j + 1], hrings[ia][j + 1]))
-            f.material_index = m_rim if j < 3 else m_barrel
-            f.smooth = True
+    # 2. Hub: rounded shoulder, bolt trough, centre cap
+    r_hub = R * 0.285
+    xh = x_out - dish
+    hub = _lathe(bm, [
+        (xh - 0.046, r_hub * 0.90, m_barrel), (xh - 0.008, r_hub * 0.98, m_rim), (xh - 0.003, r_hub * 0.965, m_rim),
+        (xh - 0.0006, r_hub * 0.94, m_rim), (xh, r_hub * 0.90, m_rim), (xh - 0.0008, r_hub * 0.875, m_rim),
+        (xh - 0.0105, r_hub * 0.845, m_rim), (xh - 0.0125, r_hub * 0.82, m_rim), (xh - 0.0125, r_hub * 0.50, m_rim),
+        (xh - 0.011, r_hub * 0.475, m_rim), (xh - 0.002, r_hub * 0.455, m_rim), (xh - 0.0004, r_hub * 0.435, m_rim),
+        (xh - 0.0004, r_hub * 0.405, m_rim), (xh - 0.0016, r_hub * 0.395, m_barrel), (xh - 0.0016, r_hub * 0.385, m_barrel),
+        (xh + 0.0002, r_hub * 0.375, m_cap), (xh + 0.0014, r_hub * 0.30, m_cap), (xh + 0.0024, r_hub * 0.15, m_cap),
+        (xh + 0.0027, r_hub * 0.05, m_cap)], 48, close_end=True)
+    _face_towards(hub, lambda c: away + 0.6 * Vector((c.x, 0, c.z)).normalized() if math.hypot(c.x, c.z) > r_hub * 0.93 else away)
 
-    # 2. 3D Sculpted Spokes (clearing caliper face cleanly!)
-    r_s0 = r_hub * 0.88
-    r_s1 = radius * 0.935
-
-    def add_spoke(ang0, ang1_tip, w_base, w_tip, thick_x):
-        secs = []
-        NS = 6
-        for k in range(NS):
-            t = k / (NS - 1)
-            rr = r_s0 + (r_s1 - r_s0) * t
-            ang = ang0 + (ang1_tip - ang0) * t
-            hw_ang = (w_base + (w_tip - w_base) * t) / max(0.05, rr)
-            # Bow spoke slightly outward at mid-radius to guarantee generous brake caliper clearance!
-            xf = (x_hub_face + (x_out - 0.006 - x_hub_face) * t) + 0.010 * math.sin(math.pi * t)
-            xb = xf - thick_x
+    # Five wheel bolts in the trough, clear of the walls
+    n_bolt = 6 if style == "offroad" else 5
+    for b in range(n_bolt):
+        ab = 2.0 * math.pi * (b + 0.5) / n_bolt
+        cx, cz, x0, rb = 0.66 * r_hub * math.cos(ab), 0.66 * r_hub * math.sin(ab), xh - 0.0130, 0.0088
+        rows = [(x0, rb * 1.22, 24), (x0 + 0.0022, rb * 1.22, 24), (x0 + 0.0030, rb * 1.12, 24), (x0 + 0.0032, rb, 6),
+                (x0 + 0.0098, rb, 6), (x0 + 0.0112, rb * 0.86, 24), (x0 + 0.0116, rb * 0.5, 24)]
+        rings = []
+        for xr, rr, k in rows:
             ring = []
-            for da, xx in ((-hw_ang, xb), (hw_ang, xb), (hw_ang * 0.78, xf), (-hw_ang * 0.78, xf)):
-                aa = ang + da
-                ring.append(bm.verts.new(Vector((rr * math.cos(aa), xx, rr * math.sin(aa)))))
+            for i in range(12):
+                t = 2.0 * math.pi * i / 12
+                h = rr * (math.cos(math.pi / 6) / math.cos((t % (math.pi / 3)) - math.pi / 6) if k == 6 else 1.0)
+                ring.append(bm.verts.new(Vector((cx + h * math.cos(t), xr, cz + h * math.sin(t)))))
+            rings.append(ring)
+        fs = []
+        for i in range(len(rings) - 1):
+            for j in range(12):
+                fs.append(bm.faces.new((rings[i][j], rings[i][(j + 1) % 12], rings[i + 1][(j + 1) % 12], rings[i + 1][j])))
+        fs.append(bm.faces.new(rings[-1]))
+        for f in fs:
+            f.material_index = m_chrome
+            f.smooth = True
+        _face_towards(fs, lambda c, cx=cx, cz=cz: Vector((c.x - cx, 0, c.z - cz)) * 60.0 + away * 0.5)
+
+    # 3. Spokes: rounded section, soft roots at hub and rim, optional groove along the face
+    r_s0, r_s1 = r_hub * 0.90, R * 0.950
+
+    def add_spoke(ang_of, w_base, w_tip, thick, groove=0.0, bow=0.009, root=0.010, tip=0.012, lean=0.0, sink=0.0):
+        NS = 15
+        secs = []
+        for k in range(NS):
+            t = 0.5 - 0.5 * math.cos(math.pi * k / (NS - 1))
+            rr = r_s0 + (r_s1 - r_s0) * t
+            hwid = w_base + (w_tip - w_base) * t + root * math.exp(-t / 0.085) + tip * math.exp(-(1 - t) / 0.075)
+            xf = (xh - 0.0010 - sink * (1 - t)) + (x_out - 0.0150 - xh) * t ** 1.25 + bow * math.sin(math.pi * t)
+            th = thick * (1.0 - 0.18 * math.sin(math.pi * t))
+            g = groove * math.sin(math.pi * min(1.0, max(0.0, (t - 0.06) / 0.86))) ** 2
+            ang = ang_of(t)
+            # half section (width fraction, depth): flat face, small round, slanted flank, round back
+            dip = [(u, g * math.cos(0.5 * math.pi * u / 0.80) ** 2) for u in ((0.0, 0.16, 0.32, 0.48, 0.64) if groove > 0 else (0.0, 0.45))]
+            half = dip + [(0.80, 0.0), (0.92, 0.0004), (0.97, 0.0013), (1.0, 0.0034), (0.97, 0.55 * th), (0.80, 0.90 * th), (0.62, th)]
+            pts = [(-u, d) for (u, d) in reversed(half[1:])] + half
+            ring = []
+            for u, d in pts:
+                aa = ang + (u * hwid + lean * d) / rr
+                ring.append(bm.verts.new(Vector((rr * math.cos(aa), xf - d, rr * math.sin(aa)))))
             secs.append(ring)
+        n = len(secs[0])
+        fs = []
         for k in range(NS - 1):
-            for j in range(4):
-                jn = (j + 1) % 4
-                f = bm.faces.new((secs[k][j], secs[k + 1][j], secs[k + 1][jn], secs[k][jn]))
-                f.material_index = m_rim if j >= 1 else m_barrel
+            for j in range(n):
+                f = bm.faces.new((secs[k][j], secs[k + 1][j], secs[k + 1][(j + 1) % n], secs[k][(j + 1) % n]))
+                f.material_index = m_barrel if j == n - 1 else m_rim
                 f.smooth = True
+                fs.append(f)
+        mid = [sum((v.co for v in q), Vector()) / n for q in secs]
+        _face_towards(fs, lambda c: c - min(mid, key=lambda m: (m - c).length_squared))
 
     for sp in range(n_spokes):
-        base_a = 2.0 * math.pi * sp / n_spokes
+        base = 2.0 * math.pi * (sp + (0.5 if style in ("split", "yspoke") else 0.0)) / n_spokes
         if style == "split":
-            add_spoke(base_a - 0.07, base_a - 0.14, 0.014, 0.011, 0.022)
-            add_spoke(base_a + 0.07, base_a + 0.14, 0.014, 0.011, 0.022)
+            for sg in (-1, 1):
+                add_spoke(lambda t, sg=sg: base + sg * (0.150 - 0.012 * t), 0.0095, 0.0085, 0.026, bow=0.008, root=0.005)
         elif style == "yspoke":
-            add_spoke(base_a, base_a - 0.16, 0.018, 0.011, 0.022)
-            add_spoke(base_a, base_a + 0.16, 0.018, 0.011, 0.022)
+            for sg in (-1, 1):
+                add_spoke(lambda t, sg=sg: base + sg * (0.030 + 0.175 * t ** 1.35), 0.0100, 0.0080, 0.025, root=0.006, sink=0.0012 if sg > 0 else 0.0)
         elif style == "turbine":
-            add_spoke(base_a, base_a + 0.24, 0.024, 0.018, 0.020)
+            add_spoke(lambda t: base + 0.30 * t ** 1.2, 0.0200, 0.0160, 0.024, groove=0.0045, lean=0.35)
         elif style == "muscle":
-            add_spoke(base_a, base_a, 0.032, 0.024, 0.028)
+            add_spoke(lambda t: base, 0.0270, 0.0210, 0.030, groove=0.0060, bow=0.004)
         elif style == "offroad":
-            add_spoke(base_a, base_a, 0.036, 0.032, 0.026)
-        elif style in ("rally", "dish"):
-            add_spoke(base_a, base_a, 0.030, 0.026, 0.018)
+            add_spoke(lambda t: base, 0.0300, 0.0270, 0.030, groove=0.0080, bow=0.002)
+        elif style == "star":
+            add_spoke(lambda t: base, 0.0190, 0.0260, 0.027, groove=0.0050)
+        elif style == "dish":
+            add_spoke(lambda t: base, 0.0115, 0.0125, 0.024, bow=0.002, root=0.005, tip=0.010)
+        elif style == "rally":
+            add_spoke(lambda t: base, 0.0110, 0.0190, 0.022, groove=0.0030, bow=0.004, root=0.004, tip=0.008)
+        elif style == "luxury":
+            add_spoke(lambda t: base, 0.0070, 0.0090, 0.023, root=0.004, tip=0.010)
         else:
-            add_spoke(base_a, base_a, 0.020 if n_spokes <= 6 else 0.012, 0.014 if n_spokes <= 6 else 0.010, 0.022)
+            add_spoke(lambda t: base, 0.0100, 0.0095, 0.024, root=0.006)
+
+    # Bead lock bolts of the off-road wheel
+    if style == "offroad":
+        for b in range(18):
+            ab = 2.0 * math.pi * (b + 0.5) / 18
+            rings = [[bm.verts.new(Vector((0.947 * R * math.cos(ab) + q * math.cos(2 * math.pi * i / 10), x_out - 0.012 + h, 0.947 * R * math.sin(ab) + q * math.sin(2 * math.pi * i / 10))))
+                      for i in range(10)] for h, q in ((0.0, 0.0052), (0.0098, 0.0052), (0.0112, 0.0040))]
+            fs = [bm.faces.new((rings[i][j], rings[i][(j + 1) % 10], rings[i + 1][(j + 1) % 10], rings[i + 1][j])) for i in range(2) for j in range(10)] + [bm.faces.new(rings[-1])]
+            for f in fs:
+                f.material_index = m_chrome
+                f.smooth = True
+            _face_towards(fs, lambda c, ab=ab: Vector((c.x - 0.947 * R * math.cos(ab), 0, c.z - 0.947 * R * math.sin(ab))) * 60.0 + away * 0.5)
 
 
 # =============================================================================
@@ -273,6 +339,10 @@ def export_mod_glb(name, slot, flags, out_path, build_fn):
             mod = obj.modifiers.new("Subd", 'SUBSURF')
             mod.levels = subd
             mod.render_levels = subd
+        elif subd < 0:                       # exact mesh with its own bevel rows: flat faces stay flat
+            mod = obj.modifiers.new("WN", 'WEIGHTED_NORMAL')
+            mod.keep_sharp = False
+            mod.weight = 60
     bm.free()
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     bpy.ops.export_scene.gltf(
@@ -313,13 +383,12 @@ def generate_all_modules(out_dir):
         bm = bmesh.new()
         mr = ensure_mat(obj, mats["Rim_Main"])
         mb = ensure_mat(obj, mats["Rim_Barrel_Dark"])
-        populate_rim_bmesh(bm, 0.260, 0.225, 0.085, wi, mr, mb)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        populate_rim_bmesh(bm, 0.260, 0.225, 0.085, wi, mr, mb, ensure_mat(obj, mats["Chrome"]), ensure_mat(obj, mats["Plastic_Black_Gloss"]))
         bm.to_mesh(mesh)
         bm.free()
         for p in mesh.polygons: p.use_smooth = True
-        mod = obj.modifiers.new("Subd", 'SUBSURF')
-        mod.levels = 1; mod.render_levels = 1
+        mod = obj.modifiers.new("WN", 'WEIGHTED_NORMAL')
+        mod.keep_sharp = False; mod.weight = 60
         wfile = f"wheel_{wi:02d}.glb"
         bpy.ops.export_scene.gltf(filepath=os.path.join(wheels_dir, wfile), export_format='GLB',
                                   export_yup=True, export_apply=True, export_normals=True, export_materials='EXPORT')
@@ -645,50 +714,60 @@ def generate_all_modules(out_dir):
             w0 = 0.0025
 
             cap_mat = mchr if st == "classic" else mpaint
-            # Stalk(s) from door mount (w0) out to mirror housing (w = 0.07..0.18)
+            # Stalk(s) from the door mount out into the housing: smooth curve, wide foot
+            def stalk(f0, f1, mat):
+                secs = []
+                for k in range(11):
+                    t = k / 10.0
+                    e = t * t * (3 - 2 * t)
+                    foot = math.exp(-t / 0.10)
+                    q = [f0[i] + (f1[i] - f0[i]) * (e if i < 2 else t) for i in range(4)]
+                    secs.append(rounded_rect_ring(q[0], q[1], q[2] * (1 + 0.18 * foot), q[3] * (1 + 0.25 * foot), w0 + (f1[4]) * t, corner=0.48))
+                add_loft(bm, secs, mat, closed_ring=True, cap_start=True, cap_end=True)
             if st == "gt":
                 for dv in (-0.62, -0.40):
-                    s0 = rounded_rect_ring(0.15, dv, 0.26, 0.07, w0, corner=0.35)
-                    s1 = rounded_rect_ring(-0.06, dv + 0.42, 0.20, 0.06, w0 + 0.085, corner=0.35)
-                    add_loft(bm, [s0, s1], mgloss, closed_ring=True, cap_start=True)
+                    stalk((0.15, dv, 0.26, 0.07), (-0.06, dv + 0.42, 0.20, 0.06, 0.085), mgloss)
             else:
-                s0 = rounded_rect_ring(0.12, -0.52, 0.40, 0.17, w0, corner=0.35)
-                s1 = rounded_rect_ring(-0.04, -0.06, 0.28, 0.14, w0 + 0.080, corner=0.35)
-                add_loft(bm, [s0, s1], mchr if st == "classic" else mgloss, closed_ring=True, cap_start=True)
+                stalk((0.12, -0.52, 0.40, 0.17), (-0.04, -0.06, 0.28, 0.14, 0.080), mchr if st == "classic" else mgloss)
 
-            # Sculpted Mirror Cap Housing extending in w (outward +X) from 0.055 to 0.195 m,
-            # with aerodynamic nose pointing forward (+u) and mirror glass facing rearward (-u)!
             hv = 0.74 if st == "suv" else (0.52 if st == "classic" else 0.58)
             w_end = 0.255 if st == "suv" else (0.205 if st == "classic" else 0.240)
-            sq = 1.0 if st == "classic" else (0.50 if st == "suv" else 0.68)
+            sq = 1.0 if st == "classic" else (0.62 if st == "suv" else 0.76)
+            NA, u0, u1 = 44, -0.16, 0.54
+            hw0, w_mid = 0.5 * (w_end - 0.055), 0.5 * (0.055 + w_end)
 
-            # Loft along u from rear mirror glass face (u = -0.55) to aerodynamic front cap tip (u = +0.55)
-            def cap_sec(u_val, scale_vw, w_mid):
-                hw = 0.5 * (w_end - 0.055) * scale_vw
-                hvv = hv * scale_vw
-                pts = []
-                for k in range(32):
-                    a = 2.0 * math.pi * k / 32
-                    ca, sa = math.cos(a), math.sin(a)          # superellipse: round (1.0) to square (0.5)
-                    pts.append((u_val, 0.26 + hvv * math.copysign(abs(sa) ** sq, sa), w_mid + hw * math.copysign(abs(ca) ** sq, ca)))
-                return pts
+            def cap_pt(u_val, scale, a, e, dw=0.0):          # superellipse section: round (1.0) to square (0.5)
+                ca, sa = math.cos(a), math.sin(a)
+                return (u_val, 0.26 + hv * scale * math.copysign(abs(sa) ** e, sa), w_mid + dw + hw0 * scale * math.copysign(abs(ca) ** e, ca))
 
-            w_mid = 0.5 * (0.055 + w_end)
-            c_rear_in = cap_sec(-0.46, 0.86, w_mid)
-            c_rear = cap_sec(-0.52, 0.96, w_mid)
-            c_mid  = cap_sec(-0.08, 1.00, w_mid)
-            c_fwd  = cap_sec( 0.36, 0.72, w_mid - 0.008)
-            c_tip  = cap_sec( 0.52, 0.20, w_mid - 0.015)
-            add_loft(bm, [c_rear, c_mid, c_fwd, c_tip], cap_mat, closed_ring=True, cap_end=True)
-            add_loft(bm, [c_rear_in, c_rear], mgloss, closed_ring=True)
-            # Reflective Mirror Glass Pane recessed slightly inside rear bezel!
-            g_ctr = cap_sec(-0.47, 0.10, w_mid)
-            add_loft(bm, [g_ctr, c_rear_in], mglass, closed_ring=True, cap_start=True)
+            def dome(q, a, grow=1.0):                        # q 0 widest section .. 1 nose: one dome, round at the nose
+                scale = max(0.0, 1.0 - q ** 2.3) ** (1 / 2.0)
+                return cap_pt(u0 + (u1 - u0) * q, scale * grow, a, sq + (1.0 - sq) * q * q, -0.014 * q * q)
 
-            # Integrated LED Turn Signal strip on front cap (modern aero & SUV mirrors)
+            ang = [2.0 * math.pi * (k + 0.5) / NA for k in range(NA)]
+            secs = [[cap_pt(u, sc, a, sq) for a in ang] for (u, sc) in ((-0.515, 0.925), (-0.530, 0.940), (-0.530, 0.955), (-0.515, 0.966), (-0.44, 0.978), (-0.30, 0.993))]
+            NQ = 15
+            secs += [[dome(math.sin(0.5 * math.pi * i / NQ), a) for a in ang] for i in range(NQ)]
+            rings = add_loft(bm, secs, cap_mat, closed_ring=True)
+            nose = bm.verts.new(v_bl(*dome(1.0, 0.0)))
+            for j in range(NA):
+                f = bm.faces.new((rings[-1][j], nose, rings[-1][(j + 1) % NA]))
+                f.material_index = cap_mat
+                f.smooth = True
+            # Black inner bezel, glass set back behind it
+            add_loft(bm, [[cap_pt(u, sc, a, sq) for a in ang] for (u, sc) in ((-0.460, 0.895), (-0.505, 0.900), (-0.515, 0.910), (-0.515, 0.925))], mgloss, closed_ring=True)
+            add_loft(bm, [[cap_pt(-0.470, sc, a, sq) for a in ang] for sc in (0.02, 0.45, 0.897)], mglass, closed_ring=True, cap_start=True)
+
+            # Turn signal: a slim lens that follows the housing from the nose to the outer end
             if st in ("aero", "suv"):
-                add_bar_3d(bm, 0.30, 0.26, 0.20, 0.27, 0.07, w_mid + 0.02, w_end + 0.003, mturn)
-            return 1
+                nq, prof = 14, ((-0.105, 0.985), (-0.100, 1.012), (-0.085, 1.020), (-0.015, 1.020), (0.0, 1.012), (0.005, 0.985))
+                rows = []
+                for i in range(nq + 1):
+                    t = i / nq
+                    grow_end = 0.985 if i in (0, nq) else None
+                    rows.append([dome(0.10 + 0.66 * t, a0 - 0.10, grow_end if grow_end else g) for (a0, g) in prof])
+                add_loft(bm, rows, mturn, closed_ring=False)
+            return -1
 
         meta = export_mod_glb(mname, 7, MODF_MIRRORED, os.path.join(mods_dir, mfile), make_mr)
         manifest["mods"].append(meta)
