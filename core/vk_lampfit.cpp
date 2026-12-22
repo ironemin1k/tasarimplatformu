@@ -1,3 +1,7 @@
+#include <unordered_set>
+#include <cstdlib>
+#include <cstdio>
+#include <chrono>
 // vk_lampfit.cpp - fitting a far atölyesi lamp into a body (see vk_lampfit.h)
 #include "vk_lampfit.h"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
@@ -43,35 +47,70 @@ double segSeg2(const P2& a, const P2& b, const P2& c, const P2& d) {
 
 using Tri = std::array<int, 3>;
 
-// edge flips towards Delaunay; edges with one triangle (the outline and the cut) stay
+// edge flips towards Delaunay; edges with one triangle (the outline and the cut) stay. Lawson's algorithm: one edge
+// table, a work list of edges to check, and the four outer edges of every flip go back on the list.
 void delaunayFlips(const std::vector<P2>& P, std::vector<Tri>& out) {
-    for (int pass = 0; pass < 12; ++pass) {
-        std::unordered_map<uint64_t, std::pair<int, int>> E;
-        auto key = [](int a, int b) { return (uint64_t(std::min(a, b)) << 32) | uint32_t(std::max(a, b)); };
-        for (int t = 0; t < int(out.size()); ++t) for (int e = 0; e < 3; ++e) {
-            auto it = E.emplace(key(out[t][e], out[t][(e + 1) % 3]), std::make_pair(t, -1));
-            if (!it.second) it.first->second.second = t;
-        }
-        std::vector<char> used(out.size(), 0); int flips = 0;
-        for (auto& kv : E) {
-            int t0 = kv.second.first, t1 = kv.second.second;
-            if (t1 < 0 || used[t0] || used[t1]) continue;
-            int a = int(kv.first >> 32), b = int(uint32_t(kv.first)), c = -1, d = -1;
-            for (int v : out[t0]) if (v != a && v != b) c = v;
-            for (int v : out[t1]) if (v != a && v != b) d = v;
-            if (c < 0 || d < 0 || c == d) continue;
-            auto ang = [&](int o, int p, int q) {
-                double ux = double(P[p][0]) - P[o][0], uy = double(P[p][1]) - P[o][1], vx = double(P[q][0]) - P[o][0], vy = double(P[q][1]) - P[o][1];
-                return std::atan2(std::fabs(ux * vy - uy * vx), ux * vx + uy * vy);
+    auto key = [](int a, int b) { return (uint64_t(uint32_t(std::min(a, b))) << 32) | uint32_t(std::max(a, b)); };
+    std::unordered_map<uint64_t, std::array<int, 2>> E;
+    E.reserve(out.size() * 2);
+    for (int t = 0; t < int(out.size()); ++t) for (int e = 0; e < 3; ++e) {
+        auto it = E.emplace(key(out[t][e], out[t][(e + 1) % 3]), std::array<int, 2>{t, -1});
+        if (!it.second) it.first->second[1] = t;
+    }
+    std::vector<uint64_t> work;
+    work.reserve(E.size());
+    for (int t = 0; t < int(out.size()); ++t) for (int e = 0; e < 3; ++e) {   // in triangle order: deterministic
+        uint64_t k = key(out[t][e], out[t][(e + 1) % 3]);
+        auto it = E.find(k);
+        if (it->second[1] >= 0 && it->second[0] == t) work.push_back(k);
+    }
+    std::reverse(work.begin(), work.end());
+    auto has = [&](int t, int v) { return out[t][0] == v || out[t][1] == v || out[t][2] == v; };
+    auto swapOwner = [&](int a, int b, int from, int to) {
+        auto it = E.find(key(a, b));
+        if (it == E.end()) return;
+        if (it->second[0] == from) it->second[0] = to; else if (it->second[1] == from) it->second[1] = to;
+    };
+    size_t budget = out.size() * 40 + 64;
+    while (!work.empty() && budget--) {
+        uint64_t k = work.back(); work.pop_back();
+        auto it = E.find(k);
+        if (it == E.end()) continue;
+        int t0 = it->second[0], t1 = it->second[1];
+        if (t1 < 0) continue;
+        int a = int(k >> 32), b = int(uint32_t(k)), c = -1, d = -1;
+        if (!has(t0, a) || !has(t0, b) || !has(t1, a) || !has(t1, b)) continue;
+        for (int v : out[t0]) if (v != a && v != b) c = v;
+        for (int v : out[t1]) if (v != a && v != b) d = v;
+        if (c < 0 || d < 0 || c == d) continue;
+        {   // sin(alpha + beta) clearly above zero: the opposite angles sum to less than pi
+            auto sc = [&](int o, double& sn, double& cs) {
+                double ux = double(P[a][0]) - P[o][0], uy = double(P[a][1]) - P[o][1], vx = double(P[b][0]) - P[o][0], vy = double(P[b][1]) - P[o][1];
+                double l = std::sqrt((ux * ux + uy * uy) * (vx * vx + vy * vy));
+                if (l < 1e-300) return false;
+                sn = std::fabs(ux * vy - uy * vx) / l; cs = (ux * vx + uy * vy) / l;
+                return true;
             };
-            if (ang(c, a, b) + ang(d, a, b) <= 3.14159265358979 + 1e-6) continue;
-            double o1 = orient(P[c], P[d], P[b]), o2 = orient(P[d], P[c], P[a]);
-            if (o1 * o2 <= 0 || std::fabs(o1) < 1e-13 || std::fabs(o2) < 1e-13) continue;
-            Tri n0{c, d, b}, n1{d, c, a};
-            if (o1 < 0) { std::swap(n0[0], n0[1]); std::swap(n1[0], n1[1]); }
-            out[t0] = n0; out[t1] = n1; used[t0] = used[t1] = 1; ++flips;
+            double s1, c1, s2, c2;
+            if (sc(c, s1, c1) && sc(d, s2, c2) && s1 * c2 + c1 * s2 > 1e-9) continue;
         }
-        if (!flips) break;
+        auto ang = [&](int o, int p, int q) {
+            double ux = double(P[p][0]) - P[o][0], uy = double(P[p][1]) - P[o][1], vx = double(P[q][0]) - P[o][0], vy = double(P[q][1]) - P[o][1];
+            return std::atan2(std::fabs(ux * vy - uy * vx), ux * vx + uy * vy);
+        };
+        if (ang(c, a, b) + ang(d, a, b) <= 3.14159265358979 + 1e-6) continue;
+        double o1 = orient(P[c], P[d], P[b]), o2 = orient(P[d], P[c], P[a]);
+        if (o1 * o2 <= 0 || std::fabs(o1) < 1e-13 || std::fabs(o2) < 1e-13) continue;
+        if (E.count(key(c, d))) continue;                // c-d is already an edge elsewhere: flipping would fold the sheet
+        Tri n0{c, d, b}, n1{d, c, a};
+        if (o1 < 0) { std::swap(n0[0], n0[1]); std::swap(n1[0], n1[1]); }
+        out[t0] = n0; out[t1] = n1;
+        E.erase(it);
+        E[key(c, d)] = {t0, t1};
+        // t0 now holds b-c (had it) and b-d (was t1's); t1 holds a-d (had it) and a-c (was t0's)
+        swapOwner(b, d, t1, t0);
+        swapOwner(a, c, t0, t1);
+        for (uint64_t q : {key(a, c), key(c, b), key(b, d), key(d, a)}) work.push_back(q);
     }
 }
 
@@ -410,6 +449,14 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
 // outline and the cut. loopZ: height of the old surface at every loop point.
 bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, float zMin, std::vector<std::vector<float>>* loopZ, std::string* err) {
     auto fail = [&](const char* m) { if (err) *err = m; return false; };
+    static const bool prof = std::getenv("VG_PROF") != nullptr;
+    auto tp = std::chrono::high_resolution_clock::now();
+    auto mark = [&](const char* w) {
+        if (!prof) return;
+        auto t = std::chrono::high_resolution_clock::now();
+        std::fprintf(stderr, "        sheet %-10s %6.1f ms\n", w, std::chrono::duration<double, std::milli>(t - tp).count());
+        tp = t;
+    };
     float bx0 = 1e9f, bx1 = -1e9f, by0 = 1e9f, by1 = -1e9f;
     for (auto& L : loops) for (auto& q : L) { bx0 = std::min(bx0, q[0]); bx1 = std::max(bx1, q[0]); by0 = std::min(by0, q[1]); by1 = std::max(by1, q[1]); }
     const float eps = 0.0015f;
@@ -431,6 +478,7 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
         }
         cand.push_back(int(t));
     }
+    mark("cand");
     if (cand.empty()) return fail("sac bulunamadı");
     // weld by position: normals and materials may split vertices
     std::map<std::array<int, 3>, int> weld; std::vector<P2> P; std::vector<uint32_t> rep;
@@ -444,6 +492,7 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
     std::vector<Tri> T;
     for (int t : cand) T.push_back({vid(p.indices[3 * size_t(t)]), vid(p.indices[3 * size_t(t) + 1]), vid(p.indices[3 * size_t(t) + 2])});
     if (face < 0) for (auto& t : T) std::swap(t[1], t[2]);        // work with CCW triangles in (x, y)
+    mark("weld");
     std::vector<char> hit(T.size(), 0);
     for (size_t i = 0; i < T.size(); ++i) {
         const P2 q[3] = {P[T[i][0]], P[T[i][1]], P[T[i][2]]};
@@ -461,6 +510,7 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
             if (hit[i]) break;
         }
     }
+    mark("hit");
     // a needle that points the wrong way overlaps its neighbours: they go together
     {
         std::map<std::pair<int, int>, std::vector<int>> E;
@@ -480,6 +530,7 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
             if (more.empty()) break;
         }
     }
+    mark("needles");
     // outline of the touched triangles; widen it where it pinches to a point
     std::vector<std::vector<int>> chains;
     for (int round = 0; ; ++round) {
@@ -503,10 +554,31 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
         }
         break;
     }
-    // the old sheet at a point: position and normal
+    mark("outline");
+    // the old sheet at a point: position and normal. The touched triangles are binned on a grid; each cell lists them
+    // in index order, so the first hit is the one a scan over all of them would find.
+    float gx0 = 1e9f, gy0 = 1e9f, gx1 = -1e9f, gy1 = -1e9f;
+    for (size_t i = 0; i < T.size(); ++i) if (hit[i]) for (int k = 0; k < 3; ++k) {
+        gx0 = std::min(gx0, P[T[i][k]][0]); gx1 = std::max(gx1, P[T[i][k]][0]); gy0 = std::min(gy0, P[T[i][k]][1]); gy1 = std::max(gy1, P[T[i][k]][1]);
+    }
+    const float gc = 0.008f;
+    const int gnx = std::max(1, std::min(512, int((gx1 - gx0) / gc) + 1)), gny = std::max(1, std::min(512, int((gy1 - gy0) / gc) + 1));
+    const float gsx = gnx / std::max(1e-6f, gx1 - gx0), gsy = gny / std::max(1e-6f, gy1 - gy0);
+    auto cellX = [&](float x) { return std::max(0, std::min(gnx - 1, int((x - gx0) * gsx))); };
+    auto cellY = [&](float y) { return std::max(0, std::min(gny - 1, int((y - gy0) * gsy))); };
+    std::vector<std::vector<int>> grid(size_t(gnx) * size_t(gny));
+    for (size_t i = 0; i < T.size(); ++i) if (hit[i]) {
+        const P2 &a = P[T[i][0]], &b = P[T[i][1]], &c = P[T[i][2]];
+        const float pad = 2e-4f;
+        int i0 = cellX(std::min(a[0], std::min(b[0], c[0])) - pad), i1 = cellX(std::max(a[0], std::max(b[0], c[0])) + pad);
+        int j0 = cellY(std::min(a[1], std::min(b[1], c[1])) - pad), j1 = cellY(std::max(a[1], std::max(b[1], c[1])) + pad);
+        for (int j = j0; j <= j1; ++j) for (int k = i0; k <= i1; ++k) grid[size_t(j) * size_t(gnx) + size_t(k)].push_back(int(i));
+    }
     auto sample = [&](const P2& q, Vertex& v) {
         bool found = false;
-        for (size_t i = 0; i < T.size() && !found; ++i) if (hit[i]) {
+        if (q[0] < gx0 - 1e-3f || q[0] > gx1 + 1e-3f || q[1] < gy0 - 1e-3f || q[1] > gy1 + 1e-3f) return false;
+        for (int i : grid[size_t(cellY(q[1])) * size_t(gnx) + size_t(cellX(q[0]))]) if (hit[size_t(i)]) {
+            if (found) break;
             const P2 &a = P[T[i][0]], &b = P[T[i][1]], &c = P[T[i][2]];
             double A = orient(a, b, c); if (std::fabs(A) < 1e-11) continue;
             double w0 = orient(b, c, q) / A, w1 = orient(c, a, q) / A, w2 = 1 - w0 - w1;
@@ -521,6 +593,7 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
         }
         return found;
     };
+    mark("grid");
     // new points along the cut
     size_t nOld = P.size();
     std::vector<Vertex> fresh;
@@ -537,6 +610,7 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
         if (areaOf(loops[l]) > 0) std::reverse(r.begin(), r.end());   // holes run clockwise
         rings.push_back(r);
     }
+    mark("rings");
     // one band per outline
     std::vector<Tri> add; size_t placed = 0;
     std::vector<std::vector<int>> islands;             // untouched metal enclosed by the touched band (V lamps): runs clockwise
@@ -564,10 +638,15 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
         double want = areaOf(L);
         for (auto& h : hs) { std::vector<P2> q; for (int v : h) q.push_back(P[v]); want += areaOf(q); }
         std::vector<Tri> tr;
+        mark("band prep");
         if (!triangulate(P, c, hs, tr)) return fail("kesim örülemedi");
+        mark("band tri");
         double got = 0; for (auto& t : tr) got += 0.5 * orient(P[t[0]], P[t[1]], P[t[2]]);
         if (std::fabs(got - want) > 1e-6 + 1e-3 * std::fabs(want)) return fail("kesim alanı tutmuyor");
-        // a long edge of the new band would cut the corner of a curved sheet: split until the band lies on it
+        // a long edge of the new band would cut the corner of a curved sheet: split until the band lies on it.
+        // An edge found flat enough (or too short) stays so: its end points never move, so it is not sampled again.
+        std::unordered_set<uint64_t> settled;
+        double tFlip = 0;
         for (int pass = 0; pass < 10; ++pass) {
             std::map<std::pair<int, int>, std::array<int, 2>> E;
             for (int t = 0; t < int(tr.size()); ++t) for (int e = 0; e < 3; ++e) {
@@ -580,15 +659,17 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
             for (auto& kv : E) {
                 int t0 = kv.second[0], t1 = kv.second[1], a = kv.first.first, b = kv.first.second;
                 if (t1 < 0 || used[t0] || used[t1]) continue;
+                const uint64_t ek = (uint64_t(uint32_t(a)) << 32) | uint32_t(b);
+                if (settled.count(ek)) continue;
                 float za = zOf(a), zb = zOf(b), dev = 0, len = std::hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]);
-                if (len < 0.004f) continue;
+                if (len < 0.004f) { settled.insert(ek); continue; }
                 Vertex mid{}; bool ok = true;
                 for (float t : {0.25f, 0.75f, 0.5f}) {
                     P2 q{P[a][0] + t * (P[b][0] - P[a][0]), P[a][1] + t * (P[b][1] - P[a][1])};
                     if (!sample(q, mid)) { ok = false; break; }
                     dev = std::max(dev, std::fabs(mid.pos[2] - (za + t * (zb - za))));
                 }
-                if (!ok || dev < 0.00006f) continue;
+                if (!ok || dev < 0.00006f) { settled.insert(ek); continue; }
                 int n = int(P.size()); P.push_back({mid.pos[0], mid.pos[1]}); fresh.push_back(mid);
                 for (int t : {t0, t1}) {
                     Tri o = tr[t], x = o, y = o;
@@ -597,11 +678,17 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
                 }
                 ++splits;
             }
+            if (prof) std::fprintf(stderr, "          split pass %d: %d splits, %zu tris\n", pass, splits, tr.size());
             if (!splits) break;
+            auto tf = std::chrono::high_resolution_clock::now();
             delaunayFlips(P, tr);
+            tFlip += std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - tf).count();
         }
+        if (prof) std::fprintf(stderr, "          flips %.1f ms\n", tFlip);
+        mark("band split");
         add.insert(add.end(), tr.begin(), tr.end());
     }
+    mark("bands");
     if (placed != rings.size()) return fail("kesim sacla örtüşmüyor");
     // write back
     std::vector<char> gone(nt, 0); int mat = -1;
@@ -628,16 +715,28 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
         if (ns.indexCount) subs.push_back(ns);
     }
     p.indices.swap(idx); p.submeshes.swap(subs);
+    mark("write");
+    if (prof) std::fprintf(stderr, "        sheet: %zu candidates, %zu loop points\n", T.size(), [&] { size_t n = 0; for (auto& L : loops) n += L.size(); return n; }());
     return true;
 }
 
 bool cutBodyForLamp(Part& body, LampMount& m, std::string* err) {
     if (!m.ok) return false;
+    static const bool prof = std::getenv("VG_PROF") != nullptr;
+    auto tp = std::chrono::high_resolution_clock::now();
+    auto mark = [&](const char* w) {
+        if (!prof) return;
+        auto t = std::chrono::high_resolution_clock::now();
+        std::fprintf(stderr, "      lamp %-10s %6.1f ms\n", w, std::chrono::duration<double, std::milli>(t - tp).count());
+        tp = t;
+    };
     Part work = body;
+    mark("copy");
     float zLow = 1e9f;
     for (auto& L : m.cut) for (auto& q : L) zLow = std::min(zLow, m.skin(q[0], q[1]));
     float zMin = zLow - 0.06f;
     m.correct(work, zMin - 0.1f);
+    mark("correct");
     for (int side = 0; side < 2; ++side) {
         auto flip = [&](std::vector<std::vector<P2>> v) { if (side) for (auto& L : v) for (auto& q : L) q[0] = -q[0]; return v; };
         if (!cutSheet(work, flip(m.cut), +1, zMin, &m.skinZ[side], err) || !cutSheet(work, flip(m.cutInner), -1, zMin, nullptr, err)) { m.ok = false; return false; }
@@ -645,6 +744,7 @@ bool cutBodyForLamp(Part& body, LampMount& m, std::string* err) {
         for (size_t l = 0; l < m.cut.size(); ++l)
             for (size_t i = 0; i < m.cut[l].size(); ++i) { d += m.skinZ[side][l][i] - m.skin(m.cut[l][i][0], m.cut[l][i][1]); ++n; }
         m.dz[side] = float(d / double(std::max<size_t>(1, n)));
+        mark(side ? "side R" : "side L");
     }
     body = std::move(work);
     return true;

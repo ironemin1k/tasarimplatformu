@@ -4,6 +4,7 @@
 #include "vehgen.h"
 #include "vk_format.h"
 #include "vk_shape.h"
+#include "vk_kit_internal.h"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
 #include <chrono>
 #include <memory>
@@ -17,56 +18,6 @@
 #include <unordered_map>
 
 namespace vg {
-
-// ------------------------------------------------------------------ kit structures
-struct KMesh {
-    uint32_t nv = 0;
-    float qmin[3], qext[3];
-    const uint8_t* vb = nullptr; uint32_t vbLen = 0;
-    struct Lod { uint32_t ic = 0; std::vector<Submesh> subs; const uint8_t* ib = nullptr; uint32_t ibLen = 0; };
-    std::vector<Lod> lods;
-};
-struct KPart {
-    std::string name;
-    int kind = 0, category = 0;
-    float pivot[3], axis[3], openAngle = 0;
-    KMesh mesh;
-};
-struct KBody {
-    std::string name, desc;
-    float anchors[A_COUNT];
-    float hubs[4][3];
-    float tyreR[2], tyreW[2], rimR[2], rimX0[2], rimX1[2];
-    uint8_t factory[P_COUNT];
-    bool hasShape = false;
-    bool hasBays = false;
-    BayPatch bays[BAY_COUNT];
-    mutable std::vector<float> shapeL;
-    std::vector<Material> mats;
-    std::vector<Socket> sockets;
-    std::vector<KPart> parts;
-};
-struct KWheel {
-    std::string name;
-    float radius, x0, x1;
-    std::vector<Material> mats;
-    KPart rim;
-};
-struct KMod {
-    std::string name;
-    int slot = 0;
-    uint8_t flags = 0;
-    float refSpanU = 1.f, refSpanV = 1.f, refDepth = 0.03f;
-    std::vector<Material> mats;
-    std::vector<KPart> parts;
-};
-struct Kit {
-    std::vector<std::vector<uint8_t>> blobs;   // decompressed
-    std::vector<KBody> bodies;
-    std::vector<KWheel> wheels;
-    std::vector<KMod> mods[MS_COUNT];
-    size_t fileSize = 0;
-};
 
 static bool readMesh(ByteReader& r, KMesh& m) {
     m.nv = r.u32();
@@ -254,7 +205,7 @@ Spec factorySpec(const Kit& k, int body) {
 }
 
 // decode one LOD of a kit mesh into a Part (positions/normals in kit space)
-static bool decodeMesh(const KMesh& m, int lod, Part& out) {
+bool decodeMesh(const KMesh& m, int lod, Part& out) {
     if (m.lods.empty()) return false;
     lod = std::min(lod, int(m.lods.size()) - 1);
     const KMesh::Lod& L = m.lods[lod];
@@ -622,7 +573,13 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     };
     VehicleMesh out;
     if (kit.bodies.empty()) return out;
-    const KBody& B = kit.bodies[std::min<int>(s.geti(P_BODY), int(kit.bodies.size()) - 1)];
+    const KBody* Bp = &kit.bodies[std::min<int>(s.geti(P_BODY), int(kit.bodies.size()) - 1)];
+    std::shared_ptr<const KBody> genBody;   // keeps a runtime generated body alive for this build
+    if (opt.runtimeBody) {
+        genBody = generatedBody(kit, opt.recipeBase ? *opt.recipeBase : s, opt.lod, opt.lampError);
+        if (genBody) Bp = genBody.get();
+    }
+    const KBody& B = *Bp;
     const KWheel* W = kit.wheels.empty() ? nullptr : &kit.wheels[std::min<int>(s.geti(P_WHEEL), int(kit.wheels.size()) - 1)];
     const float* A = B.anchors;
 
@@ -636,10 +593,12 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     float baseH = std::max(0.9f, A[A_ROOF_Y]);
     float belt = A[A_BELT_Y];
 
-    float kW = 1.f + s.get(P_WHEELBASE);
-    float kF = 1.f + s.get(P_FRONT_OH);
-    float kR = 1.f + s.get(P_REAR_OH);
-    float kRoof = 1.f + s.get(P_ROOF);
+    // a body generated from its recipe already has the proportions and region shapes in its geometry
+    auto sv = [&](int p) { return (B.recipeShaped && recipeSlider(p)) ? s.get(p) - B.baked[p] : s.get(p); };
+    float kW = 1.f + sv(P_WHEELBASE);
+    float kF = 1.f + sv(P_FRONT_OH);
+    float kR = 1.f + sv(P_REAR_OH);
+    float kRoof = 1.f + sv(P_ROOF);
 
     // Enforce golden wheelbase-to-wheel-diameter envelope [3.20, 4.70]
     float midSpan = std::max(0.25f, baseWB - 2.f * (aF + aR) * 0.5f);
@@ -655,7 +614,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     if (targetH > 2.72f * DW) kRoof = std::min(1.30f, (2.72f * DW - belt) / greenH);
 
     Bend bend;
-    bend.sx = 1.f + s.get(P_WIDTH);
+    bend.sx = 1.f + sv(P_WIDTH);
     const float band = 0.16f;
     auto zSlope = [&](float z) {
         float front = Bend::smooth(zF + aF, zF + aF + band, z);
@@ -676,9 +635,10 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     // ---- 2. Coupled region & silhouette field
     ShapeBody sb = makeShapeBody(B);
     ShapeField field;
-    if (B.hasShape) {
-        float vals[P_REGION_COUNT];
-        for (int i = 0; i < P_REGION_COUNT; ++i) vals[i] = s.get(P_REGION_FIRST + i);
+    float vals[P_REGION_COUNT];
+    bool anyRegion = false;
+    for (int i = 0; i < P_REGION_COUNT; ++i) { vals[i] = sv(P_REGION_FIRST + i); anyRegion |= vals[i] != 0.f; }
+    if (B.hasShape && (anyRegion || !B.recipeShaped)) {   // a recipe body carries its own region shapes: only a difference is bent on
         if (B.shapeL.empty()) B.shapeL = ShapeField::measure(sb);
         field.build(sb, vals, &B.shapeL);
     }
@@ -768,7 +728,8 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         if (kp.category == KC_INTERIOR && !opt.interior) continue;
         if (kp.category == KC_UNDERBODY && !opt.underbody) continue;
         Part p;
-        if (!decodeMesh(kp.mesh, opt.lod, p)) continue;
+        if (kp.decoded) p = *kp.decoded;
+        else if (!decodeMesh(kp.mesh, opt.lod, p)) continue;
         p.name = kp.name; p.kind = kp.kind; p.openAngle = kp.openAngle;
         vgMark(kp.name.c_str());
         if ((lamp.ok || grille.ok) && kp.kind == PK_STATIC && kp.name == "Body") {
@@ -779,7 +740,8 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             {
                 uintptr_t kid = uintptr_t(&kit);
                 key.assign((const uint8_t*)&kid, (const uint8_t*)&kid + sizeof(kid));
-                key.push_back(uint8_t(&B - kit.bodies.data())); key.push_back(uint8_t(opt.lod));
+                key.push_back(uint8_t(B.genKey ? 255 : &B - kit.bodies.data())); key.push_back(uint8_t(opt.lod));
+                key.insert(key.end(), (const uint8_t*)&B.genKey, (const uint8_t*)&B.genKey + sizeof(B.genKey));
                 for (int q : {P_HEADLAMP, P_HEAD_SIZE, P_HEAD_X, P_HEAD_Y, P_HEAD_SLANT, P_GRILLE, P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y}) key.push_back(s.q[q]);
                 key.insert(key.end(), s.lamp.begin(), s.lamp.end());
             }
@@ -793,15 +755,18 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                     // the cut can fail on an unlucky meeting of the lamp's outline and the sheet's triangles: a slightly
                     // smaller lamp meets other triangles
                     std::string why;
-                    for (int tries = 0; !cutBodyForLamp(p, lamp, &why) && tries < 6; ++tries) {
+                    int lampTries = 0;
+                    for (; !cutBodyForLamp(p, lamp, &why) && lampTries < 6; ++lampTries) {
                         ll.shrink *= 0.983f;
                         lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll);
                     }
+                    vgMark(lampTries ? "lampcut (retried)" : "lampcut");
                     if (!lamp.ok) errs = why;
                 }
                 if (grille.ok) {
                     std::string why;
                     for (int tries = 0; !cutBodyForGrille(p, grille, &why) && tries < 6; ++tries) { grilleShrink *= 0.987f; remountGrille(); }
+                    vgMark("grillecut");
                     if (!grille.ok) errs = "ızgara: " + why;
                 }
                 if (opt.lampError && !errs.empty()) *opt.lampError = errs;
@@ -987,7 +952,8 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         for (const KPart& kp : B.parts) {
             if (kp.category != 3 + axle) continue;
             Part p;
-            if (!decodeMesh(kp.mesh, opt.lod, p)) continue;
+            if (kp.decoded) p = *kp.decoded;
+            else if (!decodeMesh(kp.mesh, opt.lod, p)) continue;
             p.name = kp.name; p.kind = kp.kind;
             if (kp.kind == PK_WHEEL_ROT) {
                 for (auto& v : p.verts) {

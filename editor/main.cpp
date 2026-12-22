@@ -103,6 +103,7 @@ struct App {
     double lastLatency = 0;     // seconds from an edit to its car on screen
 };
 static App A;
+static bool gRuntimeBody = true;    // the body is generated from its recipe at runtime (vk_bodygen); --kit: the baked kit bodies
 
 // ------------------------------------------------------------------ background building
 // The car is built on a worker thread so the window never waits for it: a slider sends the newest spec, the worker
@@ -115,19 +116,21 @@ struct Worker {
     bool quit = false;
     // request
     bool hasReq = false; Spec req; int reqLod = 0; uint64_t reqSerial = 0;
+    bool reqHasBase = false; Spec reqBase;   // runtime bodies: generate from this spec while a slider is dragged
     // result
     bool hasRes = false; VehicleMesh res; int resLod = 0; uint64_t resSerial = 0; double resMs = 0; std::string resErr;
     void start(std::shared_ptr<Kit> kit) {
         th = std::thread([this, kit] {
             for (;;) {
-                Spec s; int lod; uint64_t serial;
+                Spec s, base; int lod; uint64_t serial; bool hasBase;
                 {
                     std::unique_lock<std::mutex> g(m);
                     cv.wait(g, [&] { return quit || hasReq; });
                     if (quit) return;
-                    s = req; lod = reqLod; serial = reqSerial; hasReq = false;
+                    s = req; lod = reqLod; serial = reqSerial; hasReq = false; base = reqBase; hasBase = reqHasBase;
                 }
-                GenOptions o; o.lod = lod;
+                GenOptions o; o.lod = lod; o.runtimeBody = gRuntimeBody;
+                if (hasBase) o.recipeBase = &base;
                 std::string err; o.lampError = &err;
                 auto t0 = std::chrono::high_resolution_clock::now();
                 VehicleMesh mesh = assemble(*kit, s, o);
@@ -137,9 +140,10 @@ struct Worker {
             }
         });
     }
-    void submit(const Spec& s, int lod, uint64_t serial) {
+    void submit(const Spec& s, int lod, uint64_t serial, const Spec* base = nullptr) {
         std::lock_guard<std::mutex> g(m);
         req = s; reqLod = lod; reqSerial = serial; hasReq = true;
+        reqHasBase = base != nullptr; if (base) reqBase = *base;
         cv.notify_one();
     }
     void stop() {
@@ -172,7 +176,7 @@ struct StatsWorker {
                 }
                 size_t t[4] = {}; double ms4[4] = {}; size_t vb = 0, gb = 0; bool stale = false;
                 for (int l = 0; l < 4 && !stale; ++l) {
-                    GenOptions o; o.lod = l;
+                    GenOptions o; o.lod = l; o.runtimeBody = gRuntimeBody;
                     auto t0 = std::chrono::high_resolution_clock::now();
                     auto mm = assemble(*kit, s, o);
                     ms4[l] = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
@@ -886,9 +890,14 @@ static void regenerateIfNeeded() {
     if (L.shown) { L.shown = false; A.dirty = true; A.shownLod = -1; A.camGoal = L.carCam; }
     bool dragging = A.editingSlider || ImGui::IsMouseDown(0);
     int want = dragging ? 2 : 0;
+    // generated bodies: during a drag every frame bends the body generated for the spec from before the drag
+    static Spec settled = A.spec;
+    static bool haveSettled = false;
+    if (!dragging || !haveSettled) { settled = A.spec; haveSettled = true; }
+    const Spec* base = (gRuntimeBody && dragging) ? &settled : nullptr;
     if (A.sync) {
         if (!A.dirty && A.shownLod <= want) return;
-        GenOptions o; o.lod = want;
+        GenOptions o; o.lod = want; o.runtimeBody = gRuntimeBody;
         auto t0 = std::chrono::high_resolution_clock::now();
         std::string lampErr; o.lampError = &lampErr;
         A.mesh = assemble(*A.kit, A.spec, o);
@@ -902,7 +911,7 @@ static void regenerateIfNeeded() {
     }
     // send the newest state; a finer LOD is asked for once the slider is let go
     if (A.dirty || (A.shownLod > want && gPendingLod != want)) {
-        gBuild.submit(A.spec, want, ++gSerial);
+        gBuild.submit(A.spec, want, ++gSerial, base);
         if (gSubmitT.size() <= gSerial) gSubmitT.resize(gSerial + 1, 0.0);
         gSubmitT[gSerial] = now();
         gPendingLod = want;
@@ -946,7 +955,7 @@ static void updateStats() {
     if (!A.statsDirty || now() - A.lastEdit < 0.8 || A.editingSlider) return;
     A.statsDirty = false;
     for (int l = 0; l < 4; ++l) {
-        GenOptions o; o.lod = l;
+        GenOptions o; o.lod = l; o.runtimeBody = gRuntimeBody;
         auto t0 = std::chrono::high_resolution_clock::now();
         auto m = assemble(*A.kit, A.spec, o);
         A.lodMs[l] = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
@@ -981,6 +990,8 @@ int main(int argc, char** argv) {
         else if (a == "--trunk" && i + 1 < argc) A.trunkGoal = float(std::atof(argv[++i]));
         else if (a == "--noui") noUI = true;
         else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
+        else if (a == "--gen") gRuntimeBody = true;
+        else if (a == "--kit") gRuntimeBody = false;
         else if (a == "--bench" && i + 1 < argc) benchFrames = std::atoi(argv[++i]);
         else if (a == "--region" && i + 1 < argc) { A.region = std::atoi(argv[++i]); A.regionScroll = true; }
         else if (a == "--set" && i + 1 < argc) shotSets.push_back(argv[++i]);
@@ -1058,7 +1069,7 @@ int main(int argc, char** argv) {
     // body and wheel thumbnails
     if (!noUI) {
         Camera tc; tc.yaw = 0.80f; tc.pitch = 0.10f; tc.dist = 8.4f; tc.fov = 30.f; tc.target[1] = 0.62f;
-        GenOptions o; o.lod = 1;
+        GenOptions o; o.lod = 1; o.runtimeBody = gRuntimeBody;
         for (int i = 0; i < kitBodyCount(*A.kit); ++i) {
             auto m = assemble(*A.kit, factorySpec(*A.kit, i), o);
             A.thumbs.push_back(A.R.renderThumbnail(m, 400, 225, tc, 0));

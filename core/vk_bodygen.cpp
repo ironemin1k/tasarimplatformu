@@ -1,0 +1,750 @@
+// vk_bodygen.cpp - runtime body generator: recipe -> KBody.
+//
+// Port of tools/blender_gen/body_builder.py (panels with 10 mm sheet thickness and closed edges, the flange behind
+// every shut line, hinges, glass, door handles) on top of vk_bodymesh (half mesh with labels). The exterior skin is
+// generated here; at this stage the cabin, underbody, tyres, brakes, bays, anchors and materials still come from the
+// kit body of the same archetype (they match it exactly while the recipe is the archetype's own).
+#include "vk_kit_internal.h"
+#include "vk_bodymesh.h"
+#include "vk_bodyaux.h"
+#include <cstdio>
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <list>
+#include <mutex>
+#include <unordered_map>
+#include <unordered_set>
+
+namespace vg {
+
+namespace {
+using namespace gen;
+using std::vector;
+
+const double SHEET = 0.010;
+const double kPi = 3.14159265358979323846;
+const float kLodScale[4] = {1.0f, 1.5f, 2.2f, 3.4f};
+
+Vec3 vsub(Vec3 a, Vec3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+Vec3 vadd(Vec3 a, Vec3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+Vec3 vmul(Vec3 a, double s) { return {a.x * s, a.y * s, a.z * s}; }
+Vec3 vcross(Vec3 a, Vec3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
+double vdot(Vec3 a, Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+Vec3 vunit(Vec3 a) { double l = std::sqrt(vdot(a, a)); return l > 1e-20 ? vmul(a, 1.0 / l) : Vec3{0, 0, 0}; }
+
+// ------------------------------------------------------------------ meshes
+struct Mesh {                      // indexed triangles with per-vertex normals
+    vector<Vec3> P, N;
+    vector<std::array<int, 3>> F;
+};
+
+// body_builder.half_to_mesh: 'S' half + mirror welded on x = 0, 'L' left half, 'R' mirrored copy only
+Mesh halfToMesh(const vector<Vec3>& P, const vector<Vec3>& N, const vector<std::array<int, 3>>& T, const vector<char>& mask, char mode) {
+    Mesh m;
+    vector<int> remap(P.size(), -1);
+    for (size_t k = 0; k < T.size(); ++k) {
+        if (!mask[k]) continue;
+        std::array<int, 3> f;
+        for (int c = 0; c < 3; ++c) {
+            int i = T[k][size_t(c)];
+            if (remap[size_t(i)] < 0) { remap[size_t(i)] = int(m.P.size()); m.P.push_back(P[size_t(i)]); m.N.push_back(N[size_t(i)]); }
+            f[size_t(c)] = remap[size_t(i)];
+        }
+        m.F.push_back(f);
+    }
+    if (mode == 'R') {
+        for (auto& p : m.P) p.x = -p.x;
+        for (auto& n : m.N) n.x = -n.x;
+        for (auto& f : m.F) std::swap(f[1], f[2]);
+    } else if (mode == 'S') {
+        size_t n = m.P.size(), nf = m.F.size();
+        vector<int> idx(2 * n);
+        for (size_t i = 0; i < 2 * n; ++i) idx[i] = int(i);
+        for (size_t i = 0; i < n; ++i) if (std::fabs(m.P[i].x) < 1e-7) idx[n + i] = int(i);
+        for (size_t i = 0; i < n; ++i) { m.P.push_back({-m.P[i].x, m.P[i].y, m.P[i].z}); m.N.push_back({-m.N[i].x, m.N[i].y, m.N[i].z}); }
+        for (size_t k = 0; k < nf; ++k) {
+            auto f = m.F[k];
+            m.F.push_back({idx[size_t(f[0]) + n], idx[size_t(f[2]) + n], idx[size_t(f[1]) + n]});
+        }
+        // drop the unused mirrored centre vertices
+        vector<int> used(m.P.size(), -1);
+        Mesh o;
+        for (auto& f : m.F) {
+            std::array<int, 3> g;
+            for (int c = 0; c < 3; ++c) {
+                int i = f[size_t(c)];
+                if (used[size_t(i)] < 0) { used[size_t(i)] = int(o.P.size()); o.P.push_back(m.P[size_t(i)]); o.N.push_back(m.N[size_t(i)]); }
+                g[size_t(c)] = used[size_t(i)];
+            }
+            o.F.push_back(g);
+        }
+        return o;
+    }
+    return m;
+}
+
+void dropSlivers(Mesh& m) {
+    vector<std::array<int, 3>> keep;
+    for (auto& f : m.F) {
+        Vec3 n = vcross(vsub(m.P[size_t(f[1])], m.P[size_t(f[0])]), vsub(m.P[size_t(f[2])], m.P[size_t(f[0])]));
+        if (0.5 * std::sqrt(vdot(n, n)) >= 1e-9) keep.push_back(f);
+    }
+    m.F.swap(keep);
+}
+
+// Part under construction: vertices + one index list per material
+struct PartBuilder {
+    Part part;
+    std::unordered_map<int, vector<uint32_t>> byMat;
+    uint32_t addVert(Vec3 p, Vec3 n) {
+        Vertex v{};
+        v.pos[0] = float(p.x); v.pos[1] = float(p.y); v.pos[2] = float(p.z);
+        Vec3 u = vunit(n);
+        v.nrm[0] = float(u.x); v.nrm[1] = float(u.y); v.nrm[2] = float(u.z);
+        part.verts.push_back(v);
+        return uint32_t(part.verts.size() - 1);
+    }
+    void tri(int mat, uint32_t a, uint32_t b, uint32_t c) { auto& L = byMat[mat]; L.push_back(a); L.push_back(b); L.push_back(c); }
+    // single-sided mesh, one material per face
+    void addMesh(const Mesh& m, const vector<int>& faceMat) {
+        uint32_t base = uint32_t(part.verts.size());
+        for (size_t i = 0; i < m.P.size(); ++i) addVert(m.P[i], m.N[i]);
+        for (size_t k = 0; k < m.F.size(); ++k) tri(faceMat[k], base + uint32_t(m.F[k][0]), base + uint32_t(m.F[k][1]), base + uint32_t(m.F[k][2]));
+    }
+    // body_builder.shell: outer skin (mat 0), inner skin along the exact normals (mat 1), rim (mat 2)
+    void addShell(const Mesh& m, int matOuter, int matInner, int matRim, double t = SHEET) {
+        uint32_t bo = uint32_t(part.verts.size());
+        for (size_t i = 0; i < m.P.size(); ++i) addVert(m.P[i], m.N[i]);
+        uint32_t bi = uint32_t(part.verts.size());
+        for (size_t i = 0; i < m.P.size(); ++i) addVert(vsub(m.P[i], vmul(m.N[i], t)), vmul(m.N[i], -1.0));
+        std::unordered_set<uint64_t> E;
+        auto key = [](int a, int b) { return (uint64_t(uint32_t(a)) << 32) | uint32_t(b); };
+        for (auto& f : m.F) for (int k = 0; k < 3; ++k) E.insert(key(f[size_t(k)], f[size_t((k + 1) % 3)]));
+        for (auto& f : m.F) {
+            tri(matOuter, bo + uint32_t(f[0]), bo + uint32_t(f[1]), bo + uint32_t(f[2]));
+            tri(matInner, bi + uint32_t(f[0]), bi + uint32_t(f[2]), bi + uint32_t(f[1]));
+        }
+        // rim: its own vertices (a hard edge against both skins), normals averaged along the rim
+        std::unordered_map<int, uint32_t> ro, ri;
+        vector<std::array<int, 2>> rimE;
+        for (auto& f : m.F) for (int k = 0; k < 3; ++k) {
+            int a = f[size_t(k)], b = f[size_t((k + 1) % 3)];
+            if (!E.count(key(b, a))) rimE.push_back({a, b});
+        }
+        std::unordered_map<int, Vec3> rn;
+        for (auto& e : rimE) {
+            Vec3 d = vsub(m.P[size_t(e[1])], m.P[size_t(e[0])]);
+            Vec3 n = vunit(vcross(d, m.N[size_t(e[0])]));   // outward from the panel edge
+            rn[e[0]] = vadd(rn[e[0]], n); rn[e[1]] = vadd(rn[e[1]], n);
+        }
+        auto rv = [&](std::unordered_map<int, uint32_t>& map, int a, bool inner) {
+            auto it = map.find(a);
+            if (it != map.end()) return it->second;
+            Vec3 p = inner ? vsub(m.P[size_t(a)], vmul(m.N[size_t(a)], t)) : m.P[size_t(a)];
+            uint32_t v = addVert(p, rn[a]);
+            map.emplace(a, v);
+            return v;
+        };
+        for (auto& e : rimE) {
+            int a = e[0], b = e[1];
+            // (b, a, a+n), (b, a+n, b+n)
+            uint32_t B0 = rv(ro, b, false), A0 = rv(ro, a, false), A1 = rv(ri, a, true), B1 = rv(ri, b, true);
+            tri(matRim, B0, A0, A1);
+            tri(matRim, B0, A1, B1);
+        }
+    }
+    Part finish(const std::string& name, int kind) {
+        vector<int> mats;
+        for (auto& kv : byMat) mats.push_back(kv.first);
+        std::sort(mats.begin(), mats.end());
+        part.indices.clear(); part.submeshes.clear();
+        for (int mt : mats) {
+            auto& L = byMat[mt];
+            if (L.empty()) continue;
+            part.submeshes.push_back({mt, uint32_t(part.indices.size()), uint32_t(L.size())});
+            part.indices.insert(part.indices.end(), L.begin(), L.end());
+        }
+        part.name = name; part.kind = kind;
+        return std::move(part);
+    }
+};
+
+// body_builder.door_handle: a slim flush dome that follows the flank, 1.2 mm clear of the sheet
+Mesh doorHandle(const Body& b, double z0, double y0, int side) {
+    const int RI = 8, SE = 40;
+    vector<Vec3> V;
+    for (int i = 0; i <= RI; ++i) {
+        double r = std::sin(0.5 * kPi * i / RI), c = std::cos(0.5 * kPi * i / RI);
+        for (int k = 0; k < SE; ++k) {
+            double a = 2.0 * kPi * k / SE, ca = std::cos(a), sa = std::sin(a);
+            double qz = 0.095 * r * std::copysign(std::pow(std::fabs(ca), 0.62), ca);
+            double qy = 0.0145 * r * std::copysign(std::pow(std::fabs(sa), 0.80), sa);
+            double h = 0.0012 + 0.0125 * std::pow(c, 0.8);
+            double z = z0 + qz, y = y0 + qy, e = 0.002;
+            double xz = (b.X(z + e, y) - b.X(z - e, y)) / (2 * e), xy = (b.X(z, y + e) - b.X(z, y - e)) / (2 * e);
+            Vec3 n = vunit({1.0, -xy, -xz});
+            V.push_back(vadd({b.X(z, y), y, z}, vmul(n, h)));
+        }
+    }
+    vector<std::array<int, 3>> F;
+    for (int i = 0; i < RI; ++i)
+        for (int k = 0; k < SE; ++k) {
+            int p = i * SE + k, o = i * SE + (k + 1) % SE;
+            if (i) F.push_back({p, o, o + SE});
+            F.push_back({p, o + SE, p + SE});
+        }
+    Mesh m;
+    m.P.push_back(V[0]);
+    for (size_t i = size_t(SE); i < V.size(); ++i) m.P.push_back(V[i]);
+    for (auto f : F) m.F.push_back({std::max(f[0] - SE + 1, 0), std::max(f[1] - SE + 1, 0), std::max(f[2] - SE + 1, 0)});
+    if (side < 0) for (auto& p : m.P) p.x = -p.x;
+    double out = 0;
+    for (auto& f : m.F) out += vcross(vsub(m.P[size_t(f[1])], m.P[size_t(f[0])]), vsub(m.P[size_t(f[2])], m.P[size_t(f[0])])).x * side;
+    if (out < 0) for (auto& f : m.F) std::swap(f[1], f[2]);
+    // smooth vertex normals
+    m.N.assign(m.P.size(), Vec3{0, 0, 0});
+    for (auto& f : m.F) {
+        Vec3 n = vcross(vsub(m.P[size_t(f[1])], m.P[size_t(f[0])]), vsub(m.P[size_t(f[2])], m.P[size_t(f[0])]));
+        for (int c = 0; c < 3; ++c) m.N[size_t(f[size_t(c)])] = vadd(m.N[size_t(f[size_t(c)])], n);
+    }
+    return m;
+}
+
+// ------------------------------------------------------------------ generation
+struct GenPart { std::string name; int kind; float pivot[3], axis[3], openAngle; Part mesh; };
+
+float openAngleFor(const Part& p, int kind, const float pivot[3], const float axis[3]) {
+    float target = kind == PK_DOOR ? 65.f : (kind == PK_HOOD ? 52.f : 58.f);
+    double c[3] = {0, 0, 0};
+    for (auto& v : p.verts) for (int k = 0; k < 3; ++k) c[k] += v.pos[k];
+    double n = double(std::max<size_t>(1, p.verts.size()));
+    for (double& x : c) x /= n;
+    auto rotated = [&](float ang) {
+        Vec3 a{axis[0], axis[1], axis[2]}, v{c[0] - pivot[0], c[1] - pivot[1], c[2] - pivot[2]};
+        double cs = std::cos(ang), sn = std::sin(ang);
+        Vec3 cr = vcross(a, v);
+        double dt = vdot(a, v);
+        return vadd(vadd(vadd(Vec3{pivot[0], pivot[1], pivot[2]}, vmul(v, cs)), vmul(cr, sn)), vmul(a, dt * (1 - cs)));
+    };
+    float ang = target * 3.14159265f / 180.f;
+    Vec3 r1 = rotated(ang), r2 = rotated(-ang);
+    double s1 = kind == PK_DOOR ? (std::fabs(r1.x) - std::fabs(c[0])) : (r1.y - c[1]);
+    double s2 = kind == PK_DOOR ? (std::fabs(r2.x) - std::fabs(c[0])) : (r2.y - c[1]);
+    return s1 >= s2 ? ang : -ang;
+}
+
+vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vector<Material>& mats) {
+    const Design& d = b.d;
+    auto mat = [&](const char* name) {
+        for (size_t i = 0; i < mats.size(); ++i) if (mats[i].name == name) return int(i);
+        return 0;
+    };
+    int mPaint = mat("Paint_Body"), mJamb = mat("Door_Jamb_Paint"), mGap = mat("Panel_Gap"), mCard = mat("Leather_Secondary");
+    int mBlack = mat("Plastic_Black_Gloss"), mWs = mat("Glass_Windscreen"), mSide = mat("Glass_Side"), mChrome = mat("Chrome");
+    const auto& P = hm.P; const auto& N = hm.N; const auto& T = hm.T; const auto& L = hm.L;
+    bool isHatch = d.is_hatch, four = bool(hm.st.z_B);
+    auto maskOf = [&](std::initializer_list<int> labs) {
+        vector<char> m(T.size(), 0);
+        for (size_t k = 0; k < T.size(); ++k) for (int l : labs) if (L[k] == l) m[k] = 1;
+        return m;
+    };
+    auto any = [](const vector<char>& m) { for (char c : m) if (c) return true; return false; };
+
+    std::unordered_map<std::string, PartBuilder> builders;
+    std::unordered_map<std::string, GenPart> info;
+    auto builder = [&](const std::string& name, int kind, Vec3 pivot) -> PartBuilder& {
+        if (!info.count(name)) {
+            GenPart g{}; g.name = name; g.kind = kind;
+            g.pivot[0] = float(pivot.x); g.pivot[1] = float(pivot.y); g.pivot[2] = float(pivot.z);
+            float ax[3] = {0, 1, 0};
+            if (kind != PK_DOOR && kind != PK_STATIC) { ax[0] = -1; ax[1] = 0; ax[2] = 0; }
+            std::memcpy(g.axis, ax, sizeof(ax));
+            info.emplace(name, g);
+        }
+        return builders[name];
+    };
+    auto panel = [&](PartBuilder& pb, std::initializer_list<int> labs, char mode, int inner) {
+        vector<char> m = maskOf(labs);
+        if (!any(m)) return;
+        Mesh mm = halfToMesh(P, N, T, m, mode);
+        dropSlivers(mm);
+        pb.addShell(mm, mPaint, inner, mGap);
+    };
+    auto glass = [&](PartBuilder& pb, int glab, int flab, int gmat, char mode) {
+        vector<char> m = maskOf({glab, flab});
+        if (!any(m)) return;
+        Mesh mm = halfToMesh(P, N, T, m, mode);
+        // face materials: glass or frit
+        vector<int> fm;
+        {
+            // recover the labels of the kept faces in the same order halfToMesh visits them
+            vector<int> labs;
+            for (size_t k = 0; k < T.size(); ++k) if (m[k]) labs.push_back(L[k] == glab ? gmat : mBlack);
+            if (mode == 'S') { vector<int> two = labs; two.insert(two.end(), labs.begin(), labs.end()); labs.swap(two); }
+            fm = labs;
+        }
+        vector<std::array<int, 3>> keepF; vector<int> keepM;
+        for (size_t k = 0; k < mm.F.size(); ++k) {
+            auto& f = mm.F[k];
+            Vec3 n = vcross(vsub(mm.P[size_t(f[1])], mm.P[size_t(f[0])]), vsub(mm.P[size_t(f[2])], mm.P[size_t(f[0])]));
+            if (0.5 * std::sqrt(vdot(n, n)) >= 1e-9) { keepF.push_back(f); keepM.push_back(fm[k]); }
+        }
+        mm.F.swap(keepF);
+        pb.addMesh(mm, keepM);
+    };
+    auto hingeTop = [&](int lab, bool front) {
+        Vec3 best{0, 0, 0}; bool found = false, narrow = false;
+        for (int pass = 0; pass < 2 && !found; ++pass) {
+            narrow = pass == 0;
+            for (size_t k = 0; k < T.size(); ++k) {
+                if (L[k] != lab) continue;
+                for (int c = 0; c < 3; ++c) {
+                    const Vec3& q = P[size_t(T[k][size_t(c)])];
+                    if (narrow && q.x >= 0.06) continue;
+                    if (!found || (front ? q.z > best.z : q.z < best.z)) { best = q; found = true; }
+                }
+            }
+        }
+        return Vec3{0.0, best.y - 0.012, best.z - (front ? 0.012 : -0.012)};
+    };
+
+    Vec3 zero{0, 0, 0};
+    PartBuilder& body = builder("Body", PK_STATIC, zero);
+    panel(body, {LB_BODY}, 'S', mJamb);
+
+    // flange behind every shut line
+    {
+        vector<int> gv;
+        {
+            vector<char> isG(P.size(), 0);
+            for (size_t k = 0; k < T.size(); ++k) if (L[k] == LB_GAP) for (int c = 0; c < 3; ++c) isG[size_t(T[k][size_t(c)])] = 1;
+            for (size_t i = 0; i < P.size(); ++i) if (isG[i]) gv.push_back(int(i));
+        }
+        if (!gv.empty()) {
+            const double cell = 0.02;
+            auto ck = [&](long x, long y, long z) { return (uint64_t(uint32_t(x + 100000)) << 42) ^ (uint64_t(uint32_t(y + 100000)) << 21) ^ uint64_t(uint32_t(z + 100000)); };
+            std::unordered_map<uint64_t, vector<int>> grid;
+            for (int i : gv) grid[ck(long(std::floor(P[size_t(i)].x / cell)), long(std::floor(P[size_t(i)].y / cell)), long(std::floor(P[size_t(i)].z / cell)))].push_back(i);
+            vector<double> dist(P.size());
+            for (size_t i = 0; i < P.size(); ++i) {
+                long cx = long(std::floor(P[i].x / cell)), cy = long(std::floor(P[i].y / cell)), cz = long(std::floor(P[i].z / cell));
+                double best = 1e9;
+                for (long dx = -1; dx <= 1; ++dx) for (long dy = -1; dy <= 1; ++dy) for (long dz = -1; dz <= 1; ++dz) {
+                    auto it = grid.find(ck(cx + dx, cy + dy, cz + dz));
+                    if (it == grid.end()) continue;
+                    for (int j : it->second) { Vec3 q = vsub(P[i], P[size_t(j)]); best = std::min(best, vdot(q, q)); }
+                }
+                double dd = std::sqrt(best) - 0.016;
+                if (std::fabs(dd) < 1e-4) dd = 1e-4;
+                dist[i] = dd;
+            }
+            vector<Vec3> Q(P.size()), QN = N;
+            for (size_t i = 0; i < P.size(); ++i) Q[i] = vsub(P[i], vmul(N[i], SHEET + 0.0035));
+            std::unordered_map<uint64_t, int> cut;
+            auto mid = [&](int a, int c) {
+                int lo = std::min(a, c), hi = std::max(a, c);
+                uint64_t k = (uint64_t(uint32_t(lo)) << 32) | uint32_t(hi);
+                auto it = cut.find(k);
+                if (it != cut.end()) return it->second;
+                double t = dist[size_t(lo)] / (dist[size_t(lo)] - dist[size_t(hi)]);
+                Q.push_back(vadd(Q[size_t(lo)], vmul(vsub(Q[size_t(hi)], Q[size_t(lo)]), t)));
+                QN.push_back(vadd(QN[size_t(lo)], vmul(vsub(QN[size_t(hi)], QN[size_t(lo)]), t)));
+                int id = int(Q.size() - 1);
+                cut.emplace(k, id);
+                return id;
+            };
+            vector<std::array<int, 3>> Tf;
+            for (size_t k = 0; k < T.size(); ++k) {
+                if (labelIsGlassOrFrit(L[k])) continue;
+                const auto& t = T[k];
+                if (!(dist[size_t(t[0])] < 0 || dist[size_t(t[1])] < 0 || dist[size_t(t[2])] < 0)) continue;
+                vector<int> poly;
+                for (int c = 0; c < 3; ++c) {
+                    int a = t[size_t(c)], e = t[size_t((c + 1) % 3)];
+                    if (dist[size_t(a)] < 0) poly.push_back(a);
+                    if ((dist[size_t(a)] < 0) != (dist[size_t(e)] < 0)) poly.push_back(mid(a, e));
+                }
+                for (size_t c = 1; c + 1 < poly.size(); ++c) Tf.push_back({poly[0], poly[c], poly[c + 1]});
+            }
+            Mesh fl = halfToMesh(Q, QN, Tf, vector<char>(Tf.size(), 1), 'S');
+            dropSlivers(fl);
+            body.addMesh(fl, vector<int>(fl.F.size(), mGap));
+        }
+    }
+
+    // hood
+    Vec3 hp = hingeTop(LB_HOOD, false);
+    panel(builder("Hood", PK_HOOD, hp), {LB_HOOD}, 'S', mJamb);
+    // trunk lid / tailgate / engine cover
+    std::string trName = isHatch ? "Tailgate" : (d.style == "supercar" ? "Engine_Cover" : "Trunk_Lid");
+    Vec3 tp = hingeTop(LB_TRUNK, true);
+    PartBuilder& trunk = builder(trName, PK_TRUNK, tp);
+    panel(trunk, {LB_TRUNK}, 'S', mJamb);
+    // glass
+    glass(body, LB_GLASS_WS, LB_FRIT_WS, mWs, 'S');
+    glass(isHatch ? trunk : body, LB_GLASS_BK, LB_FRIT_BK, mWs, 'S');
+    // doors with their glass and handles
+    struct DoorDef { const char* base; int lab, gl, fr; };
+    vector<DoorDef> defs{{"Door_F", LB_DOOR_F, LB_GLASS_SF, LB_FRIT_SF}};
+    if (four) defs.push_back({"Door_R", LB_DOOR_R, LB_GLASS_SR, LB_FRIT_SR});
+    for (auto& dd : defs) {
+        double zmax = -1e9, ymin = 1e9, ymax = -1e9;
+        for (size_t k = 0; k < T.size(); ++k) if (L[k] == dd.lab) for (int c = 0; c < 3; ++c) {
+            const Vec3& q = P[size_t(T[k][size_t(c)])];
+            zmax = std::max(zmax, q.z); ymin = std::min(ymin, q.y); ymax = std::max(ymax, q.y);
+        }
+        if (zmax < -1e8) continue;
+        double xfront = -1e9;
+        for (size_t k = 0; k < T.size(); ++k) if (L[k] == dd.lab) for (int c = 0; c < 3; ++c) {
+            const Vec3& q = P[size_t(T[k][size_t(c)])];
+            if (q.z > zmax - 0.03) xfront = std::max(xfront, q.x);
+        }
+        double xh = xfront - 0.012, yh = 0.5 * (ymin + ymax);
+        for (int side : {1, -1}) {
+            std::string name = std::string(dd.base) + (side > 0 ? "_L" : "_R");
+            char mode = side > 0 ? 'L' : 'R';
+            PartBuilder& door = builder(name, PK_DOOR, {side * xh, yh, zmax - 0.01});
+            panel(door, {dd.lab}, mode, mCard);
+            glass(door, dd.gl, dd.fr, mSide, mode);
+            double zr = ((four && std::string(dd.base) == "Door_F") ? *hm.st.z_B : hm.st.z_dr) + 0.155;
+            Mesh hnd = doorHandle(b, zr, b.y_e(zr) - 0.105, side);
+            int hm_ = (d.style == "sedan" || d.style == "fastback") ? mChrome : mPaint;
+            door.addMesh(hnd, vector<int>(hnd.F.size(), hm_));
+        }
+    }
+    for (int side : {1, -1}) glass(body, LB_GLASS_SQ, LB_FRIT_SQ, mSide, side > 0 ? 'L' : 'R');
+
+    vector<GenPart> out;
+    for (auto& kv : builders) {
+        GenPart g = info[kv.first];
+        g.mesh = kv.second.finish(g.name, g.kind);
+        if (g.mesh.indices.empty()) continue;
+        g.openAngle = g.kind == PK_STATIC ? 0.f : openAngleFor(g.mesh, g.kind, g.pivot, g.axis);
+        out.push_back(std::move(g));
+    }
+    std::sort(out.begin(), out.end(), [](const GenPart& a, const GenPart& c) { return a.name < c.name; });
+    return out;
+}
+
+bool isGeneratedExterior(const KPart& p) {
+    if (p.category != KC_EXTERIOR) return false;
+    static const char* names[] = {"Body", "Hood", "Trunk_Lid", "Tailgate", "Engine_Cover"};
+    for (const char* n : names) if (p.name == n) return true;
+    return p.name.rfind("Door_", 0) == 0;
+}
+
+// ------------------------------------------------------------------ anchors
+// The landmarks assemble reads from a body (vk_format.h KitAnchor), measured on the generated parts exactly as
+// tools/kitbuild.cpp measures them on the Blender ones. The tested ride travel is kept from the kit body.
+void measureAnchors(KBody& B, int lod) {
+    struct PV { const Part* p; int category, kind; };
+    vector<Part> decodedStore;
+    decodedStore.reserve(B.parts.size());
+    vector<PV> parts;
+    for (const KPart& kp : B.parts) {
+        if (kp.category >= 3) continue;
+        if (kp.decoded) parts.push_back({kp.decoded.get(), kp.category, kp.kind});
+        else {
+            decodedStore.emplace_back();
+            if (!decodeMesh(kp.mesh, lod, decodedStore.back())) { decodedStore.pop_back(); continue; }
+            parts.push_back({&decodedStore.back(), kp.category, kp.kind});
+        }
+    }
+    auto forVerts = [&](auto&& fn) {   // fn(part, vertex, material)
+        for (auto& pv : parts) {
+            const Part& p = *pv.p;
+            vector<int> matOfVert(p.verts.size(), -1);
+            for (auto& sm : p.submeshes) for (uint32_t i = 0; i < sm.indexCount; ++i) matOfVert[p.indices[sm.firstIndex + i]] = sm.material;
+            for (size_t i = 0; i < p.verts.size(); ++i) fn(pv, p.verts[i], matOfVert[i]);
+        }
+    };
+    auto role = [&](int m) { return m >= 0 && m < int(B.mats.size()) ? B.mats[size_t(m)].role : int(R_NONE); };
+    auto flags = [&](int m) { return m >= 0 && m < int(B.mats.size()) ? B.mats[size_t(m)].flags : 0u; };
+    float* A = B.anchors;
+    float bmin[3] = {1e9f, 1e9f, 1e9f}, bmax[3] = {-1e9f, -1e9f, -1e9f};
+    vector<float> glassY;
+    forVerts([&](const PV& pv, const Vertex& v, int m) {
+        if (pv.category == KC_EXTERIOR) for (int i = 0; i < 3; ++i) { bmin[i] = std::min(bmin[i], v.pos[i]); bmax[i] = std::max(bmax[i], v.pos[i]); }
+        if (role(m) == R_GLASS && std::fabs(v.nrm[0]) > 0.55f && std::fabs(v.pos[0]) > 0.35f) glassY.push_back(v.pos[1]);
+    });
+    std::sort(glassY.begin(), glassY.end());
+    float belt = std::max(glassY.size() > 20 ? glassY[glassY.size() / 50] : 0.f, bmin[1] + 0.58f * (bmax[1] - bmin[1]));
+    A[A_BELT_Y] = belt; A[A_ROOF_Y] = bmax[1]; A[A_NOSE_Z] = bmax[2]; A[A_TAIL_Z] = bmin[2];
+    A[A_HALF_W] = std::max(std::fabs(bmin[0]), std::fabs(bmax[0]));
+    for (int a = 0; a < 2; ++a) {
+        const float* hub = B.hubs[a == 0 ? 1 : 3];
+        float r = B.tyreR[a], w = B.tyreW[a];
+        float archHalf = r, gapTop = 1, gapOut = -1, gapIn = 1;
+        forVerts([&](const PV& pv, const Vertex& v, int) {
+            if (pv.kind != PK_STATIC) return;
+            float qx = v.pos[0] - hub[0], qy = v.pos[1] - hub[1], qz = v.pos[2] - hub[2];
+            float rad = std::sqrt(qy * qy + qz * qz);
+            if (pv.category == KC_EXTERIOR && rad < r + 0.25f && qy > -r && std::fabs(qx) < w)
+                archHalf = std::max(archHalf, std::fabs(qz) * (rad < r + 0.14f ? 1.f : 0.f));
+            if (std::fabs(qx) < w * 0.5f && rad >= r - 0.002f && qy > 0) gapTop = std::min(gapTop, rad - r);
+            if (pv.category == KC_EXTERIOR && qy > 0 && rad > r && rad < r + 0.14f && std::fabs(qz) < r * 0.55f) gapOut = std::max(gapOut, (-qx) - w * 0.5f);
+            if (rad < r && qx > w * 0.5f) gapIn = std::min(gapIn, qx - w * 0.5f);
+        });
+        A[a == 0 ? A_ARCH_F : A_ARCH_R] = std::min(archHalf + 0.03f, r * 1.6f);
+        A[a == 0 ? A_GAP_TOP_F : A_GAP_TOP_R] = gapTop;
+        A[a == 0 ? A_GAP_OUT_F : A_GAP_OUT_R] = gapOut;
+        A[a == 0 ? A_GAP_IN_F : A_GAP_IN_R] = gapIn;
+    }
+    float ground = 1e9f;
+    forVerts([&](const PV&, const Vertex& v, int) {
+        for (int k = 0; k < 4; ++k) {
+            float qy = v.pos[1] - B.hubs[k][1], qz = v.pos[2] - B.hubs[k][2];
+            if (std::sqrt(qy * qy + qz * qz) < B.tyreR[k / 2] + 0.02f && std::fabs(v.pos[0] - B.hubs[k][0]) < 0.35f) return;
+        }
+        ground = std::min(ground, v.pos[1]);
+    });
+    A[A_GROUND] = ground;
+
+    float zMid = 0.5f * (B.hubs[0][2] + B.hubs[2][2]);
+    struct P3 { float x, y, z; };
+    vector<P3> ws, rw;
+    double lf[3] = {0, 0, 0}, lr[3] = {0, 0, 0}, nF = 0, nR = 0;
+    forVerts([&](const PV& pv, const Vertex& v, int m) {
+        if (pv.category != KC_EXTERIOR) return;
+        bool glass = role(m) == R_GLASS;
+        uint32_t f = flags(m);
+        bool head = (f & (MF_LIGHT_HEAD | MF_LIGHT_DRL)) != 0, tail = (f & (MF_LIGHT_TAIL | MF_LIGHT_BRAKE)) != 0;
+        const float* p = v.pos; const float* n = v.nrm;
+        if (glass && p[1] > belt - 0.06f && std::fabs(p[0]) < 0.45f) {
+            if (n[2] > 0.25f && p[2] > zMid) ws.push_back({p[0], p[1], p[2]});
+            if (n[2] < -0.08f && n[1] > -0.2f && p[2] < zMid - 0.15f) rw.push_back({p[0], p[1], p[2]});
+        }
+        if (p[0] > 0.05f) {
+            if (head && p[2] > zMid) { for (int k = 0; k < 3; ++k) lf[k] += p[k]; nF += 1; }
+            if (tail && p[2] < zMid) { for (int k = 0; k < 3; ++k) lr[k] += p[k]; nR += 1; }
+        }
+    });
+    auto quant = [](vector<float> v, float q) { if (v.empty()) return 0.f; std::sort(v.begin(), v.end()); return v[std::min(v.size() - 1, size_t(q * float(v.size())))]; };
+    auto ys = [](const vector<P3>& v) { vector<float> o; for (auto& p : v) o.push_back(p.y); return o; };
+    float wsBY = ws.empty() ? belt : quant(ys(ws), 0.02f), wsTY = ws.empty() ? bmax[1] - 0.05f : quant(ys(ws), 0.98f);
+    float rwBY = rw.empty() ? belt : quant(ys(rw), 0.02f), rwTY = rw.empty() ? bmax[1] - 0.05f : quant(ys(rw), 0.98f);
+    float wsBZ = B.hubs[0][2] - 0.2f, wsTZ = zMid + 0.3f, rwBZ = B.hubs[2][2] + 0.2f, rwTZ = zMid - 0.3f;
+    { vector<float> a, b; for (auto& p : ws) { if (p.y < wsBY + 0.04f) a.push_back(p.z); if (p.y > wsTY - 0.04f) b.push_back(p.z); }
+      if (!a.empty()) wsBZ = quant(a, 0.9f); if (!b.empty()) wsTZ = quant(b, 0.1f); }
+    { vector<float> a, b; for (auto& p : rw) { if (p.y < rwBY + 0.04f) a.push_back(p.z); if (p.y > rwTY - 0.04f) b.push_back(p.z); }
+      if (!a.empty()) rwBZ = quant(a, 0.1f); if (!b.empty()) rwTZ = quant(b, 0.9f); }
+    const int NB = 200; float z0p = bmin[2], dzp = (bmax[2] - bmin[2]) / NB;
+    vector<float> top(NB, -1e9f);
+    forVerts([&](const PV& pv, const Vertex& v, int m) {
+        if (pv.category != KC_EXTERIOR || role(m) == R_GLASS || std::fabs(v.pos[0]) > 0.3f) return;
+        int k = std::max(0, std::min(NB - 1, int((v.pos[2] - z0p) / dzp)));
+        top[size_t(k)] = std::max(top[size_t(k)], v.pos[1]);
+    });
+    for (int i = 1; i < NB; ++i) if (top[size_t(i)] < -1e8f) top[size_t(i)] = top[size_t(i - 1)];
+    for (int i = NB - 2; i >= 0; --i) if (top[size_t(i)] < -1e8f) top[size_t(i)] = top[size_t(i + 1)];
+    auto topAt = [&](float z) { int k = std::max(0, std::min(NB - 1, int((z - z0p) / dzp))); return top[size_t(k)]; };
+    if (rw.size() < 40) {
+        float roofY = bmax[1];
+        int k = std::max(0, std::min(NB - 1, int((0.5f * (wsTZ + zMid) - z0p) / dzp)));
+        while (k > 0 && top[size_t(k)] < roofY - 0.04f - 0.25f * (roofY - belt)) --k;
+        while (k > 0 && top[size_t(k)] > roofY - 0.04f - 0.25f * (roofY - belt)) --k;
+        rwTZ = z0p + dzp * float(k + 1);
+        while (k > 0 && top[size_t(k)] > belt + 0.06f) --k;
+        rwBZ = z0p + dzp * float(k); rwBY = std::max(belt, top[size_t(k)]);
+    }
+    A[A_WS_BOT_Z] = wsBZ; A[A_WS_BOT_Y] = wsBY; A[A_WS_TOP_Z] = wsTZ; A[A_WS_TOP_Y] = wsTY;
+    A[A_RW_TOP_Z] = rwTZ; A[A_RW_BOT_Z] = rwBZ; A[A_RW_BOT_Y] = rwBY;
+    float hood = -1e9f, deck = -1e9f;
+    for (float z = wsBZ + 0.10f; z < std::min(bmax[2] - 0.08f, wsBZ + 0.65f); z += dzp) hood = std::max(hood, topAt(z));
+    for (float z = std::max(bmin[2] + 0.04f, rwBZ - 0.45f); z < rwBZ - 0.04f; z += dzp) deck = std::max(deck, topAt(z));
+    A[A_HOOD_Y] = hood > -1e8f ? std::min(hood, wsBY + 0.03f) : wsBY - 0.03f;
+    A[A_DECK_Y] = deck > -1e8f ? std::min(deck, rwBY + 0.04f) : rwBY - 0.03f;
+    if (B.bays[BAY_HEADLAMP].valid) { const float* c = B.bays[BAY_HEADLAMP].pos[2][2]; A[A_LAMP_F_X] = c[0]; A[A_LAMP_F_Y] = c[1]; A[A_LAMP_F_Z] = c[2]; }
+    else if (nF > 0) for (int k = 0; k < 3; ++k) A[A_LAMP_F_X + k] = float(lf[k] / nF);
+    if (B.bays[BAY_TAILLAMP].valid) { const float* c = B.bays[BAY_TAILLAMP].pos[2][2]; A[A_LAMP_R_X] = c[0]; A[A_LAMP_R_Y] = c[1]; A[A_LAMP_R_Z] = c[2]; }
+    else if (nR > 0) for (int k = 0; k < 3; ++k) A[A_LAMP_R_X + k] = float(lr[k] / nR);
+}
+
+// ------------------------------------------------------------------ cache
+std::mutex g_mtx;
+std::list<std::pair<uint64_t, std::shared_ptr<const KBody>>> g_cache;
+
+uint64_t fnv(const void* p, size_t n, uint64_t h = 1469598103934665603ull) {
+    const uint8_t* b = static_cast<const uint8_t*>(p);
+    for (size_t i = 0; i < n; ++i) { h ^= b[i]; h *= 1099511628211ull; }
+    return h;
+}
+
+// ------------------------------------------------------------------ recipe
+// The archetype's numbers, moved by the editor's shape sliders. The proportion solver (resolve) then keeps every value
+// inside its style window and re-derives the dependent ones, so any slider combination stays a buildable car.
+Archetype recipeArchetype(const Archetype& base, const Spec& s) {
+    Archetype c = base;
+    auto g = [&](int p) { return double(s.get(p)); };
+    double roh = base.L - base.WB - base.FOH;
+    c.WB = base.WB * (1.0 + g(P_WHEELBASE));
+    c.FOH = base.FOH * (1.0 + g(P_FRONT_OH));
+    c.L = c.WB + c.FOH + roh * (1.0 + g(P_REAR_OH));
+    c.W = base.W * (1.0 + g(P_WIDTH));
+    c.H = base.belt_f_y + (base.H - base.belt_f_y) * (1.0 + g(P_ROOF));
+    c.hood_front_y += 0.10 * g(P_NOSE_H) + 0.06 * g(P_HOOD_H) - 0.04 * g(P_RAKE);
+    c.nose_tip_y += 0.10 * g(P_NOSE_H);
+    c.plan_taper_f = std::min(1.0, std::max(0.6, base.plan_taper_f + 0.08 * g(P_NOSE_W) - 0.06 * g(P_PLAN_TAPER)));
+    c.plan_taper_r = std::min(1.0, std::max(0.6, base.plan_taper_r + 0.08 * g(P_TAIL_W) - 0.06 * g(P_PLAN_TAPER)));
+    c.belt_f_y += 0.05 * g(P_HOOD_H);
+    c.cowl_y += 0.05 * g(P_HOOD_H);
+    c.belt_r_y += 0.03 * g(P_HOOD_H) + 0.03 * g(P_DECK_H) + 0.05 * g(P_RAKE);
+    c.ws_len *= 1.0 + 0.35 * g(P_WS_RAKE);
+    c.rw_len *= (1.0 + 0.45 * g(P_RW_RAKE)) * (1.0 + 0.40 * g(P_ROOFLINE));
+    c.roof_len *= 1.0 - 0.35 * g(P_ROOFLINE);
+    c.roof_crown += 0.012 * g(P_ROOF_CROWN);
+    c.tumblehome -= 0.10 * g(P_TUMBLE);
+    c.catwalk += 0.010 * g(P_SHOULDER);
+    c.waist_tuck = std::max(0.0, base.waist_tuck + 0.012 * g(P_SHOULDER));
+    c.sill_y += 0.04 * g(P_SILL);
+    c.flare_f = std::max(0.0, base.flare_f + 0.025 * g(P_FLARE_F));
+    c.flare_r = std::max(0.0, base.flare_r + 0.030 * g(P_FLARE_R));
+    c.deck_tip_y += 0.07 * g(P_DECK_H);
+    c.deck_front_y += 0.07 * g(P_DECK_H);
+    c.tail_bot_y += 0.08 * g(P_TAIL_LIFT);
+    c.dash_to_axle += 0.15 * g(P_DASH_AXLE);
+    return c;
+}
+// values the solver derives from the style; the sliders move them after it
+void recipeDesign(Design& d, const Spec& s) {
+    auto g = [&](int p) { return double(s.get(p)); };
+    d.front_rake = std::max(0.0, d.front_rake + 0.08 * g(P_NOSE_RAKE));
+    d.rear_rake = std::max(0.0, d.rear_rake + 0.05 * g(P_TAIL_RAKE));
+    d.hood_dome = std::max(0.0, d.hood_dome + 0.012 * g(P_HOOD_DOME));
+    d.crease = std::max(0.0, d.crease * (1.0 + 0.8 * g(P_SCULPT)));
+}
+
+}  // namespace
+
+bool recipeSlider(int p) {
+    if (p == P_FRONT_OH || p == P_REAR_OH || p == P_WHEELBASE || p == P_WIDTH || p == P_ROOF) return true;
+    return p >= P_NOSE_H && p <= P_PLAN_TAPER;
+}
+bool recipeSlidersEnabled() {
+    static const bool on = [] { const char* e = std::getenv("VG_RECIPE"); return !e || std::strcmp(e, "0") != 0; }();
+    return on;
+}
+
+std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lod, std::string* err) {
+    if (kit.bodies.empty()) return nullptr;
+    int a = std::min<int>(s.geti(P_BODY), int(kit.bodies.size()) - 1);
+    if (a < 0 || a >= ARCHETYPE_COUNT) return nullptr;
+    lod = std::max(0, std::min(3, lod));
+    const bool recipe = recipeSlidersEnabled();
+    uint64_t key = fnv(&a, sizeof(a));
+    if (recipe) for (int p = 0; p < P_COUNT; ++p) if (recipeSlider(p)) key = fnv(&s.q[p], 1, key);
+    key = fnv(&lod, sizeof(lod), key);
+    key = fnv(&kit, sizeof(&kit), key) | 1ull;
+    {
+        std::lock_guard<std::mutex> g(g_mtx);
+        for (auto it = g_cache.begin(); it != g_cache.end(); ++it)
+            if (it->first == key) { g_cache.splice(g_cache.begin(), g_cache, it); return g_cache.front().second; }
+    }
+    const KBody& base = kit.bodies[size_t(a)];
+    auto B = std::make_shared<KBody>();
+    B->name = base.name; B->desc = base.desc;
+    std::memcpy(B->anchors, base.anchors, sizeof(B->anchors));
+    std::memcpy(B->hubs, base.hubs, sizeof(B->hubs));
+    for (int k = 0; k < 2; ++k) {
+        B->tyreR[k] = base.tyreR[k]; B->tyreW[k] = base.tyreW[k]; B->rimR[k] = base.rimR[k]; B->rimX0[k] = base.rimX0[k]; B->rimX1[k] = base.rimX1[k];
+    }
+    std::memcpy(B->factory, base.factory, sizeof(B->factory));
+    B->hasShape = base.hasShape; B->hasBays = base.hasBays;
+    for (int i = 0; i < BAY_COUNT; ++i) B->bays[i] = base.bays[i];
+    B->shapeL = base.shapeL;
+    B->mats = base.mats; B->sockets = base.sockets;
+    B->genKey = key;
+
+    Design d = recipe ? resolve(recipeArchetype(ARCHETYPES[a], s)) : resolve(ARCHETYPES[a]);
+    if (recipe) recipeDesign(d, s);
+    B->recipeShaped = recipe;
+    if (recipe) for (int p = 0; p < P_COUNT; ++p) if (recipeSlider(p)) B->baked[p] = s.get(p);
+    static const bool prof = std::getenv("VG_PROF") != nullptr;
+    auto tp = std::chrono::high_resolution_clock::now();
+    auto mark = [&](const char* w) {
+        if (!prof) return;
+        auto t = std::chrono::high_resolution_clock::now();
+        std::fprintf(stderr, "    gen %-10s %7.1f ms\n", w, std::chrono::duration<double, std::milli>(t - tp).count());
+        tp = t;
+    };
+    Body body(d);
+    mark("surface");
+    HalfMesh hm = buildHalf(body, MeshDensity().scaled(kLodScale[lod]));
+    mark("half");
+    if (hm.T.empty()) { if (err) *err = "gövde üretilemedi"; return nullptr; }
+    for (auto& g : buildExterior(body, hm, B->mats)) {
+        KPart kp;
+        kp.name = g.name; kp.kind = g.kind; kp.category = KC_EXTERIOR;
+        std::memcpy(kp.pivot, g.pivot, sizeof(kp.pivot)); std::memcpy(kp.axis, g.axis, sizeof(kp.axis));
+        kp.openAngle = g.openAngle;
+        kp.decoded = std::make_shared<Part>(std::move(g.mesh));
+        B->parts.push_back(std::move(kp));
+    }
+    mark("panels");
+    if (recipe) {
+        // cabin, underbody, wheel hubs, module bays and sockets follow the new shape
+        auto look = [&](const char* name) {
+            for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == name) return int(i);
+            return 0;
+        };
+        AuxResult aux = buildAux(body, hm, look, kLodScale[lod]);
+        mark("aux");
+        for (int k = 0; k < 4; ++k) for (int c = 0; c < 3; ++c) B->hubs[k][c] = aux.hubs[k][c];
+        for (int i = 0; i < BAY_COUNT; ++i) B->bays[i] = aux.bays[i];
+        B->sockets = aux.sockets;
+        B->shapeL.clear();
+        auto add = [&](Part&& p, int category) {
+            if (p.indices.empty()) return;
+            KPart kp;
+            kp.name = p.name; kp.kind = PK_STATIC; kp.category = category;
+            kp.pivot[0] = kp.pivot[1] = kp.pivot[2] = 0; kp.axis[0] = 0; kp.axis[1] = 1; kp.axis[2] = 0;
+            kp.decoded = std::make_shared<Part>(std::move(p));
+            B->parts.push_back(std::move(kp));
+        };
+        // the cabin keeps clear of the wheel envelope (tyre, its travel and steering): what reaches into it is pushed
+        // in towards the centre line, fading out over 5 cm so nothing tears (kitbuild carves the kit cabins the same way)
+        for (auto& v : aux.interior.verts) {
+            float ax = std::fabs(v.pos[0]);
+            for (int k = 0; k < 4; ++k) {
+                const float* h = B->hubs[k];
+                if ((h[0] > 0) != (v.pos[0] > 0)) continue;
+                float R = B->tyreR[k / 2] + 0.06f, xIn = std::fabs(h[0]) - 0.5f * B->tyreW[k / 2] - 0.03f;
+                float dy = v.pos[1] - h[1], dz = v.pos[2] - h[2], rad = std::sqrt(dy * dy + dz * dz);
+                if (rad > R + 0.05f || ax <= xIn) continue;
+                float t = std::min(1.f, std::max(0.f, (R + 0.05f - rad) / 0.05f));
+                float w = t * t * (3.f - 2.f * t);
+                ax -= w * (ax - xIn);
+            }
+            v.pos[0] = std::copysign(ax, v.pos[0]);
+        }
+        add(std::move(aux.interior), KC_INTERIOR);
+        add(std::move(aux.underbody), KC_UNDERBODY);
+        for (const KPart& p : base.parts) if (!isGeneratedExterior(p) && p.category != KC_INTERIOR && p.category != KC_UNDERBODY) B->parts.push_back(p);
+        measureAnchors(*B, lod);
+        mark("anchors");
+        B->anchors[A_RIDE_DOWN] = base.anchors[A_RIDE_DOWN];
+        B->anchors[A_RIDE_UP] = base.anchors[A_RIDE_UP];
+    } else {
+        for (const KPart& p : base.parts) if (!isGeneratedExterior(p)) B->parts.push_back(p);
+        if (std::getenv("VG_ANCHORS")) {   // the measurement on the generated parts against the kit's own numbers
+            KBody m = *B;
+            measureAnchors(m, lod);
+            static const char* nm[A_COUNT] = {"arch_f", "arch_r", "belt_y", "roof_y", "nose_z", "tail_z", "half_w", "gap_top_f", "gap_top_r",
+                "gap_out_f", "gap_out_r", "gap_in_f", "gap_in_r", "ground", "ride_down", "ride_up", "ws_bot_z", "ws_bot_y", "ws_top_z", "ws_top_y",
+                "rw_top_z", "rw_bot_z", "rw_bot_y", "hood_y", "deck_y", "lamp_f_x", "lamp_f_y", "lamp_f_z", "lamp_r_x", "lamp_r_y", "lamp_r_z"};
+            for (int i = 0; i < A_COUNT; ++i)
+                std::fprintf(stderr, "  anchor %-10s kit %8.4f  measured %8.4f  diff %+8.4f\n", nm[i], base.anchors[i], m.anchors[i], m.anchors[i] - base.anchors[i]);
+        }
+    }
+    std::shared_ptr<const KBody> res = B;
+    std::lock_guard<std::mutex> g(g_mtx);
+    g_cache.push_front({key, res});
+    while (g_cache.size() > 8) g_cache.pop_back();
+    return res;
+}
+
+}  // namespace vg

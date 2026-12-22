@@ -33,6 +33,7 @@ int main(int argc, char** argv) {
     if (a.size() > 5 && a.substr(a.size() - 5) == ".vveh") { if (!loadSpecFile(a.c_str(), s, &err)) { std::printf("err %s\n", err.c_str()); return 1; } }
     else s = factorySpec(*kit, std::atoi(a.c_str()));
     GenOptions o; o.lod = argc > 3 ? std::atoi(argv[3]) : 0;
+    o.runtimeBody = std::getenv("VG_GEN") != nullptr;   // body generated from its recipe (vk_bodygen)
     t0 = std::chrono::high_resolution_clock::now();
     VehicleMesh m = assemble(*kit, s, o);
     if (std::getenv("VG_WARM")) { t0 = std::chrono::high_resolution_clock::now(); s.set(P_HOOD_H, 0.3f); m = assemble(*kit, s, o); }   // time while a slider moves
@@ -48,6 +49,7 @@ int main(int argc, char** argv) {
     auto vv = saveSpec(s);
     std::printf("%s lod%d: %.1f ms, %zu tris, %zu verts, parts %zu, vveh %zu bytes\n", s.name, o.lod, ms, m.triangleCount(), m.vertexCount(), m.parts.size(), vv.size());
     for (auto& p : m.parts) std::printf("   %-14s %7zu tris\n", p.name.c_str(), p.indices.size() / 3);
+    if (std::getenv("VG_MATS")) for (size_t i = 0; i < m.materials.size(); ++i) std::printf("   mat %2zu %s\n", i, m.materials[i].name.c_str());
     if (argc > 4) {
         std::string b = argv[4];
         saveSpecFile(s, (b + ".vveh").c_str());

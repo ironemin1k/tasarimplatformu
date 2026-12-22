@@ -204,6 +204,11 @@ struct GenOptions {
     float refineTol = 0.00015f;
     std::string* lampError = nullptr;   // set when the headlamp could not be mounted (the car is then built without it)
     bool keepRest = false;    // tests: fill Part::restPos with the factory position of every vertex
+    bool runtimeBody = false; // build the body from its recipe at runtime (vk_bodygen) instead of the kit's baked body
+    // runtime bodies (VG_RECIPE): generate from this spec's recipe and bend the difference to the built spec on, as
+    // the kit bodies are bent. The editor passes the spec from before a slider drag: every frame of the drag reuses
+    // one generated body and its lamp cut, and the exact body is generated once the slider is let go.
+    const Spec* recipeBase = nullptr;
 };
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt = GenOptions());
 void clearAssembleCache();   // drops the cut sheets assemble keeps between builds (memory, tests)
