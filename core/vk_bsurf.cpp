@@ -366,6 +366,15 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
     const bool fb = st == BS::fastback || st == BS::fastback_gt || reng;
     StyleWindow S = style_window(st);
     const double sweep = clamp_py(tune.roofline, -1.0, 1.0);
+    const bool live = tune.free_nose;    // a recipe (not the Python reference): the style leaves more room
+    if (live) {
+        S.ws[0] -= van ? 4.0 : sup ? 6.0 : 9.0;
+        if (st == BS::hatch) { S.roof_L[1] = 0.50; S.bl[0] = 22.0; }
+        if (st == BS::wagon || suv) { S.roof_L[1] += 0.06; S.bl[0] -= 6.0; }
+        if (st == BS::sedan) { S.roof_L[1] += 0.03; S.bl[0] -= 8.0; }
+        if (van) { S.bl[0] = 4.0; S.tumble[0] = 4.0; S.roof_L[1] = 0.80; }
+        if (pick) { S.bl[0] = 3.0; S.roof_L[1] = 0.36; }
+    }
     const bool gate_style = st == BS::hatch || suv || st == BS::offroad || st == BS::wagon || van;
     if (sweep > 0 && !pick) {   // towards a fastback: a flatter rear screen under a shorter roof
         S.bl[1] += sweep * std::max(0.0, (gate_style ? 68.0 : 77.0) - S.bl[1]);
@@ -467,7 +476,7 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
     if (reng) { d.fender_f = 0.030; d.fender_r = 0.0; }
     d.H_roof = H;
     const double dash = van ? clamp_py(cfg.dash_to_axle, std::max(-0.48, 0.46 - FOH), 0.10)   // the nose keeps room for a bonnet
-                             : clamp_py(cfg.dash_to_axle, sup ? 0.18 : 0.26, 0.72);
+                             : clamp_py(cfg.dash_to_axle, sup ? (live ? 0.02 : 0.18) : live && st == BS::hatch ? 0.12 : 0.26, 0.72);
     d.z_cowl = d.zF - dash;
     d.y_cowl = d.y_belt_f - (!off ? 0.015 : 0.0);
     const double p = 2.0 + 1.4 * d.arch_trap;
@@ -529,7 +538,7 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
     else if (d.is_hatch && !fb)
         y_blb = d.y_tt + 0.02;
     else if (fb)
-        y_blb = d.y_tt + 0.03;
+        y_blb = d.y_tt + (live && reng ? 0.105 : 0.03);      // the tail of a rear-engine car keeps falling behind the glass
     else
         y_blb = clamp_py(cfg.deck_front_y, d.y_belt_r + 0.0, d.y_belt_r + 0.06);
     const double hb = std::max(0.2, H - y_blb);
@@ -826,6 +835,10 @@ Body::Body(const Design& dd) : d(dd) {
     // ---- lower edge
     yl_curve = Pchip({z_rc, zR, 0.0, zF, z_fc},
                      {D.y_tail_bot + 0.025, D.y_sill + 0.004, D.y_sill, D.y_sill + 0.004, D.y_chin + 0.025});
+    if (D.scoop > 0.0) {      // between the rear end of the door (stations()) and the arch
+        const double door = std::max(zR + D.Rar + 0.50, std::min(zF - D.Raf - 0.07, D.z_cowl + 0.02) - 1.22);
+        scoop.z1 = zR + D.Rar + 0.070; scoop.z0 = door - 0.022; scoop.zv = scoop.z1 + 0.105;
+    }
 
     build_shoulder();
     front = std::make_unique<EndChart>(*this, +1);
@@ -945,11 +958,25 @@ double Body::line_y(int which, double z) const {
 }
 double Body::line_k(int which, double z) const {
     if (which == 0) return d.line * sstep((crease_off - 0.040) / 0.030) * sstep((z_fc - z) / 0.28) * sstep((z - z_rc) / 0.28);
-    return d.swage * sstep((zF - d.Raf - 0.05 - z) / 0.30) * sstep((z - zR - d.Rar - 0.04) / 0.24);
+    return d.swage * sstep((zF - d.Raf - 0.05 - z) / 0.30) * sstep((z - (d.scoop > 0.0 ? scoop.z0 + 0.02 : zR + d.Rar + 0.04)) / 0.24);
+}
+void Body::scoop_span(double z, double& lo, double& hi) const {
+    const double t = npclip((scoop.z0 - z) / (scoop.z0 - scoop.z1), 0.0, 1.0), e = t * (2.0 - t);
+    const double bot = d.y_sill + 0.150, top = line_y(0, z) - 0.055, mid = bot + 0.62 * (top - bot), half = 0.5 * (top - bot);
+    lo = mid + (bot - mid) * (0.30 + 0.70 * e); hi = mid + (top - mid) * (0.30 + 0.70 * e);      // opens up towards the wheel
+    (void)half;
+}
+double Body::scoop_depth(double z, double y) const {
+    if (d.scoop <= 0.0 || z >= scoop.z0 || z <= scoop.z1) return 0.0;
+    double lo, hi; scoop_span(z, lo, hi);
+    if (y <= lo || y >= hi) return 0.0;
+    const double t = (scoop.z0 - z) / (scoop.z0 - scoop.z1), ramp = t * t * (1.6 - 0.6 * t);
+    return 0.078 * d.scoop * ramp * sstep((z - scoop.z1) / 0.012) * sstep((y - lo) / 0.026) * sstep((hi - y) / 0.020);
 }
 Body::FlankCtx Body::flank(double z) const {
     const Design& D = d;
     FlankCtx c;
+    c.z = z;
     c.yl = y_low(z, false); c.ye = y_e(z, false);  // Python X always runs on arrays
     c.h = std::max(c.ye - c.yl, 0.05);
     c.hb = std::min(0.15, 0.34 * c.h);
@@ -1006,7 +1033,7 @@ double Body::X_at(const FlankCtx& c, double y) const {
     if (D.arch_lip > 0.0 && dist < 0.030) { const double t = npclip(1.0 - dist / 0.030, 0.0, 1.0); fl += D.arch_lip * t * t * (3.0 - 2.0 * t); }
     const double sn = std::sin(kPi * npclip((y - yl) / h, 0.0, 1.0));
     const double waist = c.waist * (sn * sn);
-    const double x = c.w_plan + fl * wy + barrel - waist - ins_b - ins_t;
+    const double x = c.w_plan + fl * wy + barrel - waist - ins_b - ins_t - (D.scoop > 0.0 ? scoop_depth(c.z, y) : 0.0);
     if (c.k0 <= 0.0 && c.k1 <= 0.0) return x;
     // the skin breaks at the line and dives behind it, then comes back slowly: light catches the edge
     const auto dive = [](double t, double L) {
@@ -1036,7 +1063,8 @@ std::shared_ptr<const SideProfile> Body::side_profile(double z) const {
     auto p = std::make_shared<SideProfile>();
     p->x.resize(n);
     p->y.resize(n);
-    const FlankCtx fc = flank(z);
+    FlankCtx fc = flank(z);
+    fc.z = 1e9;      // measured without the side intake: its walls may not shift what lies above them
     for (std::size_t i = 0; i < n; ++i) {
         p->y[i] = yl + (ye - yl) * t[i];
         p->x[i] = X_at(fc, p->y[i]);
@@ -1115,6 +1143,7 @@ void Body::zctx_h(double z, bool scalar_call, ZCtx& c) const {
     c.ye = y_e(z, scalar_call);
     c.crown = D.hood_crown * wh + D.deck_crown * wd;
     c.ledge = D.d_ledge * c.wc;
+    if (D.ledge_end > -1e8) c.ledge *= sstep((z - D.ledge_end) / 0.45);
     const double t = npclip((z - z_A) / (D.z_nose - z_A), 0.0, 1.0);
     c.qd = 0.66 - 0.20 * t;
     c.dome = D.hood_dome * (1.0 - 0.90 * sstep(t)) * sstep((z - z_A + 0.10) / 0.30);
@@ -1278,6 +1307,47 @@ double Body::stand(double rise, double s) {
     return q <= -t ? 0.0 : (q < t * std::cos(th) ? arc : rise);
 }
 
+// The same foot with a curvature that swells and fades instead of an arc: where an arc meets the straight wall its curvature
+// jumps, and that jump shows as a ragged line in every reflection. Heights and slopes for unit length, over the wall's angle.
+namespace {
+struct FootTable {
+    static constexpr int A = 48, N = 48;
+    double x0[A + 1], x1[A + 1], y[A + 1][N + 1], dy[A + 1][N + 1];
+    FootTable() {
+        const int M = 1536;
+        std::vector<double> X(M + 1), Y(M + 1), F(M + 1);
+        for (int a = 0; a <= A; ++a) {
+            const double th = 0.20 + (1.52 - 0.20) * a / A;
+            auto phi = [&](double s) { return th * s * s * (3.0 - 2.0 * s); };
+            X[0] = Y[0] = F[0] = 0;
+            for (int i = 1; i <= M; ++i) {
+                const double f = phi((i - 0.5) / M);
+                X[size_t(i)] = X[size_t(i - 1)] + std::cos(f) / M; Y[size_t(i)] = Y[size_t(i - 1)] + std::sin(f) / M; F[size_t(i)] = phi(double(i) / M);
+            }
+            const double foot = X[M] - Y[M] / std::tan(th);      // where the straight wall would meet the body
+            x0[a] = -foot; x1[a] = X[M] - foot;
+            for (int k = 0; k <= N; ++k) {
+                const double x = X[M] * k / N;
+                y[a][k] = np_interp(x, X, Y); dy[a][k] = std::tan(np_interp(x, X, F)) * X[M] / N;
+            }
+        }
+    }
+};
+const FootTable& foot_table() { static const FootTable t; return t; }
+}  // namespace
+double Body::soft_foot(double rise, double s) {
+    s = std::max(s, 0.25);
+    const double th = std::min(std::atan(s), 1.519), R = npclip(0.044 / (s * s), 0.015, 0.10), len = 1.75 * R * th;
+    const FootTable& T = foot_table();
+    const double fa = (th - 0.20) / (1.52 - 0.20) * FootTable::A; const int a = std::min(FootTable::A - 1, std::max(0, int(fa))); const double wa = fa - a;
+    const double x = rise / s / len, xa = T.x0[a] + (T.x0[a + 1] - T.x0[a]) * wa, xb = T.x1[a] + (T.x1[a + 1] - T.x1[a]) * wa;
+    if (x <= xa) return 0.0;
+    if (x >= xb) return rise;
+    const double u = (x - xa) / (xb - xa) * FootTable::N; const int k = std::min(FootTable::N - 1, int(u)); const double w = u - k, w2 = w * w, w3 = w2 * w;
+    auto at = [&](int r) { return (2 * w3 - 3 * w2 + 1) * T.y[r][k] + (w3 - 2 * w2 + w) * T.dy[r][k] + (3 * w2 - 2 * w3) * T.y[r][k + 1] + (w3 - w2) * T.dy[r][k + 1]; };
+    return len * (at(a) * (1 - wa) + at(a + 1) * wa);
+}
+
 // The edge between screen and side keeps its rounding down to the body and dies into it: both rises are blended first and
 // stood on the body together. Blending two feet instead leaves a knife edge where the pillar gets low.
 double Body::soft_stand(double ra, double sa, double rb, double sb) const {
@@ -1285,7 +1355,7 @@ double Body::soft_stand(double ra, double sa, double rb, double sb) const {
     // that slope a point far below the foot counted as standing next to it and the deck got a ragged ridge
     sb = std::min(sb, 1.25 / std::fabs(tanA));
     const double t = npclip(0.5 + 0.5 * (rb - ra) / k_rail, 0.0, 1.0);
-    return stand(smin(ra, rb, k_rail), sb + (sa - sb) * t * t * (3.0 - 2.0 * t));
+    return soft_foot(smin(ra, rb, k_rail), sb + (sa - sb) * t * t * (3.0 - 2.0 * t));
 }
 
 TopParts Body::top_y_at(const ZCtx& c, const ZCtx& cp, const ZCtx& cm, double x) const {

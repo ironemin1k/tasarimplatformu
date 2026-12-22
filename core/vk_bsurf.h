@@ -122,6 +122,9 @@ struct Design {
     double c_pillar = 0, dlo_lean = 0;   // side window: how far its rear end stays ahead of where the pillar would end it, dz/dy of that edge
     double roof_arc = 0.018, roof_peak = 0, k_rhdr = 0;    // drop of the roof line towards its ends, its highest point ahead of the middle, radius into the rear screen (0 = k_hdr)
     double rail = 0.030;                 // skin between the side windows and the edge of the roof
+    double ledge_end = -1e9;             // the step under the side glass has faded out here, behind the last window
+    int engine = 0;                      // P_ENGINE
+    double scoop = 0;                    // side intake ahead of the rear wheels (0..1)
     double chin_f = 0.025, chin_r = 0.025;   // how far the ends tuck in below the bumper
     std::vector<std::string> notes;  // the solver's notes (second value of resolve())
 };
@@ -283,7 +286,8 @@ public:
     double y_e(double z) const { return y_e(z, true); }
     double y_e(double z, bool scalar_call) const;
     // sharp lines of the flank: which = 0 under the shoulder, 1 over the sill; height at z and strength there (0..1)
-    struct FlankCtx {                    // what X needs of z alone
+    struct FlankCtx {
+        double z = 0;                    // what X needs of z alone
         double yl, ye, h, hb, ht, mq, w_plan, waist, k0, k1, y1, ap[2], R[2], yh[2], wa[2], p; bool nearArch[2];
     };
     FlankCtx flank(double z) const;
@@ -291,6 +295,11 @@ public:
     double soft_stand(double ra, double sa, double rb, double sb) const;
     double line_y(int which, double z) const;
     double line_k(int which, double z) const;
+    // side intake: a ramp behind the door that deepens towards a dark mouth just ahead of the rear arch
+    struct Scoop { double z0 = 0, z1 = 0, zv = 0; };      // start of the ramp, back wall, front edge of the dark part
+    Scoop scoop;
+    void scoop_span(double z, double& lo, double& hi) const;     // lower and upper edge (y) at z
+    double scoop_depth(double z, double y) const;
     double fender_bump(double z) const;  // height the separate fenders add to the shoulder
     void y_e(const double* z, double* out, std::size_t n) const;
     double arch_y(int axle, double z) const;
@@ -323,6 +332,7 @@ public:
     double Gt(double x, double z) const;
     double wall(double x, double z) const;
     static double stand(double rise, double s);
+    static double soft_foot(double rise, double s);
     double belt(double x, double z, double h, double gt, double yw) const;
     double top_y(double x, double z) const;
     TopParts top_y_parts(double x, double z) const;

@@ -22,6 +22,7 @@ enum Label : uint8_t {
     LB_GLASS_WS, LB_FRIT_WS, LB_GLASS_BK, LB_FRIT_BK,
     LB_GLASS_SF, LB_FRIT_SF, LB_GLASS_SR, LB_FRIT_SR, LB_GLASS_SQ, LB_FRIT_SQ,
     LB_BED,                            // the open load bed of a pickup: no skin here
+    LB_VENT,                           // dark mouth of the side intake, part of the body
     LB_COUNT,
     LB_UPPER = 64                      // flag on a chart label while meshing: above the belt line
 };

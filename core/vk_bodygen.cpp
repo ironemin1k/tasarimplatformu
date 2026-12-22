@@ -286,12 +286,13 @@ Mesh doorHandle(const Body& b, double z0, double y0, int side) {
 // ------------------------------------------------------------------ generation
 struct GenPart { std::string name; int kind; float pivot[3], axis[3], openAngle; Part mesh; };
 
-float openAngleFor(const Part& p, int kind, const float pivot[3], const float axis[3]) {
+float openAngleFor(const Part& p, int kind, const float pivot[3], const float axis[3], float extra = 0) {
     float target = kind == PK_DOOR ? 65.f : (kind == PK_HOOD ? 52.f : 58.f);
     double c[3] = {0, 0, 0};
     for (auto& v : p.verts) for (int k = 0; k < 3; ++k) c[k] += v.pos[k];
     double n = double(std::max<size_t>(1, p.verts.size()));
     for (double& x : c) x /= n;
+    if (kind == PK_TRUNK) target += extra;      // a lid that hangs down the tail has further to go
     auto rotated = [&](float ang) {
         Vec3 a{axis[0], axis[1], axis[2]}, v{c[0] - pivot[0], c[1] - pivot[1], c[2] - pivot[2]};
         double cs = std::cos(ang), sn = std::sin(ang);
@@ -301,8 +302,9 @@ float openAngleFor(const Part& p, int kind, const float pivot[3], const float ax
     };
     float ang = target * 3.14159265f / 180.f;
     Vec3 r1 = rotated(ang), r2 = rotated(-ang);
-    double s1 = kind == PK_DOOR ? (std::fabs(r1.x) - std::fabs(c[0])) : (r1.y - c[1]);
-    double s2 = kind == PK_DOOR ? (std::fabs(r2.x) - std::fabs(c[0])) : (r2.y - c[1]);
+    const double out = kind == PK_HOOD ? 1 : -1;      // a lid hanging down the tail rises either way: it must also swing out
+    double s1 = kind == PK_DOOR ? (std::fabs(r1.x) - std::fabs(c[0])) : (r1.y - c[1]) + out * (r1.z - c[2]);
+    double s2 = kind == PK_DOOR ? (std::fabs(r2.x) - std::fabs(c[0])) : (r2.y - c[1]) + out * (r2.z - c[2]);
     return s1 >= s2 ? ang : -ang;
 }
 
@@ -342,9 +344,9 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
     const auto cabin = cards ? planCabin(b, hm, mat, lodScale) : nullptr;
     auto skinNow = [&](PartBuilder& pb, const vector<char>& m, char mode, int inner) {
         Mesh mm = halfToMesh(P, N, T, m, mode);
-        if (hm.upper.empty()) { dropSlivers(mm); pb.addShell(mm, mPaint, inner, mGap); return; }
+        if (hm.upper.empty() && d.scoop <= 0.0) { dropSlivers(mm); pb.addShell(mm, mPaint, inner, mGap); return; }
         vector<int> fm;   // two-tone: one paint per face, in the order halfToMesh keeps them
-        for (size_t k = 0; k < T.size(); ++k) if (m[k]) fm.push_back(hm.upper[k] ? mPaint2 : mPaint);
+        for (size_t k = 0; k < T.size(); ++k) if (m[k]) fm.push_back(L[k] == LB_VENT ? mat("Plastic_Black_Satin") : !hm.upper.empty() && hm.upper[k] ? mPaint2 : mPaint);
         if (mode == 'S') { size_t n = fm.size(); for (size_t k = 0; k < n; ++k) fm.push_back(fm[k]); }
         dropSlivers(mm, &fm);
         pb.addShell(mm, mPaint, inner, mGap, SHEET, &fm);
@@ -399,7 +401,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
 
     Vec3 zero{0, 0, 0};
     PartBuilder& body = builder("Body", PK_STATIC, zero);
-    if (!d.open_bed) panel(body, {LB_BODY}, 'S', mJamb);
+    if (!d.open_bed) panel(body, {LB_BODY, LB_VENT}, 'S', mJamb);
     else {   // cab and load bed are separate bodies on the frame
         for (int rear = 0; rear < 2; ++rear) {
             vector<char> m(T.size(), 0);
@@ -575,7 +577,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
         GenPart g = info.find(kv.first)->second;
         g.mesh = kv.second.finish(g.name, g.kind);
         if (!g.mesh.indices.empty()) {
-            g.openAngle = g.kind == PK_STATIC ? 0.f : openAngleFor(g.mesh, g.kind, g.pivot, g.axis);
+            g.openAngle = g.kind == PK_STATIC ? 0.f : openAngleFor(g.mesh, g.kind, g.pivot, g.axis, d.ledge_end > -1e8 && d.style == "rear_engine" ? 30.f : 0.f);
             if (g.kind == PK_TRUNK && d.open_bed) g.openAngle = 1.5f;   // about -X: the top edge swings back and down
         }
         made[size_t(i)] = std::move(g);
@@ -844,15 +846,15 @@ void recipeDesign(Design& d, const Spec& s) {
     d.arch_lip = 0.0045 + 0.0045 * g(P_ARCH_LIP);
     d.chin_f = std::max(0.0, 0.050 + 0.050 * g(P_CHIN)); d.chin_r = std::max(0.0, 0.045 + 0.035 * g(P_CHIN));
     BodyStyle st = BodyStyle::sedan; body_style_from_name(d.style, st);
-    static const double pillar[BODY_STYLE_COUNT] = {0.16, 0.26, 0.26, 0.30, 0.20, 0.06, 0.04, 0.26, 0.04, 0.0, 0.03};
+    static const double pillar[BODY_STYLE_COUNT] = {0.16, 0.26, 0.26, 0.30, 0.20, 0.06, 0.04, 0.26, 0.04, 0.10, 0.05};
     {
         // sedan fastback gt mid hatch suv offroad rear-engine wagon van pickup
-        static const double arc[BODY_STYLE_COUNT] = {0.040, 0.046, 0.046, 0.050, 0.046, 0.028, 0.010, 0.055, 0.024, 0.014, 0.014};
-        static const double rear[BODY_STYLE_COUNT] = {0.24, 0.30, 0.30, 0.30, 0.12, 0.10, 0.07, 0.34, 0.10, 0.10, 0.10};
+        static const double arc[BODY_STYLE_COUNT] = {0.030, 0.046, 0.046, 0.050, 0.046, 0.028, 0.010, 0.055, 0.024, 0.014, 0.014};
+        static const double rear[BODY_STYLE_COUNT] = {0.17, 0.30, 0.30, 0.30, 0.09, 0.10, 0.07, 0.34, 0.10, 0.10, 0.10};
         const double b = g(P_BOX);
         d.roof_arc = arc[int(st)] * (1.0 + 0.7 * g(P_ROOF_CROWN)) * (1.0 - 0.35 * std::max(0.0, b));
         d.roof_peak = d.gate_rear ? 0.0 : 0.16 * d.roof_len;
-        d.k_rhdr = std::max(0.06, std::min(rear[int(st)] * (1.0 - 0.40 * std::max(0.0, b)), 0.55 * d.roof_len));
+        d.k_rhdr = std::max(0.06, std::min(rear[int(st)] * (1.0 - 0.55 * std::max(0.0, b)), 0.55 * d.roof_len));
         if (st == BodyStyle::van) d.rail = 0.085;
         if (st == BodyStyle::pickup || st == BodyStyle::suv || st == BodyStyle::offroad) d.rail = 0.042;
     }
@@ -860,8 +862,11 @@ void recipeDesign(Design& d, const Spec& s) {
     d.c_pillar = pillar[int(st)] * (1.0 + (cp < 0 ? cp : 0.6 * cp)) + 0.10 * std::max(0.0, cp);
     const double lean = std::tan(d.bl_rake * 3.14159265358979 / 180.0), kick = g(P_DLO_KICK);
     d.dlo_lean = kick < 0 ? -kick * 0.85 * lean + (1.0 + kick) * 0.20 * lean : 0.20 * lean + kick * (-0.90 - 0.20 * lean);
-    d.lid_rear = st == BodyStyle::sedan || st == BodyStyle::fastback || st == BodyStyle::fastback_gt;
+    d.scoop = d.doors >= 4 || d.gate_rear ? 0.0 : g(P_SIDE_INTAKE);
+    d.lid_rear = st == BodyStyle::sedan || st == BodyStyle::fastback || st == BodyStyle::fastback_gt || st == BodyStyle::rear_engine;
     if (d.lid_rear) d.gate_x = 0.79;
+    d.engine = s.geti(P_ENGINE);
+    if (st == BodyStyle::rear_engine || st == BodyStyle::fastback || st == BodyStyle::fastback_gt) d.ledge_end = d.zR - 0.05;
     d.bow_f = std::max(0.02, d.bow_f + 0.07 * g(P_NOSE_CURVE));
     d.bow_r = std::max(0.012, d.bow_r + (d.gate_rear ? 0.03 : 0.06) * g(P_TAIL_CURVE));
 }
@@ -899,7 +904,7 @@ bool recipeSlider(int p) {
     return (p >= P_NOSE_H && p <= P_PLAN_TAPER) || recipeOnly(p);
 }
 bool recipeOnly(int p) {
-    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || (p >= P_CREASE && p <= P_CHIN);
+    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || (p >= P_CREASE && p <= P_ENGINE);
 }
 bool recipeSlidersEnabled() {
     static const bool on = [] { const char* e = std::getenv("VG_RECIPE"); return !e || std::strcmp(e, "0") != 0; }();

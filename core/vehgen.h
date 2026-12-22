@@ -141,6 +141,9 @@ enum ParamId : int {
     P_ARCH_SPREAD, P_ARCH_LIP,                      // how far the flares blend into the flank, and the rolled lip around the wheel
     P_CPILLAR, P_DLO_KICK,                          // thickness of the rear pillar and the lean of the window's rear edge
     P_NOSE_DROP, P_CHIN,                            // the bonnet dives late to a low nose; how far the bumper tucks in below
+    P_SIDE_INTAKE,                                  // air intake in the flank ahead of the rear wheels
+    P_WINDOW_TRIM,                                  // moulding around the side windows: black, bright, body colour
+    P_ENGINE,                                       // what stands in the engine bay (0 = what suits the car)
     P_COUNT,
     P_REGION_FIRST = P_NOSE_H, P_REGION_END = P_STYLE, P_REGION_COUNT = P_REGION_END - P_NOSE_H
 };

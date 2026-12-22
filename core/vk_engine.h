@@ -14,7 +14,8 @@ namespace vg::gen {
 void addEngineMaterials(std::vector<Material>& mats);
 
 // The box under an opening (bonnet or boot): half width, height range, length, and where the lamps begin.
-struct TubDims { bool ok = false; double xw = 0, ytop = 0, ybot = 0, za = 0, zb = 0, lx = 0, lz = 0; };
+struct TubDims { bool ok = false; double xw = 0, ytop = 0, ybot = 0, za = 0, zb = 0, lx = 0, lz = 0;
+    double zcap = 1e9, ysill = 1e9; };      // rear engine: covered ahead of zcap (under the rear shelf), open to the tail above ysill
 TubDims auxEngineTub(const Body& b, const HalfMesh& hm);      // vk_bodyaux
 TubDims auxBootTub(const Body& b, const HalfMesh& hm);
 

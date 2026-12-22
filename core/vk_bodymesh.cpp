@@ -489,7 +489,7 @@ struct Mesher {
             for (size_t i = 0; i < n; ++i) {
                 auto pr = b.side_profile(uv[i].x);
                 out[i] = {interp(uv[i].y, pr->v, pr->x), interp(uv[i].y, pr->v, pr->y), uv[i].x};
-                if (b.d.line > 0.0 || b.d.swage > 0.0) out[i].x = b.X(uv[i].x, out[i].y);     // the sampled profile rounds the sharp lines off unevenly
+                if (b.d.line > 0.0 || b.d.swage > 0.0 || b.d.scoop > 0.0) out[i].x = b.X(uv[i].x, out[i].y);     // the sampled profile rounds the sharp lines off unevenly
             }
         };
         ch.normalFn = [this](const V2* uv, size_t n, V3d* out) {
@@ -534,6 +534,10 @@ struct Mesher {
                     if (D.arch_lip > 0.0 && !stray) {      // the rolled lip has rows of its own (sideFeatures)
                         const double y = interp(pos[i], pr->v, pr->y);
                         for (int a = 0; a < 2; ++a) { double R; const double q = b.arch_dist(a, z, y, &R); stray |= (q - 1.0) * R < 0.034; }
+                    }
+                    if (!stray && D.scoop > 0.0 && z < b.scoop.z0 && z > b.scoop.z1 - 0.008) {     // the walls of the intake have rows of their own
+                        const double y = interp(pos[i], pr->v, pr->y); double lo, hi; b.scoop_span(std::max(z, b.scoop.z1), lo, hi);
+                        stray = (y > lo - 0.006 && y < lo + 0.032) || (y > hi - 0.026 && y < hi + 0.006) || (y > lo && y < hi && z < b.scoop.z1 + 0.018);
                     }
                     if (!stray) { pts.push_back({z, pos[i]}); spc.push_back(std::min(ps[i], dn.rowMax)); }
                 }
@@ -1049,10 +1053,19 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
                 flush();
             }
         };
-        const double EDGE = 0.045, FOOT = 0.034;
+        // the rows reach as far as the round itself: wide on soft bodies, narrow on angular ones
+        const double half = D.k_rail * std::tan(D.tumble * 3.14159265358979 / 180.0);
+        const bool wide = half > 0.021;
+        const double LO = wide ? 0.044 : 0.030, HI = wide ? 0.030 : 0.014, FOOT = 0.034, EDGE = wide ? 0.056 : 0.045;
         for (double lvl : {-0.030, -0.014, 0.0, 0.014}) rows(*edge, lvl, *above, 0.009);
+        if (wide) { rows(*edge, -LO, *above, 0.012); rows(*edge, HI, *above, 0.030); }
         for (double lvl : {-0.013, -0.006, 0.0}) rows(*above, lvl, *edge, -0.030);
         rows(*above, 0.019, *edge, EDGE + 0.004);
+        // behind the last window the wall stands on the body with a much wider round
+        auto bare = std::make_shared<Field>(F1([&](size_t i) { return std::min((*edge)[i] - EDGE - 0.004, -Gs[i] - 0.014); }));
+        const double WIDE = 0.064;
+        const bool sweep = D.ledge_end > -1e8;
+        if (sweep) for (double lvl : {-0.026, -0.0195, 0.006, 0.0125, 0.034, 0.049}) rows(*above, lvl, *bare, 0.0);
         // a hatch opens along the pillar: its shut line gets a companion on either side there
         const bool alongPillar = isHatch && (!b.gate || D.lid_rear) && !D.open_bed;
         auto pillar = std::make_shared<Field>(F1([&](size_t i) { return std::min(0.046 + sR[i], 0.040 - sR[i]); }));
@@ -1060,7 +1073,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         // the feet of the screens: rows along the round between glass and bonnet or deck, up to the pillars' own lattice
         auto inward = std::make_shared<Field>(F1([&](size_t i) { return -sR[i]; }));
         auto footW = std::make_shared<Field>(sWH), footB = std::make_shared<Field>(sBH);
-        const double FOOT_LO = -0.036, FOOT_HI = 0.012 + FRIT, IN = 0.050;
+        const double FOOT_LO = -0.036, FOOT_HI = 0.012 + FRIT, IN = wide ? 0.060 : 0.050;
         for (auto& f : {footW, footB}) for (double lvl : {-0.030, -0.018, -0.006, 0.004, 0.012 + 0.5 * FRIT}) rows(*f, lvl, *inward, IN);
         auto base = chart.pointsFn;
         const double fine = std::max(0.0038, 0.28 * chart.h);
@@ -1069,7 +1082,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             size_t k = 0;
             for (size_t i = 0; i < p.size(); ++i) {
                 const double e = G->sample(*edge, p[i]), a = G->sample(*above, p[i]);
-                const bool rail = e > -0.046 && e < 0.026 && a > -0.020, foot = a > -0.020 && a < FOOT && e > -0.046;
+                const bool rail = e > -LO - 0.016 && e < HI + 0.012 && a > -0.020, foot = (a > -0.020 && a < FOOT && e > -LO - 0.016) || (sweep && a > -0.034 && a < WIDE && G->sample(*bare, p[i]) > 0);
                 const bool screen = e < -IN && ((G->sample(*footW, p[i]) > FOOT_LO && G->sample(*footW, p[i]) < FOOT_HI) || (G->sample(*footB, p[i]) > FOOT_LO && G->sample(*footB, p[i]) < FOOT_HI));
                 const bool gap = alongPillar && G->sample(*pillar, p[i]) > 0 && std::fabs(G->sample(*Gtr, p[i])) < 0.019;
                 if (((!rail && !foot && !screen) || atGap(p[i])) && !gap) { p[k] = p[i]; sp[k++] = sp[i]; }
@@ -1077,7 +1090,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             p.resize(k); sp.resize(k);
             for (size_t i = 0; i < nA; ++i) for (size_t j = 0; j < nB; ++j) {      // the corners
                 const double e = (*edge)[i * nB + j], a = (*above)[i * nB + j];
-                if (a > -0.020 && a < FOOT + 0.004 && e > -0.046 && e < EDGE + 0.004 && !atGap({A[i], Bv[j]})) {
+                if (a > -0.020 && a < FOOT + 0.004 && e > -LO - 0.016 && e < EDGE + 0.004 && !atGap({A[i], Bv[j]})) {
                     p.push_back({A[i], Bv[j]}); sp.push_back(fine);
                     if (i + 1 < nA && j + 1 < nB) { p.push_back({0.5 * (A[i] + A[i + 1]), 0.5 * (Bv[j] + Bv[j + 1])}); sp.push_back(fine); }
                 }
@@ -1268,6 +1281,28 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
             flush();
         }
     }
+    if (b.d.scoop > 0.0) {
+        const auto& sc = b.scoop;
+        auto at = [&](double z, double y) { auto pr = b.side_profile(z); return V2{z, interp(y, pr->y, pr->v)}; };
+        auto edge = [&](bool top, double off, double za) {       // along the lower or upper wall
+            vector<V2> l;
+            for (double z : linspace(sc.z1 + 0.0125, za, 120)) { double lo, hi; b.scoop_span(z, lo, hi); l.push_back(at(z, top ? hi - off : lo + off)); }
+            chart.addLine(resample(l, false, chart.hc), false, {}, false);
+        };
+        for (double o : {0.0, 0.007, 0.013, 0.019, 0.026}) edge(false, o, sc.z0 - 0.03);
+        for (double o : {0.0, 0.0055, 0.010, 0.0145, 0.020}) edge(true, o, sc.z0 - 0.03);
+        for (double o : {0.0, 0.004, 0.008}) {      // the back wall
+            double lo, hi; b.scoop_span(sc.z1 + o, lo, hi); vector<V2> l;
+            for (double q : {0.0, 0.007, 0.013, 0.019, 0.026}) l.push_back(at(sc.z1 + o, lo + q));      // the corners keep the rows of the walls
+            const int n = std::max(4, int((hi - lo - 0.046) / chart.hc));
+            for (int k = 1; k < n; ++k) l.push_back(at(sc.z1 + o, lo + 0.026 + (hi - lo - 0.046) * k / n));
+            for (double q : {0.020, 0.0145, 0.010, 0.0055, 0.0}) l.push_back(at(sc.z1 + o, hi - q));
+            chart.addLine(l, false, {}, false);
+        }
+        vector<V2> l; double lo, hi; b.scoop_span(sc.zv, lo, hi);
+        for (double y : linspace(lo + 0.0265, hi - 0.0205, 40)) l.push_back(at(sc.zv, y));
+        chart.addLine(resample(l, false, chart.hc), false, {}, false);
+    }
     // rows along the rolled lip of the wheel arches: its highlight follows the opening in one clean stroke
     if (b.d.arch_lip > 0.0)
         for (int axle = 0; axle < 2; ++axle) for (double off : {0.0055, 0.0110, 0.0170, 0.0230, 0.0295}) {
@@ -1290,7 +1325,8 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
             for (int k = nl - 1; k >= 0; --k) put(zh + R, (b.d.y_sill - 0.03 + (yh - b.d.y_sill + 0.03) * k / nl));
             flush();
         }
-    chart.labelFn = [G, Fd, z_B, bed, zSplit](const V2* c, size_t n, int* lab) {
+    const Body* bp = &b;
+    chart.labelFn = [G, Fd, z_B, bed, zSplit, bp](const V2* c, size_t n, int* lab) {
         for (size_t i = 0; i < n; ++i) {
             double f = G->sample(*Fd, c[i]), z = c[i].x;
             bool door = f > GAP / 2, gap = std::fabs(f) <= GAP / 2;
@@ -1302,6 +1338,10 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
             } else if (door) out = LB_DOOR_F;
             if (bed && std::fabs(z - zSplit) < GAP / 2) gap = true;
             if (gap) out = LB_GAP;
+            if (out == LB_BODY && bp->d.scoop > 0.0 && z > bp->scoop.z1 + 0.0002 && z < bp->scoop.zv) {
+                double lo, hi; bp->scoop_span(z, lo, hi); auto pr = bp->side_profile(z); const double y = interp(c[i].y, pr->v, pr->y);
+                if (y > lo + 0.013 && y < hi - 0.010) out = LB_VENT;
+            }
             lab[i] = out;
         }
     };
@@ -1312,7 +1352,7 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
 // ------------------------------------------------------------------------------------------ public
 const char* labelName(int l) {
     static const char* n[LB_COUNT] = {"body", "door_f", "door_r", "gap", "hood", "trunk", "glass_ws", "frit_ws", "glass_bk", "frit_bk",
-                                      "glass_sf", "frit_sf", "glass_sr", "frit_sr", "glass_sq", "frit_sq", "bed"};
+                                      "glass_sf", "frit_sf", "glass_sr", "frit_sr", "glass_sq", "frit_sq", "bed", "vent"};
     return (l >= 0 && l < LB_COUNT) ? n[l] : "?";
 }
 
@@ -1324,7 +1364,7 @@ Stations stations(const Body& b) {
         st.z_dr = b.zR + 0.30 * D.Rar;
         st.z_B = st.z_df - 0.53 * (st.z_df - st.z_dr);
     } else {
-        st.z_dr = std::max(b.zR + D.Rar + 0.10, st.z_df - 1.22);
+        st.z_dr = std::max(b.zR + D.Rar + (D.scoop > 0.0 ? 0.50 : 0.10), st.z_df - 1.22);
     }
     if (D.style == "van") {   // the front doors sit over the wheels, a sliding door behind them
         st.z_df = std::min(D.z_cowl - 0.06, b.zF + 0.62 * D.Raf);

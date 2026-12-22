@@ -699,7 +699,10 @@ void buildUndertray(Ctx& c, PartBuilder& out) {
 TubDims tubDims(const Ctx& c, double za, double zb, double depthFloor, const double* lamp) {
     const Body& b = c.b;
     double xsMin = 1e300, ytop = 1e300;
-    for (double z : np_linspace(za, zb, 8)) {
+    // a pointed bonnet runs far down the nose: only the part ahead of the lamps is that narrow
+    const bool step = lamp && c.d.soft && za + 0.30 < lamp[1] && lamp[1] < zb; double tip = 1e300;
+    for (double z : np_linspace(za, zb, step ? 24 : 8)) {
+        if (step && z > lamp[1] - 0.02) tip = std::min(tip, b.x_e(z) - 0.10); else
         xsMin = std::min(xsMin, b.x_e(z) - 0.10);
         ytop = std::min(ytop, topY(b, 0.0, z));
     }
@@ -715,10 +718,11 @@ TubDims tubDims(const Ctx& c, double za, double zb, double depthFloor, const dou
         double reach = r + 0.12;
         if (zb > zh - reach && za < zh + reach && ybot < r + reach) xw = std::min(xw, std::max(0.2, xIn));
     }
-    for (double z : np_linspace(za, zb, 8)) ytop = std::min(ytop, topY(b, xw, z) - 0.006);
+    const double lx = lamp ? std::max(0.16, std::min(lamp[0], step ? tip : 1e300)) : 1e9;
+    for (double z : np_linspace(za, zb, step ? 24 : 8)) ytop = std::min(ytop, topY(b, step && z > lamp[1] - 0.02 ? std::min(xw, lx) : xw, z) - 0.006);
     TubDims t;
     t.ok = ytop - ybot >= 0.08;
-    t.xw = xw, t.ytop = ytop, t.ybot = ybot, t.za = za, t.zb = zb, t.lx = lamp ? lamp[0] : 1e9, t.lz = lamp ? lamp[1] : 1e9;
+    t.xw = xw, t.ytop = ytop, t.ybot = ybot, t.za = za, t.zb = zb, t.lx = step ? lx : lamp ? lamp[0] : 1e9, t.lz = lamp ? lamp[1] : 1e9;
     return t;
 }
 
@@ -733,7 +737,7 @@ void tubBox(PartBuilder& out, const TubDims& t, int mat) {
     PolyMesh m;
     std::vector<int> lo, hi;
     for (auto& p : plan) lo.push_back(m.addV({p.first, ybot, p.second}));
-    for (auto& p : plan) hi.push_back(m.addV({p.first, ytop, p.second}));
+    for (auto& p : plan) hi.push_back(m.addV({p.first, p.second <= za + 1e-9 ? std::min(ytop, t.ysill) : ytop, p.second}));
     for (size_t i = 0; i + 1 < half.size(); ++i) {
         if (std::fabs(half[i].second - half[i + 1].second) > 1e-6) {
             double x = std::min(half[i].first, half[i + 1].first);
@@ -750,6 +754,12 @@ void tubBox(PartBuilder& out, const TubDims& t, int mat) {
     recalcNormals(m);
     flipAll(m);
     out.add(m);
+    if (t.zcap < zb - 0.05) for (int k = 0; k < 2; ++k) {      // its cover, seen from the cabin and from below
+        PolyMesh q; const double y = ytop + 0.004 + 0.003 * k; std::vector<int> f;
+        for (auto& p : std::vector<std::pair<double, double>>{{xw, t.zcap}, {-xw, t.zcap}, {-xw, zb}, {xw, zb}}) f.push_back(q.addV({p.first, y, p.second}));
+        if (k) std::reverse(f.begin(), f.end());
+        q.addF({f[0], f[1], f[2], f[3]}, mat); out.add(q);
+    }
 }
 
 bool labelExtent(const HalfMesh& hm, uint8_t lab, double& zmin, double& zmax) {
@@ -786,12 +796,15 @@ TubDims bootTub(const Ctx& c) {
     double qmin, qmax;
     if (c.d.is_hatch || c.d.open_bed || !labelExtent(c.hm, LB_TRUNK, qmin, qmax)) return {};
     if (c.d.lid_rear) qmin = std::max(qmin, c.b.z_tail_top + 0.11);      // the lid reaches down the tail: the box ends ahead of the sill
-    return tubDims(c, qmin + 0.03, qmax - 0.03, c.d.y_sill + 0.12, nullptr);
+    if (!c.d.lid_rear || c.d.style != "rear_engine") return tubDims(c, qmin + 0.03, qmax - 0.03, c.d.y_sill + 0.12, nullptr);
+    TubDims t = tubDims(c, qmin + 0.01, std::max(qmax, c.b.zR - 0.06), c.d.y_sill + 0.12, nullptr);      // the engine reaches forward under the rear shelf
+    t.zcap = qmax - 0.07; t.ysill = t.ybot + 0.25 * (t.ytop - t.ybot);
+    return t;
 }
 
 void buildEngineBay(Ctx& c, PartBuilder& out) {
     tubBox(out, engineTub(c), c.mat("Plastic_Black_Satin"));
-    tubBox(out, bootTub(c), c.d.style != "supercar" ? c.mat("Carpet") : c.mat("Plastic_Black_Satin"));
+    tubBox(out, bootTub(c), c.d.style != "supercar" && c.d.style != "rear_engine" ? c.mat("Carpet") : c.mat("Plastic_Black_Satin"));
 }
 
 // ------------------------------------------------------------------------------------------ bays

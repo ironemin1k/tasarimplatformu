@@ -24,6 +24,8 @@ static const char* E_DOORS[] = {"Stile göre", "2 kapı", "4 kapı"};
 static const char* E_BUMPER[] = {"Tasarıma göre", "Tek parça", "Ayrı bant"};
 static const char* E_PLATE[] = {"Yalnız arka", "Ön ve arka", "Yok"};
 static const char* E_TWOTONE[] = {"Tek renk", "Üst gövde ikinci renk"};
+static const char* E_WTRIM[] = {"Siyah", "Krom", "Gövde rengi"};
+static const char* E_ENGINE[] = {"Otomatik", "Sıralı 4", "Sıralı 6", "V6", "V8", "V12", "Boksör 6"};
 
 #define C(id, lab, grp, mn, mx, df, unit, tip) {id, lab, grp, mn, mx, df, 0, nullptr, unit, tip}
 #define E(id, lab, grp, df, arr, tip) {id, lab, grp, 0, float(sizeof(arr) / sizeof(arr[0]) - 1), df, int(sizeof(arr) / sizeof(arr[0])), arr, "", tip}
@@ -125,6 +127,9 @@ static const ParamInfo kParams[P_COUNT] = {
     R("dlo_kick", "Yan cam arka ucu", "Karakter", "-1 arka camla aynı yöne yatık, 0 dik, +1 yukarı doğru geriye uzanan sivri uç"),
     R("nose_drop", "Burun düşüşü", "Karakter", "Kaput tekerleğin üstünden sonra eğilip alçak bir burunda biter"),
     R("chin", "Çene girintisi", "Karakter", "Tamponun altı içeri kaçar; ön yüz havada durur"),
+    C("side_intake", "Yan hava girişi", "Karakter", 0.f, 1.f, 0.f, "", "Kapının arkasında, arka tekerin önünde derinleşen hava girişi; ortadan motorlu araçların imzası"),
+    E("window_trim", "Cam çıtası", "Parçalar", 0, E_WTRIM, "Yan camların çevresindeki çıta"),
+    E("engine", "Motor", "Parçalar", 0, E_ENGINE, "Motor bölmesindeki motor; Otomatik, araç tipine uyanı seçer"),
 };
 #undef C
 #undef E
