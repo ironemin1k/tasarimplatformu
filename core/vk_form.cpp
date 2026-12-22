@@ -436,6 +436,10 @@ void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
             if (lack > 0) for (size_t i = 0; i < d.f_shoulder.v.size(); ++i) { const double u = (d.f_shoulder.x0 + d.f_shoulder.step * double(i) - zh) / 0.62; d.f_shoulder.v[i] += 1.12 * lack * std::exp(-u * u * u * u); }
         }
     }
+    {   // a nose needs a face for lamps and bumper: the nose slider cannot press it flat
+        const double lack = f.chin + 0.5 * (d.y_sill - base.sill_y) + 0.30 - d.f_shoulder.at(d.z_nose);
+        if (lack > 0) for (size_t i = 0; i < d.f_shoulder.v.size(); ++i) d.f_shoulder.v[i] += lack * soft01((d.f_shoulder.x0 + d.f_shoulder.step * double(i) - d.zF + 0.35) / (d.FOH + 0.35));
+    }
     lay(f.valley, 1.0, false);
     { const double kF = 1.0 + 0.9 * g(P_FENDER_F), kR = 1.0 + 0.9 * g(P_FENDER_R);
       for (size_t i = 0; i < zs.size(); ++i) { const double s = d.zF - zs[i], t = soft01(s / d.WB); ys[i] = ys[i] * (kF + (kR - kF) * t) + (0.035 * g(P_FENDER_F) * std::exp(-s * s / 0.16) + 0.030 * g(P_FENDER_R) * std::exp(-(s - d.WB) * (s - d.WB) / 0.18)); } }
