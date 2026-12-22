@@ -57,6 +57,13 @@ struct JParser {
                 char c = s[i++];
                 if (c == 'n') r += '\n';
                 else if (c == 't') r += '\t';
+                else if (c == 'u' && i + 4 <= n) {   // \uXXXX (Python's json.dump), written as UTF-8
+                    unsigned u = unsigned(std::strtoul(std::string(s + i, 4).c_str(), nullptr, 16));
+                    i += 4;
+                    if (u < 0x80) r += char(u);
+                    else if (u < 0x800) { r += char(0xC0 | (u >> 6)); r += char(0x80 | (u & 63)); }
+                    else { r += char(0xE0 | (u >> 12)); r += char(0x80 | ((u >> 6) & 63)); r += char(0x80 | (u & 63)); }
+                }
                 else r += c;
             } else r += s[i++];
         }

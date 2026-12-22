@@ -355,7 +355,7 @@ def build_vehicle_archetype(cfg, out_glb_path, out_bays_path):
     with open(out_bays_path, "w", encoding="utf-8") as fh:
         json.dump({"slug": cfg["slug"], "name": cfg["name"], "desc": cfg["desc"],
                    "default_wheel": cfg["default_wheel"], "default_mods": cfg["default_mods"],
-                   "bays": bays}, fh, indent=2)
+                   "bays": bays}, fh, indent=2, ensure_ascii=False)
 
     # exact normals of the left half (x, y, z, nx, ny, nz per vertex): tools/kitbuild.cpp gives them to the skin
     np.hstack([P, N]).astype("<f4").tofile(os.path.splitext(out_glb_path)[0] + ".nrm")
