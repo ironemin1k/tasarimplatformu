@@ -964,6 +964,16 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     int donor = a;
     Design d = recipe ? specDesign(a, s, &donor) : resolve(ARCHETYPES[a]);
     if (recipe) addCabinMaterials(B->mats, d), addEngineMaterials(B->mats);
+    if (recipe && std::none_of(B->mats.begin(), B->mats.end(), [](const Material& m) { return m.name == "Chrome"; })) {      // badges and lettering need it on every body
+        Material m; m.name = "Chrome"; m.base[0] = m.base[1] = 0.80f; m.base[2] = 0.81f; m.metallic = 1; m.roughness = 0.09f; m.role = R_BRIGHT;
+        B->mats.push_back(m);
+    }
+    // a name that is not there would quietly become the paint: say so
+    auto matAt = [&](const char* n) {
+        for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == n) return int(i);
+        if (std::getenv("VG_PROF")) std::fprintf(stderr, "  [mat] missing: %s\n", n);
+        return 0;
+    };
     B->recipeShaped = recipe;
     if (recipe) for (int p = 0; p < P_COUNT; ++p) if (recipeSlider(p)) B->baked[p] = s.get(p);
     static const bool prof = std::getenv("VG_PROF") != nullptr;
@@ -985,17 +995,14 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     std::thread auxTh;
     if (recipe) auxTh = std::thread([&] {
         try {
-            aux = buildAux(body, hm, [&](const char* name) {
-                for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == name) return int(i);
-                return 0;
-            }, kLodScale[lod]);
+            aux = buildAux(body, hm, matAt, kLodScale[lod]);
         } catch (...) { auxErr = std::current_exception(); }
     });
     struct Join { std::thread& t; ~Join() { if (t.joinable()) t.join(); } } joinAux{auxTh};
     std::vector<GenPart> skin; std::vector<std::pair<std::string, Part>> trim;
     parallelTasks(recipe ? 2 : 1, [&](int job) {
         if (job == 0) skin = buildExterior(body, hm, B->mats, kLodScale[lod], recipe);
-        else trim = buildTrim(body, hm, s.geti(P_WINDOW_TRIM), [&](const char* n) { for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == n) return int(i); return 0; }, kLodScale[lod]);
+        else trim = buildTrim(body, hm, s.geti(P_WINDOW_TRIM), matAt, kLodScale[lod]);
     });
     for (auto& t : trim) for (auto& g : skin)
         if (g.name == t.first || (t.first == "Trunk" && (g.name == "Trunk_Lid" || g.name == "Tailgate" || g.name == "Engine_Cover"))) { appendPart(g.mesh, t.second); break; }
@@ -1061,7 +1068,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         add(std::move(aux.interior), KC_INTERIOR);
         add(std::move(aux.underbody), KC_UNDERBODY);
         {
-            auto m = [&](const char* n) { for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == n) return int(i); return 0; };
+            auto& m = matAt;
             if (B->seams.ok) add(crashStructure(B->endF, B->endR, B->seams, m("Alu_Satin"), m("Plastic_Black_Satin"), lod), KC_UNDERBODY);
             mark("crash");
             add(buildEngine(body, hm, B->endR, B->seams, m, kLodScale[lod]), KC_UNDERBODY);

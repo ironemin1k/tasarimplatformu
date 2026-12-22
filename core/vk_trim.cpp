@@ -167,7 +167,10 @@ struct Trim {
             emblem(m, [this, z](double u, double v, double h) { return top(u, z - v, h == 0 ? 1e-9 : h); }, 0.027);
         }
         // the tail: an emblem over the lamps' line, the name under it
-        Msh& m = out["Trunk"]; const bool bed = d.open_bed;
+        const bool bed = d.open_bed;
+        double low = 1e9;      // the lid's lower edge: what sits below it belongs to the tail itself
+        for (size_t t = 0; t < hm.T.size(); ++t) if (hm.L[t] == LB_TRUNK) for (int v : hm.T[t]) { const Vec3& p = hm.P[size_t(v)]; if (p.x < 0.12) low = std::min(low, p.y); }
+        auto on = [&](double t0) -> Msh& { return out[auxRearPoint(b, 0, t0).y > low ? "Trunk" : bed ? "Bed" : "Body"]; };
         auto R = [&](double s, double t) { auto p = auxRearPoint(b, std::fabs(s), t); return V{s < 0 ? -std::fabs(p.x) : std::fabs(p.x), p.y, p.z}; };
         auto tail = [&, R](double t0) {
             const double e = 0.02, sx = (R(e, t0).x - R(-e, t0).x) / (2 * e), sy = len(R(0, t0 + e) - R(0, t0 - e)) / (2 * e);
@@ -175,8 +178,8 @@ struct Trim {
                 const double s = -u / sx, t = t0 + v / sy; const V p = R(s, t), g = unit(cross(R(s, t + 0.01) - R(s, t - 0.01), R(s + 0.01, t) - R(s - 0.01, t)));
                 return p + (g.z > 0 ? g * -1.0 : g) * h; });
         };
-        if (!bed) emblem(m, tail(0.80), 0.029);
-        if (fine) text(m, tail(bed ? 0.62 : 0.487), "V A L T O R R E", 0, 0, bed ? 0.052 : 0.017, bed ? 0.0030 : 0.0022, bed ? black : chrome, 0.17);
+        if (!bed) emblem(on(0.80), tail(0.80), 0.029);
+        if (fine) text(on(bed ? 0.62 : 0.487), tail(bed ? 0.62 : 0.487), "V A L T O R R E", 0, 0, bed ? 0.052 : 0.017, bed ? 0.0030 : 0.0022, bed ? black : chrome, 0.17);
     }
 
     void roof() {
