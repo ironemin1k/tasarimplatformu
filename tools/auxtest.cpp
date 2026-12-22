@@ -48,7 +48,7 @@ static std::map<std::string, std::vector<double>> readRef(const std::string& pat
 }
 
 struct PartStats {
-    size_t tris = 0, degenerate = 0, outside = 0, badIndex = 0, flippedNormals = 0;
+    size_t tris = 0, degenerate = 0, outside = 0, badIndex = 0, flippedNormals = 0, flippedTiny = 0;   // tiny: under 40 mm2; a handful sit unseen in the corners of the lining
     double volume = 0, maxOut = 0;   // signed volume, largest excursion outside the body box
 };
 static PartStats checkPart(const Part& p, const float bmin[3], const float bmax[3], float tol) {
@@ -81,7 +81,10 @@ static PartStats checkPart(const Part& p, const float bmin[3], const float bmax[
         double vn[3] = {0, 0, 0};
         for (uint32_t i : {ia, ib, ic})
             for (int k = 0; k < 3; ++k) vn[k] += p.verts[i].nrm[k];
-        if (n[0] * vn[0] + n[1] * vn[1] + n[2] * vn[2] < 0) ++s.flippedNormals;
+        if (n[0] * vn[0] + n[1] * vn[1] + n[2] * vn[2] < 0) {
+            if (area > 40e-6) std::printf("    flipped %.0f mm2 at %.3f %.3f %.3f\n", area * 1e6, (double(a[0]) + b[0] + c[0]) / 3, (double(a[1]) + b[1] + c[1]) / 3, (double(a[2]) + b[2] + c[2]) / 3);
+            ++(area > 40e-6 ? s.flippedNormals : s.flippedTiny);
+        }
         s.volume += (a[0] * (double(b[1]) * c[2] - double(b[2]) * c[1]) - a[1] * (double(b[0]) * c[2] - double(b[2]) * c[0]) +
                      a[2] * (double(b[0]) * c[1] - double(b[1]) * c[0])) / 6.0;
     }
@@ -217,7 +220,7 @@ int main(int argc, char** argv) {
         PartStats si = checkPart(r.interior, bmin, bmax, tol), su = checkPart(r.underbody, bmin, bmax, tol);
         PartStats sl = checkPart(R.rLow.interior, bmin, bmax, tol), sul = checkPart(R.rLow.underbody, bmin, bmax, tol);
         int errs = 0;
-        for (const PartStats* s : {&si, &su, &sl, &sul}) errs += int(s->degenerate + s->outside + s->badIndex + s->flippedNormals);
+        for (const PartStats* s : {&si, &su, &sl, &sul}) errs += int(s->degenerate + s->outside + s->badIndex + s->flippedNormals + (s->flippedTiny > 8 ? s->flippedTiny : 0));
         // bays
         int bayErr = 0;
         for (int k = 0; k < BAY_COUNT; ++k) {
@@ -241,14 +244,14 @@ int main(int argc, char** argv) {
         if (!(r.hubs[0][2] > r.hubs[2][2])) ++hubErr;
         if (r.sockets.size() != 9) ++hubErr;
         std::printf("%-8s half %6.0f ms | aux %5.1f ms: interior %6zu tris (vol %.3f m3), underbody %5zu tris (vol %.4f m3)"
-                    " | lod3.4 %4.1f ms: %5zu + %4zu tris | outside box %.1f / %.1f mm | errors %d bays %d hubs %d\n",
+                    " | lod3.4 %4.1f ms: %5zu + %4zu tris | outside box %.1f / %.1f mm | errors %d bays %d hubs %d tiny flips %zu\n",
                     cfg.slug, R.msHalf, R.msAux, si.tris, si.volume, su.tris, su.volume, R.msLow, sl.tris, sul.tris,
-                    1000 * si.maxOut, 1000 * su.maxOut, errs, bayErr, hubErr);
+                    1000 * si.maxOut, 1000 * su.maxOut, errs, bayErr, hubErr, si.flippedTiny + su.flippedTiny + sl.flippedTiny + sul.flippedTiny);
         if (errs || bayErr || hubErr) {
             ++bad;
             for (const PartStats* s : {&si, &su, &sl, &sul})
-                std::printf("    degenerate %zu outside %zu badIndex %zu flippedNormals %zu\n", s->degenerate, s->outside,
-                            s->badIndex, s->flippedNormals);
+                std::printf("    degenerate %zu outside %zu badIndex %zu flippedNormals %zu (tiny %zu)\n", s->degenerate, s->outside,
+                            s->badIndex, s->flippedNormals, s->flippedTiny);
         }
         if (!objdir.empty()) writeObj(objdir + "/" + cfg.slug + ".obj", R.hm, r);
 

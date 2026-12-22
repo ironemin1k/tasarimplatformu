@@ -1204,13 +1204,26 @@ static void lining(const CabinPlan& p, Msh& m) {
     for (size_t t = 0; t < nt; ++t) if (use[t]) { tr.push_back(h.T[t]); for (int k = 0; k < 3; ++k) { int a = h.T[t][size_t(k)], c = h.T[t][size_t((k + 1) % 3)]; rim[size_t(a)] += c + 1; rim[size_t(c)] -= a + 1; } }
     {
         const double g = 0.030 * p.f, gr = p.f < 1.5 ? 0 : 0.012 * p.f; std::map<std::array<int, 3>, int> cell; std::vector<int> to(nv, -1);
-        for (auto& q : tr) for (int& v : q) {
+        for (auto& q : tr) for (int v : q) {
             size_t i = size_t(v); if (to[i] < 0) {
                 to[i] = v; bool r = rim[i] != 0 || edge[i] || h.P[i].x < 1e-6 || std::fabs(h.P[i].y - p.b.y_e(h.P[i].z)) < 0.016; double c = r ? gr : std::min(g, 0.010 * p.f + 0.5 * d[i]);
                 if (c > 0) { c = c > 0.8 * g ? g : c > 0.4 * g ? 0.5 * g : r ? gr : 0.25 * g; V q2 = h.P[i] * (1 / c); to[i] = cell.insert({{int(std::floor(q2.x)) * 8 + (r ? 4 : 0) + (c == g ? 0 : c > 0.4 * g ? 1 : 2), int(std::floor(q2.y)), int(std::floor(q2.z))}, v}).first->second; }
             }
-            v = to[i];
         }
+        // a cell that folds a triangle over is taken apart again: its points stay where the bodywork has them
+        std::vector<char> open(nv, 0);
+        for (int round = 0; round < 8; ++round) {
+            bool any = false;
+            for (auto& q : tr) {
+                size_t a = size_t(to[size_t(q[0])]), b = size_t(to[size_t(q[1])]), c = size_t(to[size_t(q[2])]); if (a == b || b == c || a == c) continue;
+                V n = cross(h.P[b] - h.P[a], h.P[c] - h.P[a]), w = cross(h.P[size_t(q[1])] - h.P[size_t(q[0])], h.P[size_t(q[2])] - h.P[size_t(q[0])]);
+                if (dot(n, w) > 0.25 * len(n) * len(w) && dot(n, h.N[a] + h.N[b] + h.N[c]) > 0.3 * len(n)) continue;
+                for (size_t k : {a, b, c}) if (!open[k]) open[k] = 1, any = true;
+            }
+            if (!any) break;
+            for (size_t i = 0; i < nv; ++i) if (to[i] >= 0 && open[size_t(to[i])]) to[i] = int(i);
+        }
+        for (auto& q : tr) for (int& v : q) v = to[size_t(v)];
         tr.erase(std::remove_if(tr.begin(), tr.end(), [](const Tri& q) { return q[0] == q[1] || q[1] == q[2] || q[0] == q[2]; }), tr.end());
         std::fill(rim.begin(), rim.end(), 0);
         for (auto& q : tr) for (int k = 0; k < 3; ++k) { int a = q[size_t(k)], c = q[size_t((k + 1) % 3)]; rim[size_t(a)] += c + 1; rim[size_t(c)] -= a + 1; }
@@ -1218,10 +1231,22 @@ static void lining(const CabinPlan& p, Msh& m) {
     // set off, then relaxed like a stretched skin that may not come closer to the sheet: it spans the tight bends (shoulder, rails) instead of folding there
     std::vector<int> id(nv, -1); std::vector<size_t> vs; std::vector<V>& Q = m.P; std::vector<V> sum; std::vector<int> cnt;
     for (auto& tq : tr) for (int q : tq) { size_t i = size_t(q); if (id[i] < 0) { id[i] = int(vs.size()); vs.push_back(i); double lo = (edge[i] & 1) ? 0.0115 : 0.0150, e = clamp01(d[i] / 0.030); Q.push_back(h.P[i] - h.N[i] * mix(lo, 0.0230, std::sqrt(e * (2 - e)))); } }
+    const std::vector<V> Q0 = Q;
     for (int it = 0; it < 12; ++it) {
         sum.assign(vs.size(), V{0, 0, 0}); cnt.assign(vs.size(), 0);
         for (auto& tq : tr) for (int k = 0; k < 3; ++k) { size_t a = size_t(id[size_t(tq[size_t(k)])]), c = size_t(id[size_t(tq[size_t((k + 1) % 3)])]); sum[a] = sum[a] + Q[c]; sum[c] = sum[c] + Q[a]; cnt[a]++; cnt[c]++; }
         for (size_t i = 0; i < vs.size(); ++i) if (!rim[vs[i]] && !edge[vs[i]]) { V a = Q[i] * 0.4 + sum[i] * (0.6 / cnt[i]), n = h.N[vs[i]] * -1.0; double dn = dot(a - h.P[vs[i]], n); Q[i] = a + n * (std::clamp(dn, 0.0140, 0.0320) - dn); }
+    }
+    // where the skin still folds: first back to the plain set-off, then closer and closer to the sheet, which does not fold
+    for (int it = 0; it < 8; ++it) {
+        std::vector<char> bad(vs.size(), 0); bool any = false;
+        for (auto& tq : tr) {
+            size_t v[3]; for (int k = 0; k < 3; ++k) v[k] = size_t(id[size_t(tq[size_t(k)])]);
+            V n = cross(Q[v[1]] - Q[v[0]], Q[v[2]] - Q[v[0]]), w = cross(h.P[size_t(tq[1])] - h.P[size_t(tq[0])], h.P[size_t(tq[2])] - h.P[size_t(tq[0])]);
+            if (dot(n, w) <= 0.1 * len(n) * len(w)) for (size_t k : v) bad[k] = 1, any = true;
+        }
+        if (!any) break;
+        for (size_t i = 0; i < vs.size(); ++i) if (bad[i]) Q[i] = it ? h.P[vs[i]] + (Q[i] - h.P[vs[i]]) * 0.8 : Q0[i];
     }
     for (size_t i = 0; i < vs.size(); ++i) if (h.P[vs[i]].x < 1e-6) Q[i].x = 0;
     for (auto& tq : tr) {
@@ -1233,7 +1258,7 @@ static void lining(const CabinPlan& p, Msh& m) {
         int mt = lo > ye - 0.012 ? (foot ? T.plastic : T.head) : c.y > p.yFloor + 0.16 ? T.leather2 : T.carpet;
         m.tri(v[0], v[2], v[1], mt);
     }
-    m.shade(180);
+    m.shade(p.f < 3 ? 100 : 70);   // smooth all over; only an edge that turns right back keeps its two sides apart
 }
 
 // Cloth under the roof, falling to the side trims at its edges.
