@@ -154,6 +154,8 @@ static const ParamInfo kParams[P_COUNT] = {
     E("side_form", "Yan yüzey", "Karakter", 0, E_SIDEFORM, "Kapı ve çamurlukların preslenişi: keskin hat, kama, içbükey, çift hat, panel, ayrı çamurluk, arazi kaburgası, hava kanalı"),
     R("side_depth", "Yan yüzey derinliği", "Karakter", "Yan yüzeydeki presin derinliği; -1 belli belirsiz, +1 çok derin"),
     {"form", "Gövde kalıbı", "Gövde tipi", 0, 0, 0, FORM_COUNT, formNames(), "", "Çizilmiş gövde: yan silüet, plan, burun, kuyruk ve kabin kendi eğrilerinden gelir; bütün sürgüler bunun üstünde çalışır"},
+    {"form_b", "Karışım kalıbı", "Gövde tipi", 0, 0, 0, FORM_COUNT, formNames(), "", "İlk kalıbın içine katılan ikinci kalıp: iki aracın hatlarından yeni bir araç çıkar"},
+    C("form_mix", "Karışım oranı", "Gövde tipi", 0.f, 1.f, 0.f, "", "0 yalnız ilk kalıp, 1 yalnız ikinci kalıp; bütün hatlar birlikte yürür"),
 };
 #undef C
 #undef E

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <iterator>
+#include <vector>
 
 namespace vg {
 namespace {
@@ -156,32 +157,46 @@ struct Stream {
 
 // Matching assemblies travel together. Front and rear bumper indices are not interchangeable.
 struct Package { int head, grille, front, rear, tail; };
-enum Theme { TRACK, TOURING, EXECUTIVE, SQUARE, REAR, CITY, MUSCLE, TRUCK, VAN, ROUND, VINTAGE,
-             CLASSIC_V8, RALLY, TRAIL, CROSSOVER };
+// What may be fitted to a kind of car. Every list holds only parts of its class and time: no lorry mirror on a sports car, no
+// slim LED lamp on a car with chrome bumpers.
+struct Family {
+    std::vector<int> mix;                    // forms whose lines may flow into this one
+    std::vector<Package> packs;
+    std::vector<int> mirror, wheel, spoiler, hood, side, cabin, skirt, arch;
+    float grilleY = 0;
+};
+enum Theme { HYPER, TOURING, EXECUTIVE, SQUARE, REAR, CITY, MUSCLE, TRUCK, VAN, ROUND, VINTAGE, ITALIAN, CLASSIC_V8, RALLY, WAGON, TRAIL, SHORT_TRAIL, FRONT_SPORT, CROSSOVER, FASTSEDAN, THEMES };
 constexpr Theme themes[] = {
-    TRACK, TOURING, EXECUTIVE, SQUARE, REAR, TOURING, CITY, MUSCLE, TRUCK, VAN, SQUARE, ROUND,
-    TRACK, TOURING, EXECUTIVE, VINTAGE, TOURING, CLASSIC_V8, RALLY, ROUND, SQUARE, TRAIL, TRAIL, TRACK,
+    HYPER, FASTSEDAN, EXECUTIVE, SQUARE, REAR, ITALIAN, CITY, MUSCLE, TRUCK, VAN, SQUARE, ROUND,
+    HYPER, TOURING, EXECUTIVE, VINTAGE, ITALIAN, CLASSIC_V8, RALLY, ROUND, WAGON, TRAIL, SHORT_TRAIL, FRONT_SPORT,
     CROSSOVER, CROSSOVER
 };
 static_assert(std::size(themes)==std::size(designs));
-constexpr Package packs[][3] = {
-    {{6,19,13,11,4}, {9,19,1,1,9}, {6,6,1,11,1}},
-    {{6,9,5,5,11}, {5,12,5,1,9}, {6,8,7,5,0}},
-    {{6,0,2,2,11}, {6,10,2,2,0}, {6,7,7,7,8}},
-    {{4,18,9,8,6}, {3,13,8,8,6}, {2,18,8,8,6}},
-    {{0,19,6,6,1}, {5,19,6,6,7}, {5,6,6,6,0}},
-    {{6,1,7,7,8}, {5,7,0,0,0}, {6,13,7,7,11}},
-    {{3,3,3,3,2}, {1,13,3,3,3}, {6,3,3,3,2}},
-    {{8,3,4,4,5}, {11,5,4,4,5}, {8,2,4,4,5}},
-    {{8,0,11,9,5}, {4,18,11,9,5}, {6,13,11,9,5}},
-    {{5,19,10,5,7}, {5,12,10,0,7}, {5,19,10,5,3}},
-    {{0,9,8,8,10}, {0,18,8,8,10}, {1,9,8,8,3}},
-    {{1,13,8,8,3}, {3,3,8,8,2}, {1,3,8,8,6}},
-    {{6,1,7,3,8}, {9,1,7,7,0}, {5,7,7,7,8}},
-    {{0,5,4,4,5}, {2,5,4,4,6}, {0,2,4,4,5}},
-    {{8,7,14,12,8}, {6,0,14,12,11}, {7,8,14,12,0}}
-};
-static_assert(std::size(packs)==CROSSOVER+1);
+const std::vector<Family>& families() {
+    static const std::vector<Family> F = {
+        /* HYPER */      {{1, 22, 12}, {{13, 19, 13, 11, 13}, {13, 19, 1, 1, 4}, {9, 19, 5, 11, 15}, {14, 19, 1, 1, 13}}, {1}, {9, 17, 20, 22, 23}, {0, 1, 1, 3}, {0}, {0, 0, 8}, {2, 6}, {3}, {1}},
+        /* TOURING */    {{2, 5, 12}, {{14, 25, 5, 1, 14}, {14, 12, 5, 5, 8}, {6, 25, 2, 5, 14}, {5, 25, 5, 2, 16}}, {0, 1}, {17, 20, 22, 23}, {0, 0, 1}, {0, 0, 3}, {0, 0, 1}, {1, 2, 7}, {2}, {1}},
+        /* EXECUTIVE */  {{3, 18}, {{6, 8, 7, 3, 8}, {6, 0, 2, 2, 11}, {16, 10, 2, 2, 0}, {6, 17, 7, 7, 0}, {7, 6, 12, 10, 1}}, {0}, {3, 4, 20, 22, 23}, {0, 0, 1}, {0}, {0, 0, 1, 2}, {1, 7}, {2}, {1}},
+        /* SQUARE */     {{19}, {{4, 18, 9, 8, 6}, {3, 22, 8, 8, 6}, {2, 22, 8, 8, 6}, {4, 0, 9, 8, 7}}, {3}, {1, 10, 15, 16, 22}, {0, 0, 1, 2}, {0}, {0, 5}, {3, 8}, {1}, {1}},
+        /* REAR */       {{17, 21}, {{15, 19, 6, 6, 1}, {5, 19, 6, 6, 7}, {15, 19, 10, 6, 16}}, {0, 1}, {9, 17, 20, 22, 23}, {0, 0, 1, 2}, {0}, {0}, {2, 8}, {2}, {1}},
+        /* CITY */       {{14}, {{16, 1, 7, 7, 8}, {6, 13, 0, 0, 0}, {6, 6, 12, 10, 1}, {5, 18, 0, 7, 16}}, {0}, {1, 6, 16, 20, 22}, {0, 4, 4}, {0}, {0, 1, 2}, {7, 8}, {2}, {1}},
+        /* MUSCLE */     {{20, 6}, {{6, 3, 3, 3, 2}, {9, 3, 3, 3, 15}, {16, 16, 7, 5, 2}, {1, 3, 3, 3, 12}}, {0}, {8, 14, 17, 20, 22}, {0, 1, 1}, {0, 1, 2, 4}, {0, 1}, {2}, {2}, {1}},
+        /* TRUCK */      {{16}, {{8, 3, 4, 4, 5}, {11, 5, 4, 4, 5}, {8, 16, 14, 4, 5}}, {4}, {7, 12, 18}, {0}, {0}, {0, 7}, {4}, {4, 5}, {2, 3, 4}},
+        /* VAN */        {{13}, {{8, 0, 11, 9, 5}, {6, 13, 12, 9, 5}, {16, 18, 11, 9, 5}}, {4, 5}, {2, 12, 19, 20}, {0, 0, 4}, {0}, {0}, {4}, {1, 2}, {1}},
+        /* ROUND */      {{8, 21, 17}, {{5, 19, 10, 5, 7}, {5, 21, 10, 0, 3}, {15, 19, 10, 5, 7}, {5, 19, 10, 5, 1}}, {0}, {1, 9, 10, 22}, {0, 1, 2}, {0}, {0}, {8, 2}, {2}, {1}},
+        /* VINTAGE */    {{4}, {{15, 21, 15, 13, 10}, {0, 21, 15, 13, 10}, {15, 9, 15, 13, 3}, {0, 9, 15, 13, 9}}, {2}, {13, 13, 14}, {0}, {0}, {0}, {5}, {1}, {1}},
+        /* ITALIAN */    {{5, 2, 21}, {{5, 23, 2, 5, 16}, {14, 23, 5, 5, 16}, {5, 9, 2, 5, 11}, {14, 21, 5, 1, 14}}, {0, 1}, {17, 20, 22, 23}, {0, 0, 1}, {0, 0, 3}, {0}, {1, 2}, {2}, {1}},
+        /* CLASSIC_V8 */ {{6}, {{1, 20, 15, 13, 12}, {1, 3, 15, 13, 3}, {1, 20, 15, 13, 3}, {0, 3, 15, 13, 12}}, {2}, {8, 14, 15}, {0}, {0, 1, 4}, {0}, {5}, {1}, {1}},
+        /* RALLY */      {{7, 3}, {{16, 1, 7, 3, 8}, {9, 1, 7, 7, 0}, {16, 12, 13, 3, 11}}, {0}, {9, 10, 11, 22}, {1, 2, 2}, {1}, {0, 1}, {3, 2}, {3}, {1}},
+        /* WAGON */      {{9}, {{2, 22, 8, 8, 5}, {3, 18, 8, 8, 5}, {4, 22, 9, 8, 5}}, {3}, {1, 15, 16}, {0}, {0}, {0, 5}, {3}, {1}, {1}},
+        /* TRAIL */      {{10}, {{0, 5, 4, 4, 3}, {0, 24, 4, 4, 5}, {2, 5, 4, 4, 6}}, {4}, {7, 12, 18}, {0}, {0}, {0, 7}, {4, 9}, {4, 5}, {2, 3, 4}},
+        /* SHORT_TRAIL */{{11, 10}, {{0, 24, 4, 4, 5}, {0, 2, 4, 4, 5}, {0, 24, 4, 4, 3}}, {4}, {7, 12, 18}, {0}, {0}, {0}, {9, 4}, {5}, {3, 4}},
+        /* FRONT_SPORT */{{12, 1, 8}, {{13, 19, 13, 3, 15}, {9, 19, 13, 5, 15}, {13, 12, 5, 11, 4}, {14, 25, 13, 3, 13}}, {1}, {9, 17, 20, 22, 23}, {0, 1, 1, 3}, {0, 3}, {0, 1}, {2, 8}, {3}, {1}},
+        /* CROSSOVER */  {{15, 14}, {{8, 7, 14, 12, 8}, {6, 0, 14, 12, 11}, {7, 8, 14, 12, 0}, {16, 1, 14, 12, 1}}, {0, 4}, {3, 6, 20, 22}, {0, 4}, {0}, {0, 1, 2}, {1, 7}, {4}, {2}},
+        /* FASTSEDAN */  {{18, 3, 2}, {{6, 7, 7, 2, 8}, {14, 25, 2, 5, 14}, {7, 6, 12, 10, 1}, {16, 10, 7, 3, 11}}, {0}, {3, 20, 22, 23}, {0, 1}, {0}, {0, 0, 1, 2}, {7, 1}, {2}, {1}},
+    };
+    return F;
+}
 } // namespace
 
 int designCount() { return int(std::size(designs)); }
@@ -198,77 +213,30 @@ Spec designSpec(const Kit& kit, int index) {
 Spec randomSpec(const Kit& kit, uint32_t seed, int index) {
     Stream rng{seed};
     if (index<0 || index>=designCount()) index=int(rng.next()%designCount());
+    const Family& fam=families()[themes[index]];
     const Theme theme=themes[index];
+    auto one=[&](const std::vector<int>& v) { return v[rng.next()%v.size()]; };
     Spec s=designSpec(kit,index);
-    const Package& pack=packs[theme][rng.next()%3];
-    s.seti(P_HEADLAMP,pack.head);
-    s.seti(P_GRILLE,pack.grille);
-    s.seti(P_BUMPER_F,pack.front);
-    s.seti(P_BUMPER_R,pack.rear);
-    s.seti(P_TAILLAMP,pack.tail);
-    s.seti(P_HOOD_MOD,0);
-    s.seti(P_SPOILER,0);
-    s.seti(P_MIRROR,0);
-    s.seti(P_WHEEL,rng.pick({3,4,9,17,20,22}));
-    const int style=s.geti(P_STYLE);
-    switch(theme) {
-    case TRACK: case REAR: case TOURING:
-        s.seti(P_MIRROR,theme==TOURING ? rng.pick({0,1}) : 1);
-        s.seti(P_WHEEL,rng.pick({0,9,10,17,20,22,23}));
-        s.seti(P_SPOILER,theme==TRACK ? rng.pick({0,1,1,2,3}) : rng.pick({0,0,1}));
-        if(style==3) s.seti(P_HOOD_MOD,rng.pick({0,0,3}));
-        s.seti(P_SIDE_FORM,style==4 ? rng.pick({2,3,8}) : rng.pick({0,1,2,3,4}));
-        if(style==4) s.set(P_SIDE_INTAKE,0.55f+0.42f*rng.unit());
-        break;
-    case VINTAGE: case CLASSIC_V8:
-        s.seti(P_MIRROR,2);
-        s.seti(P_WHEEL,theme==VINTAGE ? rng.pick({13,13,14}) : rng.pick({8,14,15}));
-        s.seti(P_BRIGHT,0);
-        if(theme==CLASSIC_V8) s.seti(P_HOOD_MOD,rng.pick({0,1,4}));
-        break;
-    case SQUARE: case ROUND:
-        s.seti(P_MIRROR,theme==SQUARE ? 3 : 0);
-        s.seti(P_WHEEL,rng.pick({1,10,15,16,22}));
-        if(style!=9) s.seti(P_SPOILER,rng.pick({0,0,1,2}));
-        break;
-    case EXECUTIVE:
-        s.seti(P_SPOILER,rng.pick({0,0,1}));
-        s.seti(P_SIDE_FORM,rng.pick({0,1,3,4}));
-        break;
-    case RALLY: case MUSCLE:
-        s.seti(P_SPOILER,rng.pick({0,1,2,2}));
-        s.seti(P_HOOD_MOD,theme==RALLY ? 1 : rng.pick({0,1,2,4}));
-        s.seti(P_WHEEL,theme==RALLY ? rng.pick({9,10,11,22}) : rng.pick({8,14,17,20}));
-        break;
-    case VAN:
-        s.seti(P_MIRROR,rng.pick({4,5,5}));
-        s.seti(P_WHEEL,rng.pick({2,12,19,20}));
-        s.seti(P_TWOTONE,rng.pick({0,0,1}));
-        break;
-    case TRUCK: case TRAIL:
-        s.seti(P_MIRROR,theme==TRUCK ? rng.pick({4,5}) : 4);
-        s.seti(P_WHEEL,rng.pick({7,12,18}));
-        s.seti(P_ARCH_TRIM,rng.pick({2,3,4}));
-        s.seti(P_SKIRT,rng.pick({4,5}));
-        break;
-    case CITY: case CROSSOVER:
-        s.seti(P_MIRROR,theme==CITY ? 0 : rng.pick({0,4}));
-        s.seti(P_SPOILER,rng.pick({0,4}));
-        s.seti(P_WHEEL,rng.pick({1,2,6,16,20,22}));
-        break;
-    }
+    const Package& pack=fam.packs[rng.next()%fam.packs.size()];
+    s.seti(P_HEADLAMP,pack.head); s.seti(P_GRILLE,pack.grille); s.seti(P_BUMPER_F,pack.front); s.seti(P_BUMPER_R,pack.rear); s.seti(P_TAILLAMP,pack.tail);
+    s.seti(P_MIRROR,one(fam.mirror)); s.seti(P_WHEEL,one(fam.wheel)); s.seti(P_SPOILER,one(fam.spoiler)); s.seti(P_HOOD_MOD,one(fam.hood));
+    s.seti(P_SIDE_FORM,one(fam.side)); s.seti(P_CABIN,one(fam.cabin)); s.seti(P_SKIRT,one(fam.skirt)); s.seti(P_ARCH_TRIM,one(fam.arch));
+    if (theme==VAN) s.seti(P_TWOTONE,rng.pick({0,0,1}));
+    if (theme==VINTAGE || theme==CLASSIC_V8) { s.seti(P_BRIGHT,0); s.seti(P_WINDOW_TRIM,1); }
 
+    // The lines: the design's own form, with up to about half of a related one mixed in
+    const int second=one(fam.mix);
+    if (second!=s.geti(P_FORM)) { s.seti(P_FORM_B,second); s.set(P_FORM_MIX,0.10f+0.45f*rng.unit()); }
     auto vary=[&](int p,float d){ s.set(p,s.get(p)+rng.spread(d)); };
-    for (int p:{P_FRONT_OH,P_REAR_OH}) vary(p,0.065f);
-    vary(P_WHEELBASE,0.037f); vary(P_ROOF,0.05f); vary(P_WIDTH,0.022f);
-    vary(P_RIDE,0.014f); vary(P_WHEEL_SIZE,0.038f);
-    for (int p:{P_BOX,P_BELT,P_TUMBLE,P_RAKE,P_DASH_AXLE,P_ROOFLINE,P_WS_RAKE,P_RW_RAKE}) vary(p,0.25f);
-    for (int p:{P_ARCH_SPREAD,P_SCULPT,P_FENDER_R,P_FENDER_F,P_FACE,P_HOOD_LINE,P_CREASE,P_SWAGE}) vary(p,0.34f);
-    s.set(P_SIDE_DEPTH,-0.36f+rng.spread(0.31f));
-    s.set(P_HEAD_SIZE,0.77f+rng.spread(0.25f)); vary(P_HEAD_SLANT,0.28f);
-    s.set(P_HEAD_Y,0.65f+rng.spread(0.29f));
-    s.set(P_TAILL_SIZE,(pack.tail==4 || pack.tail==5 ? 0.85f : 0.48f)+rng.spread(0.24f));
-    vary(P_TAILL_Y,0.18f); vary(P_GRILLE_W,0.36f); vary(P_GRILLE_H,0.28f);
+    for (int p:{P_FRONT_OH,P_REAR_OH}) vary(p,0.07f);
+    vary(P_WHEELBASE,0.035f); vary(P_ROOF,0.05f); vary(P_WIDTH,0.022f); vary(P_RIDE,0.012f); vary(P_WHEEL_SIZE,0.03f);
+    for (int p:{P_BOX,P_BELT,P_TUMBLE,P_RAKE,P_DASH_AXLE,P_WS_RAKE,P_RW_RAKE,P_NOSE_H,P_DECK_H,P_NOSE_CURVE,P_TAIL_CURVE,P_ROOF_CROWN,P_CPILLAR}) vary(p,0.28f);
+    for (int p:{P_ARCH_SPREAD,P_FENDER_R,P_FENDER_F,P_FLARE_F,P_FLARE_R,P_FACE,P_HOOD_LINE,P_CREASE,P_SWAGE,P_DLO_KICK}) vary(p,0.34f);
+    s.set(P_SIDE_DEPTH,-0.45f+rng.spread(0.30f));
+    s.set(P_HEAD_SIZE,(pack.head<4 ? 0.3f : 0.45f)+rng.spread(0.30f)); vary(P_HEAD_SLANT,0.25f);
+    s.set(P_HEAD_Y,0.70f+rng.spread(0.25f));
+    s.set(P_TAILL_SIZE,0.10f+rng.spread(0.40f)); vary(P_TAILL_Y,0.18f);
+    s.set(P_GRILLE_W,rng.spread(0.40f)); s.set(P_GRILLE_H,rng.spread(0.35f)); s.set(P_GRILLE_Y,rng.spread(0.25f));
 
     // Preserve the existing custom lamp slot (and older .vveh IDs). Vary real workshop
     // geometry and optics within the selected family, with the same fit solver as manual edits.
@@ -299,7 +267,7 @@ Spec randomSpec(const Kit& kit, uint32_t seed, int index) {
     for (int k=0;k<3;++k) s.set(P_PAINT_R+k,exposure*rgb[k]);
     s.seti(P_FINISH,rng.pick({0,1,1,1,2,2,4}));
     s.seti(P_RIM_COLOR,rng.pick({0,1,2,3}));
-    if (theme==TRACK || theme==TOURING || theme==RALLY || theme==MUSCLE)
+    if (theme==HYPER || theme==FRONT_SPORT || theme==TOURING || theme==ITALIAN || theme==REAR || theme==RALLY || theme==MUSCLE)
         s.seti(P_CALIPER,rng.pick({1,2,6}));
     std::snprintf(s.name,sizeof(s.name),"V%02d-%08X",index+1,unsigned(seed));
     return s;

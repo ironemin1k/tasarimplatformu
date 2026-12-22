@@ -7,8 +7,8 @@
 namespace vg {
 constexpr int FORM_COUNT = 23;      // with 0, "none"
 
-// The archetype the solver starts from for a form (1 .. FORM_COUNT - 1). `donor`: kit body whose ride travel applies.
-const gen::Archetype& formArchetype(int form, int* donor);
+// The archetype the solver starts from for the recipe's form (P_FORM > 0), mixed with its second form. `donor`: kit body whose ride travel applies.
+gen::Archetype formArchetype(const Spec& s, int* donor);
 // Lays the form's curves over a design that was resolved from `cfg`, its archetype moved by the sliders of `s`.
-void applyForm(gen::Design& d, int form, const gen::Archetype& cfg, const Spec& s);
+void applyForm(gen::Design& d, const gen::Archetype& cfg, const Spec& s);
 }  // namespace vg

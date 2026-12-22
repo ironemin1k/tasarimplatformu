@@ -1050,9 +1050,9 @@ std::vector<Pressing> sidePressings(const Body& B, const Spec& s) {
 }
 
 // The proportions a spec starts from: its body's archetype, or the template of a freely chosen style.
-const Archetype& baseArchetype(int body, const Spec& s, int* donor) {
+Archetype baseArchetype(int body, const Spec& s, int* donor) {
     *donor = body;
-    if (const int f = s.geti(P_FORM); f > 0 && f < FORM_COUNT) return formArchetype(f, donor);
+    if (const int f = s.geti(P_FORM); f > 0 && f < FORM_COUNT) return formArchetype(s, donor);
     int st = s.geti(P_STYLE);
     if (st <= 0 || st > BODY_STYLE_COUNT) return ARCHETYPES[body];
     BodyStyle want = BodyStyle(st - 1), own;
@@ -1069,7 +1069,7 @@ Design specDesign(int body, const Spec& s, int* donor) {
     const Archetype cfg = recipeArchetype(baseArchetype(body, s, donor), s);
     Design d = resolve(cfg, t);
     recipeDesign(d, s);
-    if (form) applyForm(d, form, cfg, s);
+    if (form) applyForm(d, cfg, s);
     static const bool show = std::getenv("VG_DESIGN") != nullptr;
     if (show) {
         auto pc = [&](double z) { return 100.0 * (d.z_nose - z) / d.L; };

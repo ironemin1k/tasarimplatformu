@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
-#include <mutex>
 
 namespace vg {
 namespace {
@@ -18,7 +17,7 @@ struct Form {
     double rf, rr, wf, wr, rimf = 0.70, rimr = 0.70;      // tyre radii and widths, rim radius as a share of the tyre's
     double gap = 0.030, sill = 0.14, chin = 0.17, tailBot = 0.26;
     P shoulder;                                           // height of the shoulder line
-    P valley = {{-3, 0}, {6, 0}};                         // the middle of bonnet and deck lies this much below it
+    P valley = {{-3, 0}, {1, 0}, {6, 0}};                         // the middle of bonnet and deck lies this much below it
     P plan;                                               // half width without flares, relative to the widest
     double cowl, hdr, rhdr, blb;                          // foot and head of windscreen and rear screen
     double wsBow = 0.012, bkBow = 0.010, roofArc = 0.030, peak = 0.10, kHdr = 0.11, kRhdr = 0.20, kRail = 0.060, rail = 0.030;
@@ -355,34 +354,56 @@ const char* const* formNames() {
 }
 int formStyle(int i) { return i > 0 && i < FORM_COUNT ? int(forms()[size_t(i)].style) + 1 : 0; }
 
-const Archetype& formArchetype(int form, int* donor) {
-    static std::vector<Archetype> A; static std::vector<int> D; static std::once_flag once;
-    std::call_once(once, [] {
-        A.resize(FORM_COUNT); D.resize(FORM_COUNT, 0);
-        for (int i = 1; i < FORM_COUNT; ++i) {
-            const Form& f = forms()[size_t(i)];
-            Archetype a = gen::style_template(f.style, &D[size_t(i)]);
-            a.name = f.name;
-            a.L = f.L; a.W = f.W; a.H = f.H; a.WB = f.WB; a.FOH = f.FOH;
-            a.tyre_r_f = f.rf; a.tyre_r_r = f.rr; a.tyre_w_f = f.wf; a.tyre_w_r = f.wr; a.rim_r_f = f.rf * f.rimf; a.rim_r_r = f.rr * f.rimr;
-            a.arch_gap_f = a.arch_gap_r = f.gap; a.sill_y = f.sill; a.tail_bot_y = f.tailBot;
-            const double belt = at(f.shoulder, 0.5 * (f.cowl + f.hdr)) + f.ledge;
-            a.belt_f_y = a.cowl_y = belt; a.belt_r_y = at(f.shoulder, std::min(f.blb, f.WB)) + f.ledge;
-            a.hood_front_y = f.shoulder.front()[1]; a.nose_tip_y = a.hood_front_y;
-            a.deck_front_y = at(f.shoulder, f.blb); a.deck_tip_y = f.shoulder.back()[1];
-            a.dash_to_axle = f.cowl; a.ws_len = f.hdr - f.cowl; a.roof_len = f.rhdr - f.hdr; a.rw_len = f.blb - f.rhdr;
-            a.roof_crown = f.roofCrown; a.flare_f = f.flareF; a.flare_r = f.flareR; a.waist_tuck = f.waist; a.undercut = f.undercut; a.catwalk = f.shoulderR;
-            a.arch_trap = f.trap; a.cladding = f.cladding;
-            a.nose_curve = f.noseBow / 0.55; a.tail_curve = f.tailBow / 0.40;
-            A[size_t(i)] = a;
-        }
-    });
-    if (donor) *donor = D[size_t(form)];
-    return A[size_t(form)];
+namespace {
+// Two forms in one: every curve is compared at the same share of front overhang, wheelbase and rear overhang.
+Form mixed(const Form& a, const Form& b, double t) {
+    if (t <= 0) return a;
+    Form f = a; auto k = [&](double x, double y) { return x + (y - x) * t; };
+    static double Form::* const num[] = {&Form::L, &Form::W, &Form::H, &Form::WB, &Form::FOH, &Form::rf, &Form::rr, &Form::wf, &Form::wr, &Form::rimf, &Form::rimr, &Form::gap, &Form::sill, &Form::chin, &Form::tailBot,
+        &Form::wsBow, &Form::bkBow, &Form::roofArc, &Form::peak, &Form::kHdr, &Form::kRhdr, &Form::kRail, &Form::rail, &Form::tumble, &Form::roofCrown, &Form::wallCurv, &Form::cowlInset, &Form::deckInset, &Form::taperF, &Form::taperR, &Form::wsWrap, &Form::bkWrap,
+        &Form::noseTop, &Form::noseChin, &Form::noseFace, &Form::noseBow, &Form::prow, &Form::prowW, &Form::noseEdge, &Form::tailTop, &Form::tailChin, &Form::tailFace, &Form::tailBow, &Form::hoodCrown, &Form::deckCrown, &Form::bulge, &Form::undercut, &Form::shoulderR, &Form::waist,
+        &Form::flareF, &Form::flareR, &Form::archWf, &Form::archWr, &Form::trap, &Form::lip, &Form::blister, &Form::line, &Form::swage, &Form::crease, &Form::cPillar, &Form::dloLean, &Form::ledge};
+    for (auto m : num) f.*m = k(a.*m, b.*m);
+    auto real = [](const Form& q, double u) { return u < 0 ? u * q.FOH : u < 1 ? u * q.WB : q.WB + (u - 1) * (q.L - q.WB - q.FOH); };      // -1 nose, 0 and 1 axles, 2 tail
+    auto share = [](const Form& q, double s) { return s < 0 ? s / q.FOH : s < q.WB ? s / q.WB : 1 + (s - q.WB) / (q.L - q.WB - q.FOH); };
+    for (auto m : {&Form::cowl, &Form::hdr, &Form::rhdr, &Form::blb}) f.*m = real(f, k(share(a, a.*m), share(b, b.*m)));
+    auto along = [&](const P& p, const P& q) {
+        std::vector<double> px, py, qx, qy; for (auto& v : p) { px.push_back(v[0]); py.push_back(v[1]); } for (auto& v : q) { qx.push_back(v[0]); qy.push_back(v[1]); }
+        const gen::Pchip A(px, py), B(qx, qy); P o;
+        for (int i = 0; i <= 36; ++i) { const double u = -1.0 + 3.0 * i / 36; auto in = [](const std::vector<double>& x, double v) { return std::max(x.front(), std::min(x.back(), v)); }; o.push_back({real(f, u), k(A(in(px, real(a, u))), B(in(qx, real(b, u))))}); }
+        return o;
+    };
+    f.shoulder = along(a.shoulder, b.shoulder); f.valley = along(a.valley, b.valley); f.plan = along(a.plan, b.plan);
+    auto face = [&](const P& p, const P& q) { P o; for (int i = 0; i <= 20; ++i) { const double y = i / 20.0; o.push_back({y, k(at(p, y), at(q, y))}); } return o; };
+    f.nose = face(a.nose, b.nose); f.tail = face(a.tail, b.tail);
+    return f;
 }
+Form formOf(const Spec& s) {
+    const Form& a = forms()[size_t(s.geti(P_FORM))]; const int b = s.geti(P_FORM_B);
+    return b > 0 && b < FORM_COUNT && b != s.geti(P_FORM) ? mixed(a, forms()[size_t(b)], s.get(P_FORM_MIX)) : a;
+}
+Archetype archetypeOf(const Form& f, int* donor) {
+    int D = 0; Archetype a = gen::style_template(f.style, &D);
+    a.name = f.name;
+    a.L = f.L; a.W = f.W; a.H = f.H; a.WB = f.WB; a.FOH = f.FOH;
+    a.tyre_r_f = f.rf; a.tyre_r_r = f.rr; a.tyre_w_f = f.wf; a.tyre_w_r = f.wr; a.rim_r_f = f.rf * f.rimf; a.rim_r_r = f.rr * f.rimr;
+    a.arch_gap_f = a.arch_gap_r = f.gap; a.sill_y = f.sill; a.tail_bot_y = f.tailBot;
+    const double belt = at(f.shoulder, 0.5 * (f.cowl + f.hdr)) + f.ledge;
+    a.belt_f_y = a.cowl_y = belt; a.belt_r_y = at(f.shoulder, std::min(f.blb, f.WB)) + f.ledge;
+    a.hood_front_y = f.shoulder.front()[1]; a.nose_tip_y = a.hood_front_y;
+    a.deck_front_y = at(f.shoulder, f.blb); a.deck_tip_y = f.shoulder.back()[1];
+    a.dash_to_axle = f.cowl; a.ws_len = f.hdr - f.cowl; a.roof_len = f.rhdr - f.hdr; a.rw_len = f.blb - f.rhdr;
+    a.roof_crown = f.roofCrown; a.flare_f = f.flareF; a.flare_r = f.flareR; a.waist_tuck = f.waist; a.undercut = f.undercut; a.catwalk = f.shoulderR;
+    a.arch_trap = f.trap; a.cladding = f.cladding;
+    a.nose_curve = f.noseBow / 0.55; a.tail_curve = f.tailBow / 0.40;
+    if (donor) *donor = D;
+    return a;
+}
+}  // namespace
+Archetype formArchetype(const Spec& s, int* donor) { return archetypeOf(formOf(s), donor); }
 
-void applyForm(Design& d, int form, const Archetype& cfg, const Spec& sp) {
-    const Form& f = forms()[size_t(form)]; const Archetype& base = formArchetype(form, nullptr);
+void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
+    const Form f = formOf(sp); const Archetype base = archetypeOf(f, nullptr);
     auto g = [&](int p) { return double(sp.get(p)); };
     d.form = true;
     // ---- lengthwise: the three stretches between nose, axles and tail follow their own sliders
@@ -418,7 +439,6 @@ void applyForm(Design& d, int form, const Archetype& cfg, const Spec& sp) {
     lay(f.valley, 1.0, false);
     { const double kF = 1.0 + 0.9 * g(P_FENDER_F), kR = 1.0 + 0.9 * g(P_FENDER_R);
       for (size_t i = 0; i < zs.size(); ++i) { const double s = d.zF - zs[i], t = soft01(s / d.WB); ys[i] = ys[i] * (kF + (kR - kF) * t) + (0.035 * g(P_FENDER_F) * std::exp(-s * s / 0.16) + 0.030 * g(P_FENDER_R) * std::exp(-(s - d.WB) * (s - d.WB) / 0.18)); } }
-    if (zs.size() == 2) { zs.insert(zs.begin() + 1, 0.5 * (zs[0] + zs[1])); ys.insert(ys.begin() + 1, 0.5 * (ys[0] + ys[1])); }
     d.f_valley.build(zs, ys, 0.10, 480);
     {
         P p = f.plan; for (auto& q : p) q[1] = d.w_base - q[1] * (q[0] < 0 ? 1.0 - 0.8 * g(P_NOSE_W) + 0.7 * g(P_PLAN_TAPER) : q[0] > f.WB ? 1.0 - 0.8 * g(P_TAIL_W) + 0.7 * g(P_PLAN_TAPER) : 1.0 + 0.8 * g(P_SCULPT));
