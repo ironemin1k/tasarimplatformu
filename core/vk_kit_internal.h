@@ -40,6 +40,7 @@ struct KBody {
     std::vector<KPart> parts;
     uint64_t genKey = 0;                   // runtime generated bodies: hash of the recipe (0 = from the kit)
     bool recipeShaped = false;             // the shape sliders are already in the generated geometry: assemble must not bend it again
+    EndGuide endF, endR;                   // skin of the nose and tail (generated bodies only)
     PanelSeams seams;                      // where bumpers and fenders part from the shell (generated bodies only)
     float baked[P_COUNT] = {};             // recipeShaped: the slider values the geometry was generated with
 };

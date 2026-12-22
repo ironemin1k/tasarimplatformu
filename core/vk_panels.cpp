@@ -235,4 +235,100 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
     }
 }
 
+void repaint(Part& p, const std::function<double(double, double, double)>& fn, const PanelMats& M, int material) {
+    std::vector<double> f(p.verts.size());
+    bool any = false;
+    for (size_t i = 0; i < f.size(); ++i) { f[i] = fn(p.verts[i].pos[0], p.verts[i].pos[1], p.verts[i].pos[2]); if (std::fabs(f[i]) < 6e-5) f[i] = 0; any |= f[i] > 0; }
+    if (!any) return;
+    Builder B; B.v = p.verts;
+    std::unordered_map<uint64_t, uint32_t> cut;
+    auto mid = [&](uint32_t a, uint32_t b) {
+        if (a > b) std::swap(a, b);
+        uint64_t k = (uint64_t(a) << 32) | b; auto it = cut.find(k); if (it != cut.end()) return it->second;
+        double t = f[a] / (f[a] - f[b]); D3 q = posOf(p.verts[a]), r = posOf(p.verts[b]), na = nrmOf(p.verts[a]), nb = nrmOf(p.verts[b]);
+        uint32_t id = uint32_t(B.v.size()); B.v.push_back(vert(q + (r - q) * t, na + (nb - na) * t)); cut.emplace(k, id); return id;
+    };
+    for (auto& sm : p.submeshes) {
+        bool paint = sm.material == M.paint || sm.material == M.paint2;
+        for (uint32_t i = sm.firstIndex; i + 2 < sm.firstIndex + sm.indexCount; i += 3) {
+            uint32_t t[3] = {p.indices[i], p.indices[i + 1], p.indices[i + 2]};
+            bool pos = false, neg = false; for (uint32_t k : t) { pos |= f[k] > 0; neg |= f[k] < 0; }
+            // every layer is split alike, so the edges of skin and hem keep meeting point to point
+            for (int side = 1; side >= -1; side -= 2) {
+                if (side > 0 ? !pos : !neg && pos) continue;
+                uint32_t q[5]; int n = 0;
+                for (int k = 0; k < 3; ++k) { uint32_t a = t[k], b = t[(k + 1) % 3]; if (side * f[a] >= 0) q[n++] = a; if ((f[a] > 0 && f[b] < 0) || (f[a] < 0 && f[b] > 0)) q[n++] = mid(a, b); }
+                for (int k = 1; k + 1 < n; ++k) B.tri(paint && side > 0 ? material : sm.material, q[0], q[k], q[k + 1]);
+            }
+        }
+    }
+    B.finish(p);
+}
+
+Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, int alu, int black, int lod) {
+    Builder B;
+    auto face = [&](int m, D3 a, D3 b, D3 c, D3 d, D3 out) {       // flat quad, wound to look along `out`
+        D3 n = unit(cross(b - a, c - a)); if (dot(n, out) < 0) { std::swap(b, d); n = n * -1; }
+        uint32_t i = uint32_t(B.v.size()); for (D3 q : {a, b, c, d}) B.v.push_back(vert(q, n)); B.tri(m, i, i + 1, i + 2); B.tri(m, i, i + 2, i + 3);
+    };
+    auto box = [&](int m, D3 lo, D3 hi) {
+        auto P = [&](int x, int y, int z) { return D3{x ? hi.x : lo.x, y ? hi.y : lo.y, z ? hi.z : lo.z}; };
+        for (int k = 0; k < 2; ++k) {
+            double o = k ? 1 : -1;
+            face(m, P(k, 0, 0), P(k, 1, 0), P(k, 1, 1), P(k, 0, 1), {o, 0, 0}); face(m, P(0, k, 0), P(1, k, 0), P(1, k, 1), P(0, k, 1), {0, o, 0}); face(m, P(0, 0, k), P(1, 0, k), P(1, 1, k), P(0, 1, k), {0, 0, o});
+        }
+    };
+    // a hollow-looking beam that follows the skin at a distance; sec: (in, up) corners
+    auto beam = [&](const EndGuide& g, double sgn, float phi0, double y, double inset, const std::vector<std::array<double, 2>>& sec, int m) {
+        const int half = lod >= 2 ? 6 : 14, n = 2 * half; size_t k = sec.size();
+        std::vector<std::vector<D3>> ring; std::vector<D3> mid;
+        float a[3], b[3], q[3];
+        for (int i = 0; i <= n; ++i) {
+            double t = double(i) / half - 1; float phi = float(phi0 + (1 - phi0) * (1 - std::fabs(t)));
+            g.at(phi, 0, a, q); g.at(phi, 1, b, q); g.at(phi, float((y - a[1]) / std::max(0.05f, b[1] - a[1])), a, q);
+            double l = std::hypot(q[0], q[2]) + 1e-9, nx = q[0] / l, nz = q[2] / l, sx = t > 0 ? -1 : 1;
+            if (i == half) { nx = 0; nz = 1; }
+            ring.emplace_back(); D3 c{0, 0, 0};
+            for (auto& v : sec) { D3 p{sx * (a[0] - nx * (inset + v[0])), y + v[1], sgn * (a[2] - nz * (inset + v[0]))}; ring.back().push_back(p); c = c + p * (1.0 / double(k)); }
+            mid.push_back(c);
+        }
+        for (int i = 0; i < n; ++i) for (size_t j = 0; j < k; ++j) {
+            size_t e = (j + 1) % k; D3 c = (ring[size_t(i)][j] + ring[size_t(i)][e] + ring[size_t(i) + 1][j] + ring[size_t(i) + 1][e]) * 0.25;
+            face(m, ring[size_t(i)][j], ring[size_t(i)][e], ring[size_t(i) + 1][e], ring[size_t(i) + 1][j], c - (mid[size_t(i)] + mid[size_t(i) + 1]) * 0.5);
+        }
+        for (int e = 0; e < 2; ++e) for (size_t j = 1; j + 1 < k; ++j) { auto& r = ring[e ? size_t(n) : 0]; face(m, r[0], r[j], r[j + 1], r[0], mid[e ? size_t(n) : 0] - mid[e ? size_t(n) - 1 : 1]); }
+    };
+    // the beam's outside carries a bead, so the light breaks on it
+    const std::vector<std::array<double, 2>> sec = {{0, -0.055}, {0.012, -0.030}, {0.012, -0.012}, {0, 0.006}, {0, 0.030}, {0.012, 0.045}, {0.045, 0.055}, {0.045, -0.055}};
+    float a[3], n[3];
+    for (int end = 0; end < 2; ++end) {
+        const EndGuide& g = end ? R : F; double sgn = end ? -1 : 1, yb = g.P[size_t(g.np - 1)][1], yt = g.P.back()[1];
+        double y = end ? yb + 0.42 * (std::min(double(s.yTail), yt) - yb) + 0.05 : yb + 0.50 * (yt - yb);
+        beam(g, sgn, 0.34f, y, end ? 0.125 : 0.120, sec, alu);
+        g.at(0.62f, float((y - yb) / (yt - yb)), a, n);
+        double z0 = a[2] - 0.17, x = std::min(0.46, double(a[0]));
+        double zAxle = (end ? -s.zR : s.zF) + (end ? s.archR : s.archF) * 0.4;
+        for (double sx : {-1.0, 1.0}) {         // crash box, then the rail behind it
+            double z1 = z0 - 0.13;
+            box(alu, {sx * x - 0.045, y - 0.045, sgn > 0 ? z1 : -z0}, {sx * x + 0.045, y + 0.045, sgn > 0 ? z0 : -z1});
+            for (int r = 0; r < 3; ++r) { double zz = z0 - 0.02 - 0.035 * r; box(alu, {sx * x - 0.050, y - 0.050, sgn > 0 ? zz - 0.010 : -zz}, {sx * x + 0.050, y + 0.050, sgn > 0 ? zz : -(zz - 0.010)}); }
+            box(black, {sx * x - (sx > 0 ? 0.150 : 0.062), y - 0.062, sgn > 0 ? z1 - 0.010 : -z1}, {sx * x + (sx > 0 ? 0.062 : 0.150), y + 0.062, sgn > 0 ? z1 : -(z1 - 0.010)});
+            if (zAxle < z1 - 0.02) box(black, {sx * (x - 0.10) - 0.038, y - 0.050, sgn > 0 ? zAxle : -(z1 - 0.010)}, {sx * (x - 0.10) + 0.038, y + 0.050, sgn > 0 ? z1 - 0.010 : -zAxle});
+        }
+        if (end) continue;
+        // ---- radiator pack behind the beam, held by a frame
+        g.at(1, 0.5f, a, n);
+        double zr = a[2] - 0.205, y0 = yb + 0.05, y1 = std::min(double(s.hoodFront[1]), yt) - 0.10, xr = 0.35;
+        if (y1 - y0 > 0.15) {
+            box(black, {-xr, y0, zr - 0.045}, {xr, y1, zr});
+            int fins = lod >= 2 ? 0 : lod == 1 ? 12 : 26;
+            for (int i = 0; i < fins; ++i) { double yy = y0 + 0.02 + (y1 - y0 - 0.04) * (i + 0.5) / fins; box(alu, {-xr + 0.045, yy - 0.0022, zr - 0.002}, {xr - 0.045, yy + 0.0022, zr + 0.004}); }
+            for (double sx : {-1.0, 1.0}) box(alu, {sx * (xr - 0.022) - 0.020, y0 + 0.004, zr - 0.050}, {sx * (xr - 0.022) + 0.020, y1 - 0.004, zr + 0.010});
+        }
+        beam(g, 1, 0.30f, y1 + 0.02, 0.105, {{0, -0.016}, {0, 0.012}, {0.050, 0.016}, {0.050, -0.016}}, black);
+    }
+    Part p; p.name = "Crash_Structure"; p.kind = PK_STATIC; B.finish(p);
+    return p;
+}
+
 }  // namespace vg

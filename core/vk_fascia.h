@@ -1,0 +1,31 @@
+// vk_fascia.h - designs of the front and rear bumper covers: internal to the core
+//
+// A design is a set of real openings cut into the cover (intakes, fog lamps, exhausts, diffuser), trim areas with a
+// sharp border, and parts that follow the skin (lip, splitter, rub strip, skid plate, number plate). Everything is laid
+// out in the free height between the lower edge and the grille / lamps of the car it is fitted to, so a design suits
+// any nose. Rear covers are handled in a frame turned by 180 degrees: both ends face +Z here.
+#pragma once
+#include "vk_lampfit.h"
+#include "vk_panels.h"
+
+namespace vg {
+
+int fasciaCount(bool rear);
+const char* fasciaName(bool rear, int i);
+int fasciaBand(int i);                       // the design wants: 0 one-piece cover, 1 separate bar, -1 as the body style
+std::vector<Material> fasciaMaterials();
+
+struct FasciaFit {
+    const EndGuide* guide = nullptr;
+    float yTopCentre = 0, yTopSide = 0;      // openings end below these heights
+    float grilleHalf = 0;                    // half width of what hangs down in the middle
+    float yCover = 0;                        // top edge of the cover in the middle
+    float size = 0;                          // slider -1..1: larger or smaller openings
+    bool plate = false;
+    int lod = 0;
+};
+// false: the openings could not be cut (the cover is then left closed)
+// cuts the design into `cover` and appends its parts; pipes: ends of the exhausts (left side)
+bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int matBase, const PanelMats& pm, std::vector<Part>& out, std::vector<std::array<float, 3>>* pipes);
+
+}  // namespace vg

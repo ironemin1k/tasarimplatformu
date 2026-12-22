@@ -19,6 +19,7 @@ struct SkinGrid {
     static bool box(const BayPatch& bay, float& bx0, float& bx1, float& by0, float& by1);   // largest box inside the bay (front view)
     void build(const BayPatch& bay, float bx0, float bx1, float by0, float by1, int nx, int ny);
     void correct(const Part& sheet, float zMin);     // moves the patch onto the real sheet
+    bool measure(const Part& sheet, float bx0, float bx1, float by0, float by1, float step);   // the front-most surface of the sheet, holes filled in
 };
 // cuts the prism over the loops (car x/y) out of the sheet that faces `face` (+1 front, -1 back)
 bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, float zMin, std::vector<std::vector<float>>* loopZ, std::string* err);
@@ -47,12 +48,19 @@ bool cutBodyForLamp(Part& body, LampMount& m, std::string* err = nullptr);
 void lampParts(const LampMount& m, int side, int matBase, std::vector<Part>& out);
 
 // ---- grilles (vk_grille.cpp): designs built at final size, cut into the nose
+struct Opening {                 // one opening at final size (vk_openings.h)
+    std::vector<P2> c; float r = 0;                  // corners counter-clockwise (m), corner radius (m)
+    int pattern = 0, frame = 0, frameMat = 0; float frameW = 0, pitch = 0.03f, bar = 0.005f; bool patBright = false;
+    float depth = 0.05f;                             // pocket (m)
+    bool dark = false;                               // the sheet around it is trim, not paint
+};
 struct GrilleMount {
     bool ok = false; int design = 0, lod = 0;
     float halfW = 0, hh = 0, oy = 0;                 // half size and height of the centre (m)
     std::vector<std::vector<P2>> cut, cutInner;
     std::vector<std::vector<float>> rimZ;
-    SkinGrid skinGrid;
+    SkinGrid skinGrid; bool exactGrid = false;       // exactGrid: measured on the sheet itself
+    std::vector<Opening> open;
 };
 int grilleCount();
 const char* grilleName(int i);

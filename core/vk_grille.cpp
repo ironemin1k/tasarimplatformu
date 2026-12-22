@@ -3,20 +3,15 @@
 // Every design is a set of convex outlines (polygons with rounded corners) and a pattern. All rings of one
 // outline (cut line, pocket, frame) are true offsets with the same number of points, so they never cross;
 // patterns are clipped to the inside of the frame. Built at final size, then laid on the skin like the lamps.
-#include "vk_lampfit.h"
+#include "vk_openings.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <functional>
 
 namespace vg {
+using namespace op;
 namespace {
-
-enum GMat { G_FRAME, G_PATTERN, G_BLACK, G_LINER, G_PAINT, G_LIGHT, G_COUNT };
-enum Pattern { PT_HORIZ, PT_VERT, PT_HEX, PT_DIAMOND, PT_DOTS, PT_VBARS, PT_CROSS, PT_WINGS, PT_NONE };
-enum FrameLook { FR_BRIGHT, FR_GLOSS, FR_SATIN, FR_LIGHT, FR_PAINT };
-
-const float GAP = 0.0032f;       // between the sheet and the frame
 
 struct Outline {                 // corners counter-clockwise, -1..1 of the design box; r = corner radius (share of the height)
     std::vector<P2> c; float r;
@@ -30,20 +25,6 @@ struct Design {
     bool patBright;
     float depth;                 // pocket (m)
 };
-
-std::vector<P2> trap(float wt, float wb) { return {{-wb, -1}, {wb, -1}, {wt, 1}, {-wt, 1}}; }
-std::vector<P2> box(float x0, float x1, float y0, float y1) { return {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}; }
-std::vector<P2> hexa(float top, float bot, float mid) { return {{-bot, -1}, {bot, -1}, {1, mid}, {top, 1}, {-top, 1}, {-1, mid}}; }
-
-// slightly squared ellipse, drawn around the curve; the corner arcs meet each other, so no straight piece is left
-std::vector<P2> oval(int n) {
-    std::vector<P2> c;
-    for (int i = 0; i < n; ++i) {
-        double g = 6.283185307 * (i + 0.5) / n, x = std::cos(g), y = std::sin(g), e = 2.0 / 2.3;
-        c.push_back({float(std::copysign(std::pow(std::fabs(x), e), x)), float(std::copysign(std::pow(std::fabs(y), e), y))});
-    }
-    return c;
-}
 
 const std::vector<Design>& designs() {
     static const std::vector<Design> D = {
@@ -67,99 +48,15 @@ const std::vector<Design>& designs() {
         {"Işıklı Çerçeve", 0.84f, 0.80f, 0.68f, {{hexa(0.92f, 0.74f, 0.10f), 0.16f}}, PT_DOTS, FR_LIGHT, 0.007f, 0.026f, 0.0055f, false, 0.055f},
         {"Çift Kanat", 0.92f, 0.66f, 0.72f, {{trap(0.96f, 1.0f), 0.22f}}, PT_WINGS, FR_GLOSS, 0.008f, 0.070f, 0.014f, true, 0.070f},
         {"V Çıtalar", 0.80f, 0.78f, 0.72f, {{hexa(1.0f, 0.78f, 0.45f), 0.14f}}, PT_VBARS, FR_BRIGHT, 0.011f, 0.032f, 0.0080f, true, 0.060f},
+        {"İnce Klasik Yarık", 0.96f, 0.26f, 0.88f, {{box(-1.0f, 1.0f, -1.0f, 1.0f), 0.18f}}, PT_HORIZ, FR_SATIN, 0.005f, 0.018f, 0.0055f, false, 0.050f},
+        {"Kapalı Burun", 1.0f, 0.3f, 0.8f, {}, PT_NONE, FR_GLOSS, 0.005f, 0.02f, 0.005f, false, 0.05f},
     };
     return D;
 }
 
-// ------------------------------------------------------------------ outlines
-struct V2 { double x, y; };
-// one outline at final size; at(d) gives the ring d metres inside (negative: outside), always the same point count
-struct Ring {
-    std::vector<V2> c, e;        // corners; unit edge directions (corner i -> i+1)
-    std::vector<double> r;       // corner radii
-    std::vector<int> ns;         // straight subdivisions per edge
-    int arc;
-    void init(const Outline& o, float hw, float hh, float segLen, int arcN) {
-        for (auto& p : o.c) c.push_back({double(p[0]) * hw, double(p[1]) * hh});
-        size_t n = c.size(); arc = arcN;
-        for (size_t i = 0; i < n; ++i) { V2 d{c[(i + 1) % n].x - c[i].x, c[(i + 1) % n].y - c[i].y}; double l = std::hypot(d.x, d.y); e.push_back({d.x / l, d.y / l}); }
-        std::vector<double> t(n), len(n);
-        for (size_t i = 0; i < n; ++i) { len[i] = std::hypot(c[(i + 1) % n].x - c[i].x, c[(i + 1) % n].y - c[i].y); t[i] = double(o.r) * 2 * hh * tanHalf(i); }
-        if (n > 8) for (size_t i = 0; i < n; ++i) t[i] = std::min(t[i], 0.48 * std::min(len[i], len[(i + n - 1) % n]));   // smooth outline
-        for (int it = 0; it < 8; ++it)
-            for (size_t i = 0; i < n; ++i) { size_t j = (i + 1) % n; double s = t[i] + t[j], m = 0.96 * len[i]; if (s > m) { t[i] *= m / s; t[j] *= m / s; } }
-        for (size_t i = 0; i < n; ++i) r.push_back(t[i] / tanHalf(i));
-        for (size_t i = 0; i < n; ++i) ns.push_back(std::max(1, int(std::ceil((len[i] - t[i] - t[(i + 1) % n]) / segLen))));
-    }
-    double tanHalf(size_t i) const {
-        const V2 &a = e[(i + e.size() - 1) % e.size()], &b = e[i];
-        double turn = std::atan2(a.x * b.y - a.y * b.x, a.x * b.x + a.y * b.y);
-        return std::max(1e-3, std::tan(0.5 * turn));
-    }
-    // points and outward directions
-    void at(double d, std::vector<P2>& p, std::vector<P2>* out = nullptr) const {
-        size_t n = c.size(); p.clear(); if (out) out->clear();
-        std::vector<V2> q(n);
-        for (size_t i = 0; i < n; ++i) {     // corner moved along both inward edge normals
-            const V2 &a = e[(i + n - 1) % n], &b = e[i];
-            double th = tanHalf(i);
-            q[i] = {c[i].x - a.y * d - a.x * d * th, c[i].y + a.x * d - a.y * d * th};
-            (void)b;
-        }
-        std::vector<V2> A(n), B(n);
-        for (size_t i = 0; i < n; ++i) {
-            const V2 &a = e[(i + n - 1) % n], &b = e[i];
-            double ri = std::max(0.0012, r[i] - d), t = ri * tanHalf(i);
-            A[i] = {q[i].x - a.x * t, q[i].y - a.y * t}; B[i] = {q[i].x + b.x * t, q[i].y + b.y * t};
-            V2 ce{A[i].x - a.y * ri, A[i].y + a.x * ri};
-            double a0 = std::atan2(A[i].y - ce.y, A[i].x - ce.x), turn = 2 * std::atan(tanHalf(i));
-            for (int k = 0; k <= arc; ++k) {
-                double g = a0 + turn * k / arc;
-                p.push_back({float(ce.x + ri * std::cos(g)), float(ce.y + ri * std::sin(g))});
-                if (out) out->push_back({float(std::cos(g)), float(std::sin(g))});
-            }
-            // straight run to the next corner: filled in below once A[i+1] is known
-            size_t j = (i + 1) % n;
-            const V2 &a2 = e[i];
-            double r2 = std::max(0.0012, r[j] - d), t2 = r2 * tanHalf(j);
-            V2 q2{c[j].x - a2.y * d - a2.x * d * tanHalf(j), c[j].y + a2.x * d - a2.y * d * tanHalf(j)};
-            V2 A2{q2.x - a2.x * t2, q2.y - a2.y * t2};
-            for (int k = 1; k < ns[i]; ++k) {
-                double g = double(k) / ns[i];
-                p.push_back({float(B[i].x + (A2.x - B[i].x) * g), float(B[i].y + (A2.y - B[i].y) * g)});
-                if (out) out->push_back({float(a2.y), float(-a2.x)});
-            }
-        }
-    }
-};
+}  // namespace
 
-struct Mesher {
-    Part p; std::vector<std::vector<uint32_t>> by{std::vector<std::vector<uint32_t>>(G_COUNT)};
-    uint32_t v(float x, float y, float depth, float nx, float ny, float nz) {
-        Vertex a{}; a.pos[0] = x; a.pos[1] = y; a.pos[2] = -depth;
-        float l = std::sqrt(nx * nx + ny * ny + nz * nz) + 1e-20f; a.nrm[0] = nx / l; a.nrm[1] = ny / l; a.nrm[2] = nz / l;
-        p.verts.push_back(a); return uint32_t(p.verts.size() - 1);
-    }
-    void tri(int mat, uint32_t a, uint32_t b, uint32_t c) {      // wound to agree with the normals
-        const Vertex &A = p.verts[a], &B = p.verts[b], &C = p.verts[c];
-        float u[3], w[3], n[3] = {0, 0, 0};
-        for (int k = 0; k < 3; ++k) { u[k] = B.pos[k] - A.pos[k]; w[k] = C.pos[k] - A.pos[k]; n[k] = A.nrm[k] + B.nrm[k] + C.nrm[k]; }
-        float g[3] = {u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]};
-        if (g[0] * g[0] + g[1] * g[1] + g[2] * g[2] < 1e-22f) return;
-        if (g[0] * n[0] + g[1] * n[1] + g[2] * n[2] < 0) std::swap(b, c);
-        auto& o = by[mat]; o.push_back(a); o.push_back(b); o.push_back(c);
-    }
-    Part finish(const char* name) {
-        p.name = name; p.kind = PK_STATIC;
-        for (int m = 0; m < G_COUNT; ++m) if (!by[m].empty()) {
-            p.submeshes.push_back({m, uint32_t(p.indices.size()), uint32_t(by[m].size())});
-            p.indices.insert(p.indices.end(), by[m].begin(), by[m].end());
-        }
-        return std::move(p);
-    }
-};
-
-struct Prof { double d, z; int mat; };   // offset inside the outline, depth; mat = material of the strip to the next point
+namespace op {
 // surface swept around an outline. side = +1: normals point away from the outline's middle on walls whose depth grows
 void sweepRing(Mesher& M, const Ring& R, const std::vector<Prof>& pr, float side) {
     size_t m = pr.size();
@@ -248,6 +145,9 @@ void slat(Mesher& M, int mat, const std::vector<P2>& path, float t, float z0, fl
     }
 }
 
+}  // namespace op
+
+namespace {
 // one tile of a pierced plate: the tile and its hole, both clipped by the frame
 void tile(Mesher& M, int mat, const std::vector<P2>& cell, const std::vector<P2>& hole, const std::vector<P2>& L, const std::vector<P2>& Lh, float z0, float z1, bool walls) {
     std::vector<P2> o = clipPoly(cell, L), h = clipPoly(hole, Lh);
@@ -268,8 +168,8 @@ void tile(Mesher& M, int mat, const std::vector<P2>& cell, const std::vector<P2>
     }
 }
 
-void pattern(Mesher& M, const Design& d, const Ring& R, int lod) {
-    float in = GAP + d.frameW + 0.0010f;
+void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
+    float in = GAP + d.frameW + (d.pattern == PT_FINS || d.pattern == PT_BLADES ? -0.0004f : 0.0010f);
     std::vector<P2> L, Lh; R.at(in, L); R.at(in + 0.004f, Lh);
     float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
     for (auto& q : L) { x0 = std::min(x0, q[0]); x1 = std::max(x1, q[0]); y0 = std::min(y0, q[1]); y1 = std::max(y1, q[1]); }
@@ -333,6 +233,28 @@ void pattern(Mesher& M, const Design& d, const Ring& R, int lod) {
         }
         break;
     }
+    case PT_BLADES: { int n = std::max(1, rows(h, d.pitch) - 1); for (int i = 1; i <= n; ++i) bar(cx, y0 + h * i / (n + 1.f), 1, 0, d.bar, 0.004f, 0.034f); break; }
+    case PT_FINS: { int n = std::max(1, rows(w, d.pitch) - 1); for (int i = 1; i <= n; ++i) bar(x0 + w * i / (n + 1.f), cy, 0, 1, d.bar, -0.010f, 0.050f); break; }
+    case PT_REFLECTOR: {     // a flush red lens
+        std::vector<P2> c; R.at(GAP + d.frameW, c); std::vector<int> oi; for (size_t i = 0; i < c.size(); ++i) oi.push_back(int(i));
+        std::vector<std::array<int, 3>> T; if (!triangulateLoops(c, oi, {}, T)) break;
+        uint32_t base = uint32_t(M.p.verts.size()); for (auto& q : c) M.v(q[0], q[1], 0.0015f, 0, 0, 1);
+        for (auto& t : T) M.tri(G_RED, base + t[0], base + t[1], base + t[2]);
+        break;
+    }
+    case PT_FOG: {           // bowl, lamp in the middle and a clear cover
+        double rin = 0.5 * std::min(w, h), k0 = GAP + d.frameW;
+        std::vector<Prof> bowl; for (int i = 0; i <= 6; ++i) { double t = i / 6.0; bowl.push_back({k0 + t * 0.62 * rin, 0.004 + 0.030 * std::sin(1.5707963 * t), G_CHROME}); }
+        sweepRing(M, R, bowl, -1);
+        sweepRing(M, R, {{k0 + 0.62 * rin, 0.034, G_FOG}, {k0 + 0.66 * rin, 0.024, G_FOG}, {k0 + 0.90 * rin, 0.021, G_FOG}}, -1);
+        std::vector<P2> c; for (double off : {k0 + 0.90 * rin, k0}) {
+            R.at(off, c); std::vector<int> oi; for (size_t i = 0; i < c.size(); ++i) oi.push_back(int(i));
+            std::vector<std::array<int, 3>> T; if (!triangulateLoops(c, oi, {}, T)) continue;
+            uint32_t base = uint32_t(M.p.verts.size()); bool lens = off == k0; for (auto& q : c) M.v(q[0], q[1], lens ? 0.0015f : 0.021f, 0, 0, 1);
+            for (auto& t : T) M.tri(lens ? G_LENS : G_FOG, base + t[0], base + t[1], base + t[2]);
+        }
+        break;
+    }
     default: break;
     }
 }
@@ -347,7 +269,7 @@ std::vector<Material> grilleMaterials(int design) {
         Material m{}; m.name = n; m.base[0] = m.base[1] = m.base[2] = c; m.metallic = met; m.roughness = rough; m.clearcoat = cc; m.clearcoatRoughness = 0.03f;
         m.opacity = 1; m.flags = flags; m.role = role; return m;
     };
-    std::vector<Material> M(G_COUNT);
+    std::vector<Material> M(G_GRILLE_COUNT);
     M[G_FRAME] = d.frame == FR_BRIGHT ? mk("Grille_Chrome", 0.80f, 1, 0.10f, 0, 0, R_BRIGHT)
                : d.frame == FR_SATIN ? mk("Grille_Satin", 0.020f, 0, 0.45f, 0) : mk("Grille_Gloss", 0.006f, 0, 0.10f, 1);
     M[G_PATTERN] = mk("Grille_Bright", 0.62f, 1, 0.20f, 0, 0, R_BRIGHT);
@@ -362,6 +284,7 @@ std::vector<Material> grilleMaterials(int design) {
 GrilleMount mountGrille(int design, const BayPatch& bay, float gw, float gh, float gy, float shrink, int lod) {
     GrilleMount m;
     const Design& d = designs()[std::max(0, std::min(grilleCount() - 1, design))];
+    if (d.o.empty()) return m;               // a closed nose
     float x0, x1, y0, y1;
     if (!m.skinGrid.box(bay, x0, x1, y0, y1)) return m;
     float hwBay = std::min(-x0, x1), hBay = y1 - y0;
@@ -373,21 +296,32 @@ GrilleMount mountGrille(int design, const BayPatch& bay, float gw, float gh, flo
     m.oy = y0 + hh + slack * std::max(0.f, std::min(1.f, d.y + 0.5f * gy));
     m.halfW = hw; m.design = design; m.lod = lod; m.hh = hh;
     m.skinGrid.build(bay, x0, x1, y0, y1, 81, 33);
+    for (auto& o : d.o) {
+        Opening q; q.r = o.r * 2 * hh; q.pattern = d.pattern; q.frame = d.frame; q.frameW = d.frameW; q.pitch = d.pitch; q.bar = d.bar; q.patBright = d.patBright; q.depth = d.depth; q.frameMat = G_FRAME;
+        for (auto& c : o.c) q.c.push_back({c[0] * hw, c[1] * hh});
+        m.open.push_back(std::move(q));
+    }
+    openingCuts(m);
+    m.ok = true;
+    return m;
+}
+
+void op::openingCuts(GrilleMount& m) {
     // the inner sheet opens wider than the outer one, but two openings side by side keep metal between them
+    const int lod = m.lod;
     std::vector<std::vector<P2>> all;
-    for (auto& o : d.o) { Ring R; R.init(o, hw, hh, 0.012f, 4); all.emplace_back(); R.at(0, all.back()); }
+    for (auto& o : m.open) { Ring R; R.init(o, 0.012f, 4); all.emplace_back(); R.at(0, all.back()); }
     float gap = 1;
     for (size_t i = 0; i < all.size(); ++i) for (size_t j = i + 1; j < all.size(); ++j)
         for (auto& a : all[i]) for (auto& b : all[j]) gap = std::min(gap, std::hypot(a[0] - b[0], a[1] - b[1]));
     double wide = std::max(0.002, std::min(0.0085, 0.5 * gap - 0.003));
-    for (auto& o : d.o) {
-        Ring R; R.init(o, hw, hh, lod >= 2 ? 0.04f : 0.012f, lod >= 2 ? 4 : 10);
+    m.cut.clear(); m.cutInner.clear();
+    for (auto& o : m.open) {
+        Ring R; R.init(o, lod >= 2 ? 0.04f : 0.012f, lod >= 2 ? 4 : 10);
         std::vector<P2> c, w; R.at(0, c); R.at(-wide, w);
         for (auto* L : {&c, &w}) for (auto& q : *L) q[1] += m.oy;
         m.cut.push_back(c); m.cutInner.push_back(w);
     }
-    m.ok = true;
-    return m;
 }
 
 bool cutBodyForGrille(Part& body, GrilleMount& m, std::string* err) {
@@ -395,22 +329,28 @@ bool cutBodyForGrille(Part& body, GrilleMount& m, std::string* err) {
     Part work = body;
     float zLow = 1e9f;
     for (auto& L : m.cut) for (auto& q : L) zLow = std::min(zLow, m.skinGrid.skin(q[0], q[1]));
-    m.skinGrid.correct(work, zLow - 0.16f);
+    if (!m.exactGrid) m.skinGrid.correct(work, zLow - 0.16f);
     if (!cutSheet(work, m.cut, +1, zLow - 0.06f, &m.rimZ, err) || !cutSheet(work, m.cutInner, -1, zLow - 0.06f, nullptr, err)) { m.ok = false; return false; }
     body = std::move(work);
     return true;
 }
 
 void grilleParts(const GrilleMount& m, int matBase, std::vector<Part>& out) {
+    static const char* const names[3] = {"Bay_Grille", "Grille_Frame", "Grille_Pattern"};
+    openingParts(m, matBase, names, out);
+}
+
+void op::openingParts(const GrilleMount& m, int matBase, const char* const names[3], std::vector<Part>& out) {
     if (!m.ok) return;
-    const Design& d = designs()[std::max(0, std::min(grilleCount() - 1, m.design))];
     Mesher bay, frame, pat;
     std::vector<size_t> rimAt;
-    for (size_t l = 0; l < d.o.size(); ++l) {
-        Ring R; R.init(d.o[l], m.halfW, m.hh, m.lod >= 2 ? 0.04f : 0.012f, m.lod >= 2 ? 4 : 10);
+    for (size_t l = 0; l < m.open.size(); ++l) {
+        const Opening& d = m.open[l];
+        const int lip = d.dark ? G_TRIM : G_PAINT, base0 = d.frameMat;
+        Ring R; R.init(d, m.lod >= 2 ? 0.04f : 0.012f, m.lod >= 2 ? 4 : 10);
         // pocket: the painted lip turns in, then a dark wall and floor
         rimAt.push_back(bay.p.verts.size());
-        sweepRing(bay, R, {{0, 0, G_PAINT}, {0.0006, 0.0014, G_PAINT}, {0.0008, 0.011, G_LINER}, {0.0004, d.depth, G_LINER}}, -1);
+        sweepRing(bay, R, {{0, 0, lip}, {0.0006, 0.0014, lip}, {0.0008, 0.011, G_LINER}, {0.0004, d.depth, G_LINER}}, -1);
         std::vector<P2> c; R.at(0.0004, c);
         std::vector<int> oi; for (size_t i = 0; i < c.size(); ++i) oi.push_back(int(i));
         std::vector<std::array<int, 3>> T;
@@ -422,15 +362,19 @@ void grilleParts(const GrilleMount& m, int matBase, std::vector<Part>& out) {
         }
         // frame: a rounded bead that stands a little proud of the sheet and runs back into the pocket
         double fw = d.frameW, g = GAP, up = d.frame == FR_LIGHT ? 0.0005 : (d.frame == FR_GLOSS ? 0.0015 : 0.0045);
-        int fm = d.frame == FR_LIGHT ? G_LIGHT : (d.frame == FR_PAINT ? G_PAINT : G_FRAME);
-        sweepRing(frame, R, {{g, 0.026, G_FRAME}, {g, 0.0020, fm}, {g + 0.12 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + 0.32 * fw, -up, fm}, {g + 0.62 * fw, -up, fm},
-                             {g + 0.86 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + fw, 0.0026, G_FRAME}, {g + fw, 0.032, G_FRAME}}, -1);
+        int fm = d.frame == FR_LIGHT ? G_LIGHT : (d.frame == FR_PAINT ? G_PAINT : d.frameMat);
+        if (d.pattern == PT_PIPE) {   // a tailpipe: rolled edge, steel wall, soot inside
+            double w = 0.0045;
+            sweepRing(frame, R, {{g + 0.004, 0.050, G_STEEL}, {g + 0.004, -0.014, G_STEEL}, {g + 0.004 + 0.3 * w, -0.0165, G_STEEL}, {g + 0.004 + 0.7 * w, -0.0165, G_STEEL}, {g + 0.004 + w, -0.014, G_STEEL}, {g + 0.004 + w, 0.012, G_SOOT}, {g + 0.004 + w, d.depth - 0.002, G_SOOT}}, -1);
+            continue;
+        }
+        if (fw > 0) sweepRing(frame, R, {{g, 0.026, base0}, {g, 0.0020, fm}, {g + 0.12 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + 0.32 * fw, -up, fm}, {g + 0.62 * fw, -up, fm},
+                             {g + 0.86 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + fw, 0.0026, base0}, {g + fw, 0.032, base0}}, -1);
         pattern(pat, d, R, m.lod);
     }
     for (int k = 0; k < 3; ++k) {
         Mesher& M = k == 0 ? bay : k == 1 ? frame : pat;
         if (M.p.verts.empty()) continue;
-        static const char* names[3] = {"Bay_Grille", "Grille_Frame", "Grille_Pattern"};
         Part p = M.finish(names[k]);
         for (auto& sm : p.submeshes) sm.material += matBase;
         for (auto& v : p.verts) {

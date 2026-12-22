@@ -69,7 +69,7 @@ int main(int argc, char** argv) {
             auto t0 = std::chrono::steady_clock::now();
             VehicleMesh m = assemble(*kit, j.s, o);
             double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-            bool mounted = false, grille = false; float zMin = 1e9f, lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};
+            bool mounted = false, grille = std::string(kitModName(*kit, MS_GRILLE, j.s.geti(P_GRILLE))) == "Kapalı Burun"; float zMin = 1e9f, lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};
             for (auto& p : m.parts) if (isLamp(p.name) || isGrille(p.name)) { (isLamp(p.name) ? mounted : grille) = true; for (auto& v : p.verts) for (int c = 0; c < 3; ++c) { float x = c ? v.pos[c] : std::fabs(v.pos[c]); lo[c] = std::min(lo[c], x); hi[c] = std::max(hi[c], x); } }
             (void)zMin;
             std::map<std::string, size_t> found;

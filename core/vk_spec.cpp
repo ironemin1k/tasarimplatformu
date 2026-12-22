@@ -21,6 +21,8 @@ static const char* E_TRIM[] = {"Fabrika", "Saten siyah", "Parlak siyah", "Gövde
 static const char* E_STYLE[] = {"Gövdenin kendi stili", "Sedan", "Fastback sedan", "Coupé / Muscle", "Orta motorlu", "Hatchback", "SUV / Crossover",
                                 "Arazi", "Arkadan motorlu", "Station wagon", "Minibüs", "Pikap"};
 static const char* E_DOORS[] = {"Stile göre", "2 kapı", "4 kapı"};
+static const char* E_BUMPER[] = {"Tasarıma göre", "Tek parça", "Ayrı bant"};
+static const char* E_PLATE[] = {"Yalnız arka", "Ön ve arka", "Yok"};
 static const char* E_TWOTONE[] = {"Tek renk", "Üst gövde ikinci renk"};
 
 #define C(id, lab, grp, mn, mx, df, unit, tip) {id, lab, grp, mn, mx, df, 0, nullptr, unit, tip}
@@ -54,8 +56,8 @@ static const ParamInfo kParams[P_COUNT] = {
     // Conformal modular part slots (enumCount = -(10 + ModSlot))
     KB("headlamp", "Far tasarımı", "Parçalar", -10, "Ön yüzeye otomatik oturan 3B çok katmanlı far modülü"),
     KB("grille", "Ön ızgara tasarımı", "Parçalar", -11, "Ön burun yuvasına uyumlu 3B ızgara modülü"),
-    KB("bumper_f", "Ön tampon / Splitter", "Parçalar", -12, "Alt hava girişi, splitter veya koruma barı"),
-    KB("bumper_r", "Arka tampon / Difüzör", "Parçalar", -13, "Arka difüzör, egzoz çıkışı veya koruma plakası"),
+    KB("bumper_f", "Ön tampon", "Parçalar", -12, "Hava girişleri, sis farları, dudak ve bantlar; boş kalan yere göre yerleşir"),
+    KB("bumper_r", "Arka tampon", "Parçalar", -13, "Difüzör, egzoz çıkışları, reflektörler ve bantlar"),
     KB("taillamp", "Stop tasarımı", "Parçalar", -14, "Arka yüzeye otomatik oturan 3B stop modülü"),
     KB("hood_mod", "Kaput detayı / Scoop", "Parçalar", -15, "Kaput üstü hava girişi, çift scoop veya panjur"),
     KB("spoiler", "Arka spoyler / Kanat", "Parçalar", -16, "Bagaj ya da tavan üstü aerodinamik kanat"),
@@ -111,6 +113,10 @@ static const ParamInfo kParams[P_COUNT] = {
     R("deck_len", "Bagaj / kasa uzunluğu", "Karakter", "Arka camın arkasındaki bagaj ya da pikap kasası"),
     R("nose_curve", "Burun kavisi", "Karakter", "Üstten bakışta ön yüzün yay derinliği"),
     R("tail_curve", "Kuyruk kavisi", "Karakter", "Üstten bakışta arka yüzün yay derinliği"),
+    E("bumper_kind", "Tampon yapısı", "Parçalar", 0, E_BUMPER, "Tek parça tampon far ve ızgarayı çevreler; ayrı bant onların altında durur. İkisi de çarpışmada kopar"),
+    R("intake", "Hava girişi boyutu", "Burun", "Ön tampondaki açıklıkların boyutu"),
+    R("diffuser", "Difüzör ve egzoz boyutu", "Bagaj ve kuyruk", "Arka tampondaki açıklıkların boyutu"),
+    E("plate", "Plaka", "Parçalar", 0, E_PLATE, "Kurgusal plaka levhası"),
 };
 #undef C
 #undef E

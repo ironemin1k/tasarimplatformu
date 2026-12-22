@@ -1,6 +1,7 @@
 // vk_kit.cpp - .vkit v1..v3 reader, self-adjusting automotive proportion solver,
 // conformal C1 fascia bay mapper, and vehicle assembly
 #include "vk_lampfit.h"
+#include "vk_fascia.h"
 #include "vehgen.h"
 #include "vk_format.h"
 #include "vk_shape.h"
@@ -148,9 +149,10 @@ const char* kitBodyName(const Kit& k, int i) { return (i >= 0 && i < kitBodyCoun
 const char* kitBodyDesc(const Kit& k, int i) { return (i >= 0 && i < kitBodyCount(k)) ? k.bodies[i].desc.c_str() : ""; }
 int kitWheelCount(const Kit& k) { return int(k.wheels.size()); }
 const char* kitWheelName(const Kit& k, int i) { return (i >= 0 && i < kitWheelCount(k)) ? k.wheels[i].name.c_str() : ""; }
-int kitModCount(const Kit& k, int slot) { if (slot == MS_HEADLAMP) return lampTemplateCount(); if (slot == MS_GRILLE) return grilleCount(); return (slot >= 0 && slot < MS_COUNT) ? int(k.mods[slot].size()) : 0; }
+int kitModCount(const Kit& k, int slot) { if (slot == MS_HEADLAMP) return lampTemplateCount(); if (slot == MS_GRILLE) return grilleCount(); if (slot == MS_BUMPER_F || slot == MS_BUMPER_R) return fasciaCount(slot == MS_BUMPER_R); return (slot >= 0 && slot < MS_COUNT) ? int(k.mods[slot].size()) : 0; }
 const char* kitModName(const Kit& k, int slot, int i) {
     if (slot == MS_HEADLAMP) return (i >= 0 && i < lampTemplateCount()) ? lampTemplateName(i) : "";
+    if (slot == MS_BUMPER_F || slot == MS_BUMPER_R) return (i >= 0 && i < fasciaCount(slot == MS_BUMPER_R)) ? fasciaName(slot == MS_BUMPER_R, i) : "";
     if (slot == MS_GRILLE) return (i >= 0 && i < grilleCount()) ? grilleName(i) : "";
     return (slot >= 0 && slot < MS_COUNT && i >= 0 && i < int(k.mods[slot].size())) ? k.mods[slot][i].name.c_str() : "";
 }
@@ -548,7 +550,7 @@ static void evalBayPoint(const BayPatch& bay, const BayLayout& lay, const float 
 // ------------------------------------------------------------------ assembly
 // ---- cut sheet cache (see the body loop in assemble)
 namespace {
-struct CutCacheEntry { Part body, bed; Part panel[PN_COUNT]; LampMount lamp; GrilleMount grille; float lampShrink = 1, grilleShrink = 1; std::string err; };
+struct CutCacheEntry { Part body, bed; Part panel[PN_COUNT]; std::vector<Part> trim[2]; std::vector<std::array<float, 3>> pipes; LampMount lamp; GrilleMount grille; float lampShrink = 1, grilleShrink = 1; std::string err; };
 std::mutex g_cutMtx;
 std::list<std::pair<std::vector<uint8_t>, std::shared_ptr<const CutCacheEntry>>> g_cutCache;
 bool cutCacheGet(const std::vector<uint8_t>& key, CutCacheEntry& out) {
@@ -657,6 +659,8 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     vgMark("stage2");
     // ---- 3. Materials: body, wheel, and active modular parts
     out.materials = B.mats;
+    const int fasciaMatBase = int(out.materials.size());      // right behind the body's own: the cached cuts carry these numbers
+    if (B.seams.ok) { auto fm = fasciaMaterials(); out.materials.insert(out.materials.end(), fm.begin(), fm.end()); }
     size_t wheelMatBase = out.materials.size();
     if (W) out.materials.insert(out.materials.end(), W->mats.begin(), W->mats.end());
 
@@ -664,7 +668,8 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     size_t modMatBase[MS_COUNT] = {};
     if (B.hasBays) {
         for (int slot = 0; slot < MS_COUNT; ++slot) {
-            if (slot == MS_HEADLAMP || slot == MS_GRILLE || kit.mods[slot].empty()) continue;   // these are built and cut in below
+            if (slot == MS_HEADLAMP || slot == MS_GRILLE || kit.mods[slot].empty()) continue;
+            if (B.seams.ok && (slot == MS_BUMPER_F || slot == MS_BUMPER_R)) continue;   // these are built and cut in below
             int idx = std::max(0, std::min(s.geti(modSlotParam(slot)), int(kit.mods[slot].size()) - 1));
             const KMod& M = kit.mods[slot][idx];
             if (M.flags & MODF_EMPTY) continue;
@@ -747,7 +752,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         key.assign((const uint8_t*)&kid, (const uint8_t*)&kid + sizeof(kid));
         key.push_back(uint8_t(B.genKey ? 255 : &B - kit.bodies.data())); key.push_back(uint8_t(opt.lod));
         key.insert(key.end(), (const uint8_t*)&B.genKey, (const uint8_t*)&B.genKey + sizeof(B.genKey));
-        for (int q : {P_HEADLAMP, P_HEAD_SIZE, P_HEAD_X, P_HEAD_Y, P_HEAD_SLANT, P_GRILLE, P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y}) key.push_back(s.q[q]);
+        for (int q : {P_HEADLAMP, P_HEAD_SIZE, P_HEAD_X, P_HEAD_Y, P_HEAD_SLANT, P_GRILLE, P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y, P_BUMPER_F, P_BUMPER_R, P_BUMPER_KIND, P_INTAKE, P_DIFFUSER, P_PLATE}) key.push_back(s.q[q]);
         key.insert(key.end(), s.lamp.begin(), s.lamp.end());
         CutCacheEntry& e = cutE;
         if (cutCacheGet(key, e)) {
@@ -790,8 +795,32 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                     else if (n == "Panel_Gap") pm.gap = k; else if (n == "Panel_Frame") pm.frame = k;
                 }
                 bool bed = kBed && meshOf(*kBed, e.bed);
-                splitPanels(p, bed ? &e.bed : nullptr, planSeams(B.seams, loops, yLow, B.seams.band), pm, e.panel);
-                vgMark("panels");
+                const PanelSeams& S = B.seams;
+                const int df = s.geti(P_BUMPER_F), kind = s.geti(P_BUMPER_KIND), wish = kind ? kind - 1 : fasciaBand(df);
+                SeamPlan plan = planSeams(S, loops, yLow, wish < 0 ? S.band : wish == 1);
+                splitPanels(p, bed ? &e.bed : nullptr, plan, pm, e.panel);
+                vgMark("split");
+                // ---- the designs of both bumpers
+                float yLamp = 1e9f, yGrille = 1e9f, h = S.yNose - S.yChin;
+                for (auto& L : loops) for (auto& q : L) yLamp = std::min(yLamp, q[1]);
+                if (grille.ok) for (auto& L : grille.cut) for (auto& q : L) yGrille = std::min(yGrille, q[1]);
+                float cap = plan.band ? plan.yBand : 1e9f;
+                FasciaFit ff;
+                ff.guide = &B.endF; ff.lod = opt.lod; ff.size = s.get(P_INTAKE); ff.plate = s.geti(P_PLATE) == 1; ff.grilleHalf = grille.ok ? grille.halfW : 0;
+                ff.yTopCentre = std::min({cap - 0.026f, yGrille - 0.030f, S.yChin + 0.50f * h});
+                ff.yTopSide = std::min({cap - 0.026f, yLamp - 0.030f, S.yChin + 0.64f * h});
+                ff.yCover = plan.band ? plan.yBand : std::min(yGrille + 0.05f, S.yChin + 0.60f * h);
+                if (!buildFascia(false, df, ff, e.panel[PN_BUMPER_F], fasciaMatBase, pm, e.trim[0], nullptr)) errs = "ön tampon açıklıkları kesilemedi";
+                auto turn = [](Part& q) { for (auto& v : q.verts) { v.pos[0] = -v.pos[0]; v.pos[2] = -v.pos[2]; v.nrm[0] = -v.nrm[0]; v.nrm[2] = -v.nrm[2]; } };
+                FasciaFit fr;
+                fr.guide = &B.endR; fr.lod = opt.lod; fr.size = s.get(P_DIFFUSER); fr.plate = s.geti(P_PLATE) <= 1;
+                fr.yTopCentre = fr.yTopSide = plan.ry1 - 0.028f; fr.yCover = plan.ry1;
+                Part& back = e.panel[PN_BUMPER_R];
+                turn(back);
+                if (!buildFascia(true, s.geti(P_BUMPER_R), fr, back, fasciaMatBase, pm, e.trim[1], &e.pipes)) errs = "arka tampon açıklıkları kesilemedi";
+                turn(back); for (auto& q : e.trim[1]) turn(q);
+                for (auto& q : e.pipes) q[2] = -q[2];
+                vgMark("bumpers");
             }
             if (opt.lampError && !errs.empty()) *opt.lampError = errs;
             e.lamp = lamp; e.grille = grille; e.lampShrink = ll.shrink; e.grilleShrink = grilleShrink; e.err = errs;
@@ -809,7 +838,10 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         if (kp.category == KC_UNDERBODY && !opt.underbody) continue;
         todo.push_back({&kp, haveCut && &kp == kBody ? &cutE.body : haveCut && &kp == kBed && !cutE.bed.indices.empty() ? &cutE.bed : nullptr});
     }
-    if (haveCut) for (Part& q : cutE.panel) if (!q.indices.empty()) todo.push_back({&panelPart, &q});
+    if (haveCut) {
+        for (Part& q : cutE.panel) if (!q.indices.empty()) todo.push_back({&panelPart, &q});
+        for (auto& t : cutE.trim) for (Part& q : t) if (!q.indices.empty()) todo.push_back({&panelPart, &q});
+    }
     for (auto& job : todo) {
         const KPart& kp = *job.first;
         Part p;
@@ -1094,7 +1126,9 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         w.leftSide = B.hubs[k][0] > 0;
         w.front = axle == 0;
     }
-    for (auto s2 : B.sockets) { field.apply(s2.pos, nullptr); bend.apply(s2.pos, nullptr); out.sockets.push_back(s2); }
+    for (auto s2 : B.sockets) {
+        if (!cutE.pipes.empty() && s2.name.compare(0, 13, "SKT_Exhaust_0") == 0) for (int c = 0; c < 3; ++c) s2.pos[c] = c == 0 && s2.name.find("_R_") != std::string::npos ? -cutE.pipes[0][0] : cutE.pipes[0][size_t(c)];
+        field.apply(s2.pos, nullptr); bend.apply(s2.pos, nullptr); out.sockets.push_back(s2); }
     for (auto* wp : {&out.wheel, &out.wheelRear})
         for (auto& p : *wp) for (auto& v : p.verts) { v.uv[0] = 0; v.uv[1] = float(RG_WHEELS); }
     for (int c = 0; c < 3; ++c) { out.bmin[c] = 1e9f; out.bmax[c] = -1e9f; }

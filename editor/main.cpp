@@ -544,6 +544,7 @@ static void tabParts() {
     paramSlider(P_GRILLE_Y);
     ImGui::Separator();
     kitModChips(P_BUMPER_F);
+    if (gRuntimeBody) { paramChips(P_BUMPER_KIND); paramSlider(P_INTAKE); paramChips(P_PLATE); }
 
     sectionTitle("Kaput ve Yan Aynalar");
     kitModChips(P_HOOD_MOD);
@@ -556,6 +557,7 @@ static void tabParts() {
     paramSlider(P_TAILL_X);
     ImGui::Separator();
     kitModChips(P_BUMPER_R);
+    if (gRuntimeBody) paramSlider(P_DIFFUSER);
     kitModChips(P_SPOILER);
 }
 
@@ -1048,7 +1050,7 @@ int main(int argc, char** argv) {
     int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900;
     bool selfTest = false, noUI = false, customCam = false;
     int benchFrames = 0;   // --bench N: drag two sliders for N frames, report frame times and edit-to-screen delay
-    float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f;
+    float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f; float cliTarget[3] = {0, -1, 0};
     int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f; bool shotLampFit = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -1061,6 +1063,7 @@ int main(int argc, char** argv) {
         else if (a == "--yaw" && i + 1 < argc) { cliYaw = shotYaw = float(std::atof(argv[++i])); customCam = true; }
         else if (a == "--pitch" && i + 1 < argc) { cliPitch = float(std::atof(argv[++i])); customCam = true; }
         else if (a == "--dist" && i + 1 < argc) { cliDist = float(std::atof(argv[++i])); customCam = true; }
+        else if (a == "--target" && i + 3 < argc) { for (float& c : cliTarget) c = float(std::atof(argv[++i])); customCam = true; }
         else if (a == "--lights") A.rs.lightsOn = true;
         else if (a == "--brake") A.rs.brake = true;
         else if (a == "--doors" && i + 1 < argc) A.doorGoal = float(std::atof(argv[++i]));
@@ -1176,7 +1179,7 @@ int main(int argc, char** argv) {
         if (e == std::string::npos) continue;
         for (int p = 0; p < P_COUNT; ++p) if (kv.substr(0, e) == paramInfo(p).id) A.spec.set(p, float(std::atof(kv.c_str() + e + 1)));
     }
-    if (customCam) { A.cam.yaw = cliYaw; A.cam.pitch = cliPitch; A.cam.dist = cliDist; }
+    if (customCam) { A.cam.yaw = cliYaw; A.cam.pitch = cliPitch; A.cam.dist = cliDist; if (cliTarget[1] >= 0) for (int c = 0; c < 3; ++c) A.cam.target[c] = cliTarget[c]; }
     A.camGoal = A.cam;
     if (shotLamp >= 0) { L.spec = lampTemplate(shotLamp); L.tmpl = shotLamp; }
     else if (shotLampSeed >= 0) L.spec = randomLamp(uint32_t(shotLampSeed));

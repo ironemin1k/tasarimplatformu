@@ -378,6 +378,45 @@ void SkinGrid::correct(const Part& sheet, float zMin) {
     }
 }
 
+bool SkinGrid::measure(const Part& sheet, float bx0, float bx1, float by0, float by1, float step) {
+    gx = std::max(4, int(std::ceil((bx1 - bx0) / step)) + 1); gy = std::max(4, int(std::ceil((by1 - by0) / step)) + 1);
+    x0 = bx0; y0 = by0; hx = (bx1 - bx0) / (gx - 1); hy = (by1 - by0) / (gy - 1);
+    H.assign(size_t(gx) * gy, -1e9f);
+    for (size_t i = 0; i + 2 < sheet.indices.size(); i += 3) {
+        const float *a = sheet.verts[sheet.indices[i]].pos, *b = sheet.verts[sheet.indices[i + 1]].pos, *c = sheet.verts[sheet.indices[i + 2]].pos;
+        double A = orient({a[0], a[1]}, {b[0], b[1]}, {c[0], c[1]});
+        if (A <= 1e-12) continue;
+        int i0 = std::max(0, int(std::ceil((std::min(a[0], std::min(b[0], c[0])) - x0) / hx))), i1 = std::min(gx - 1, int(std::floor((std::max(a[0], std::max(b[0], c[0])) - x0) / hx)));
+        int j0 = std::max(0, int(std::ceil((std::min(a[1], std::min(b[1], c[1])) - y0) / hy))), j1 = std::min(gy - 1, int(std::floor((std::max(a[1], std::max(b[1], c[1])) - y0) / hy)));
+        for (int j = j0; j <= j1; ++j) for (int k = i0; k <= i1; ++k) {
+            P2 q{x0 + k * hx, y0 + j * hy};
+            double w0 = orient({b[0], b[1]}, {c[0], c[1]}, q) / A, w1 = orient({c[0], c[1]}, {a[0], a[1]}, q) / A, w2 = 1 - w0 - w1;
+            if (w0 < -1e-6 || w1 < -1e-6 || w2 < -1e-6) continue;
+            float& o = H[size_t(j) * gx + k]; o = std::max(o, float(w0 * a[2] + w1 * b[2] + w2 * c[2]));
+        }
+    }
+    // holes and the rim outside the sheet: carried on straight from the neighbours
+    size_t left = 0; for (float h : H) left += h < -1e8f;
+    if (left == H.size()) return false;
+    for (int pass = 0; left && pass < gx + gy; ++pass) {
+        std::vector<float> o = H;
+        for (int j = 0; j < gy; ++j) for (int k = 0; k < gx; ++k) {
+            if (H[size_t(j) * gx + k] > -1e8f) continue;
+            float s = 0; int n = 0;
+            for (auto& dir : {std::array<int, 2>{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int a = k + dir[0], b = j + dir[1], c = a + dir[0], d = b + dir[1];
+                if (a < 0 || b < 0 || a >= gx || b >= gy) continue;
+                float h = H[size_t(b) * gx + a]; if (h < -1e8f) continue;
+                bool two = c >= 0 && d >= 0 && c < gx && d < gy && H[size_t(d) * gx + c] > -1e8f;
+                s += two ? h + 0.8f * (h - H[size_t(d) * gx + c]) : h; ++n;
+            }
+            if (n) { o[size_t(j) * gx + k] = s / n; --left; }
+        }
+        H.swap(o);
+    }
+    return true;
+}
+
 void LampMount::place(const float q[3], const float n[3], int side, float p[3], float pn[3]) const {
     float ax = 0, ay = 0, sx = 0, sy = 0;
     float f = build->faceZ(q[0], q[1], &ax, &ay), qz = q[2];

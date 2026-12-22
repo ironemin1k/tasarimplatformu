@@ -602,6 +602,20 @@ PanelSeams measureSeams(const Body& b, const HalfMesh& hm, const BayPatch& tail,
     return s;
 }
 
+EndGuide endGuide(const EndChart& ec) {
+    EndGuide g; g.np = 41; g.nt = 33;
+    vector<Vec3> P(size_t(g.np * g.nt));
+    parallelTasks(g.nt, [&](int j) { for (int i = 0; i < g.np; ++i) P[size_t(j * g.np + i)] = ec.points(double(i) / (g.np - 1), double(j) / (g.nt - 1)); });
+    for (int j = 0; j < g.nt; ++j) for (int i = 0; i < g.np; ++i) {
+        auto at = [&](int a, int b) { return P[size_t(std::max(0, std::min(g.nt - 1, b)) * g.np + std::max(0, std::min(g.np - 1, a)))]; };
+        Vec3 n = vunit(vcross(vsub(at(i, j + 1), at(i, j - 1)), vsub(at(i + 1, j), at(i - 1, j)))), p = at(i, j);
+        if (n.z * ec.sgn < 0 && i > g.np / 3) n = vmul(n, -1);
+        if (n.x < 0 && i <= g.np / 3) n = vmul(n, -1);
+        g.P.push_back({float(p.x), float(p.y), float(p.z * ec.sgn)}); g.N.push_back({float(n.x), float(n.y), float(n.z * ec.sgn)});
+    }
+    return g;
+}
+
 // ------------------------------------------------------------------ anchors
 // The landmarks assemble reads from a body (vk_format.h KitAnchor), measured on the generated parts exactly as
 // tools/kitbuild.cpp measures them on the Blender ones. The tested ride travel is kept from the kit body.
@@ -923,6 +937,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         for (int i = 0; i < BAY_COUNT; ++i) B->bays[i] = aux.bays[i];
         B->sockets = aux.sockets;
         B->seams = measureSeams(body, hm, B->bays[BAY_TAILLAMP], s.get(P_BOX) > 0.30f);
+        B->endF = endGuide(*body.front); B->endR = endGuide(*body.rear);
         B->shapeL.clear();
         auto add = [&](Part&& p, int category) {
             if (p.indices.empty()) return;
@@ -964,6 +979,10 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         }
         add(std::move(aux.interior), KC_INTERIOR);
         add(std::move(aux.underbody), KC_UNDERBODY);
+        {
+            auto m = [&](const char* n) { for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == n) return int(i); return 0; };
+            if (B->seams.ok) add(crashStructure(B->endF, B->endR, B->seams, m("Alu_Satin"), m("Plastic_Black_Satin"), lod), KC_UNDERBODY);
+        }
         // tyres and brakes: the kit body's, scaled to the recipe's wheel size
         const float oldR[2] = {B->tyreR[0], B->tyreR[1]}, oldW[2] = {B->tyreW[0], B->tyreW[1]};
         const float newR[2] = {float(d.rf), float(d.rr)}, newW[2] = {float(d.twf), float(d.twr)};

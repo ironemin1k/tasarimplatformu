@@ -139,7 +139,9 @@ std::string pieceOf(const Part& p) {
     const std::string& n = p.name;
     if (starts(n, "Headlamp_") || starts(n, "Lamp_") || starts(n, "Bay_Headlamp")) return "Headlamp" + side(n);
     if (starts(n, "Grille_") || starts(n, "Bay_Grille")) return "Grille";
-    if (n == "Body" || n == "Interior" || n == "Underbody" || n == "Bed") return "";
+    if (starts(n, "Bumper_F_") || n == "Bumper_Cover_F") return "Bumper_F";
+    if (starts(n, "Bumper_R_") || n == "Bumper_Cover_R") return "Bumper_R";
+    if (n == "Body" || n == "Interior" || n == "Underbody" || n == "Crash_Structure" || n == "Bed") return "";
     return n;
 }
 const float kSheet = 6.3f;   // kg per m2 of 0.8 mm steel
@@ -170,13 +172,23 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
             if (e < best) { best = e; q.parent = j; }
         }
     }
+    // the grille sits in the bumper cover, or in the shell when the bumper is a separate bar below it
+    {
+        int gr = -1, bu = -1; for (int j = 1; j < int(D.size()); ++j) { if (D[size_t(j)].name == "Grille") gr = j; if (D[size_t(j)].name == "Bumper_F") bu = j; }
+        if (gr > 0 && bu > 0) {
+            double y0 = 0, y1 = -1e9; size_t n = 0;
+            for (int i : D[size_t(gr)].parts) for (auto& v : m.parts[size_t(i)].verts) { y0 += v.pos[1]; ++n; }
+            for (int i : D[size_t(bu)].parts) if (m.parts[size_t(i)].name == "Bumper_Cover_F") for (auto& v : m.parts[size_t(i)].verts) if (std::fabs(v.pos[0]) < 0.5f) y1 = std::max(y1, double(v.pos[1]));
+            if (n && y1 > y0 / double(n)) D[size_t(gr)].parent = bu;
+        }
+    }
     for (auto& q : D) {
         double M = 0; D3 c{0, 0, 0};
         for (int i : q.parts) {
             const Part& p = m.parts[size_t(i)];
             D3 pc; double A = areaOf(p, &pc);
             // both faces of a sheet are in the mesh; the shell also carries engine, axles and frame
-            double k = p.name == "Interior" ? 11.0 : p.name == "Underbody" ? 55.0 : (p.name == "Body" || p.name == "Bed") ? 1.9 * kSheet
+            double k = p.name == "Interior" ? 11.0 : p.name == "Underbody" ? 55.0 : p.name == "Crash_Structure" ? 6.0 : (p.name == "Body" || p.name == "Bed") ? 1.9 * kSheet
                        : isPanel(q) ? 1.0 * kSheet : 2.0;
             M += k * A; c = c + pc * (k * A);
         }
@@ -185,7 +197,20 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
     }
     // ---- hulls
     auto hullOf = [&](DamagePiece& q, const std::vector<D3>& pts) { Hull h; if (makeHull(pts, o.hullPoints, o.hullTol, h) && h.volume > 1e-6f) q.hulls.push_back(std::move(h)); };
-    for (size_t k = 1; k < D.size(); ++k) { std::vector<D3> pts; for (int i : D[k].parts) for (auto& v : m.parts[size_t(i)].verts) pts.push_back({v.pos[0], v.pos[1], v.pos[2]}); hullOf(D[k], pts); }
+    for (size_t k = 1; k < D.size(); ++k) {
+        DamagePiece& q = D[k];
+        // covers and fenders wrap around the car: one hull would fill the hollow behind them, so they get several
+        bool cover = q.name == "Bumper_F" || q.name == "Bumper_R", fender = starts(q.name, "Fender_");
+        if (cover || fender) {
+            int ax = cover ? 0 : 2; double lo = 1e9, hi = -1e9;
+            for (int i : q.parts) for (auto& v : m.parts[size_t(i)].verts) { lo = std::min(lo, double(v.pos[ax])); hi = std::max(hi, double(v.pos[ax])); }
+            const int n = cover ? 5 : 4;
+            for (int i = 0; i < n; ++i) { std::vector<D3> pts; D3 u = ax ? D3{0, 0, 1} : D3{1, 0, 0}; clipInto(m, q.parts, {{u, lo + (hi - lo) * (i + 1) / n}, {u * -1, -(lo + (hi - lo) * i / n)}}, pts); hullOf(q, pts); }
+            continue;
+        }
+        std::vector<D3> pts; for (int i : q.parts) for (auto& v : m.parts[size_t(i)].verts) pts.push_back({v.pos[0], v.pos[1], v.pos[2]});
+        hullOf(q, pts);
+    }
     {
         std::vector<int> body, bed;
         for (int i : D[0].parts) { if (m.parts[size_t(i)].name == "Body") body.push_back(i); if (m.parts[size_t(i)].name == "Bed") bed.push_back(i); }
@@ -261,7 +286,7 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
             if (n && w < 0.02) break;
             pick.push_back(b);
         }
-        float f = starts(q.name, "Bumper") ? 1800.f : starts(q.name, "Headlamp") || starts(q.name, "Taillamp") ? 900.f : starts(q.name, "Mirror") ? 700.f : 500.f;
+        float f = starts(q.name, "Bumper") ? 1800.f : starts(q.name, "Fender_") ? 3000.f : starts(q.name, "Headlamp") || starts(q.name, "Taillamp") ? 900.f : starts(q.name, "Mirror") ? 700.f : 500.f;
         for (auto& w : pick) { Attachment a; put(a.pos, w); put(a.axis, unit(w - D3{0, w.y, 0.8 * w.z})); a.breakForce = f; q.attach.push_back(a); }
     }
     // ---- wheels

@@ -7,6 +7,7 @@
 #pragma once
 #include "vk_format.h"
 #include <array>
+#include <functional>
 #include <vector>
 
 namespace vg {
@@ -23,6 +24,12 @@ struct PanelSeams {              // landmarks of a generated body (rest space), 
     float yChin = 0, yNose = 0;           // lower and upper edge of the nose
     bool band = false;                    // the style wears a separate bumper bar
 };
+// The skin of the nose or tail as a grid, seen from the front (the tail turned by 180 degrees): phi 0 at the flank .. 1 in
+// the middle, tau 0 lower edge .. 1 upper edge, left half of the car
+struct EndGuide {
+    int np = 0, nt = 0; std::vector<std::array<float, 3>> P, N;
+    void at(float phi, float tau, float p[3], float n[3]) const;
+};
 struct SeamPlan {                // the seams of one car
     bool ok = false, band = false;        // band: a separate bumper bar below the lamps (classic cars, vans, trucks)
     float y0 = 0, z0 = 0, y1 = 0, z1 = 0, y2 = 0, z2 = 0, y3 = 0, z3 = 0;   // arch, lamp (low, high), bonnet corner
@@ -38,5 +45,11 @@ extern const char* const kPanelNames[PN_COUNT];
 struct PanelMats { int paint = -1, paint2 = -1, jamb = -1, gap = -1, frame = -1; };
 // takes the panels out of `body` (and the load bed of a pickup); empty parts when the seams do not apply
 void splitPanels(Part& body, Part* bed, const SeamPlan& plan, const PanelMats& mats, Part out[PN_COUNT]);
+
+// gives the paint where f > 0 another material, with a sharp border along f = 0
+void repaint(Part& p, const std::function<double(double, double, double)>& f, const PanelMats& mats, int material);
+
+// what stands behind the covers once they are off: crash beams on their boxes, radiator, fan and the upper carrier
+Part crashStructure(const EndGuide& front, const EndGuide& rear, const PanelSeams& s, int matAlu, int matBlack, int lod);
 
 }  // namespace vg
