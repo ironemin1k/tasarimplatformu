@@ -369,7 +369,7 @@ void fanDeck(const Roof& roof, const Lid& lid, double f, int plastic, int metal,
     auto P = [&](double x, double z, double dy) { return V{x, roof(x, z) + dy, z}; };
     for (int k = 0; k < 2; ++k) {
         size_t f0 = m.F.size();
-        sheet(m, 2 * nx + 1, nz + 1, [&](int i, int j) { double x = W * (double(i) / nx - 1), z = mix(std::max(lid.z0 - 0.012, -1e9), lid.z1 + 0.012, double(j) / nz); return P(x, z, -0.055 - 0.025 * std::pow(1 - std::fabs(2.0 * j / nz - 1), 0.5) * (1 - std::pow(std::fabs(x) / W, 6)) - (k ? 0.003 : 0)); }, [&](int, int) { return plastic; });
+        sheet(m, 2 * nx + 1, nz + 1, [&](int i, int j) { double x = W * (double(i) / nx - 1), xl = std::min(std::fabs(x), W - 0.016), z = mix(lid.zb(xl) - 0.012, lid.zf(xl) + 0.012, double(j) / nz); return P(x, z, -0.055 - 0.025 * std::pow(1 - std::fabs(2.0 * j / nz - 1), 0.5) * (1 - std::pow(std::fabs(x) / W, 6)) - (k ? 0.003 : 0)); }, [&](int, int) { return plastic; });
         m.towards(f0, {0, k ? -1.0 : 1.0, 0});
     }
     const double r = std::min(0.105, 0.5 * len - 0.018), zc = 0.5 * (lid.z0 + lid.z1); if (r < 0.035) return;
@@ -423,6 +423,9 @@ void loadSpace(const Body& b, const EndGuide& g, const PanelSeams& s, double f, 
         g.at(float(phi), float((ySill - yb) / std::max(0.05, yt - yb)), a, n);
         double l = std::hypot(n[0], n[2]) + 1e-9, nx = i == N ? 0 : n[0] / l, nz = i == N ? 1 : n[2] / l;
         V v{sx * std::max(0.0, a[0] - nx * r[j].in - 0.03), r[j].y, -(a[2] - nz * r[j].in)};
+        // where the tail rounds off towards the corners the sill stays inside it
+        for (int q = 0; q < 12 && b.top_y(std::fabs(v.x), v.z) < v.y + 0.022; ++q) v.z += 0.015, v.x *= 0.97;
+        v.y = std::min(v.y, b.top_y(std::fabs(v.x), v.z) - 0.022);
         if (j == 4) edge.push_back(v); return v; }, [&](int, int j) { return j == 2 ? plastic : j < 2 ? plastic : felt; });
     m.towards(f0, {0, 1, 0});
     if (f < 2) for (int k = -1; k <= 1; ++k) { std::vector<V> p; for (int i = N / 2; i <= 2 * N - N / 2; ++i) { double t = double(i) / N - 1, phi = phi0 + (1 - phi0) * (1 - std::fabs(t)); g.at(float(phi), float((ySill - yb) / std::max(0.05, yt - yb)), a, n); p.push_back({(t > 0 ? -1 : 1) * std::max(0.0, a[0] - 0.03), ySill + 0.0045, -(a[2] - 0.110 - 0.016 * k)}); } sweep(m, p, {0, 1, 0}, rrect(0.007, 0.004, 0.0015, 1), [](int) { return 1.0; }, metal); }

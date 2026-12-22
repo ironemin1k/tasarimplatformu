@@ -141,7 +141,7 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
     if (style == "pickup" ? bool(hm.st.z_B) : !rear && style != "supercar") {   // a bench: as far back as its backrest clears the glass, front seats up to 6 cm forwards
         const bool four = bool(hm.st.z_B); const double yb = p.yFloor + hp + (style == "pickup" ? 0.04 : -0.02) - (four ? 0 : 0.10), need = style == "pickup" ? 0.66 : four ? 0.64 : 0.60;
         rear = true; hr = hf - 0.84;
-        while (hf + 0.06 - hr >= need && (p.top(0.45, hr - 0.36) - 0.065 < yb + 0.50 || hr - 0.42 < D.z_tail + 0.30)) hr += 0.02;
+        while (hf + 0.06 - hr >= need && (p.top(0.45, hr - 0.36) - 0.065 < yb + 0.50 || hr - 0.42 < (D.open_bed ? D.z_split + 0.04 : D.z_tail + 0.30))) hr += 0.02;
         if (hf - hr < need) { hf = std::min(hf + 0.06, hr + need); rear = hf - hr > need - 0.005; }
     }
     p.zHpF = hf; p.zHpR = hr; p.rear = rear;
