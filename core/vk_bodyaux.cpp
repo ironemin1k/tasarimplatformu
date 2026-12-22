@@ -1012,8 +1012,8 @@ void buildInterior(Ctx& c, PartBuilder& out, AuxResult::Cabin& ii) {
                     if (yc + 0.02 > roof_in(std::fabs(x + dx_), zc + dz_) + 0.02) return false;
             return true;
         };
-        if (rear || style == "pickup")
-            while (hb > 0.36 && !(clear(hb, true) && clear(hb, false))) hb -= 0.01;
+        // in a very short cabin the front seats too stand right in front of the rear window
+        while (hb > 0.36 && !(clear(hb, true) && clear(hb, false))) hb -= 0.01;
         double by = y_cush + 0.5 * hb * std::cos(rec);
         double bz = z_hp - 0.06 - 0.5 * hb * std::sin(rec);
         RB(m, {x, by, bz}, {w, hb, 0.13}, 0.045, mLeather, rec);
@@ -1022,7 +1022,7 @@ void buildInterior(Ctx& c, PartBuilder& out, AuxResult::Cabin& ii) {
                 RB(m, {x + sx * (w * 0.5 - 0.035), by, bz + 0.03}, {0.07, hb * 0.86, 0.17}, 0.03, mLeather2, rec);
         double hy = y_cush + hb * std::cos(rec) + 0.08;
         double hz = z_hp - 0.06 - hb * std::sin(rec) - 0.03;
-        if (hy + 0.09 < roof - 0.02 && ((!rear && style != "pickup") || clear(hb, true)))
+        if (hy + 0.09 < roof - 0.02 && clear(hb, true))
             RB(m, {x, hy, hz}, {std::min(0.26, w * 0.55), 0.17, 0.10}, 0.04, mLeather2, rec);
         finishObj(m);
     };

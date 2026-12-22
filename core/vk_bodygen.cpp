@@ -14,8 +14,11 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
+#include <functional>
 #include <list>
 #include <mutex>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -310,6 +313,8 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
     auto any = [](const vector<char>& m) { for (char c : m) if (c) return true; return false; };
 
     std::unordered_map<std::string, PartBuilder> builders;
+    // what goes into each part, in order; the parts themselves are then put together side by side
+    std::unordered_map<PartBuilder*, vector<std::function<void()>>> todo;
     std::unordered_map<std::string, GenPart> info;
     auto builder = [&](const std::string& name, int kind, Vec3 pivot) -> PartBuilder& {
         if (!info.count(name)) {
@@ -323,8 +328,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
         return builders[name];
     };
     const int mPaint2 = mat("Paint_Body_2");
-    auto skin = [&](PartBuilder& pb, const vector<char>& m, char mode, int inner) {
-        if (!any(m)) return;
+    auto skinNow = [&](PartBuilder& pb, const vector<char>& m, char mode, int inner) {
         Mesh mm = halfToMesh(P, N, T, m, mode);
         if (hm.upper.empty()) { dropSlivers(mm); pb.addShell(mm, mPaint, inner, mGap); return; }
         vector<int> fm;   // two-tone: one paint per face, in the order halfToMesh keeps them
@@ -333,8 +337,11 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
         dropSlivers(mm, &fm);
         pb.addShell(mm, mPaint, inner, mGap, SHEET, &fm);
     };
+    auto skin = [&](PartBuilder& pb, vector<char> m, char mode, int inner) {
+        if (any(m)) todo[&pb].push_back([&, m = std::move(m), mode, inner] { skinNow(pb, m, mode, inner); });
+    };
     auto panel = [&](PartBuilder& pb, std::initializer_list<int> labs, char mode, int inner) { skin(pb, maskOf(labs), mode, inner); };
-    auto glass = [&](PartBuilder& pb, int glab, int flab, int gmat, char mode) {
+    auto glassNow = [&](PartBuilder& pb, int glab, int flab, int gmat, char mode) {
         vector<char> m = maskOf({glab, flab});
         if (!any(m)) return;
         Mesh mm = halfToMesh(P, N, T, m, mode);
@@ -355,6 +362,12 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
         }
         mm.F.swap(keepF);
         pb.addMesh(mm, keepM);
+    };
+    auto glass = [&](PartBuilder& pb, int glab, int flab, int gmat, char mode) {
+        todo[&pb].push_back([&, glab, flab, gmat, mode] { glassNow(pb, glab, flab, gmat, mode); });
+    };
+    auto addMesh = [&](PartBuilder& pb, Mesh mm, vector<int> fm) {
+        todo[&pb].push_back([&pb, mm = std::move(mm), fm = std::move(fm)] { pb.addMesh(mm, fm); });
     };
     auto hingeTop = [&](int lab, bool front) {
         Vec3 best{0, 0, 0}; bool found = false, narrow = false;
@@ -419,7 +432,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
                 }
             }
         }
-        builder("Bed", PK_STATIC, zero).addMesh(tub, vector<int>(tub.F.size(), mat("Plastic_Black_Satin")));
+        addMesh(builder("Bed", PK_STATIC, zero), tub, vector<int>(tub.F.size(), mat("Plastic_Black_Satin")));
     }
 
     // flange behind every shut line
@@ -478,7 +491,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             }
             Mesh fl = halfToMesh(Q, QN, Tf, vector<char>(Tf.size(), 1), 'S');
             dropSlivers(fl);
-            body.addMesh(fl, vector<int>(fl.F.size(), mGap));
+            addMesh(body, fl, vector<int>(fl.F.size(), mGap));
         }
     }
 
@@ -527,20 +540,29 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             double zr = ((four && std::string(dd.base) == "Door_F") ? *hm.st.z_B : hm.st.z_dr) + 0.155;
             Mesh hnd = doorHandle(b, zr, b.y_e(zr) - 0.105, side);
             int hm_ = (d.style == "sedan" || d.style == "fastback") ? mChrome : mPaint;
-            door.addMesh(hnd, vector<int>(hnd.F.size(), hm_));
+            addMesh(door, hnd, vector<int>(hnd.F.size(), hm_));
         }
     }
     for (int side : {1, -1}) glass(body, LB_GLASS_SQ, LB_FRIT_SQ, mSide, side > 0 ? 'L' : 'R');
 
-    vector<GenPart> out;
-    for (auto& kv : builders) {
-        GenPart g = info[kv.first];
+    vector<std::pair<const std::string, PartBuilder>*> list;
+    for (auto& kv : builders) list.push_back(&kv);
+    std::sort(list.begin(), list.end(), [](auto* p, auto* q) { return p->first < q->first; });   // the shell, the longest, comes first
+    vector<GenPart> made(list.size());
+    parallelTasks(int(list.size()), [&](int i) {
+        auto& kv = *list[size_t(i)];
+        auto jobs = todo.find(&kv.second);
+        if (jobs != todo.end()) for (auto& f : jobs->second) f();
+        GenPart g = info.find(kv.first)->second;
         g.mesh = kv.second.finish(g.name, g.kind);
-        if (g.mesh.indices.empty()) continue;
-        g.openAngle = g.kind == PK_STATIC ? 0.f : openAngleFor(g.mesh, g.kind, g.pivot, g.axis);
-        if (g.kind == PK_TRUNK && d.open_bed) g.openAngle = 1.5f;   // about -X: the top edge swings back and down
-        out.push_back(std::move(g));
-    }
+        if (!g.mesh.indices.empty()) {
+            g.openAngle = g.kind == PK_STATIC ? 0.f : openAngleFor(g.mesh, g.kind, g.pivot, g.axis);
+            if (g.kind == PK_TRUNK && d.open_bed) g.openAngle = 1.5f;   // about -X: the top edge swings back and down
+        }
+        made[size_t(i)] = std::move(g);
+    });
+    vector<GenPart> out;
+    for (auto& g : made) if (!g.mesh.indices.empty()) out.push_back(std::move(g));
     std::sort(out.begin(), out.end(), [](const GenPart& a, const GenPart& c) { return a.name < c.name; });
     return out;
 }
@@ -836,6 +858,19 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     HalfMesh hm = buildHalf(body, MeshDensity().scaled(kLodScale[lod]));
     mark("half");
     if (hm.T.empty()) { if (err) *err = "gövde üretilemedi"; return nullptr; }
+    // cabin, underbody, wheel hubs, module bays and sockets follow the new shape; built while the panels are
+    AuxResult aux;
+    std::exception_ptr auxErr;
+    std::thread auxTh;
+    if (recipe) auxTh = std::thread([&] {
+        try {
+            aux = buildAux(body, hm, [&](const char* name) {
+                for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == name) return int(i);
+                return 0;
+            }, kLodScale[lod]);
+        } catch (...) { auxErr = std::current_exception(); }
+    });
+    struct Join { std::thread& t; ~Join() { if (t.joinable()) t.join(); } } joinAux{auxTh};
     for (auto& g : buildExterior(body, hm, B->mats)) {
         KPart kp;
         kp.name = g.name; kp.kind = g.kind; kp.category = KC_EXTERIOR;
@@ -846,12 +881,8 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     }
     mark("panels");
     if (recipe) {
-        // cabin, underbody, wheel hubs, module bays and sockets follow the new shape
-        auto look = [&](const char* name) {
-            for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == name) return int(i);
-            return 0;
-        };
-        AuxResult aux = buildAux(body, hm, look, kLodScale[lod]);
+        auxTh.join();
+        if (auxErr) std::rethrow_exception(auxErr);
         mark("aux");
         for (int k = 0; k < 4; ++k) for (int c = 0; c < 3; ++c) B->hubs[k][c] = aux.hubs[k][c];
         for (int i = 0; i < BAY_COUNT; ++i) B->bays[i] = aux.bays[i];

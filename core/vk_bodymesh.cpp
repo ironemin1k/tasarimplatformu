@@ -6,10 +6,13 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <deque>
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
 #include <functional>
+#include <mutex>
 #include <set>
 #include <thread>
 #include <unordered_map>
@@ -22,16 +25,50 @@ const double kPi = 3.14159265358979323846;
 using std::vector;
 
 // ------------------------------------------------------------------------------------------ small helpers
+// Worker threads that stay alive between calls: starting fifteen threads for every small loop cost more than the loop.
+// The caller always works too and takes back what no worker has started, so nested and concurrent calls cannot block.
+class Pool {
+    struct Job { std::function<void()> work; int open = 0, running = 0; };
+    std::mutex m_;
+    std::condition_variable wake_, done_;
+    std::deque<Job*> q_;
+    Pool() {
+        unsigned hw = std::max(1u, std::min(16u, std::thread::hardware_concurrency()));
+        for (unsigned t = 1; t < hw; ++t) std::thread([this] { loop(); }).detach();
+        helpers = int(hw) - 1;
+    }
+    void loop() {
+        std::unique_lock<std::mutex> l(m_);
+        for (;;) {
+            wake_.wait(l, [&] { return !q_.empty(); });
+            Job* j = q_.front();
+            if (--j->open == 0) q_.pop_front();
+            ++j->running;
+            l.unlock(); j->work(); l.lock();
+            if (--j->running == 0) done_.notify_all();
+        }
+    }
+public:
+    int helpers = 0;
+    static Pool& get() { static Pool* p = new Pool; return *p; }   // never destroyed: its threads end with the program
+    void run(int extra, std::function<void()> work) {
+        Job j; j.work = std::move(work); j.open = std::min(extra, helpers);
+        if (j.open > 0) {
+            { std::lock_guard<std::mutex> l(m_); q_.push_back(&j); }
+            wake_.notify_all();
+        }
+        j.work();
+        std::unique_lock<std::mutex> l(m_);
+        if (j.open > 0) { q_.erase(std::find(q_.begin(), q_.end(), &j)); j.open = 0; }
+        done_.wait(l, [&] { return j.running == 0; });
+    }
+};
+
 template <class F>
-void parallelFor(int n, F&& fn) {
-    unsigned hw = std::max(1u, std::min(16u, std::thread::hardware_concurrency()));
-    if (n < 64 || hw == 1) { for (int i = 0; i < n; ++i) fn(i); return; }
+void parallelFor(int n, F&& fn, int serialBelow = 64) {
+    if (n < serialBelow || n < 2) { for (int i = 0; i < n; ++i) fn(i); return; }
     std::atomic<int> next{0};
-    auto work = [&] { for (int i; (i = next.fetch_add(1)) < n;) fn(i); };
-    vector<std::thread> th;
-    for (unsigned t = 1; t < hw; ++t) th.emplace_back(work);
-    work();
-    for (auto& t : th) t.join();
+    Pool::get().run(n - 1, [&] { for (int i; (i = next.fetch_add(1)) < n;) fn(i); });
 }
 
 double clampd(double v, double a, double b) { return v < a ? a : (v > b ? b : v); }
@@ -800,6 +837,14 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
 
     // ---- constraint lines
     vector<std::pair<vector<V2>, bool>> lines;
+    auto addAll = [&](std::initializer_list<std::pair<const Field*, double>> q) {
+        vector<std::pair<const Field*, double>> w(q);
+        vector<vector<std::pair<vector<V2>, bool>>> r(w.size());
+        parallelFor(int(w.size()), [&](int i) {
+            for (auto& c : G->contours(*w[size_t(i)].first, w[size_t(i)].second)) r[size_t(i)].push_back({resample(c.first, c.second, chart.hc), c.second});
+        }, 0);
+        for (auto& o : r) for (auto& l : o) lines.push_back(std::move(l));
+    };
     auto add = [&](const Field& F, double level, const double* zclip) {
         for (auto& c : G->contours(F, level)) {
             const vector<V2>& pts = c.first;
@@ -820,10 +865,9 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             lines.push_back({resample(pts, c.second, chart.hc), c.second});
         }
     };
-    add(*Gws, 0.0, nullptr); add(*Gws, FRIT, nullptr);
-    add(*Gbk, 0.0, nullptr); add(*Gbk, FRIT, nullptr);
-    for (auto& g : *Gp) { add(g.second, 0.0, nullptr); add(g.second, FRIT, nullptr); }
-    add(*Gh, GAP / 2, nullptr); add(*Gh, -GAP / 2, nullptr);
+    addAll({{Gws.get(), 0.0}, {Gws.get(), FRIT}, {Gbk.get(), 0.0}, {Gbk.get(), FRIT}});
+    for (auto& g : *Gp) addAll({{&g.second, 0.0}, {&g.second, FRIT}});
+    addAll({{Gh.get(), GAP / 2}, {Gh.get(), -GAP / 2}});
     if (b.gate) {
         vector<V2> snaps;
         for (double ph : ms.gatePhis) { Vec3 q = b.rear->points(ph, 1.0); snaps.push_back({b.ell(q.z), b.top_u_at_x(q.z, q.x)}); }
@@ -839,7 +883,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
                     lines.push_back({r, false});
                 }
     } else {
-        add(*Gtr, GAP / 2, nullptr); add(*Gtr, -GAP / 2, nullptr);
+        addAll({{Gtr.get(), GAP / 2}, {Gtr.get(), -GAP / 2}});
     }
     double zclip[2] = {z_dr - 0.03, z_df + 0.03};
     auto Gup = std::make_shared<Field>();   // two-tone: inside the foot of the front and rear screens
@@ -1111,6 +1155,8 @@ MeshDensity MeshDensity::scaled(double f) const {
     return d;
 }
 
+void parallelTasks(int n, const std::function<void(int)>& fn) { parallelFor(n, fn, 0); }
+
 HalfMesh buildHalf(const Body& b, const MeshDensity& dens) {
     auto t0 = std::chrono::high_resolution_clock::now();
     static const bool prof = std::getenv("VG_PROF") != nullptr;
@@ -1129,11 +1175,12 @@ HalfMesh buildHalf(const Body& b, const MeshDensity& dens) {
     for (double z : sp) for (int s : {-1, 1}) ms.specialZ.push_back(z + s * GAP / 2);
     ms.buildCharts();
     mark("charts");
-    topFeatures(b, ms.top, out.st, ms, dens.fieldStep);
-    mark("topfeat");
-    if (b.gate) rearFeatures(b, ms.rear, ms, dens.fieldStep);
-    sideFeatures(b, ms.side, out.st, dens.fieldStep);
-    mark("sidefeat");
+    parallelFor(3, [&](int k) {   // each writes its own chart
+        if (k == 0) topFeatures(b, ms.top, out.st, ms, dens.fieldStep);
+        else if (k == 1) sideFeatures(b, ms.side, out.st, dens.fieldStep);
+        else if (b.gate) rearFeatures(b, ms.rear, ms, dens.fieldStep);
+    }, 0);
+    mark("features");
     out.gatePhis = ms.gatePhis;
 
     Chart* charts[4] = {&ms.side, &ms.top, &ms.front, &ms.rear};
@@ -1165,10 +1212,8 @@ HalfMesh buildHalf(const Body& b, const MeshDensity& dens) {
             cbNs[k][0] / 1e6, cbNs[k][1] / 1e6, cbNs[k][2] / 1e6, cbNs[k][3] / 1e6, charts[k]->tris.size());
     };
     {
-        vector<std::thread> th;
-        for (int k = 1; k < 4; ++k) th.emplace_back([&, k] { chartMs(k); });
-        chartMs(0);
-        for (auto& t : th) t.join();
+        const int order[4] = {1, 0, 3, 2};   // the longest first
+        parallelFor(4, [&](int k) { chartMs(order[k]); }, 0);
     }
     mark("build");
     const Design& D = b.d;

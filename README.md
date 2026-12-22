@@ -224,7 +224,7 @@ Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerek
 | Rocca | 566 bin, 384 ms | 288 bin, 301 ms | 189 bin, 379 ms | 115 bin, 202 ms |
 | Strale | 471 bin, 234 ms | 243 bin, 179 ms | 165 bin, 191 ms | 81 bin, 92 ms |
 
-Süre, kütüphane belleğe açıldıktan sonra aracın kurulması (çözme, far ve ızgaranın sacta kesilmesi, bükme, boyama), fabrika hâlinde. Bölge sürgüleri kullanılınca alanın hesabı ve üçgen bölme eklenir. Kütüphanenin açılması bir kez, ~35 ms. LOD2'den itibaren iç mekân, LOD3'te alt takım düşer.
+Bu tablo hazır gövde yolu içindir (`runtimeBody = false`). Tariften üretimde aynı bilgisayarda LOD0 0,46–0,6 sn, LOD2 0,18–0,25 sn. Süre, kütüphane belleğe açıldıktan sonra aracın kurulması (çözme, far ve ızgaranın sacta kesilmesi, bükme, boyama), fabrika hâlinde. Bölge sürgüleri kullanılınca alanın hesabı ve üçgen bölme eklenir. Kütüphanenin açılması bir kez, ~35 ms. LOD2'den itibaren iç mekân, LOD3'te alt takım düşer.
 
 550 araçlık bir garaj tarif olarak yaklaşık 50 KB tutar.
 
@@ -358,7 +358,7 @@ Hazır olanlar:
 Henüz AAA seviyesinde olmayanlar:
 - Araç sınıfları silüet, oran ve duruşlarıyla ayrışıyor, ama yüzey dili ortak: ön tampon altı, hava girişleri ve kapı yüzeyleri birbirine benziyor. Belirli bir modelin birebir yüz ifadesi, keskin gövde kıvrımları ve hava kanalları yapılamıyor.
 - Ön ve arka tampon sacı ile çamurluklar ana gövdenin parçası; parçalanmada yalnız tampon çıtası ayrılıyor, tamponun tamamı değil.
-- Hız hedefinin gerisinde: tam detayda araç kurmak 0,3–0,6 sn, sürgü çekerken önizleme 0,1 sn civarı (hedef 0,15 sn ve 0,03 sn idi).
+- Hız hedefinin gerisinde: tariften tam detaylı araç kurmak 0,46–0,6 sn, sürgü çekerken önizlemenin ekrana gelmesi ortalama 0,08 sn (hedef 0,15 sn ve 0,03 sn idi). İkisi de arka planda çalışır, editörün kare süresi ortalama 18 ms kalır.
 - İç mekân sade: koltuklar, torpido, gösterge, orta ekran, konsol, direksiyon ve tavan döşemesi var ama basit formlarda. Motor bölmesi motorsuz, koyu bir havuz.
 - Kir ve çıkartma yok. Lastik yanağında yazı yok. Hasarın kendisi (bükülme, kopma kararı) motorun işi; kütüphane yalnızca verisini üretir.
 - Modern far şablonlarının ölçüleri tahmini. Stoplar, tamponlar, aynalar ve spoylerler hâlâ hazır modül; far gibi serbest çizilemiyor.

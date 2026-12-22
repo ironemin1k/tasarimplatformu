@@ -6,6 +6,7 @@
 // Engine coordinates: +X left, +Y up, +Z forward, metres. Only the left half (x >= 0) is built.
 #pragma once
 #include "vk_bsurf.h"
+#include <functional>
 #include <array>
 #include <cstdint>
 #include <optional>
@@ -54,6 +55,8 @@ struct HalfMesh {
     double ms = 0;                         // build time
 };
 
+// fn(0) ... fn(n - 1) on the shared worker threads; the caller works too
+void parallelTasks(int n, const std::function<void(int)>& fn);
 HalfMesh buildHalf(const Body& b, const MeshDensity& dens = MeshDensity());
 
 }  // namespace vg::gen

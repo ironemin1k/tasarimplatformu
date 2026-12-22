@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <array>
+#include <mutex>
 #include "vk_detail.h"
 #define STB_IMAGE_WRITE_STATIC
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -178,6 +180,23 @@ static std::vector<uint8_t> pngBytes(const std::vector<uint8_t>& rgb, int n) {
     return out;
 }
 
+// the two pictures of a pattern, compressed once: normal map, and occlusion / roughness / metal
+static std::array<const std::vector<uint8_t>*, 2> detailPngs(int k) {
+    static std::vector<uint8_t> png[DK_COUNT][2]; static std::once_flag once[DK_COUNT];
+    std::call_once(once[k], [&] {
+        const DetailTexture& t = detailTexture(k);
+        std::vector<uint8_t> nm(size_t(t.size) * size_t(t.size) * 3), orm(nm.size());
+        for (size_t i = 0; i < nm.size() / 3; ++i) {
+            const uint8_t* q = &t.px[4 * i];
+            float x = q[0] / 127.5f - 1, y = q[1] / 127.5f - 1, z = std::sqrt(std::max(0.f, 1 - x * x - y * y));
+            nm[3 * i] = q[0]; nm[3 * i + 1] = q[1]; nm[3 * i + 2] = uint8_t(std::lround(127.5f * (z + 1)));
+            orm[3 * i] = q[3]; orm[3 * i + 1] = q[2]; orm[3 * i + 2] = 255;
+        }
+        png[k][0] = pngBytes(nm, t.size); png[k][1] = pngBytes(orm, t.size);
+    });
+    return {&png[k][0], &png[k][1]};
+}
+
 std::vector<uint8_t> buildGLB(const VehicleMesh& src) {
     VehicleMesh m = src;
     applyDetailUVs(m);
@@ -192,19 +211,10 @@ std::vector<uint8_t> buildGLB(const VehicleMesh& src) {
         int k = detailKind(mt);
         if (k == DK_NONE || texOf[k] >= 0) continue;
         texOf[k] = int(images.size());
-        const DetailTexture& t = detailTexture(k);
-        std::vector<uint8_t> nm(size_t(t.size) * size_t(t.size) * 3), orm(nm.size());
-        for (size_t i = 0; i < nm.size() / 3; ++i) {
-            const uint8_t* q = &t.px[4 * i];
-            float x = q[0] / 127.5f - 1, y = q[1] / 127.5f - 1, z = std::sqrt(std::max(0.f, 1 - x * x - y * y));
-            nm[3 * i] = q[0]; nm[3 * i + 1] = q[1]; nm[3 * i + 2] = uint8_t(std::lround(127.5f * (z + 1)));
-            orm[3 * i] = q[3]; orm[3 * i + 1] = q[2]; orm[3 * i + 2] = 255;
-        }
-        for (auto* pic : {&nm, &orm}) {
-            std::vector<uint8_t> png = pngBytes(*pic, t.size);
+        for (const std::vector<uint8_t>* png : detailPngs(k)) {
             align4();
-            std::snprintf(buf, sizeof(buf), "{\"buffer\":0,\"byteOffset\":%zu,\"byteLength\":%zu}", bin.size(), png.size());
-            bin.insert(bin.end(), png.begin(), png.end());
+            std::snprintf(buf, sizeof(buf), "{\"buffer\":0,\"byteOffset\":%zu,\"byteLength\":%zu}", bin.size(), png->size());
+            bin.insert(bin.end(), png->begin(), png->end());
             images.push_back("{\"bufferView\":" + std::to_string(bufferViews.size()) + ",\"mimeType\":\"image/png\"}");
             bufferViews.push_back(buf);
         }
