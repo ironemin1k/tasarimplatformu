@@ -1286,6 +1286,11 @@ int main(int argc, char** argv) {
         if (benchFrames > 0) {   // a scripted drag: one slider step every frame, then let go
             static int bf = 0; static double bt = 0, settleT = 0; static std::vector<double> ft, lat;
             static uint64_t lastShown = 0; static int shownCount = 0;
+            // starts from a car at rest, with the background work done, and runs at 60 frames a second as on a screen
+            static double rest = now() + 6.0;
+            if (bf == 0 && (now() < rest || gShownSerial != gSerial || A.shownLod != 0)) { regenerateIfNeeded(); updateStats(); bt = now(); }
+            else {
+            while (bf <= benchFrames && now() - bt < 1.0 / 60) std::this_thread::sleep_for(std::chrono::microseconds(300));
             double tnow = now();
             if (bf > 0 && bf <= benchFrames) ft.push_back((tnow - bt) * 1000.0);
             bt = tnow;
@@ -1308,6 +1313,7 @@ int main(int argc, char** argv) {
                 break;
             }
             ++bf;
+            }
         }
         regenerateIfNeeded();
         if (!noUI) updateStats();

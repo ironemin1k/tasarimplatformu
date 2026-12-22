@@ -945,16 +945,40 @@ double Body::line_k(int which, double z) const {
     if (which == 0) return d.line * sstep((crease_off - 0.040) / 0.030) * sstep((z_fc - z) / 0.28) * sstep((z - z_rc) / 0.28);
     return d.swage * sstep((zF - d.Raf - 0.05 - z) / 0.30) * sstep((z - zR - d.Rar - 0.04) / 0.24);
 }
-double Body::X(double z, double y) const {
+Body::FlankCtx Body::flank(double z) const {
+    const Design& D = d;
+    FlankCtx c;
+    c.yl = y_low(z, false); c.ye = y_e(z, false);  // Python X always runs on arrays
+    c.h = std::max(c.ye - c.yl, 0.05);
+    c.hb = std::min(0.15, 0.34 * c.h);
+    c.ht = std::min(0.060, 0.20 * c.h);
+    const double m = 2.0 * crown(z) / D.w_base * D.r_top / c.ht;
+    c.mq = std::sqrt(1.0 + m * m);
+    c.w_plan = w_plan(z);
+    const double zm = 0.5 * (zF + zR) + 0.05 * D.WB;
+    const double ez = (z - zm) / (0.34 * D.WB);
+    c.waist = D.waist * std::exp(-(ez * ez));
+    c.k0 = c.k1 = c.y1 = 0.0;
+    if (D.line > 0.0) c.k0 = line_k(0, z);
+    if (D.swage > 0.0) { c.k1 = line_k(1, z); if (c.k1 > 0.0) c.y1 = line_y(1, z); }
+    c.p = 2.0 + 1.4 * D.arch_trap;
+    for (int axle = 0; axle < 2; ++axle) {
+        const double zh = axle == 0 ? zF : zR;
+        c.yh[axle] = axle == 0 ? D.rf : D.rr;
+        c.R[axle] = axle == 0 ? D.Raf : D.Rar;
+        const double a = std::fabs(z - zh) / c.R[axle];
+        c.nearArch[axle] = (a - 1.0) * c.R[axle] < (axle == 0 ? 0.27 : 0.33) + 1e-9;   // further away the flare is exactly nothing
+        c.ap[axle] = c.nearArch[axle] ? npow(a, c.p) : 0.0;
+    }
+    return c;
+}
+
+double Body::X_at(const FlankCtx& c, double y) const {
     static const double k009sq = std::pow(0.009, 2.0);  // Python constant 0.009 ** 2
     const Design& D = d;
-    const double yl = y_low(z, false), ye = y_e(z, false);  // Python X always runs on arrays
-    const double h = std::max(ye - yl, 0.05);
-    const double hb = std::min(0.15, 0.34 * h);
-    const double ht = std::min(0.060, 0.20 * h);
+    const double yl = c.yl, ye = c.ye, h = c.h, hb = c.hb, ht = c.ht;
     const double ins_b = D.undercut * eroll((yl + hb - y) / hb);
-    const double m = 2.0 * crown(z) / D.w_base * D.r_top / ht;
-    double ins_t = D.r_top * eroll(npclip((y - (ye - ht)) / ht, 0.0, 1.0) / std::sqrt(1.0 + m * m));
+    double ins_t = D.r_top * eroll(npclip((y - (ye - ht)) / ht, 0.0, 1.0) / c.mq);
     const double uc = y - (ye - crease_off);
     ins_t = ins_t + crease_k * 0.5 * (uc + std::sqrt(uc * uc + k009sq));
     const double s = npclip((y - yl) / h, 0.0, 1.0);
@@ -962,38 +986,29 @@ double Body::X(double z, double y) const {
     const double sb = (s - 0.40) / 0.60;
     const double barrel = A * npclip(1.0 - sb * sb, 0.0, 1.0) - A;
     const double wy = sstep((y - yl) / (0.30 * h));
-    double fl = 0.0;
-    {
-        double R;
-        double r = arch_dist(0, z, y, &R);
-        fl = fl + D.flare_f * (1.0 - sstep((r - 1.0) * R / 0.27));
-        r = arch_dist(1, z, y, &R);
-        fl = fl + D.flare_r * (1.0 - sstep((r - 1.0) * R / 0.33));
+    double fl = 0.0, dist = 1e9;
+    for (int axle = 0; axle < 2; ++axle) {
+        if (!c.nearArch[axle]) continue;
+        const double R = c.R[axle], q = std::max(y - c.yh[axle], 0.0) / R;
+        const double r = npow(c.ap[axle] + npow(q, c.p), 1.0 / c.p);
+        fl = fl + (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - sstep((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33)));
+        dist = std::min(dist, (r - 1.0) * R);
     }
-    const double zm = 0.5 * (zF + zR) + 0.05 * D.WB;
-    const double ez = (z - zm) / (0.34 * D.WB);
     const double sn = std::sin(kPi * npclip((y - yl) / h, 0.0, 1.0));
-    const double waist = D.waist * std::exp(-(ez * ez)) * (sn * sn);
-    if (D.line > 0.0 || D.swage > 0.0) {
-        // the skin breaks at the line and dives behind it, then comes back slowly: light catches the edge
-        const auto dive = [](double t, double L) {
-            const double e = 0.0035, u = (0.5 * (t + std::sqrt(t * t + e * e)) - 0.5 * e * std::exp(-std::fabs(t) / e)) / L;
-            return u * std::exp(1.0 - u);
-        };
-        double cut = 0.0;
-        if (const double k = line_k(0, z); k > 0.0) {
-            double Rf, Rr;
-            const double a = (arch_dist(0, z, y, &Rf) - 1.0) * Rf, b = (arch_dist(1, z, y, &Rr) - 1.0) * Rr;
-            cut += 0.0125 * k * dive(ye - crease_off - y, 0.060) * (0.25 + 0.75 * sstep(std::min(a, b) / 0.12));
-        }
-        if (const double k = line_k(1, z); k > 0.0) {
-            const double up = y - line_y(1, z);
-            cut += 0.0145 * k * dive(up, 0.080) * sstep((ye - crease_off - 0.05 - y) / 0.10);
-        }
-        return w_plan(z) + fl * wy + barrel - waist - ins_b - ins_t - cut;
-    }
-    return w_plan(z) + fl * wy + barrel - waist - ins_b - ins_t;
+    const double waist = c.waist * (sn * sn);
+    const double x = c.w_plan + fl * wy + barrel - waist - ins_b - ins_t;
+    if (c.k0 <= 0.0 && c.k1 <= 0.0) return x;
+    // the skin breaks at the line and dives behind it, then comes back slowly: light catches the edge
+    const auto dive = [](double t, double L) {
+        const double e = 0.0035, u = (0.5 * (t + std::sqrt(t * t + e * e)) - 0.5 * e * std::exp(-std::fabs(t) / e)) / L;
+        return u * std::exp(1.0 - u);
+    };
+    double cut = 0.0;
+    if (c.k0 > 0.0) cut += 0.0125 * c.k0 * dive(ye - crease_off - y, 0.060) * (0.25 + 0.75 * sstep(dist / 0.12));
+    if (c.k1 > 0.0) cut += 0.0145 * c.k1 * dive(y - c.y1, 0.080) * sstep((ye - crease_off - 0.05 - y) / 0.10);
+    return x - cut;
 }
+double Body::X(double z, double y) const { return X_at(flank(z), y); }
 void Body::X(const double* z, const double* y, double* out, std::size_t n) const {
     for (std::size_t i = 0; i < n; ++i) out[i] = X(z[i], y[i]);
 }
@@ -1011,9 +1026,10 @@ std::shared_ptr<const SideProfile> Body::side_profile(double z) const {
     auto p = std::make_shared<SideProfile>();
     p->x.resize(n);
     p->y.resize(n);
+    const FlankCtx fc = flank(z);
     for (std::size_t i = 0; i < n; ++i) {
         p->y[i] = yl + (ye - yl) * t[i];
-        p->x[i] = X(z, p->y[i]);
+        p->x[i] = X_at(fc, p->y[i]);
     }
     p->v = arclen2(p->x, p->y);
     return prof_cache_.insert(key, std::move(p));

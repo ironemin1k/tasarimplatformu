@@ -274,6 +274,11 @@ public:
     double y_e(double z) const { return y_e(z, true); }
     double y_e(double z, bool scalar_call) const;
     // sharp lines of the flank: which = 0 under the shoulder, 1 over the sill; height at z and strength there (0..1)
+    struct FlankCtx {                    // what X needs of z alone
+        double yl, ye, h, hb, ht, mq, w_plan, waist, k0, k1, y1, ap[2], R[2], yh[2], p; bool nearArch[2];
+    };
+    FlankCtx flank(double z) const;
+    double X_at(const FlankCtx& c, double y) const;
     double line_y(int which, double z) const;
     double line_k(int which, double z) const;
     double fender_bump(double z) const;  // height the separate fenders add to the shoulder

@@ -1,5 +1,6 @@
 // vk_kit.cpp - .vkit v1..v3 reader, self-adjusting automotive proportion solver,
 // conformal C1 fascia bay mapper, and vehicle assembly
+#include "vk_bodymesh.h"
 #include "vk_lampfit.h"
 #include "vk_fascia.h"
 #include "vehgen.h"
@@ -7,6 +8,7 @@
 #include "vk_shape.h"
 #include "vk_kit_internal.h"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
+#include <future>
 #include <chrono>
 #include <memory>
 #include <list>
@@ -581,6 +583,10 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     if (kit.bodies.empty()) return out;
     const KBody* Bp = &kit.bodies[std::min<int>(s.geti(P_BODY), int(kit.bodies.size()) - 1)];
     std::shared_ptr<const KBody> genBody;   // keeps a runtime generated body alive for this build
+    // the first use of a lamp costs as much as the body: it is made at the same time
+    std::string lampErr;
+    std::future<std::shared_ptr<const LampBuild>> lampJob;
+    if (opt.runtimeBody) lampJob = std::async(std::launch::async, [&] { return lampForCar(s.geti(P_HEADLAMP), s.lamp, opt.lod, &lampErr); });
     if (opt.runtimeBody) {
         if (opt.recipeBase) {
             // what the bend field has no term for (style, tyres, box, fenders...) has to be generated even during a drag
@@ -694,7 +700,9 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     if (B.hasBays && B.bays[BAY_HEADLAMP].valid) {
         ll.size = s.get(P_HEAD_SIZE); ll.x = s.get(P_HEAD_X); ll.y = s.get(P_HEAD_Y); ll.slant = s.get(P_HEAD_SLANT);
         if (grille.ok) ll.grilleEdge = grille.halfW;
-        lamp = mountLamp(lampForCar(s.geti(P_HEADLAMP), s.lamp, opt.lod, opt.lampError), B.bays[BAY_HEADLAMP], ll);
+        auto lb = lampJob.valid() ? lampJob.get() : lampForCar(s.geti(P_HEADLAMP), s.lamp, opt.lod, &lampErr);
+        if (opt.lampError && opt.lampError->empty()) *opt.lampError = lampErr;
+        lamp = mountLamp(std::move(lb), B.bays[BAY_HEADLAMP], ll);
         if (lamp.ok) out.materials.insert(out.materials.end(), lamp.build->mesh.materials.begin(), lamp.build->mesh.materials.end());
         else if (opt.lampError && opt.lampError->empty()) *opt.lampError = "far bu burna sığmıyor";
     }
@@ -810,15 +818,20 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 ff.yTopCentre = std::min({cap - 0.026f, yGrille - 0.030f, S.yChin + 0.50f * h});
                 ff.yTopSide = std::min({cap - 0.026f, yLamp - 0.030f, S.yChin + 0.64f * h});
                 ff.yCover = plan.band ? plan.yBand : std::min(yGrille + 0.05f, S.yChin + 0.60f * h);
-                if (!buildFascia(false, df, ff, e.panel[PN_BUMPER_F], fasciaMatBase, pm, e.trim[0], nullptr)) errs = "ön tampon açıklıkları kesilemedi";
+                bool okF = true, okR = true;
                 auto turn = [](Part& q) { for (auto& v : q.verts) { v.pos[0] = -v.pos[0]; v.pos[2] = -v.pos[2]; v.nrm[0] = -v.nrm[0]; v.nrm[2] = -v.nrm[2]; } };
                 FasciaFit fr;
                 fr.guide = &B.endR; fr.lod = opt.lod; fr.size = s.get(P_DIFFUSER); fr.plate = s.geti(P_PLATE) <= 1;
                 fr.yTopCentre = fr.yTopSide = plan.ry1 - 0.028f; fr.yCover = plan.ry1;
                 Part& back = e.panel[PN_BUMPER_R];
-                turn(back);
-                if (!buildFascia(true, s.geti(P_BUMPER_R), fr, back, fasciaMatBase, pm, e.trim[1], &e.pipes)) errs = "arka tampon açıklıkları kesilemedi";
-                turn(back); for (auto& q : e.trim[1]) turn(q);
+                gen::parallelTasks(2, [&](int end) {
+                    if (end == 0) { okF = buildFascia(false, df, ff, e.panel[PN_BUMPER_F], fasciaMatBase, pm, e.trim[0], nullptr); return; }
+                    turn(back);
+                    okR = buildFascia(true, s.geti(P_BUMPER_R), fr, back, fasciaMatBase, pm, e.trim[1], &e.pipes);
+                    turn(back); for (auto& q : e.trim[1]) turn(q);
+                });
+                if (!okF) errs = "ön tampon açıklıkları kesilemedi";
+                if (!okR) errs = "arka tampon açıklıkları kesilemedi";
                 for (auto& q : e.pipes) q[2] = -q[2];
                 vgMark("bumpers");
             }
@@ -842,14 +855,16 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         for (Part& q : cutE.panel) if (!q.indices.empty()) todo.push_back({&panelPart, &q});
         for (auto& t : cutE.trim) for (Part& q : t) if (!q.indices.empty()) todo.push_back({&panelPart, &q});
     }
-    for (auto& job : todo) {
+    std::vector<Part> bent(todo.size());         // bent side by side, kept in order
+    std::vector<char> made(todo.size(), 0);
+    gen::parallelTasks(int(todo.size()), [&](int ti) {
+        auto& job = todo[size_t(ti)];
         const KPart& kp = *job.first;
         Part p;
         if (job.second) p = std::move(*job.second);
-        else if (!meshOf(kp, p)) continue;
+        else if (!meshOf(kp, p)) return;
         if (&kp != &panelPart) p.name = kp.name;
         p.kind = kp.kind; p.openAngle = kp.openAngle;
-        vgMark(p.name.c_str());
         std::vector<float> rest;
         if (shaped) {
             mapPart(p, mapFnBody, tol, 16, rest);
@@ -866,8 +881,9 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         std::memcpy(p.pivot, kp.pivot, sizeof(p.pivot));
         std::memcpy(p.axis, kp.axis, sizeof(p.axis));
         transformHinge(p);
-        out.parts.push_back(std::move(p));
-    }
+        bent[size_t(ti)] = std::move(p); made[size_t(ti)] = 1;
+    });
+    for (size_t i = 0; i < bent.size(); ++i) if (made[i]) out.parts.push_back(std::move(bent[i]));
 
     vgMark("stage4");
     // ---- 5. Conformal modular parts (v3+ kits): collision-free layout solver + C1 surface patch + global diffeomorphism
@@ -933,22 +949,25 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             return B.bays[bid].valid ? &B.bays[bid] : nullptr;
         };
 
-        for (int side = 0; side < 3; ++side) {
-            std::vector<Part> lp;
-            if (side < 2) lampParts(lamp, side, lampMatBase, lp);
-            else grilleParts(grille, grilleMatBase, lp);
-            for (Part& p : lp) {
+        std::vector<Part> fitted[3];
+        gen::parallelTasks(3, [&](int side) { if (side < 2) lampParts(lamp, side, lampMatBase, fitted[side]); else grilleParts(grille, grilleMatBase, fitted[side]); });
+        std::vector<std::pair<Part*, int>> fit;
+        for (int side = 0; side < 3; ++side) for (Part& p : fitted[side]) fit.push_back({&p, side});
+        gen::parallelTasks(int(fit.size()), [&](int fi) {
+            {
+                Part& p = *fit[size_t(fi)].first; const int side = fit[size_t(fi)].second;
                 std::vector<float> rest;
                 if (shaped) mapPart(p, mapFnBody, tol, 16, rest);
                 else { rest.resize(p.verts.size() * 3); for (size_t i = 0; i < p.verts.size(); ++i) std::memcpy(&rest[3 * i], p.verts[i].pos, 12); }
                 for (auto& v : p.verts) { v.uv[0] = 0; v.uv[1] = float(side < 2 ? RG_HEADLAMPS : RG_NOSE); }
                 if (opt.keepRest) p.restPos.swap(rest);
                 p.kind = PK_STATIC;
-                out.parts.push_back(std::move(p));
             }
-        }
+        });
+        for (auto& f : fit) out.parts.push_back(std::move(*f.first));
 
         BayLayout identLay{};
+        std::vector<std::function<Part()>> modJobs;
         for (int slot = 0; slot < MS_COUNT; ++slot) {
             const KMod* M = chosenMods[slot];
             if (!M) continue;
@@ -959,12 +978,13 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             int reg = regionForSlot(slot);
 
             for (const KPart& kp : M->parts) {
-                Part baseP;
-                if (!decodeMesh(kp.mesh, opt.lod, baseP)) continue;
-                for (auto& sm : baseP.submeshes) sm.material += int(modMatBase[slot]);
+                auto baseM = std::make_shared<Part>();
+                if (!decodeMesh(kp.mesh, opt.lod, *baseM)) continue;
+                for (auto& sm : baseM->submeshes) sm.material += int(modMatBase[slot]);
 
                 int sides = mirrored ? 2 : 1;
-                for (int side = 0; side < sides; ++side) {
+                for (int side = 0; side < sides; ++side) modJobs.push_back([&, baseM, bay, lay, mirrored, reg, side, kpp = &kp] {
+                    const KPart& kp = *kpp; const Part& baseP = *baseM;
                     bool rightSide = (side == 1);
                     Part p = baseP;
                     p.name = kp.name + (mirrored ? (rightSide ? "_R" : "_L") : "");
@@ -1011,11 +1031,13 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                     std::memcpy(p.axis, hi.axis, 12);
                     p.openAngle = hi.openAngle;
                     if (hi.found) transformHinge(p);
-
-                    out.parts.push_back(std::move(p));
-                }
+                    return p;
+                });
             }
         }
+        std::vector<Part> modParts(modJobs.size());
+        gen::parallelTasks(int(modJobs.size()), [&](int i) { modParts[size_t(i)] = modJobs[size_t(i)](); });
+        for (Part& p : modParts) out.parts.push_back(std::move(p));
     }
 
     vgMark("stage5");
