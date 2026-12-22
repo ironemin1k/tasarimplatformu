@@ -797,9 +797,29 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     Field sB = sd(diff(Rf, Bk)), sBy = sd(diff(yw, Bk)), sBH = sd(diff(Bk, Hh));
     Field sR = sd(diff(Gt, yw)), sBelt = sd(diff(yw, Hh));
     const double big = 10.0;
-    Field fz = fmap(N, [&](size_t i) { return X[i] <= b.fe_x.back() ? interp(X[i], b.fe_x, b.fe_z) : big + Z[i]; });
-    Field rz = fmap(N, [&](size_t i) { return X[i] <= b.re_x.back() ? interp(X[i], b.re_x, b.re_z) : Z[i] - big; });
+    // beyond the corner of the nose its edge runs on level: a jump there would leave a false zero line, a slit in the bonnet
+    Field fz = fmap(N, [&](size_t i) { return X[i] <= b.fe_x.back() ? interp(X[i], b.fe_x, b.fe_z) : D.soft ? b.fe_z.back() : big + Z[i]; });
+    Field rz = fmap(N, [&](size_t i) { return X[i] <= b.re_x.back() ? interp(X[i], b.re_x, b.re_z) : D.soft ? b.re_z.back() : Z[i] - big; });
     Field eF = sd(diff(fz, Z)), eR = sd(diff(Z, rz));
+    if (D.soft) {     // where nose and tail wrap round the corner their edges run almost lengthwise and the estimate above collapses:
+        // take the true distance in plan there, or a second, false gap appears beside the bonnet's
+        auto real = [&](Field& e, const Field& zEdge, double sgn, const vector<double>& ex, const vector<double>& ez) {
+            vector<V2> L; for (size_t i = 0; i < ex.size(); ++i) if (L.empty() || i + 1 == ex.size() || std::hypot(ex[i] - L.back().x, ez[i] - L.back().y) > 0.012) L.push_back({ex[i], ez[i]});
+            parallelFor(int(nA), [&](int ii) {
+                for (size_t k = size_t(ii) * nB, end = k + nB; k < end; ++k) {
+                    if (e[k] > 0.20 || sgn * (zEdge[k] - Z[k]) <= 0.0) continue;
+                    double m = 1e9;
+                    for (size_t i = 0; i + 1 < L.size(); ++i) {
+                        const double ux = L[i + 1].x - L[i].x, uz = L[i + 1].y - L[i].y, px = X[k] - L[i].x, pz = Z[k] - L[i].y;
+                        const double t = clampd((px * ux + pz * uz) / (ux * ux + uz * uz + 1e-18), 0.0, 1.0), dx = px - ux * t, dz = pz - uz * t;
+                        m = std::min(m, dx * dx + dz * dz);
+                    }
+                    e[k] = std::max(e[k], std::sqrt(m));
+                }
+            });
+        };
+        real(eF, fz, 1.0, b.fe_x, b.fe_z); real(eR, rz, -1.0, b.re_x, b.re_z);
+    }
     const double kc = 0.03, a_belt = 0.006, a_glass = D.soft ? 0.011 : a_belt;   // on one line with the door's upper edge the glass would get teeth
     auto F1 = [&](auto fn) { return fmap(N, fn); };
     auto Gws = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(sW[i] - 0.045, sWy[i] - 0.050, kc), sWH[i] - 0.012, kc); }));
@@ -955,6 +975,8 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     if (D.soft) {     // rows along the edge between roof, screens and side and along the foot of the side windows: pillars, roof
         // rails and belt reflect in one clean stroke. Where the two sets meet a fine even lattice takes over.
         auto edge = std::make_shared<Field>(sR), above = std::make_shared<Field>(sBelt);
+        // the gaps of bonnet and boot have lines of their own; a row that runs into one at a shallow angle would close it
+        auto atGap = [=](V2 q) { return G->sample(*Gh, q) > -0.016 || std::fabs(G->sample(*Gtr, q)) < 0.014; };
         auto rows = [&](const Field& F, double lvl, const Field& keep, double lo) {
             for (auto& c : G->contours(F, lvl)) {
                 vector<V2> cur;
@@ -969,7 +991,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
                     }
                     cur.clear();
                 };
-                for (V2 q : c.first) if (G->sample(keep, q) > lo) cur.push_back(q); else flush();
+                for (V2 q : c.first) if (G->sample(keep, q) > lo && !atGap(q)) cur.push_back(q); else flush();
                 flush();
             }
         };
@@ -985,12 +1007,12 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             for (size_t i = 0; i < p.size(); ++i) {
                 const double e = G->sample(*edge, p[i]), a = G->sample(*above, p[i]);
                 const bool rail = e > -0.046 && e < 0.026 && a > -0.020, foot = a > -0.020 && a < FOOT && e > -0.046;
-                if (!rail && !foot) { p[k] = p[i]; sp[k++] = sp[i]; }
+                if ((!rail && !foot) || atGap(p[i])) { p[k] = p[i]; sp[k++] = sp[i]; }
             }
             p.resize(k); sp.resize(k);
             for (size_t i = 0; i < nA; ++i) for (size_t j = 0; j < nB; ++j) {      // the corners
                 const double e = (*edge)[i * nB + j], a = (*above)[i * nB + j];
-                if (a > -0.020 && a < FOOT + 0.004 && e > -0.046 && e < EDGE + 0.004) { p.push_back({A[i], Bv[j]}); sp.push_back(fine); }
+                if (a > -0.020 && a < FOOT + 0.004 && e > -0.046 && e < EDGE + 0.004 && !atGap({A[i], Bv[j]})) { p.push_back({A[i], Bv[j]}); sp.push_back(fine); }
             }
         };
     }
