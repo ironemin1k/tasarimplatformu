@@ -806,6 +806,9 @@ void recipeDesign(Design& d, const Spec& s) {
     d.hood_dome = std::max(0.0, d.hood_dome + 0.012 * g(P_HOOD_DOME));
     d.crease = std::max(0.0, d.crease * (1.0 + 0.8 * g(P_SCULPT)));
     apply_box(d, g(P_BOX));
+    d.line = std::max(0.0, std::min(1.0, 0.5 + 0.5 * g(P_CREASE)));
+    d.swage = std::max(0.0, std::min(1.0, 0.4 + (g(P_SWAGE) > 0 ? 0.6 : 0.4) * g(P_SWAGE)));
+    d.r_top_f *= 1.0 - 0.25 * d.line; d.r_top_r *= 1.0 - 0.40 * d.line;   // crisper edges of bonnet and tail with it
     // ridges over the wheels; the ledge under the side glass keeps clear of them
     d.fender_f = std::max(0.0, std::min(0.075, d.fender_f + 0.060 * g(P_FENDER_F)));
     d.fender_r = std::max(0.0, std::min(0.060, d.fender_r + 0.050 * g(P_FENDER_R)));
@@ -839,7 +842,7 @@ bool recipeSlider(int p) {
     return (p >= P_NOSE_H && p <= P_PLAN_TAPER) || recipeOnly(p);
 }
 bool recipeOnly(int p) {
-    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE);
+    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || p == P_CREASE || p == P_SWAGE;
 }
 bool recipeSlidersEnabled() {
     static const bool on = [] { const char* e = std::getenv("VG_RECIPE"); return !e || std::strcmp(e, "0") != 0; }();

@@ -137,6 +137,7 @@ enum ParamId : int {
     P_BUMPER_KIND,                                  // 0 as the design and style want it, 1 one-piece cover, 2 separate bar
     P_INTAKE, P_DIFFUSER,                           // size of the openings in the front and rear bumper
     P_PLATE,                                        // number plates
+    P_CREASE, P_SWAGE,                              // sharp lines of the flank: under the shoulder, over the sill
     P_COUNT,
     P_REGION_FIRST = P_NOSE_H, P_REGION_END = P_STYLE, P_REGION_COUNT = P_REGION_END - P_NOSE_H
 };

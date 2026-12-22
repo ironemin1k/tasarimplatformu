@@ -646,7 +646,7 @@ static void tabShape() {
     for (int p : {P_DASH_AXLE, P_ROOFLINE, P_RAKE, P_PLAN_TAPER}) paramSlider(p);
     if (gRuntimeBody) {
         sectionTitle("Karakter", "Köşeli seksenlerden yuvarlak hatlara: kesitler, çamurluk sırtları ve bel çizgisi.");
-        for (int p : {P_BOX, P_FENDER_F, P_FENDER_R, P_BELT, P_DECK_LEN, P_NOSE_CURVE, P_TAIL_CURVE}) paramSlider(p);
+        for (int p : {P_BOX, P_FENDER_F, P_FENDER_R, P_BELT, P_DECK_LEN, P_NOSE_CURVE, P_TAIL_CURVE, P_CREASE, P_SWAGE}) paramSlider(p);
         dimensionPanel();
     }
 }

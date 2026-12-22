@@ -1093,6 +1093,20 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
             for (double v : linspace(0.0, pr->v.back(), size_t(n + 1))) ln.push_back({zz, v});
             chart.addLine(ln, false, {}, false);
         }
+    // the sharp lines of the flank get a row of edges on either side, so that they stay crisp
+    for (int w = 0; w < 2; ++w) {
+        if ((w ? b.d.swage : b.d.line) <= 0.0) continue;
+        for (double off : {-0.0045, 0.0045}) {
+            vector<V2> cur;
+            auto flush = [&] { if (cur.size() > 4) chart.addLine(resample(cur, false, chart.hc), false, {}, false); cur.clear(); };
+            for (double z : linspace(b.z_rc + 0.02, b.z_fc - 0.02, 160)) {
+                if (b.line_k(w, z) < 0.12) { flush(); continue; }
+                auto pr = b.side_profile(z);
+                cur.push_back({z, interp(b.line_y(w, z) + off, pr->y, pr->v)});
+            }
+            flush();
+        }
+    }
     chart.labelFn = [G, Fd, z_B, bed, zSplit](const V2* c, size_t n, int* lab) {
         for (size_t i = 0; i < n; ++i) {
             double f = G->sample(*Fd, c[i]), z = c[i].x;

@@ -117,6 +117,8 @@ static const ParamInfo kParams[P_COUNT] = {
     R("intake", "Hava girişi boyutu", "Burun", "Ön tampondaki açıklıkların boyutu"),
     R("diffuser", "Difüzör ve egzoz boyutu", "Bagaj ve kuyruk", "Arka tampondaki açıklıkların boyutu"),
     E("plate", "Plaka", "Parçalar", 0, E_PLATE, "Kurgusal plaka levhası"),
+    R("crease", "Omuz çizgisi", "Karakter", "Yan yüzeyde omuz altındaki keskin karakter çizgisi; -1 düz yüzey"),
+    R("swage", "Alt kapı çizgisi", "Karakter", "Kapıların altında, eşiğin üstündeki keskin oyuk; -1 düz yüzey"),
 };
 #undef C
 #undef E

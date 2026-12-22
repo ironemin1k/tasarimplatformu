@@ -935,6 +935,16 @@ double Body::arch_dist(int axle, double z, double y, double* Rout) const {
     return npow(npow(a, p) + npow(b, p), 1.0 / p);
 }
 
+double Body::line_y(int which, double z) const {
+    const double yl = y_low(z, false), ye = y_e(z, false);
+    if (which == 0) return ye - crease_off;
+    const double t = npclip((zF - z) / (zF - zR), 0.0, 1.0);     // rises to the rear wheel
+    return yl + (ye - yl) * (0.20 + 0.10 * t * t);
+}
+double Body::line_k(int which, double z) const {
+    if (which == 0) return d.line * sstep((crease_off - 0.040) / 0.030) * sstep((z_fc - z) / 0.28) * sstep((z - z_rc) / 0.28);
+    return d.swage * sstep((zF - d.Raf - 0.05 - z) / 0.30) * sstep((z - zR - d.Rar - 0.04) / 0.24);
+}
 double Body::X(double z, double y) const {
     static const double k009sq = std::pow(0.009, 2.0);  // Python constant 0.009 ** 2
     const Design& D = d;
@@ -964,6 +974,24 @@ double Body::X(double z, double y) const {
     const double ez = (z - zm) / (0.34 * D.WB);
     const double sn = std::sin(kPi * npclip((y - yl) / h, 0.0, 1.0));
     const double waist = D.waist * std::exp(-(ez * ez)) * (sn * sn);
+    if (D.line > 0.0 || D.swage > 0.0) {
+        // the skin breaks at the line and dives behind it, then comes back slowly: light catches the edge
+        const auto dive = [](double t, double L) {
+            const double e = 0.0035, u = (0.5 * (t + std::sqrt(t * t + e * e)) - 0.5 * e * std::exp(-std::fabs(t) / e)) / L;
+            return u * std::exp(1.0 - u);
+        };
+        double cut = 0.0;
+        if (const double k = line_k(0, z); k > 0.0) {
+            double Rf, Rr;
+            const double a = (arch_dist(0, z, y, &Rf) - 1.0) * Rf, b = (arch_dist(1, z, y, &Rr) - 1.0) * Rr;
+            cut += 0.0125 * k * dive(ye - crease_off - y, 0.060) * (0.25 + 0.75 * sstep(std::min(a, b) / 0.12));
+        }
+        if (const double k = line_k(1, z); k > 0.0) {
+            const double up = y - line_y(1, z);
+            cut += 0.0145 * k * dive(up, 0.080) * sstep((ye - crease_off - 0.05 - y) / 0.10);
+        }
+        return w_plan(z) + fl * wy + barrel - waist - ins_b - ins_t - cut;
+    }
     return w_plan(z) + fl * wy + barrel - waist - ins_b - ins_t;
 }
 void Body::X(const double* z, const double* y, double* out, std::size_t n) const {
