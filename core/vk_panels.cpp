@@ -10,6 +10,7 @@ namespace vg {
 const char* const kPanelNames[PN_COUNT] = {"Bumper_Cover_F", "Bumper_Cover_R", "Fender_L", "Fender_R"};
 
 namespace {
+const double kSlope = 0.30;      // least change of a seam's field along the skin (see split)
 const double kGap = 0.0042, kSheet = 0.010, kStrip = 0.0135, kStripHalf = 0.014;
 struct D3 { double x, y, z; };
 D3 operator+(D3 a, D3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
@@ -42,15 +43,33 @@ struct Builder {
 };
 
 // One side of a cut: the triangles of `src` where sign * f >= gap / 2, with a hem along the new edges
-using Loops = std::vector<std::vector<std::array<float, 3>>>;
+// Outlines of the lamp openings, in runs of a few edges with a box around each: most points are far from most of them.
+struct Loops {
+    struct Edge { float x, y, z, ux, uy, uz, inv; };
+    struct Run { float lo[3], hi[3]; std::vector<Edge> e; };
+    std::vector<Run> runs;
+    explicit Loops(const std::vector<std::vector<std::array<float, 3>>>& L) {
+        for (auto& l : L) for (size_t i = 0; i < l.size(); ++i) {
+            const auto &a = l[i], &b = l[(i + 1) % l.size()];
+            if (i % 12 == 0) { runs.emplace_back(); for (int c = 0; c < 3; ++c) { runs.back().lo[c] = 1e9f; runs.back().hi[c] = -1e9f; } }
+            Run& r = runs.back();
+            Edge e{std::fabs(a[0]), a[1], a[2], std::fabs(b[0]) - std::fabs(a[0]), b[1] - a[1], b[2] - a[2], 0};
+            const float uu = e.ux * e.ux + e.uy * e.uy + e.uz * e.uz; e.inv = uu > 1e-12f ? 1 / uu : 0;
+            for (auto* q : {&a, &b}) for (int c = 0; c < 3; ++c) { const float v = c ? (*q)[size_t(c)] : std::fabs((*q)[0]); r.lo[c] = std::min(r.lo[c], v); r.hi[c] = std::max(r.hi[c], v); }
+            r.e.push_back(e);
+        }
+    }
+    bool empty() const { return runs.empty(); }
+};
 float loopDist(const Loops& L, D3 p, float cap) {       // to the outlines of the lamp openings (both sides of the car), no further than cap
-    const float px = float(std::fabs(p.x)), py = float(p.y), pz = float(p.z); float m = cap * cap;
-    for (auto& l : L) for (size_t i = 0; i < l.size(); ++i) {
-        const auto &a = l[i], &b = l[(i + 1) % l.size()];
-        const float ax = std::fabs(a[0]) - px, ay = a[1] - py, az = a[2] - pz, ux = std::fabs(b[0]) - std::fabs(a[0]), uy = b[1] - a[1], uz = b[2] - a[2];
-        const float reach = cap + std::fabs(uy) + 0.001f; if (std::fabs(ay) > reach) continue;
-        const float uu = ux * ux + uy * uy + uz * uz, t = uu > 1e-12f ? std::max(0.f, std::min(1.f, -(ax * ux + ay * uy + az * uz) / uu)) : 0.f;
-        const float x = ax + ux * t, y = ay + uy * t, z = az + uz * t; m = std::min(m, x * x + y * y + z * z);
+    const float q[3] = {float(std::fabs(p.x)), float(p.y), float(p.z)}; float m = cap * cap;
+    for (auto& r : L.runs) {
+        float far = 0; for (int c = 0; c < 3; ++c) { const float d = std::max(0.f, std::max(r.lo[c] - q[c], q[c] - r.hi[c])); far += d * d; }
+        if (far >= m) continue;
+        for (auto& e : r.e) {
+            const float ax = e.x - q[0], ay = e.y - q[1], az = e.z - q[2], t = std::max(0.f, std::min(1.f, -(ax * e.ux + ay * e.uy + az * e.uz) * e.inv));
+            const float x = ax + e.ux * t, y = ay + e.uy * t, z = az + e.uz * t; m = std::min(m, x * x + y * y + z * z);
+        }
     }
     return std::sqrt(m);
 }
@@ -62,8 +81,8 @@ struct Side {
     std::vector<int> map;
     std::unordered_map<uint64_t, uint32_t> cut;
     std::vector<double> g;
-    Side(const Part& s, const std::vector<double>& f_, double sg, const Field& fl, const PanelMats& m, const Loops& l) : src(s), f(f_), sign(sg), field(fl), M(m), lamp(l), map(s.verts.size(), -1), g(s.verts.size()) {
-        for (size_t i = 0; i < g.size(); ++i) { g[i] = sign * f[i] - kGap / 2; if (std::fabs(g[i]) < 8e-5) g[i] = 0; }   // a point next to the line lies on it: no slivers
+    Side(const Part& s, const std::vector<double>& f_, const std::vector<double>& w, double sg, const Field& fl, const PanelMats& m, const Loops& l) : src(s), f(f_), sign(sg), field(fl), M(m), lamp(l), map(s.verts.size(), -1), g(s.verts.size()) {
+        for (size_t i = 0; i < g.size(); ++i) { g[i] = sign * f[i] - kGap / 2 * w[i]; if (std::fabs(g[i]) < 8e-5) g[i] = 0; }   // a point next to the line lies on it: no slivers
     }
     uint32_t keep(uint32_t i) { if (map[i] < 0) { map[i] = int(B.v.size()); B.v.push_back(src.verts[i]); } return uint32_t(map[i]); }
     uint32_t mid(uint32_t a, uint32_t b) {
@@ -120,7 +139,7 @@ struct Side {
                 D3 q = p - n * (depth[r] * low);
                 if (r == rows - 1 && low == 1.0) {            // the lower edge follows the seam surface, as the inner skin does
                     const double e = 5e-4; D3 G{(field(q + D3{e, 0, 0}) - field(q - D3{e, 0, 0})) / (2 * e), (field(q + D3{0, e, 0}) - field(q - D3{0, e, 0})) / (2 * e), (field(q + D3{0, 0, e}) - field(q - D3{0, 0, e})) / (2 * e)};
-                    G = G - n * dot(G, n); double g2 = dot(G, G), df = sign * kGap / 2 - field(q);
+                    G = G - n * dot(G, n); double g2 = dot(G, G), df = sign * kGap / 2 * std::max(kSlope, std::sqrt(g2)) - field(q);
                     if (g2 > 0.05 && std::fabs(df) < 0.02) q = q + G * (df / g2);
                 }
                 B.v.push_back(vert(q, r == 0 ? n + w * 0.35 : r == 1 ? n * 0.6 + w : w));
@@ -194,16 +213,24 @@ void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, co
 
 // splits p into the panel (f > 0) and what stays; false when the seam does not touch the part
 bool split(Part& p, const Field& field, const PanelMats& M, const Loops& lamp, Part& panel) {
-    std::vector<double> f(p.verts.size());
+    std::vector<double> f(p.verts.size()), w(f.size(), 1.0), along(f.size());      // w: change of the field along the skin
     bool pos = false;
-    for (size_t i = 0; i < f.size(); ++i) { f[i] = field(posOf(p.verts[i])); pos |= f[i] > kGap; }
+    for (size_t i = 0; i < f.size(); ++i) {
+        const D3 q = posOf(p.verts[i]); f[i] = field(q); pos |= f[i] > kGap;
+        along[i] = f[i];
+        if (std::fabs(f[i]) > 0.06) continue;
+        // the seams are drawn in the side or front view; measured along the skin, the gap is equally wide everywhere
+        const double e = 5e-4; const D3 n = unit(nrmOf(p.verts[i]));
+        D3 G{(field(q + D3{e, 0, 0}) - field(q - D3{e, 0, 0})) / (2 * e), (field(q + D3{0, e, 0}) - field(q - D3{0, e, 0})) / (2 * e), (field(q + D3{0, 0, e}) - field(q - D3{0, 0, e})) / (2 * e)};
+        G = G - n * dot(G, n); w[i] = std::max(kSlope, std::sqrt(dot(G, G))); along[i] /= w[i];
+    }
     if (!pos) return false;
     int nm = 0; for (auto& s : p.submeshes) nm = std::max(nm, s.material);
     std::vector<char> clip(size_t(nm) + 1, 0);
     for (int m : {M.paint, M.paint2, M.jamb, M.gap}) if (m >= 0 && m <= nm) clip[size_t(m)] = 1;
-    Side a(p, f, 1, field, M, lamp), b(p, f, -1, field, M, lamp);
+    Side a(p, f, w, 1, field, M, lamp), b(p, f, w, -1, field, M, lamp);
     a.run(clip); b.run(clip);
-    strip(p, f, M, lamp, b.B);
+    strip(p, along, M, lamp, b.B);
     a.B.finish(panel);
     Part rest; rest.name = p.name; rest.kind = p.kind; b.B.finish(rest);
     p = std::move(rest);
@@ -228,6 +255,13 @@ SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array
         float h = yhi - ylo; P.y1 = ylo + 0.22f * h; P.y2 = ylo + 0.78f * h; P.z1 = rear(P.y1); P.z2 = rear(P.y2);
     } else { P.y1 = s.yChin + 0.60f * (s.yNose - s.yChin); P.y2 = s.yChin + 0.85f * (s.yNose - s.yChin); P.z1 = P.z2 = zc; }
     P.y0 = std::min(P.y0, P.y1 - 0.03f);
+    if (yhi > ylo) {      // the two runs meet well inside the lamp's opening: a corner at its rim would show as a jag
+        auto inside = [&](float z, float y) { bool in = false; for (auto& L : lamp) for (size_t i = 0; i < L.size(); ++i) { auto &a = L[i], &b = L[(i + 1) % L.size()]; if ((a[1] > y) != (b[1] > y) && z < a[2] + (b[2] - a[2]) * (y - a[1]) / (b[1] - a[1])) in = !in; } return in; };
+        const float dz = P.z1 - P.z0, dy = P.y1 - P.y0, l = std::hypot(dz, dy) + 1e-6f;
+        float go = 0;
+        for (float t = 0.004f; t <= 0.060f; t += 0.004f) { const float z = P.z1 + dz / l * t, y = P.y1 + dy / l * t; if (y > P.y2 - 0.012f || !inside(z + 0.008f, y)) break; go = t; }
+        P.z1 += dz / l * go; P.y1 += dy / l * go;
+    }
     P.y3 = std::max(yc, P.y2 + 0.02f); P.z3 = std::max(P.z2 - (P.y3 - P.y2) * 1.6f, std::min(P.z2 + (P.y3 - P.y2) * 1.6f, zc));
     P.yBand = std::min(yLow - 0.030f, s.yChin + 0.62f * (s.yNose - s.yChin));
     if (P.yBand < s.yChin + 0.15f) P.band = false;      // no room below the grille for a bar of its own
@@ -243,22 +277,24 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
     for (int i = 0; i < PN_COUNT; ++i) { out[i] = Part(); out[i].name = kPanelNames[i]; out[i].kind = PK_STATIC; }
     if (!P.ok || M.paint < 0 || M.jamb < 0 || M.frame < 0) return;
     const PanelSeams& s = P.s;
+    const Loops rim(P.lamp);
     // ahead of the line lamp - bonnet
     auto ahead = [&P](D3 p) {
-        double z, k;
-        if (p.y < P.y2) { k = (P.z2 - P.z1) / std::max(0.01f, P.y2 - P.y1); z = P.z1 + k * (std::max(p.y, double(P.y1) - 0.02) - P.y1); }
-        else { k = (P.z3 - P.z2) / std::max(0.01f, P.y3 - P.y2); z = P.z2 + k * (std::min(p.y, double(P.y3) + 0.02) - P.y2); }
+        // two straight runs that meet in a round at y2
+        const double ka = (P.z2 - P.z1) / std::max(0.01f, P.y2 - P.y1), kb = (P.z3 - P.z2) / std::max(0.01f, P.y3 - P.y2), w = std::min(0.035, 0.6 * double(P.y3 - P.y2));
+        const double t = std::max(double(P.y1) - 0.02, std::min(p.y, double(P.y3) + 0.02)) - P.y2, r = std::sqrt(t * t + w * w);
+        const double k = ka + (kb - ka) * 0.5 * (1 + t / r), z = P.z2 + ka * t + (kb - ka) * 0.5 * (t + r);
         return (p.z - z) / std::sqrt(1 + k * k);
     };
     Field front;
     if (P.band) front = [&P, &s](D3 p) { return std::min(double(P.yBand) - p.y, p.z - double(s.zF)); };
     else front = [&P, &s, ahead](D3 p) { return std::min(std::max(right(P.z0, P.y0, P.z1, P.y1, p.z, p.y), ahead(p)), p.z - double(s.zF)); };
-    split(body, front, M, P.lamp, out[PN_BUMPER_F]);
+    split(body, front, M, rim, out[PN_BUMPER_F]);
     Field rear = [&P, &s](D3 p) {
         double low = smin(right(-P.rz0, P.ry0, -P.rz1, P.ry1, -p.z, p.y), double(P.ry1) - p.y, 0.05);
         return std::min(low, double(s.zR) - p.z);
     };
-    split(bed ? *bed : body, rear, M, P.lamp, out[PN_BUMPER_R]);
+    split(bed ? *bed : body, rear, M, rim, out[PN_BUMPER_R]);
     // the fender: door gap - bumper seam, up to the bonnet; behind the bonnet's corner the pillar's foot stays on the shell
     double hx = s.hoodRear[0], hz = s.hoodRear[2], zd = s.zDoor, xs = std::max(double(s.xShoulder), hx + 0.04);
     bool foot = hz > zd + 0.012;
@@ -270,7 +306,7 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
         return std::min(f, x - std::max(0.25, hx - 0.08 - hk * (p.z - hz)));
     };
     Part both;
-    if (!split(body, fender, M, P.lamp, both)) return;
+    if (!split(body, fender, M, rim, both)) return;
     for (int side = 0; side < 2; ++side) {
         Part& o = out[side ? PN_FENDER_R : PN_FENDER_L]; Builder B; std::vector<int> map(both.verts.size(), -1);
         for (auto& sm : both.submeshes) for (uint32_t i = sm.firstIndex; i + 2 < sm.firstIndex + sm.indexCount; i += 3) {

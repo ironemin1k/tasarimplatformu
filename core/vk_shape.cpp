@@ -2,6 +2,7 @@
 // (see vk_shape.h for why bounded Jacobian stretch guarantees 1-to-1 fold-free mapping)
 #include "vk_shape.h"
 #include "vehgen.h"
+#include "vk_bodymesh.h"
 #include "vk_format.h"
 #include <algorithm>
 #include <cmath>
@@ -224,7 +225,8 @@ std::vector<float> ShapeField::measure(const ShapeBody& b) {
         int k = t.param - P_REGION_FIRST;
         if (k >= 0 && k < P_REGION_COUNT) byParam[k].push_back(&t);
     }
-    for (int ix = 0; ix < NX; ++ix) for (int iy = 0; iy < NY; ++iy) for (int iz = 0; iz < NZ; ++iz) {
+    std::vector<std::vector<float>> slice(NX, std::vector<float>(L.size(), 0.f));      // slices side by side; the largest of all counts
+    gen::parallelTasks(NX, [&](int ix) { auto& L = slice[size_t(ix)]; for (int iy = 0; iy < NY; ++iy) for (int iz = 0; iz < NZ; ++iz) {
         float p[3] = {lo[0] + (hi[0] - lo[0]) * ix / (NX - 1), lo[1] + (hi[1] - lo[1]) * iy / (NY - 1), lo[2] + (hi[2] - lo[2]) * iz / (NZ - 1)};
         float gm[3]; float m = wheelMask(b, p, gm);
         for (int k = 0; k < P_REGION_COUNT; ++k) {
@@ -236,7 +238,8 @@ std::vector<float> ShapeField::measure(const ShapeBody& b) {
             L[k] = std::max(L[k], std::sqrt(f));   // Frobenius norm >= spectral norm
             L[P_REGION_COUNT + k] = std::max(L[P_REGION_COUNT + k], m * std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
         }
-    }
+    } });
+    for (auto& q : slice) for (size_t k = 0; k < L.size(); ++k) L[k] = std::max(L[k], q[k]);
     return L;
 }
 

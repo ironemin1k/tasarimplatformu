@@ -656,11 +656,15 @@ void measureAnchors(KBody& B, int lod) {
             parts.push_back({&decodedStore.back(), kp.category, kp.kind});
         }
     }
+    vector<vector<int>> mats(parts.size());
+    parallelTasks(int(parts.size()), [&](int k) {
+        const Part& p = *parts[size_t(k)].p;
+        mats[size_t(k)].assign(p.verts.size(), -1);
+        for (auto& sm : p.submeshes) for (uint32_t i = 0; i < sm.indexCount; ++i) mats[size_t(k)][p.indices[sm.firstIndex + i]] = sm.material;
+    });
     auto forVerts = [&](auto&& fn) {   // fn(part, vertex, material)
-        for (auto& pv : parts) {
-            const Part& p = *pv.p;
-            vector<int> matOfVert(p.verts.size(), -1);
-            for (auto& sm : p.submeshes) for (uint32_t i = 0; i < sm.indexCount; ++i) matOfVert[p.indices[sm.firstIndex + i]] = sm.material;
+        for (size_t k = 0; k < parts.size(); ++k) {
+            const PV& pv = parts[k]; const Part& p = *pv.p; const vector<int>& matOfVert = mats[k];
             for (size_t i = 0; i < p.verts.size(); ++i) fn(pv, p.verts[i], matOfVert[i]);
         }
     };
@@ -677,7 +681,7 @@ void measureAnchors(KBody& B, int lod) {
     float belt = std::max(glassY.size() > 20 ? glassY[glassY.size() / 50] : 0.f, bmin[1] + 0.58f * (bmax[1] - bmin[1]));
     A[A_BELT_Y] = belt; A[A_ROOF_Y] = bmax[1]; A[A_NOSE_Z] = bmax[2]; A[A_TAIL_Z] = bmin[2];
     A[A_HALF_W] = std::max(std::fabs(bmin[0]), std::fabs(bmax[0]));
-    for (int a = 0; a < 2; ++a) {
+    parallelTasks(2, [&](int a) {
         const float* hub = B.hubs[a == 0 ? 1 : 3];
         float r = B.tyreR[a], w = B.tyreW[a];
         float archHalf = r, gapTop = 1, gapOut = -1, gapIn = 1;
@@ -695,7 +699,7 @@ void measureAnchors(KBody& B, int lod) {
         A[a == 0 ? A_GAP_TOP_F : A_GAP_TOP_R] = gapTop;
         A[a == 0 ? A_GAP_OUT_F : A_GAP_OUT_R] = gapOut;
         A[a == 0 ? A_GAP_IN_F : A_GAP_IN_R] = gapIn;
-    }
+    });
     float ground = 1e9f;
     forVerts([&](const PV&, const Vertex& v, int) {
         for (int k = 0; k < 4; ++k) {
@@ -940,6 +944,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     for (int i = 0; i < BAY_COUNT; ++i) B->bays[i] = base.bays[i];
     B->shapeL = base.shapeL;
     B->mats = base.mats; B->sockets = base.sockets;
+    if (recipe) for (auto& m : B->mats) if (m.name == "Glass_Side") m.opacity = std::max(m.opacity, 0.50f);      // clear side glass makes a car look empty
     B->genKey = key;
     if (recipe && s.geti(P_TWOTONE) == 1)
         for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == "Paint_Body") {

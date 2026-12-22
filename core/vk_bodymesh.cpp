@@ -1071,7 +1071,11 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         auto edge = std::make_shared<Field>(sR), above = std::make_shared<Field>(sBelt);
         // the gaps of bonnet and boot have lines of their own; a row that runs into one at a shallow angle would close it
         auto atGap = [=](V2 q) { return G->sample(*Gh, q) > -0.016 || std::fabs(G->sample(*Gtr, q)) < (isHatch ? 0.017 : 0.014); };
-        auto rows = [&](const Field& F, double lvl, const Field& keep, double lo, bool gapToo = false) {
+        struct RowJob { const Field* F; double lvl; const Field* keep; double lo; bool gapToo; };
+        vector<RowJob> jobs;      // read off side by side below, kept in this order
+        auto rows = [&](const Field& F, double lvl, const Field& keep, double lo, bool gapToo = false) { jobs.push_back({&F, lvl, &keep, lo, gapToo}); };
+        auto trace = [&](const RowJob& J, auto& lines) {
+            const Field &F = *J.F, &keep = *J.keep; const double lvl = J.lvl, lo = J.lo; const bool gapToo = J.gapToo;
             for (auto& c : G->contours(F, lvl)) {
                 vector<V2> cur;
                 auto flush = [&] {
@@ -1111,6 +1115,9 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         auto footW = std::make_shared<Field>(sWH), footB = std::make_shared<Field>(sBH);
         const double FOOT_LO = -0.036, FOOT_HI = 0.012 + FRIT, IN = wide ? 0.060 : 0.050;
         for (auto& f : {footW, footB}) for (double lvl : {-0.030, -0.018, -0.006, 0.004, 0.012 + 0.5 * FRIT}) rows(*f, lvl, *inward, IN);
+        vector<std::decay_t<decltype(lines)>> traced(jobs.size());
+        parallelFor(int(jobs.size()), [&](int i) { trace(jobs[size_t(i)], traced[size_t(i)]); }, 0);
+        for (auto& t : traced) for (auto& l : t) lines.push_back(std::move(l));
         auto base = chart.pointsFn;
         const double fine = std::max(0.0038, 0.28 * chart.h);
         chart.pointsFn = [=](vector<V2>& p, vector<double>& sp) {
