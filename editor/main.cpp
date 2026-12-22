@@ -1094,7 +1094,7 @@ int main(int argc, char** argv) {
     A.win = glfwCreateWindow(W0, H0, "Valtorre Araç Stüdyosu", nullptr, nullptr);
     if (!A.win) { std::fprintf(stderr, "OpenGL 3.3 penceresi açılamadı\n"); return 1; }
     glfwMakeContextCurrent(A.win);
-    glfwSwapInterval(1);
+    glfwSwapInterval(benchFrames > 0 ? 0 : 1);   // the benchmark keeps 60 frames a second by itself; waiting for the screen as well would count twice
     if (!vglLoad((void* (*)(const char*))glfwGetProcAddress)) { std::fprintf(stderr, "OpenGL işlevleri yüklenemedi\n"); return 1; }
     if (shotPath.empty()) glfwMaximizeWindow(A.win);
     std::string err;
@@ -1284,13 +1284,14 @@ int main(int argc, char** argv) {
             topBar(float(W));
         }
         if (benchFrames > 0) {   // a scripted drag: one slider step every frame, then let go
-            static int bf = 0; static double bt = 0, settleT = 0; static std::vector<double> ft, lat;
+            static int bf = 0; static double bt = 0, settleT = 0; static std::vector<double> ft, lat, work;
             static uint64_t lastShown = 0; static int shownCount = 0;
             // starts from a car at rest, with the background work done, and runs at 60 frames a second as on a screen
             static double rest = now() + 6.0;
             if (bf == 0 && (now() < rest || gShownSerial != gSerial || A.shownLod != 0)) { regenerateIfNeeded(); updateStats(); bt = now(); }
             else {
-            while (bf <= benchFrames && now() - bt < 1.0 / 60) std::this_thread::sleep_for(std::chrono::microseconds(300));
+            if (bf > 1 && bf <= benchFrames) work.push_back((now() - bt) * 1000.0);
+            while (bf <= benchFrames && now() - bt < 1.0 / 60) std::this_thread::yield();   // a sleep lasts 15 ms on Windows
             double tnow = now();
             if (bf > 0 && bf <= benchFrames) ft.push_back((tnow - bt) * 1000.0);
             if (bf == 0) A.R.resetGpuMs();   // leave the thumbnails out
@@ -1305,10 +1306,11 @@ int main(int argc, char** argv) {
             } else if (bf == benchFrames) {
                 A.editingSlider = false; settleT = tnow;
             } else if (A.shownLod == 0 && gShownSerial == gSerial && gPendingLod < 0) {
-                std::sort(ft.begin(), ft.end()); std::sort(lat.begin(), lat.end());
+                std::sort(ft.begin(), ft.end()); std::sort(lat.begin(), lat.end()); std::sort(work.begin(), work.end());
                 auto pc = [](const std::vector<double>& v, double q) { return v.empty() ? 0.0 : v[std::min(v.size() - 1, size_t(q * v.size()))]; };
                 std::printf("bench: %d kare, kare süresi ort %.1f ms, %%95 %.1f ms, en çok %.1f ms\n", benchFrames,
                             [&] { double a = 0; for (double x : ft) a += x; return ft.empty() ? 0 : a / ft.size(); }(), pc(ft, 0.95), ft.empty() ? 0 : ft.back());
+                std::printf("bench: karede yapılan iş ort %.1f ms, %%95 %.1f ms\n", [&] { double a = 0; for (double x : work) a += x; return work.empty() ? 0 : a / work.size(); }(), pc(work, 0.95));
                 std::printf("bench: sürüklerken %d araç ekrana geldi, düzenlemeden ekrana gecikme ort %.0f ms, %%95 %.0f ms\n", shownCount, 
                             [&] { double a = 0; for (double x : lat) a += x; return lat.empty() ? 0 : a / lat.size(); }(), pc(lat, 0.95));
                 std::printf("bench: bırakınca LOD0 %.0f ms sonra ekranda\n", (tnow - settleT) * 1000.0);

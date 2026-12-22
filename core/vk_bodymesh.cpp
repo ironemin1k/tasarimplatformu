@@ -207,7 +207,7 @@ vector<V2> resample(const vector<V2>& pts, bool closed, double h) {
 // body_features.clip_line
 vector<vector<V2>> clipLine(const vector<V2>& pts, const std::function<double(V2)>& inside, const vector<V2>& snaps) {
     vector<double> f(pts.size());
-    for (size_t k = 0; k < pts.size(); ++k) f[k] = inside(pts[k]);
+    parallelFor(int(pts.size()), [&](int k) { f[size_t(k)] = inside(pts[size_t(k)]); }, 0);
     auto crossAt = [&](size_t a, size_t b) {
         double fa = f[a], fb = f[b];
         double t = fa != fb ? fa / (fa - fb) : 0.5;
@@ -772,6 +772,14 @@ struct Mesher {
 void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& ms, double STEP) {
     const Design& D = b.d;
     bool isHatch = D.is_hatch;
+    static const bool prof = std::getenv("VG_PROF") != nullptr;
+    auto tp = std::chrono::steady_clock::now();
+    auto mark = [&](const char* w) {
+        if (!prof) return;
+        auto t = std::chrono::steady_clock::now();
+        std::fprintf(stderr, "      feat %-10s %7.1f ms\n", w, std::chrono::duration<double, std::milli>(t - tp).count());
+        tp = t;
+    };
     double l0 = b.ell(b.z_tail_top), l1 = b.ell(b.z_nose_top);
     vector<double> A = arange(l0 - 2 * STEP, l1 + 2 * STEP, STEP);
     double Lmax = 0;
@@ -791,6 +799,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             Hh[k] = b.H(x, z); W[k] = b.W(x, z); Rf[k] = b.Rf(x, z); Bk[k] = b.Bk(x, z); yw[k] = b.wall(x, z); Gt[k] = b.Gt(x, z);
         }
     });
+    mark("sample");
     auto sd = [&](const Field& f) { return G->sd(f); };
     auto diff = [&](const Field& a, const Field& c) { return fmap(N, [&](size_t i) { return a[i] - c[i]; }); };
     Field sW = sd(diff(Rf, W)), sWy = sd(diff(yw, W)), sWH = sd(diff(W, Hh));
@@ -842,6 +851,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         };
         foot(sWH); if (!isHatch && !D.open_bed) foot(sBH);
     }
+    mark("distances");
     const double kc = 0.03, a_belt = 0.006, a_glass = D.soft ? 0.011 : a_belt;   // on one line with the door's upper edge the glass would get teeth
     auto F1 = [&](auto fn) { return fmap(N, fn); };
     auto Gws = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(sW[i] - 0.045, sWy[i] - 0.050, kc), sWH[i] - 0.012, kc); }));
@@ -903,6 +913,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     }
     auto Gdz = std::make_shared<Field>(F1([&](size_t i) { return a_belt - sBelt[i]; }));
 
+    mark("openings");
     // ---- constraint lines
     vector<std::pair<vector<V2>, bool>> lines;
     auto addAll = [&](std::initializer_list<std::pair<const Field*, double>> q) {
@@ -935,12 +946,16 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     };
     addAll({{Gws.get(), 0.0}, {Gws.get(), FRIT}, {Gbk.get(), 0.0}, {Gbk.get(), FRIT}});
     for (auto& g : *Gp) addAll({{&g.second, 0.0}, {&g.second, FRIT}});
+    mark("l:glass");
     addAll({{Gh.get(), GAP / 2}, {Gh.get(), -GAP / 2}});
+    mark("l:hood");
     if (b.gate) {
-        vector<V2> snaps;
-        for (double ph : ms.gatePhis) { Vec3 q = b.rear->points(ph, 1.0); snaps.push_back({b.ell(q.z), b.top_u_at_x(q.z, q.x)}); }
+        vector<V2> snaps(ms.gatePhis.size());
+        parallelFor(int(snaps.size()), [&](int i) { Vec3 q = b.rear->points(ms.gatePhis[size_t(i)], 1.0); snaps[size_t(i)] = {b.ell(q.z), b.top_u_at_x(q.z, q.x)}; }, 0);
+        const double zCorner = *std::max_element(b.re_z.begin(), b.re_z.end());
         auto ahead = [&](V2 p) {
             double z = b.z_of_ell(p.x);
+            if (p.x > l0 && z > zCorner + 0.04) return z - zCorner;     // clear of the tail: only the sign counts, and a section is dear
             return p.x > l0 ? z - interp(b.top_x_at_u(z, p.y), b.re_x, b.re_z) : p.x - l0;
         };
         for (double lvl : {GAP / 2, -GAP / 2})
@@ -953,6 +968,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     } else {
         addAll({{Gtr.get(), GAP / 2}, {Gtr.get(), -GAP / 2}});
     }
+    mark("l:trunk");
     double zclip[2] = {z_dr - 0.03, z_df + 0.03};
     auto Gup = std::make_shared<Field>();   // two-tone: inside the foot of the front and rear screens
     if (D.two_tone) {
@@ -970,6 +986,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         part(*Gup, 0.0, sBelt, a_belt + 0.004);
     } else
     add(*Gdz, 0.0, zclip);
+    mark("l:belt");
     vector<double> cuts{z_df, z_dr};
     if (z_B) cuts.push_back(*z_B);
     if (bed)   // the shut line between cab and bed runs across the whole car
@@ -994,6 +1011,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             lines.push_back({ln, false});
         }
     }
+    mark("lines");
     if (D.soft) {     // rows along the edge between roof, screens and side and along the foot of the side windows: pillars, roof
         // rails and belt reflect in one clean stroke. Where the two sets meet a fine even lattice takes over.
         auto edge = std::make_shared<Field>(sR), above = std::make_shared<Field>(sBelt);
@@ -1052,6 +1070,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
             }
         };
     }
+    mark("rows");
     for (auto& ln : lines) chart.addLine(ln.first, ln.second, {}, false);
 
     // ---- face labels

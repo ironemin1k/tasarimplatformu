@@ -49,8 +49,25 @@ struct Lid {
     double xs(double z) const { return at(side, (z - z0) / 0.02 - 0.5); }
 };
 
+// the height of the skin above one end of the car, read off a grid: the pieces ask for it tens of thousands of times
+struct Roof {
+    static constexpr double S = 0.02; double z0 = 0; int nx = 0, nz = 0; std::vector<double> h;
+    Roof(const Body& b, double za, double zb) : z0(za) {
+        nx = int(1.10 / S) + 2; nz = std::max(2, int((zb - za) / S) + 2); h.resize(size_t(nx) * size_t(nz));
+        parallelTasks(nz, [&](int j) {
+            std::vector<double> x(static_cast<size_t>(nx)), z(static_cast<size_t>(nx), z0 + S * j);
+            for (int i = 0; i < nx; ++i) x[size_t(i)] = S * i;
+            b.top_y(x.data(), z.data(), h.data() + size_t(j) * size_t(nx), size_t(nx));
+        });
+    }
+    double operator()(double x, double z) const {
+        double u = std::min(std::fabs(x) / S, nx - 1.001), v = std::min(std::max((z - z0) / S, 0.0), nz - 1.001); size_t i = size_t(u), j = size_t(v), n = size_t(nx);
+        return mix(mix(h[j * n + i], h[j * n + i + 1], u - double(i)), mix(h[(j + 1) * n + i], h[(j + 1) * n + i + 1], u - double(i)), v - double(j));
+    }
+};
+
 struct Bay {
-    const Body& b; const Design& d;
+    const Body& b; const Design& d; const Roof& roof;
     TubDims t; double dir;               // dir +1: bulkhead behind the engine, -1: engine behind the cabin
     double z0, len;                      // bulkhead, usable length
     double lenB;                         // the same, for what stands beside the engine: ends where lamps narrow the bay
@@ -59,7 +76,7 @@ struct Bay {
     int n(double k, int lo) const { return std::max(lo, int(std::lround(k / f))); }
     double half() const { double w = std::min(0.30, std::max(0.17, 0.54 * t.xw)); return t.xw - w < 0.12 ? std::min(0.30, t.xw - 0.055) : w; }      // half width of the engine
     double z(double c) const { return z0 + dir * c; }
-    double top(double x, double zz) const { return b.top_y(std::fabs(x), zz); }
+    double top(double x, double zz) const { return roof(x, zz); }
     // height free above a footprint centred at (a, c)
     double room(double a, double c, double ha, double hc) const {
         double y = 1e9;
@@ -242,7 +259,7 @@ void structure(const Bay& B, Msh& m) {
     const Body& b = B.b; const Design& d = B.d; const double xw = B.t.xw;
     auto skin = [&](double z, double y) {
         double ye = b.y_e(z); if (y < ye - 0.02) return b.X(z, y);
-        double lo = 0, hi = b.x_e(z); for (int i = 0; i < 22; ++i) { double c = 0.5 * (lo + hi); (b.top_y(c, z) > y ? lo : hi) = c; }
+        double lo = 0, hi = b.x_e(z); for (int i = 0; i < 22; ++i) { double c = 0.5 * (lo + hi); (B.top(c, z) > y ? lo : hi) = c; }
         return lo;
     };
     const int ax = B.dir > 0 ? 0 : 1; const double zh = ax ? b.zR : b.zF, yh = ax ? d.rr : d.rf, R = (ax ? d.Rar : d.Raf) + 0.022;
@@ -342,14 +359,14 @@ void covers(const Bay& B, const Lid& lid, Msh& m) {
 }
 
 // rear engine under a short lid: a moulded deck across the opening with two cooling fans
-void fanDeck(const Body& b, const Lid& lid, double f, int plastic, int metal, int rubber, Msh& m) {
+void fanDeck(const Roof& roof, const Lid& lid, double f, int plastic, int metal, int rubber, Msh& m) {
     const double len = lid.z1 - lid.z0; if (len < 0.08) return;
     auto n = [&](double k, int lo) { return std::max(lo, int(std::lround(k / f))); };
     double W = 0; for (double s : lid.side) W = std::max(W, s);
     W += 0.014;
     const int nx = n(30, 10), nz = n(8, 3);
     // the lid's own outline: rear edge over x (the tail curves), front edge at its foremost row
-    auto P = [&](double x, double z, double dy) { return V{x, b.top_y(std::fabs(x), z) + dy, z}; };
+    auto P = [&](double x, double z, double dy) { return V{x, roof(x, z) + dy, z}; };
     for (int k = 0; k < 2; ++k) {
         size_t f0 = m.F.size();
         sheet(m, 2 * nx + 1, nz + 1, [&](int i, int j) { double x = W * (double(i) / nx - 1), z = mix(std::max(lid.z0 - 0.012, -1e9), lid.z1 + 0.012, double(j) / nz); return P(x, z, -0.055 - 0.025 * std::pow(1 - std::fabs(2.0 * j / nz - 1), 0.5) * (1 - std::pow(std::fabs(x) / W, 6)) - (k ? 0.003 : 0)); }, [&](int, int) { return plastic; });
@@ -357,7 +374,7 @@ void fanDeck(const Body& b, const Lid& lid, double f, int plastic, int metal, in
     }
     const double r = std::min(0.105, 0.5 * len - 0.018), zc = 0.5 * (lid.z0 + lid.z1); if (r < 0.035) return;
     for (int s = -1; s <= 1; s += 2) {
-        V o = P(s * 1.55 * std::max(r, 0.07), zc, -0.079); double sl = (b.top_y(std::fabs(o.x), zc + 0.03) - b.top_y(std::fabs(o.x), zc - 0.03)) / 0.06;
+        V o = P(s * 1.55 * std::max(r, 0.07), zc, -0.079); double sl = (roof(o.x, zc + 0.03) - roof(o.x, zc - 0.03)) / 0.06;
         Chart c = plane(o, {1, 0, 0}, V{0, -sl, -1}); if (c(0, 0, 1).y < o.y) c = plane(o, {1, 0, 0}, V{0, sl, 1});
         if (c(0, 0, 1).y < o.y) c = plane(o, {-1, 0, 0}, V{0, sl, 1});
         bezel(m, c, circle(r + 0.010, n(40, 12)), circle(r, n(40, 12)), 0, 0.011, 0.0015, 0.003, plastic, rubber);
@@ -440,8 +457,10 @@ Part buildEngine(const Body& b, const HalfMesh& hm, const EndGuide& rear, const 
     Kind kind = st == "van" || st == "pickup" || st == "offroad" ? EN_UPRIGHT : d.k_rail < 0.0545 && !mid && st != "suv" ? EN_CLASSIC : mid || st == "fastback_gt" || st == "coupe" ? EN_SPORT : EN_MODERN;
     const double f = np_interp(lodScale, {1.0, 1.5, 2.2, 3.4}, {1.0, 1.7, 3.4, 5.0});
     const TubDims front = auxEngineTub(b, hm), boot = auxBootTub(b, hm);
+    const Lid lid(hm, LB_HOOD), tail(hm, LB_TRUNK);
+    const Roof roofF(b, lid.z1 > lid.z0 ? std::min(lid.z0, front.ok ? front.za : lid.z0) - 0.06 : 0.0, lid.z1 > lid.z0 ? lid.z1 + 0.06 : 0.0), roofR(b, mid && tail.z1 > tail.z0 ? tail.z0 - 0.06 : 0.0, mid && tail.z1 > tail.z0 ? tail.z1 + 0.10 : 0.0);
     auto bay = [&](const TubDims& t, double dir) {
-        Bay B{b, d, t, dir, dir > 0 ? t.za : t.zb, 0, 0, f, kind, lodScale < 1.9, !mid && dir > 0, {}};
+        Bay B{b, d, dir > 0 ? roofF : roofR, t, dir, dir > 0 ? t.za : t.zb, 0, 0, f, kind, lodScale < 1.9, !mid && dir > 0, {}};
         B.m = {mat("Eng_Cast"), mat("Eng_Plastic"), mat("Eng_Red"), mat("Eng_Tank"), mat("Eng_Yellow"), mat("Eng_Blue"), mat("Eng_Steel"), mat("Dash_Rubber"), mat("Door_Jamb_Paint"), mat("Dash_Metal"), mat("Carpet")};
         B.len = t.zb - t.za - 0.02;
         if (dir > 0) B.len = std::min(B.len, auxFrontPoint(b, 0.0, 0.5).z - 0.285 - t.za);      // the radiator pack of the crash structure
@@ -449,13 +468,12 @@ Part buildEngine(const Body& b, const HalfMesh& hm, const EndGuide& rear, const 
         if (dir > 0 && t.lz < t.za + B.len) B.lenB = std::max(0.2, t.lz - t.za - 0.01);
         return B;
     };
-    const Lid lid(hm, LB_HOOD);
     std::vector<Msh> out(6);
     std::vector<std::function<void(Msh&)>> job(6, [](Msh&) {});
     Bay F = bay(front, 1), E = bay(mid ? boot : front, mid ? -1 : 1);
     if (front.ok) job[0] = [&](Msh& m) { structure(F, m); if (mid) frontBoot(F, m); }, job[4] = [&](Msh& m) { covers(F, lid, m); };
     if (E.t.ok && E.len > 0.30) { job[1] = [&](Msh& m) { engineItself(E, m); }; job[2] = [&](Msh& m) { ancillaries(E, m); }; }
-    else if (mid) { job[1] = [&](Msh& m) { fanDeck(b, Lid(hm, LB_TRUNK), f, mat("Eng_Plastic"), mat("Eng_Steel"), mat("Dash_Rubber"), m); }; }
+    else if (mid) { job[1] = [&](Msh& m) { fanDeck(roofR, tail, f, mat("Eng_Plastic"), mat("Eng_Steel"), mat("Dash_Rubber"), m); }; }
     job[3] = [&](Msh& m) { loadSpace(b, rear, s, f, mat("Carpet"), mat("Eng_Plastic"), mat("Dash_Metal"), m); };
     parallelTasks(6, [&](int i) { job[size_t(i)](out[size_t(i)]); out[size_t(i)].shade(i == 0 ? 34 : 40); });
     return join("Engine", out);

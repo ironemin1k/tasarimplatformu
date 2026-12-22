@@ -101,13 +101,13 @@ template <class Near> void splitEdges(Part& p, float len, Near near) {
         idx.reserve(p.indices.size());
         std::unordered_map<uint64_t, uint32_t> mids;
         auto mid = [&](uint32_t a, uint32_t b) -> int64_t {
-            uint64_t key = (uint64_t(std::min(a, b)) << 32) | std::max(a, b);
-            auto it = mids.find(key);
-            if (it != mids.end()) return it->second == UINT32_MAX ? -1 : int64_t(it->second);
             const float *A = p.verts[a].pos, *B = p.verts[b].pos;
             float d2 = 0;
             for (int c = 0; c < 3; ++c) d2 += (A[c] - B[c]) * (A[c] - B[c]);
-            if (d2 <= len * len || !near(A, B)) { mids[key] = UINT32_MAX; return -1; }
+            if (d2 <= len * len || !near(A, B)) return -1;       // nearly every edge: no need to remember those
+            uint64_t key = (uint64_t(std::min(a, b)) << 32) | std::max(a, b);
+            auto it = mids.find(key);
+            if (it != mids.end()) return int64_t(it->second);
             Vertex v = p.verts[a];
             const Vertex& w = p.verts[b];
             float l = 0;
@@ -971,6 +971,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
             kp.decoded = std::make_shared<Part>(std::move(p));
             B->parts.push_back(std::move(kp));
         };
+        mark("seams");
         // the cabin keeps clear of the wheel envelope (tyre, its travel and steering): what reaches into it is pushed
         // in towards the centre line, fading out over 5 cm so nothing tears (kitbuild carves the kit cabins the same way)
         const float envR[2] = {float(d.rf), float(d.rr)}, envW[2] = {float(d.twf), float(d.twr)};   // the recipe's own tyres
@@ -1001,11 +1002,13 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
             }
             v.pos[0] = std::copysign(ax, v.pos[0]);
         }
+        mark("envelope");
         add(std::move(aux.interior), KC_INTERIOR);
         add(std::move(aux.underbody), KC_UNDERBODY);
         {
             auto m = [&](const char* n) { for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == n) return int(i); return 0; };
             if (B->seams.ok) add(crashStructure(B->endF, B->endR, B->seams, m("Alu_Satin"), m("Plastic_Black_Satin"), lod), KC_UNDERBODY);
+            mark("crash");
             add(buildEngine(body, hm, B->endR, B->seams, m, kLodScale[lod]), KC_UNDERBODY);
             mark("engine");
         }
