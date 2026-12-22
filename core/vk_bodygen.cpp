@@ -153,6 +153,15 @@ void dropSlivers(Mesh& m, vector<int>* faceMat = nullptr) {
     if (faceMat) faceMat->swap(keepM);
 }
 
+// set of directed edges, open addressing: the shell asks for some hundred thousand of them
+struct EdgeSet {
+    vector<uint64_t> t; size_t mask;
+    explicit EdgeSet(size_t n) { size_t c = 64; while (c < 2 * n) c *= 2; t.assign(c, ~0ull); mask = c - 1; }
+    static size_t h(uint64_t k) { k *= 0x9E3779B97F4A7C15ull; return size_t(k ^ (k >> 32)); }
+    void insert(uint64_t k) { size_t i = h(k) & mask; while (t[i] != ~0ull && t[i] != k) i = (i + 1) & mask; t[i] = k; }
+    bool count(uint64_t k) const { size_t i = h(k) & mask; while (t[i] != ~0ull) { if (t[i] == k) return true; i = (i + 1) & mask; } return false; }
+};
+
 // Part under construction: vertices + one index list per material
 struct PartBuilder {
     Part part;
@@ -178,7 +187,7 @@ struct PartBuilder {
         for (size_t i = 0; i < m.P.size(); ++i) addVert(m.P[i], m.N[i]);
         uint32_t bi = uint32_t(part.verts.size());
         for (size_t i = 0; i < m.P.size(); ++i) addVert(vsub(m.P[i], vmul(m.N[i], t)), vmul(m.N[i], -1.0));
-        std::unordered_set<uint64_t> E;
+        EdgeSet E(3 * m.F.size());
         auto key = [](int a, int b) { return (uint64_t(uint32_t(a)) << 32) | uint32_t(b); };
         for (auto& f : m.F) for (int k = 0; k < 3; ++k) E.insert(key(f[size_t(k)], f[size_t((k + 1) % 3)]));
         for (size_t k = 0; k < m.F.size(); ++k) {
@@ -449,7 +458,8 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             std::unordered_map<uint64_t, vector<int>> grid;
             for (int i : gv) grid[ck(long(std::floor(P[size_t(i)].x / cell)), long(std::floor(P[size_t(i)].y / cell)), long(std::floor(P[size_t(i)].z / cell)))].push_back(i);
             vector<double> dist(P.size());
-            for (size_t i = 0; i < P.size(); ++i) {
+            const int blocks = 32;
+            parallelTasks(blocks, [&](int blk) { for (size_t i = P.size() * size_t(blk) / blocks; i < P.size() * size_t(blk + 1) / blocks; ++i) {
                 long cx = long(std::floor(P[i].x / cell)), cy = long(std::floor(P[i].y / cell)), cz = long(std::floor(P[i].z / cell));
                 double best = 1e9;
                 for (long dx = -1; dx <= 1; ++dx) for (long dy = -1; dy <= 1; ++dy) for (long dz = -1; dz <= 1; ++dz) {
@@ -460,7 +470,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
                 double dd = std::sqrt(best) - 0.016;
                 if (std::fabs(dd) < 1e-4) dd = 1e-4;
                 dist[i] = dd;
-            }
+            } });
             vector<Vec3> Q(P.size()), QN = N;
             for (size_t i = 0; i < P.size(); ++i) Q[i] = vsub(P[i], vmul(N[i], SHEET + 0.0035));
             std::unordered_map<uint64_t, int> cut;
