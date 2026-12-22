@@ -2,6 +2,7 @@
 // Faithful port of tools/blender_gen/{archetypes,proportions,body_surface}.py. Expressions keep the Python /
 // numpy operation order so results agree to rounding; comments name the Python source where it helps.
 #include "vk_bsurf.h"
+#include <cstring>
 
 #include <algorithm>
 #include <cmath>
@@ -91,8 +92,9 @@ std::string fmt(const char* f, ...) {
 }
 
 // cache keys: Python round(float(z), 7) / round(float(phi), 8)
-inline int64_t key7(double z) { return static_cast<int64_t>(std::llround(z * 1e7)); }
-inline int64_t key8(double z) { return static_cast<int64_t>(std::llround(z * 1e8)); }
+// The exact number is the key. With a rounded one, two positions a hair apart shared the value of whichever thread came
+// first, and the same recipe gave cars that differed in the last digits from run to run.
+inline int64_t keyOf(double z) { z += 0.0; int64_t k; std::memcpy(&k, &z, sizeof k); return k; }
 
 }  // namespace
 
@@ -1051,7 +1053,7 @@ void Body::X(const double* z, const double* y, double* out, std::size_t n) const
 }
 
 std::shared_ptr<const SideProfile> Body::side_profile(double z) const {
-    const int64_t key = key7(z);
+    const int64_t key = keyOf(z);
     if (auto p = prof_cache_.find(key)) return p;
     const double yl = y_low(z), ye = y_e(z);
     const std::size_t n = 240;
@@ -1413,7 +1415,7 @@ void Body::top_y(const double* x, double z, double* out, std::size_t n) const {
 }
 
 std::shared_ptr<const Section> Body::section(double z) const {
-    const int64_t key = key7(z);
+    const int64_t key = keyOf(z);
     if (auto s = sec_cache_.find(key)) return s;
     const double e = 0.0015;
     const ZCtx c = zctx(z), cp = zctx(z + e), cm = zctx(z - e);
@@ -1667,7 +1669,7 @@ std::vector<Vec3> EndChart::points(double phi, const std::vector<double>& tau) c
 }
 
 std::shared_ptr<const EndProfile> EndChart::profile(double phi) const {
-    const int64_t key = key8(phi);
+    const int64_t key = keyOf(phi);
     if (auto p = cache_.find(key)) return p;
     auto p = std::make_shared<EndProfile>();
     const std::size_t n = prof_tau_.size();

@@ -62,6 +62,19 @@ int main(int argc, char** argv) {
         std::vector<std::thread> th; for (int t = 0; t < (r ? nth : 1); ++t) th.emplace_back(work);
         for (auto& t : th) t.join();
     }
+    // one recipe again and again: nothing kept, sheets kept, several at once; other recipes in between push it out of the body cache
+    for (int k = 0; k < 4 * rounds; ++k) {
+        const size_t c = size_t(k % 2 ? 3 : 0);
+        std::vector<std::thread> t2;
+        for (int j = 0; j < 9; ++j) t2.emplace_back([&, j] { GenOptions o; o.lod = 3; o.runtimeBody = true; Spec q = cars[1]; q.set(P_WHEELBASE, -1.f + 0.02f * float(9 * k + j)); assemble(*kit, q, o); if (j == 4) clearAssembleCache(); });
+        for (auto& t : t2) t.join();
+        for (int warm = 0; warm < 2; ++warm) {
+            GenOptions o; o.lod = lod; o.runtimeBody = true; Sig s = signature(assemble(*kit, cars[c], o));
+            if (s == ref[c]) continue;
+            ++wrong; for (size_t p = 0; p < std::min(s.size(), ref[c].size()); ++p) if (s[p] != ref[c][p]) ++bad[s[p].first];
+            std::printf("  FARKLI ayni tarif, tekrar %d (%s)\n", k, warm ? "onbellekten" : "bastan");
+        }
+    }
     for (auto& b : bad) std::printf("  %4d kez %s\n", b.second, b.first.c_str());
     std::printf("reptest: govde %d, %zu arac x %d tur, %d farkli\n", body, cars.size(), rounds, wrong);
     return wrong ? 1 : 0;
