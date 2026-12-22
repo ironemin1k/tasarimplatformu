@@ -159,7 +159,7 @@ int main(int argc, char** argv) {
             }
             if (inside) { char t[64]; std::snprintf(t, sizeof(t), "lastik icinde %d nokta", inside); why.push_back(t); }
             if (int k = pokesOut(m, std::getenv("GS_VERBOSE") != nullptr)) { char t[64]; std::snprintf(t, sizeof(t), "ic parca sacin ustunde %d nokta", k); why.push_back(t); }
-            if (!lampErr.empty()) ++lampMiss;
+            if (!lampErr.empty()) { ++lampMiss; why.push_back("farsiz: " + lampErr); }
             if (!why.empty()) {
                 ++fails; ++bodyFails;
                 std::printf("  HATA %s #%d (%.0f ms):", kitBodyName(*kit, b), n, ms);

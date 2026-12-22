@@ -43,13 +43,19 @@ struct Builder {
 
 // One side of a cut: the triangles of `src` where sign * f >= gap / 2, with a hem along the new edges
 using Loops = std::vector<std::vector<std::array<float, 3>>>;
-float loopDist(const Loops& L, D3 p, float cap) {       // to the lamp openings, no further than cap
-    float m = cap * cap;
-    for (auto& l : L) for (auto& q : l) { float x = std::fabs(q[0]) - float(std::fabs(p.x)), y = q[1] - float(p.y), z = q[2] - float(p.z); m = std::min(m, x * x + y * y + z * z); }
+float loopDist(const Loops& L, D3 p, float cap) {       // to the outlines of the lamp openings (both sides of the car), no further than cap
+    const float px = float(std::fabs(p.x)), py = float(p.y), pz = float(p.z); float m = cap * cap;
+    for (auto& l : L) for (size_t i = 0; i < l.size(); ++i) {
+        const auto &a = l[i], &b = l[(i + 1) % l.size()];
+        const float ax = std::fabs(a[0]) - px, ay = a[1] - py, az = a[2] - pz, ux = std::fabs(b[0]) - std::fabs(a[0]), uy = b[1] - a[1], uz = b[2] - a[2];
+        const float reach = cap + std::fabs(uy) + 0.001f; if (std::fabs(ay) > reach) continue;
+        const float uu = ux * ux + uy * uy + uz * uz, t = uu > 1e-12f ? std::max(0.f, std::min(1.f, -(ax * ux + ay * uy + az * uz) / uu)) : 0.f;
+        const float x = ax + ux * t, y = ay + uy * t, z = az + uz * t; m = std::min(m, x * x + y * y + z * z);
+    }
     return std::sqrt(m);
 }
 // 1 well away from the lamps, almost 0 at their edge: hem and strip get shallow there, because the lamp's pocket starts behind them
-double besideLamp(const Loops& L, D3 p) { return std::max(0.02, std::min(1.0, (loopDist(L, p, 0.02f) - 0.002) / 0.016)); }
+double besideLamp(const Loops& L, D3 p) { return std::max(0.02, std::min(1.0, (loopDist(L, p, 0.034f) - 0.008) / 0.024)); }
 struct Side {
     const Part& src; const std::vector<double>& f; double sign; const Field& field; const PanelMats& M; const Loops& lamp;
     Builder B;
@@ -145,6 +151,19 @@ void strip(const Part& src, const std::vector<double>& f, const PanelMats& M, co
                     if ((ga > 0 && gb < 0) || (ga < 0 && gb > 0)) { double t = ga / (ga - gb); o[size_t(m++)] = {a.p + (b.p - a.p) * t, a.n + (b.n - a.n) * t, a.f + (b.f - a.f) * t}; }
                 }
                 q = o; n = m;
+            }
+            if (n >= 3 && !lamp.empty()) {      // and it ends just before a lamp's opening
+                std::array<double, 8> d; bool near = false;
+                for (int k = 0; k < n; ++k) { d[size_t(k)] = loopDist(lamp, q[size_t(k)].p, 0.02f) - 0.0050; near |= d[size_t(k)] < 0; }
+                if (near) {
+                    int m = 0;
+                    for (int k = 0; k < n; ++k) {
+                        const Q &a = q[size_t(k)], &b = q[size_t((k + 1) % n)]; double ga = d[size_t(k)], gb = d[size_t((k + 1) % n)];
+                        if (ga >= 0) o[size_t(m++)] = a;
+                        if ((ga > 0 && gb < 0) || (ga < 0 && gb > 0)) { double t = ga / (ga - gb); o[size_t(m++)] = {a.p + (b.p - a.p) * t, a.n + (b.n - a.n) * t, a.f + (b.f - a.f) * t}; }
+                    }
+                    q = o; n = m;
+                }
             }
             if (n < 3) continue;
             uint32_t base = uint32_t(B.v.size());

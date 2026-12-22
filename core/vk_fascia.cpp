@@ -274,10 +274,27 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
             for (auto& q : o.c) { x0 = std::min(x0, q[0]); x1 = std::max(x1, q[0]); y0 = std::min(y0, q[1]); y1 = std::max(y1, q[1]); z = std::min(z, m.skinGrid.skin(q[0], q[1])); }
             for (auto& b : fit.behind) if (b[1] > x0 - 0.004f && b[0] < x1 + 0.004f && b[3] > y0 - 0.004f && b[2] < y1 + 0.004f) o.depth = std::max(0.014f, std::min(o.depth, z - b[4] - 0.006f));
         }
-        for (int tries = 0; tries < 8 && !m.ok; ++tries) {      // a slightly smaller set meets other triangles
-            if (tries) for (auto& o : m.open) { float cx = 0, cy = 0; for (auto& q : o.c) { cx += q[0] / float(o.c.size()); cy += q[1] / float(o.c.size()); } for (auto& q : o.c) { q[0] = cx + (q[0] - cx) * 0.988f; q[1] = cy + (q[1] - cy) * 0.988f; } }
+        auto shrink = [](Opening& o, float k) { float cx = 0, cy = 0; for (auto& q : o.c) { cx += q[0] / float(o.c.size()); cy += q[1] / float(o.c.size()); } for (auto& q : o.c) { q[0] = cx + (q[0] - cx) * k; q[1] = cy + (q[1] - cy) * k; } };
+        for (int tries = 0; tries < 6 && !m.ok; ++tries) {      // a slightly smaller set meets other triangles
+            if (tries) for (auto& o : m.open) shrink(o, 0.988f);
             openingCuts(m); m.ok = true;
             m.ok = cutBodyForGrille(cover, m);
+        }
+        if (!m.ok) {       // two outlines spoil it together: add them one by one, fit the stubborn one by itself, leave it out only if nothing helps
+            std::vector<Opening> all; all.swap(m.open);
+            GrilleMount best = m; Part done = cover;
+            auto midX = [](const Opening& o) { float x = 0; for (auto& q : o.c) x += q[0] / float(o.c.size()); return x; };
+            for (size_t i = 0; i < all.size();) {
+                const size_t n = i + 1 < all.size() && std::fabs(midX(all[i])) > 0.02f && std::fabs(midX(all[i]) + midX(all[i + 1])) < 1e-3f ? 2 : 1;     // left and right stay a pair
+                GrilleMount t = m; t.open = best.open; t.open.insert(t.open.end(), all.begin() + long(i), all.begin() + long(i + n)); i += n;
+                bool fits = false; Part copy;
+                for (int k = 0; k < 8 && !fits; ++k) { if (k) for (size_t j = 0; j < n; ++j) shrink(t.open[t.open.size() - 1 - j], 0.965f); openingCuts(t); t.ok = true; copy = cover; fits = cutBodyForGrille(copy, t); }
+                if (fits) { best = std::move(t); done = std::move(copy); }
+            }
+            if (!best.open.empty()) { m = std::move(best); m.ok = true; cover = std::move(done); }
+            bool pipe = false; for (auto& o : m.open) pipe |= o.pattern == PT_PIPE;
+            if (pipes && !pipe) pipes->clear();
+            if (std::getenv("VG_PROF")) std::fprintf(stderr, "  [fascia] openings refitted: %zu of %zu\n", m.open.size(), all.size());
         }
         if (m.ok) {
             const std::string nm[3] = {std::string(pre) + "_Bay", std::string(pre) + "_Frame", std::string(pre) + "_Pattern"}; const char* const c[3] = {nm[0].c_str(), nm[1].c_str(), nm[2].c_str()};
