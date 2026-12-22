@@ -28,7 +28,7 @@ struct Form {
     P tail = {{0, 0.05}, {0.4, 0}, {1, 0.05}};
     double tailTop = 0.05, tailChin = 0.05, tailFace = 0.74, tailBow = 0.07;
     double hoodCrown = 0.035, deckCrown = 0.024, bulge = 0.022, undercut = 0.055, shoulderR = 0.040, waist = 0.012;
-    double flareF = 0.025, flareR = 0.035, archWf = 0.20, archWr = 0.24, trap = 0, lip = 0.004;
+    double flareF = 0.025, flareR = 0.035, archWf = 0.20, archWr = 0.24, trap = 0, lip = 0.004, blister = 0.18;
     double line = 0.4, swage = 0.3, crease = 0.15, cPillar = 0.16, dloLean = 0.3, ledge = 0.014;
     bool cladding = false;
 };
@@ -132,7 +132,7 @@ std::vector<Form> makeForms() {
         f.nose = {{0, 0.060}, {0.18, 0.006}, {0.34, 0.0}, {0.5, 0.022}, {0.8, 0.060}, {1, 0.130}};
         f.noseTop = 0.036; f.noseFace = 0.70; f.noseBow = 0.095; f.noseEdge = 0.95;
         f.tail = {{0, 0.060}, {0.30, 0.0}, {0.44, 0.026}, {0.8, 0.018}, {1, 0.006}}; f.tailTop = 0.024; f.tailFace = 0.80; f.tailBow = 0.060;
-        f.hoodCrown = 0.036; f.bulge = 0.020; f.undercut = 0.050; f.shoulderR = 0.030; f.flareF = 0.046; f.flareR = 0.044; f.archWf = 0.095; f.archWr = 0.11; f.lip = 0.006;
+        f.hoodCrown = 0.036; f.bulge = 0.020; f.undercut = 0.050; f.shoulderR = 0.030; f.flareF = 0.046; f.flareR = 0.044; f.archWf = 0.095; f.archWr = 0.11; f.lip = 0.006; f.blister = 0.42;
         f.line = 0.80; f.swage = 0.55; f.crease = 0.20; f.cPillar = 0.10; f.dloLean = 0.40;
     });
     def(8, "Hafif coupé", BodyStyle::fastback_gt, [](Form& f) {
@@ -469,6 +469,7 @@ void applyForm(Design& d, int form, const Archetype& cfg, const Spec& sp) {
         default: break;
     }
     // ---- flanks
+    d.blister = std::max(0.0, std::min(1.0, f.blister - 0.4 * g(P_ARCH_SPREAD)));
     d.side_bulge = f.bulge * (1.0 - 0.5 * std::max(0.0, box)); d.undercut = f.undercut; d.r_top = std::max(0.018, f.shoulderR * round + 0.010 * g(P_SHOULDER));
     d.arch_wf = std::max(0.045, f.archWf * (1.0 + 0.6 * g(P_ARCH_SPREAD))); d.arch_wr = std::max(0.045, f.archWr * (1.0 + 0.6 * g(P_ARCH_SPREAD)));
     d.arch_lip = std::max(0.0, f.lip + 0.0045 * g(P_ARCH_LIP));

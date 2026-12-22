@@ -1056,6 +1056,8 @@ Body::FlankCtx Body::flank(double z) const {
         }
         c.nearArch[axle] = (a - 1.0) * c.R[axle] < c.wa[axle] + 1e-9;   // further away the flare is exactly nothing
         c.ap[axle] = c.nearArch[axle] ? npow(a, c.p) : 0.0;
+        c.hip[axle] = 0.0;
+        if (D.form) { const double u = (z - zh) / (0.80 * c.R[axle] + 1.15 * (axle == 0 ? D.arch_wf : D.arch_wr)); c.hip[axle] = (axle == 0 ? D.flare_f : D.flare_r) * std::exp(-u * u); }
     }
     return c;
 }
@@ -1075,11 +1077,13 @@ double Body::X_at(const FlankCtx& c, double y) const {
     const double barrel = A * npclip(1.0 - sb * sb, 0.0, 1.0) - A;
     const double wy = sstep((y - yl) / (0.30 * h));
     double fl = 0.0, dist = 1e9;
+    const double ring = D.form ? D.blister : 1.0;
+    if (D.form) fl = (1.0 - ring) * (c.hip[0] + c.hip[1]) * softer((y - yl) / (0.62 * h));
     for (int axle = 0; axle < 2; ++axle) {
         if (!c.nearArch[axle]) continue;
         const double R = c.R[axle], q = std::max(y - c.yh[axle], 0.0) / R;
         const double r = npow(c.ap[axle] + npow(q, c.p), 1.0 / c.p);
-        fl = fl + (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - (D.soft ? softer((r - 1.0) * R / c.wa[axle]) : sstep((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33))));
+        fl = fl + ring * (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - (D.soft ? softer((r - 1.0) * R / c.wa[axle]) : sstep((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33))));
         dist = std::min(dist, (r - 1.0) * R);
     }
     if (D.arch_lip > 0.0 && dist < 0.030) { const double t = npclip(1.0 - dist / 0.030, 0.0, 1.0); fl += D.arch_lip * t * t * (3.0 - 2.0 * t); }

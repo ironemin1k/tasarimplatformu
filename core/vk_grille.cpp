@@ -50,6 +50,13 @@ const std::vector<Design>& designs() {
         {"V Çıtalar", 0.80f, 0.78f, 0.72f, {{hexa(1.0f, 0.78f, 0.45f), 0.14f}}, PT_VBARS, FR_BRIGHT, 0.011f, 0.032f, 0.0080f, true, 0.060f},
         {"İnce Klasik Yarık", 0.96f, 0.26f, 0.88f, {{box(-1.0f, 1.0f, -1.0f, 1.0f), 0.18f}}, PT_HORIZ, FR_SATIN, 0.005f, 0.018f, 0.0055f, false, 0.050f},
         {"Kapalı Burun", 1.0f, 0.3f, 0.8f, {}, PT_NONE, FR_GLOSS, 0.005f, 0.02f, 0.005f, false, 0.05f},
+        {"Boydan Kara, gizli farlı", 1.00f, 0.72f, 0.62f, {{trap(1.0f, 0.985f), 0.12f}}, PT_VERT, FR_BRIGHT, 0.008f, 0.017f, 0.0042f, false, 0.075f},
+        {"Alçak Oval Ağız", 0.52f, 0.40f, 0.16f, {{oval(20), 3.0f}}, PT_CROSS, FR_BRIGHT, 0.006f, 0.040f, 0.0055f, true, 0.090f},
+        {"Kasa Izgara", 0.90f, 0.40f, 0.86f, {{box(-1.0f, 1.0f, -1.0f, 1.0f), 0.08f}}, PT_GRID, FR_BRIGHT, 0.010f, 0.026f, 0.0040f, false, 0.060f},
+        {"Oval, Dikey Çıtalı", 0.66f, 0.66f, 0.40f, {{oval(20), 3.0f}}, PT_VERT, FR_BRIGHT, 0.007f, 0.040f, 0.0060f, false, 0.085f},
+        {"Yedi Yarık", 0.74f, 0.74f, 0.66f, {{box(-1.0f, -0.80f, -0.88f, 0.88f), 0.10f}, {box(-0.70f, -0.50f, -0.96f, 0.96f), 0.10f}, {box(-0.40f, -0.20f, -1.0f, 1.0f), 0.10f}, {box(-0.10f, 0.10f, -1.0f, 1.0f), 0.10f},
+                                              {box(0.20f, 0.40f, -1.0f, 1.0f), 0.10f}, {box(0.50f, 0.70f, -0.96f, 0.96f), 0.10f}, {box(0.80f, 1.0f, -0.88f, 0.88f), 0.10f}}, PT_NONE, FR_GLOSS, 0.003f, 0.030f, 0.006f, false, 0.060f},
+        {"Geniş GT Ağzı", 1.00f, 0.60f, 0.30f, {{{{-0.90f, -1}, {0.90f, -1}, {1.0f, -0.35f}, {0.72f, 1}, {-0.72f, 1}, {-1.0f, -0.35f}}, 0.20f}}, PT_HORIZ, FR_BRIGHT, 0.005f, 0.024f, 0.0040f, true, 0.085f},
     };
     return D;
 }
@@ -192,6 +199,7 @@ void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
     switch (d.pattern) {
     case PT_HORIZ: { int n = rows(h, d.pitch); for (int i = 0; i < n; ++i) bar(cx, y0 + h * (i + 0.5f) / n, 1, 0, d.bar, z0, z1); break; }
     case PT_VERT: { int n = rows(w, d.pitch) | 1; for (int i = 0; i < n; ++i) bar(x0 + w * (i + 0.5f) / n, cy, 0, 1, d.bar, z0, z1); break; }
+    case PT_GRID: { int n = rows(w, d.pitch) | 1; for (int i = 0; i < n; ++i) bar(x0 + w * (i + 0.5f) / n, cy, 0, 1, d.bar, z0 + 0.004f, z1 + 0.004f); n = rows(h, d.pitch); for (int i = 0; i < n; ++i) bar(cx, y0 + h * (i + 0.5f) / n, 1, 0, d.bar, z0, z1); break; }
     case PT_WINGS: { int n = std::max(2, rows(h, d.pitch)); for (int i = 0; i < n; ++i) bar(cx, y0 + h * (i + 0.5f) / n, 1, 0, d.bar, 0.006f, 0.030f); break; }
     case PT_CROSS: {      // a spear across the middle in front of a fine mesh of slats
         int n = rows(h, 0.016f); for (int i = 0; i < n; ++i) { int keep = mat; mat = G_BLACK; bar(cx, y0 + h * (i + 0.5f) / n, 1, 0, 0.0035f, 0.034f, 0.046f); mat = keep; }
@@ -262,6 +270,7 @@ void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
 }  // namespace
 
 int grilleCount() { return int(designs().size()); }
+bool grilleHidesLamps(int i) { return i == 20; }
 const char* grilleName(int i) { return designs()[std::max(0, std::min(grilleCount() - 1, i))].name; }
 
 std::vector<Material> grilleMaterials(int design) {

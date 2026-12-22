@@ -66,6 +66,7 @@ struct GrilleMount {
     std::vector<Opening> open;
 };
 int grilleCount();
+bool grilleHidesLamps(int i);      // the grille spans the whole nose and the headlamps sit behind it
 const char* grilleName(int i);
 std::vector<Material> grilleMaterials(int design);
 GrilleMount mountGrille(int design, const BayPatch& bay, float w, float h, float y, float shrink, int lod, float snug = 0);   // sliders -1..1

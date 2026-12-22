@@ -1179,6 +1179,14 @@ AuxResult buildAux(const Body& b, const HalfMesh& hm, const MatLookup& mat, doub
                 }
     }
 
+    {   // the whole nose for a grille that takes the lamps in
+        const double lo = 0.42, hi = 0.90 + 0.07 * d.nose_edge;
+        const PatchFn wide = [&b, lo, hi](double u, double v) { return auxFrontPoint(b, 0.90 * u, lerp(lo, hi, 0.5 * (v + 1))); };
+        DPatch w = makePatch(wide, {0.0, 0.05, 1.0}); conformPatch(w, wide, defs[BAY_GRILLE].margin);
+        R.wideGrille.valid = 1; R.wideGrille.hostKind = PK_STATIC;
+        for (int iv = 0; iv < 5; ++iv) for (int iu = 0; iu < 5; ++iu) for (int q = 0; q < 3; ++q) { R.wideGrille.pos[iv][iu][q] = float(w.pos[iv][iu][q]); R.wideGrille.nrm[iv][iu][q] = float(w.nrm[iv][iu][q]); }
+    }
+
     // ---- sockets
     const double* hl = dp[BAY_HEADLAMP].pos[2][2];
     const double* hn = dp[BAY_HEADLAMP].nrm[2][2];

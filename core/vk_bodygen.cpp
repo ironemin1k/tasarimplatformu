@@ -1210,6 +1210,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         mark("aux");
         for (int k = 0; k < 4; ++k) for (int c = 0; c < 3; ++c) B->hubs[k][c] = aux.hubs[k][c];
         for (int i = 0; i < BAY_COUNT; ++i) B->bays[i] = aux.bays[i];
+        B->wideGrille = aux.wideGrille;
         B->sockets = aux.sockets;
         B->seams = measureSeams(body, hm, B->bays[BAY_TAILLAMP], s.get(P_BOX) > 0.30f);
         B->endF = endGuide(*body.front); B->endR = endGuide(*body.rear);

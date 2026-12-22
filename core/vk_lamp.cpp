@@ -2001,6 +2001,30 @@ const std::vector<Tmpl>& templates() {
              s.groups = {grp(LP_PROJEKTOR, LFN_KISA, LL_SIRA, 1, 0.5f, 0.5f, 0.024f, 0, 0, 0.013f, 0, 1),
                          grp(LP_LED_NOKTA, LFN_DRL, LL_SIRA, 16, 0.05f, 0.95f, 0.003f, 0.6f), grp(LP_CIP, LFN_SINYAL, LL_SIRA, 4, 0.02f, 0.18f, 0.009f, -0.4f)};
              s.groups[0].layout = LL_TEK; }},
+        {"Hiper kama", "Alçak burun için dar, dışa doğru yükselen far: iki projektör ve ışık çerçevesi", [](LampSpec& s) {
+             lampDefaultShape(s, LF_CAPRAZ); s.shape[LS_UZUNLUK] = 0.50f; s.shape[LS_ACI] = -16; s.shape[LS_GEN_IC] = 0.135f; s.shape[LS_GEN_DIS] = 0.060f;
+             s.shape[LS_UC_IC_EGIM] = -0.5f; s.shape[LS_UC_DIS_EGIM] = 0.7f; s.shape[LS_UC_YUVARLAK] = 0.25f;
+             s.sweep = 0.22f; s.vcurv = 1.2f; s.depth = 0.22f; s.finish = LFI_SIYAH; s.led = LLED_SOGUK;
+             s.groups = {grp(LP_PROJEKTOR, LFN_KISA_UZUN, LL_SIRA, 2, 0.16f, 0.50f, 0.034f, 0.05f, 0, 0.013f, 0, 1),
+                         grp(LP_SERIT, LFN_DRL, LL_KENAR, 1, 0.05f, 0.62f, 0.008f, 0, 0, 0.014f),
+                         grp(LP_BICAK, LFN_DRL, LL_SIRA, 2, 0.66f, 0.92f, 0.036f, 0, 62, 0.013f, 0, 0)}; }},
+        {"Uzun GT", "Çamurluğun üstüne uzanan ince far, tek projektör ve altta ışık çizgisi", [](LampSpec& s) {
+             lampDefaultShape(s, LF_DAMLA); s.shape[LS_UZUNLUK] = 0.62f; s.shape[LS_GEN_IC] = 0.150f; s.shape[LS_GEN_DIS] = 0.050f; s.shape[LS_EGIM] = 0.045f; s.shape[LS_UC_YUVARLAK] = 0.75f; s.shape[LS_INCELME] = 1.2f;
+             s.sweep = 0.20f; s.vcurv = 1.1f; s.depth = 0.22f; s.finish = LFI_GUNMETAL; s.led = LLED_SOGUK;
+             s.groups = {grp(LP_PROJEKTOR, LFN_KISA_UZUN, LL_SIRA, 1, 0.20f, 0.20f, 0.044f, 0.05f, 0, 0.013f, 0, 2),
+                         grp(LP_SERIT, LFN_DRL, LL_KENAR, 1, 0.02f, 0.58f, 0.008f, 0, 0, 0.014f),
+                         grp(LP_HUCRE, LFN_UZUN, LL_SIRA, 3, 0.42f, 0.64f, 0.014f), grp(LP_CIP, LFN_SINYAL, LL_SIRA, 5, 0.70f, 0.90f, 0.007f)};
+             s.groups[0].layout = LL_TEK; }},
+        {"Cam kapaklı klasik", "Çamurluğa gömülü yuvarlak far, üstünde damla cam kapak", [](LampSpec& s) {
+             lampDefaultShape(s, LF_DAMLA); s.shape[LS_UZUNLUK] = 0.330f; s.shape[LS_GEN_IC] = 0.200f; s.shape[LS_GEN_DIS] = 0.140f; s.shape[LS_EGIM] = 0.010f; s.shape[LS_UC_YUVARLAK] = 1.0f; s.shape[LS_INCELME] = 0.8f;
+             s.sweep = 0.10f; s.vcurv = 1.5f; s.depth = 0.20f; s.finish = LFI_KOYU_KROM; s.led = LLED_SICAK;
+             s.groups = {grp(LP_CANAK, LFN_KISA_UZUN, LL_SIRA, 1, 0.42f, 0.42f, 0.070f, 0, 0, 0.013f, 0, 2)}; s.groups[0].layout = LL_TEK; }},
+        {"C çerçeveli", "Köşeli geniş far, C biçimli gündüz ışığı içinde projektör", [](LampSpec& s) {
+             lampDefaultShape(s, LF_KOSELI); s.shape[LS_UZUNLUK] = 0.46f; s.shape[LS_YUKSEKLIK] = 0.150f; s.shape[LS_GEN_DIS] = 0.115f; s.shape[LS_KOSE] = 0.018f; s.shape[LS_KENAR_SAYISI] = 4; s.shape[LS_YATIK] = 0.18f; s.shape[LS_EGIM] = 0.04f;
+             s.sweep = 0.17f; s.vcurv = 0.9f; s.depth = 0.22f; s.finish = LFI_SIYAH; s.led = LLED_SOGUK;
+             s.groups = {grp(LP_PROJEKTOR, LFN_KISA, LL_SIRA, 1, 0.26f, 0.26f, 0.046f, 0, 0, 0.013f, 0, 2), grp(LP_SERIT, LFN_DRL, LL_KENAR, 1, 0.50f, 1.0f, 0.010f, 0, 0, 0.015f),
+                         grp(LP_CANAK, LFN_UZUN, LL_SIRA, 1, 0.58f, 0.58f, 0.034f, 0, 0, 0.013f, 0, 0), grp(LP_CIP, LFN_SINYAL, LL_SIRA, 4, 0.76f, 0.92f, 0.010f, 0, 0, 0.013f, 0, 1)};
+             s.groups[0].layout = LL_TEK; s.groups[2].layout = LL_TEK; }},
     };
     return T;
 }

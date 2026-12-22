@@ -146,6 +146,7 @@ struct Design {
     bool form = false;
     FormCurve f_shoulder, f_valley, f_plan;      // over z: height of the shoulder, how far the middle of bonnet and deck lies below it, half width without flares
     FormCurve f_nose, f_tail;                    // over the height of the end face (0..1): how far it stands back from the foremost point
+    double blister = 0;                      // share of the flare that rings the wheel opening; the rest swells the whole fender up to the shoulder
     double ws_bow = 0, bk_bow = 0;           // how far screens bulge out of the straight line between foot and roof
     std::vector<std::string> notes;  // the solver's notes (second value of resolve())
 };
@@ -313,7 +314,7 @@ public:
     // sharp lines of the flank: which = 0 under the shoulder, 1 over the sill; height at z and strength there (0..1)
     struct FlankCtx {
         double z = 0;                    // what X needs of z alone
-        double yl, ye, h, hb, ht, mq, w_plan, waist, k0, k1, y1, ap[2], R[2], yh[2], wa[2], p; bool nearArch[2];
+        double yl, ye, h, hb, ht, mq, w_plan, waist, k0, k1, y1, ap[2], R[2], yh[2], wa[2], p; bool nearArch[2]; double hip[2];
     };
     FlankCtx flank(double z) const;
     double X_at(const FlankCtx& c, double y) const;

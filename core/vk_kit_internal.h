@@ -34,6 +34,7 @@ struct KBody {
     bool hasShape = false;
     bool hasBays = false;
     BayPatch bays[BAY_COUNT];
+    BayPatch wideGrille;             // the grille bay across the whole nose, for a grille that hides the lamps (runtime bodies)
     mutable std::vector<float> shapeL;
     std::vector<Material> mats;
     std::vector<Socket> sockets;
