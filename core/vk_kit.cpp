@@ -14,6 +14,7 @@
 #include "vk_kit_internal.h"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
 #include <future>
+#include <atomic>
 #include <chrono>
 #include <memory>
 #include <list>
@@ -66,6 +67,8 @@ std::shared_ptr<Kit> loadKit(const uint8_t* d, size_t n, std::string* err) {
     if (totalMods > 4096) return fail("Modül sayısı geçersiz");
 
     auto kit = std::make_shared<Kit>();
+    static std::atomic<uint64_t> nextId{1};
+    kit->cacheId = nextId.fetch_add(1, std::memory_order_relaxed);
     kit->fileSize = n;
     uint32_t totalBlobs = nb + nw + totalMods;
     for (uint32_t k = 0; k < totalBlobs; ++k) {
@@ -582,10 +585,15 @@ struct CutCacheEntry { Part body, bed; Part panel[PN_COUNT]; std::vector<Part> t
 std::mutex g_cutMtx;
 std::list<std::pair<std::vector<uint8_t>, std::shared_ptr<const CutCacheEntry>>> g_cutCache;
 bool cutCacheGet(const std::vector<uint8_t>& key, CutCacheEntry& out) {
-    std::lock_guard<std::mutex> g(g_cutMtx);
-    for (auto it = g_cutCache.begin(); it != g_cutCache.end(); ++it)
-        if (it->first == key) { g_cutCache.splice(g_cutCache.begin(), g_cutCache, it); out = *g_cutCache.front().second; return true; }
-    return false;
+    std::shared_ptr<const CutCacheEntry> hit;
+    {
+        std::lock_guard<std::mutex> g(g_cutMtx);
+        for (auto it = g_cutCache.begin(); it != g_cutCache.end(); ++it)
+            if (it->first == key) { hit = it->second; g_cutCache.splice(g_cutCache.begin(), g_cutCache, it); break; }
+    }
+    if (!hit) return false;
+    out = *hit;
+    return true;
 }
 void cutCachePut(const std::vector<uint8_t>& key, CutCacheEntry&& e) {
     std::lock_guard<std::mutex> g(g_cutMtx);
@@ -612,7 +620,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     // the first use of a lamp costs as much as the body: it is made at the same time
     std::string lampErr;
     std::future<std::shared_ptr<const LampBuild>> lampJob;
-    if (opt.runtimeBody) lampJob = std::async(std::launch::async, [&] { return lampForCar(s.geti(P_HEADLAMP), s.lamp, opt.lod, &lampErr); });
+    if (opt.runtimeBody && !opt.recipeBase) lampJob = std::async(std::launch::async, [&] { return lampForCar(s.geti(P_HEADLAMP), s.lamp, opt.lod, &lampErr); });
     if (opt.runtimeBody) {
         if (opt.recipeBase) {
             // what the bend field has no term for (style, tyres, box, fenders...) has to be generated even during a drag
@@ -802,7 +810,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     for (const KPart& kp : B.parts) if (kp.kind == PK_STATIC && kp.category == KC_EXTERIOR) { if (kp.name == "Body") kBody = &kp; if (kp.name == "Bed") kBed = &kp; }
     if (kBody && (lamp.ok || grille.ok || B.seams.ok)) {
         std::vector<uint8_t> key;
-        uintptr_t kid = uintptr_t(&kit);
+        const uint64_t kid = kit.cacheId;
         key.assign((const uint8_t*)&kid, (const uint8_t*)&kid + sizeof(kid));
         key.push_back(uint8_t(B.genKey ? 255 : &B - kit.bodies.data())); key.push_back(uint8_t(opt.lod));
         key.insert(key.end(), (const uint8_t*)&B.genKey, (const uint8_t*)&B.genKey + sizeof(B.genKey));
@@ -1281,7 +1289,11 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         for (auto* l : {&out.parts, &out.wheel, &out.wheelRear}) for (auto& p : *l) {
             bool skin = false;      // painted panels up close: a coarser mesh would show in the reflections
             for (const char* n : {"Body", "Door_", "Hood", "Trunk", "Tailgate", "Bumper_Cover", "Fender", "Mirror", "Spoiler", "Engine_Cover"}) skin = skin || p.name.rfind(n, 0) == 0;
-            if (opt.lod >= 3 || !skin) ps.push_back(&p);
+            // The body generator already samples the outer skin 3.4x more
+            // coarsely at LOD3. A second 4.5 mm decimation there collapsed
+            // bonnet ridges into long triangles and broke moving reflections.
+            // The painted fascia opening has a narrow return edge too.
+            if (!skin && !(opt.lod >= 3 && p.name.rfind("Bumper_", 0) == 0)) ps.push_back(&p);
         }
         std::sort(ps.begin(), ps.end(), [](const Part* a, const Part* b) { return a->indices.size() > b->indices.size(); });     // the large ones first: they decide how long this takes
         static const float err[4] = {0, 0.0003f, 0.0010f, 0.0045f}, nw[4] = {0, 0.004f, 0.006f, 0.012f};

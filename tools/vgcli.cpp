@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
     if (a.size() > 5 && a.substr(a.size() - 5) == ".vveh") { if (!loadSpecFile(a.c_str(), s, &err)) { std::printf("err %s\n", err.c_str()); return 1; } }
     else s = factorySpec(*kit, std::atoi(a.c_str()));
     GenOptions o; o.lod = argc > 3 ? std::atoi(argv[3]) : 0;
-    o.runtimeBody = std::getenv("VG_GEN") != nullptr;   // body generated from its recipe (vk_bodygen)
+    o.runtimeBody = std::getenv("VG_KIT") == nullptr;   // same generated body as the editor; VG_KIT opts into the legacy path
     t0 = std::chrono::high_resolution_clock::now();
     VehicleMesh m = assemble(*kit, s, o);
     if (std::getenv("VG_WARM")) { t0 = std::chrono::high_resolution_clock::now(); s.set(P_HOOD_H, 0.3f); m = assemble(*kit, s, o); }   // time while a slider moves

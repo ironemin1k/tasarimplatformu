@@ -84,7 +84,7 @@ struct App {
     std::string kitError;
     Spec spec;
     std::vector<Spec> undo, redo;
-    VehicleMesh mesh;
+    VehicleMesh mesh{};
     bool dirty = true; int shownLod = -1;
     double genMs = 0;
     double lastEdit = 0; bool statsDirty = true;
@@ -97,7 +97,8 @@ struct App {
     bool editingSlider = false;
     std::vector<std::string> saved;
     int activePreset = 0;
-    unsigned randSeed = 1234;
+    uint32_t randSeed = 1234;
+    int design = -1;
     int region = -1;            // picked region (RegionId), -1 none
     double regionT = -10;       // when it was picked (highlight pulse)
     bool regionScroll = false;  // scroll the region list to the picked region once
@@ -107,10 +108,13 @@ struct App {
 static App A;
 static bool gRuntimeBody = true;    // the body is generated from its recipe at runtime (vk_bodygen); --kit: the baked kit bodies
 
+static float gExplode = 0;
+static void explodeMesh(VehicleMesh& m, float t);
+
 // ------------------------------------------------------------------ background building
 // The car is built on a worker thread so the window never waits for it: a slider sends the newest spec, the worker
 // always builds the newest one it has (older requests are dropped) and the main thread shows each result as it lands.
-// The statistics panel (every LOD, baked mesh and glTF size) is measured on a second, idle-priority thread.
+// The statistics panel (every LOD, baked mesh and glTF size) is measured on a second background thread.
 struct Worker {
     std::thread th;
     std::mutex m;
@@ -118,33 +122,38 @@ struct Worker {
     bool quit = false;
     // request
     bool hasReq = false; Spec req; int reqLod = 0; uint64_t reqSerial = 0;
+    double reqTime = 0, resTime = 0;
+    float reqExplode = 0;
     bool reqHasBase = false; Spec reqBase;   // runtime bodies: generate from this spec while a slider is dragged
     // result
-    bool hasRes = false; VehicleMesh res; int resLod = 0; uint64_t resSerial = 0; double resMs = 0; std::string resErr;
+    bool hasRes = false; VehicleMesh res{}; int resLod = 0; uint64_t resSerial = 0; double resMs = 0; std::string resErr;
     void start(std::shared_ptr<Kit> kit) {
         th = std::thread([this, kit] {
             for (;;) {
-                Spec s, base; int lod; uint64_t serial; bool hasBase;
+                Spec s, base; int lod; uint64_t serial; bool hasBase; double submitted; float explode;
                 {
                     std::unique_lock<std::mutex> g(m);
                     cv.wait(g, [&] { return quit || hasReq; });
                     if (quit) return;
-                    s = req; lod = reqLod; serial = reqSerial; hasReq = false; base = reqBase; hasBase = reqHasBase;
+                    explode = reqExplode; submitted = reqTime; s = req; lod = reqLod; serial = reqSerial; hasReq = false; base = reqBase; hasBase = reqHasBase;
                 }
                 GenOptions o; o.lod = lod; o.runtimeBody = gRuntimeBody;
                 if (hasBase) o.recipeBase = &base;
                 std::string err; o.lampError = &err;
                 auto t0 = std::chrono::high_resolution_clock::now();
                 VehicleMesh mesh = assemble(*kit, s, o);
+                if (explode > 0) explodeMesh(mesh, explode);
                 double ms = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
+                // Leave the displaced mesh in a local so its buffers are freed outside the lock.
                 std::lock_guard<std::mutex> g(m);
-                res = std::move(mesh); resLod = lod; resSerial = serial; resMs = ms; resErr = err; hasRes = true;
+                resTime = submitted; std::swap(res, mesh); resLod = lod; resSerial = serial; resMs = ms; resErr = err; hasRes = true;
             }
         });
     }
     void submit(const Spec& s, int lod, uint64_t serial, const Spec* base = nullptr) {
         std::lock_guard<std::mutex> g(m);
-        req = s; reqLod = lod; reqSerial = serial; hasReq = true;
+        reqExplode = base ? 0.f : gExplode;
+        reqTime = glfwGetTime(); req = s; reqLod = lod; reqSerial = serial; hasReq = true;
         reqHasBase = base != nullptr; if (base) reqBase = *base;
         cv.notify_one();
     }
@@ -157,45 +166,50 @@ struct Worker {
 static Worker gBuild;
 static uint64_t gSerial = 0, gShownSerial = 0;
 static int gPendingLod = -1;
-static std::vector<double> gSubmitT;   // submit time of each serial (--bench)
+
 
 struct StatsWorker {
     std::thread th;
     std::mutex m;
     std::condition_variable cv;
-    bool quit = false, hasReq = false;
-    Spec req; std::atomic<uint64_t> gen{0};
+    std::atomic<bool> quit{false}; bool hasReq = false;
+    Spec req; std::atomic<uint64_t> gen{0}; uint64_t reqGen = 0, resGen = 0;
     bool hasRes = false; size_t tris[4] = {}; double ms[4] = {}; size_t vmesh = 0, glb = 0;
     void start(std::shared_ptr<Kit> kit) {
         th = std::thread([this, kit] {
+            lowerStatsPriority();
             for (;;) {
                 Spec s; uint64_t my;
                 {
                     std::unique_lock<std::mutex> g(m);
                     cv.wait(g, [&] { return quit || hasReq; });
                     if (quit) return;
-                    s = req; hasReq = false; my = gen.load();
+                    s = req; hasReq = false; my = reqGen;
+                    if (gen.load() != my) continue;
                 }
                 size_t t[4] = {}; double ms4[4] = {}; size_t vb = 0, gb = 0; bool stale = false;
-                for (int l : {2, 0, 1, 3}) {      // the level a drag starts from first: it is then ready in the cache
+                for (int l : {3, 0, 1, 2}) {      // the level a drag starts from first: it is then ready in the cache
                     GenOptions o; o.lod = l; o.runtimeBody = gRuntimeBody;
                     auto t0 = std::chrono::high_resolution_clock::now();
                     auto mm = assemble(*kit, s, o);
                     ms4[l] = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
                     t[l] = mm.triangleCount();
-                    if (l == 0) { vb = bakeVMesh(mm).size(); gb = buildGLB(mm).size(); }
+                    if (l == 0 && gen.load() == my && !quit) {
+                        vb = bakeVMesh(mm).size();
+                        if (gen.load() == my && !quit) gb = buildGLB(mm).size();
+                    }
                     stale = gen.load() != my || quit;
                     if (stale) break;
                 }
                 if (stale) continue;
                 std::lock_guard<std::mutex> g(m);
-                std::memcpy(tris, t, sizeof(t)); std::memcpy(ms, ms4, sizeof(ms4)); vmesh = vb; glb = gb; hasRes = true;
+                std::memcpy(tris, t, sizeof(t)); std::memcpy(ms, ms4, sizeof(ms4)); vmesh = vb; glb = gb; resGen = my; hasRes = true;
             }
         });
     }
     void submit(const Spec& s) {
         std::lock_guard<std::mutex> g(m);
-        req = s; hasReq = true; ++gen;
+        req = s; hasReq = true; hasRes = false; reqGen = ++gen;
         cv.notify_one();
     }
     void stop() {
@@ -218,7 +232,7 @@ static void pushUndo() {
     if (A.undo.size() > 200) A.undo.erase(A.undo.begin());
     A.redo.clear();
 }
-static void changed() { A.dirty = true; A.statsDirty = true; A.lastEdit = now(); }
+static void changed() { ++gStats.gen; A.dirty = true; A.statsDirty = true; A.lastEdit = now(); }
 
 // ------------------------------------------------------------------ quick style ("hızlı karakter") steps
 struct Delta { int p; float d; };
@@ -270,6 +284,7 @@ static bool chips(const char* id, const char* const* names, int n, int* value) {
     return ch;
 }
 
+static void syncDesignLamp();
 static bool kitModChips(int pid) {
     int slot = paramModSlot(pid);
     if (slot < 0 || !A.kit) return false;
@@ -285,6 +300,7 @@ static bool kitModChips(int pid) {
     if (chips(pi.id, names.data(), n, &v)) {
         pushUndo();
         A.spec.seti(pid, v);
+        if (pid == P_HEADLAMP) syncDesignLamp();
         changed();
         return true;
     }
@@ -438,16 +454,30 @@ static void exportVveh() {
     else say("Kaydedilemedi: " + p);
     refreshSaved();
 }
+static bool buildForExport(VehicleMesh& mesh) {
+    std::string error;
+    GenOptions o;
+    o.runtimeBody=gRuntimeBody;
+    o.lampError=&error;
+    mesh=assemble(*A.kit,A.spec,o);
+    if (mesh.parts.empty() || !error.empty()) {
+        say("Dışa aktarılamadı. " + error);
+        return false;
+    }
+    return true;
+}
 static void exportVmesh() {
     makeDir(A.outDir);
-    auto m = assemble(*A.kit, A.spec);
+    VehicleMesh m;
+    if (!buildForExport(m)) return;
     auto b = bakeVMesh(m);
     std::string p = A.outDir + "/" + safeName(A.spec.name) + ".vmesh";
     if (writeFile(p, b.data(), b.size())) say("Pişmiş mesh yazıldı (" + fmtBytes(b.size()) + ")"); else say("Yazılamadı: " + p);
 }
 static void exportGlb() {
     makeDir(A.outDir);
-    auto m = assemble(*A.kit, A.spec);
+    VehicleMesh m;
+    if (!buildForExport(m)) return;
     auto b = buildGLB(m);
     std::string p = A.outDir + "/" + safeName(A.spec.name) + ".glb";
     if (writeFile(p, b.data(), b.size())) say("Blender dosyası yazıldı (" + fmtBytes(b.size()) + ")"); else say("Yazılamadı: " + p);
@@ -455,7 +485,7 @@ static void exportGlb() {
 static void loadFile(const std::string& name) {
     std::vector<uint8_t> b; Spec s; std::string err;
     if (!readFile(A.outDir + "/" + name, b) || !loadSpec(b.data(), b.size(), s, &err)) { say("Açılamadı: " + name + " " + err); return; }
-    pushUndo(); A.spec = s; changed(); say(std::string("Açıldı: ") + s.name);
+    pushUndo(); A.spec = s; A.design = -1; syncDesignLamp(); changed(); say(std::string("Açıldı: ") + s.name);
 }
 static void takePhoto() {
     makeDir(A.outDir);
@@ -469,25 +499,23 @@ static void takePhoto() {
     if (png && writeFile(p, png, size_t(len))) say("Fotoğraf kaydedildi"); else say("Fotoğraf kaydedilemedi");
     if (png) STBIW_FREE(png);
 }
-static void randomize() {
+static void chooseDesign(Spec s) {
     pushUndo();
-    auto rnd = [&]() { A.randSeed = A.randSeed * 1664525u + 1013904223u; return (A.randSeed >> 8) / float(1 << 24); };
-    Spec s = factorySpec(*A.kit, int(rnd() * kitBodyCount(*A.kit)) % kitBodyCount(*A.kit));
-    if (kitWheelCount(*A.kit) > 0) s.seti(P_WHEEL, int(rnd() * kitWheelCount(*A.kit)) % kitWheelCount(*A.kit));
-    for (int slot = 0; slot < MS_COUNT; ++slot) {
-        int mc = kitModCount(*A.kit, slot);
-        if (mc > 0) s.seti(modSlotParam(slot), int(rnd() * mc) % mc);
+    A.spec = std::move(s);
+    A.activePreset = A.spec.geti(P_BODY);
+    A.region = -1;
+    syncDesignLamp();
+    changed();
+}
+static void randomize(bool advance = true) {
+    if (advance) A.randSeed = A.randSeed * 1664525u + 1013904223u;
+    if (gRuntimeBody) chooseDesign(randomSpec(*A.kit, A.randSeed, A.design));
+    else {
+        static const int donors[] = {0,6,24,14,1,2,25,21,5};
+        auto s = randomSpec(*A.kit, A.randSeed, donors[A.randSeed % 9]);
+        s.seti(P_STYLE,0);
+        chooseDesign(std::move(s));
     }
-    if (rnd() < 0.5f) { LampSpec rl = randomLamp(uint32_t(rnd() * 100000)); s.lamp = saveLamp(rl); s.seti(P_HEADLAMP, kitModCount(*A.kit, MS_HEADLAMP)); }
-    for (int p : {P_FRONT_OH, P_REAR_OH, P_WHEELBASE, P_WIDTH, P_ROOF, P_RIDE}) s.setNorm(p, 0.32f + 0.36f * rnd());
-    for (int p : {P_DASH_AXLE, P_ROOFLINE, P_RAKE, P_PLAN_TAPER, P_HEAD_SIZE, P_GRILLE_W, P_GRILLE_H}) s.setNorm(p, 0.28f + 0.44f * rnd());
-    s.setNorm(P_WHEEL_SIZE, 0.25f + rnd() * 0.55f);
-    for (int p : {P_RIM_COLOR, P_CALIPER, P_BRIGHT, P_BODY_TRIM}) s.setNorm(p, rnd());
-    const Swatch& sw = kPaints[int(rnd() * 16) % 16];
-    s.set(P_PAINT_R, sw.r); s.set(P_PAINT_G, sw.g); s.set(P_PAINT_B, sw.b);
-    s.seti(P_FINISH, int(rnd() * finishCount()) % finishCount());
-    std::snprintf(s.name, sizeof(s.name), "Valtorre Özel %03d", int(rnd() * 999));
-    A.spec = s; A.activePreset = s.geti(P_BODY); changed();
 }
 
 // ------------------------------------------------------------------ panels
@@ -517,21 +545,49 @@ static void imageCards(const char* id, int n, const std::vector<unsigned>& thumb
 }
 
 static void tabStart() {
+    if (gRuntimeBody) {
+        sectionTitle("Yeni tasarım", "Bir sınıf seçerek örneği aç veya aynı sınıfta farklı bir araç üret.");
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::BeginCombo("##design", A.design<0 ? "Tüm sınıflar" : designName(A.design))) {
+            for (int i=-1; i<designCount(); ++i) {
+                if (ImGui::Selectable(i<0 ? "Tüm sınıflar" : designName(i), i==A.design)) {
+                    A.design=i;
+                    if (i>=0) chooseDesign(designSpec(*A.kit,i));
+                }
+                if (i==A.design) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+        if (ImGui::Button("Rastgele araç üret", ImVec2(-1,34*A.ui))) randomize();
+        ImGui::SetNextItemWidth(135*A.ui);
+        ImGui::InputScalar("Tohum", ImGuiDataType_U32, &A.randSeed);
+        ImGui::SameLine();
+        if (ImGui::Button("Tekrar üret")) randomize(false);
+        if (A.design>=0) {
+            ImGui::SameLine();
+            if (ImGui::Button("Örnek")) chooseDesign(designSpec(*A.kit,A.design));
+        }
+    } else if (ImGui::Button("Rastgele gövde",ImVec2(-1,34*A.ui))) randomize();
     sectionTitle("Gövde Arketipleri", "Gerçek otomotiv oranlarıyla sıfırdan kurulmuş 9 temel arketip. Birini seç, sonra far, ızgara, tampon, spoyler ve silüetini istediğin araca dönüştür.");
     imageCards("bodies", kitBodyCount(*A.kit), A.thumbs, A.spec.geti(P_BODY), 9.f / 16.f,
                [](int i) { return std::string(kitBodyName(*A.kit, i)); }, [](int i) { return std::string(kitBodyDesc(*A.kit, i)); },
-               [](int i) { pushUndo(); A.spec = factorySpec(*A.kit, i); A.activePreset = i; changed(); });
+               [](int i) { A.design = -1; chooseDesign(factorySpec(*A.kit,i)); });
     if (gRuntimeBody) {
         sectionTitle("Gövde Tipi", "Seçtiğin arketipin malzemesi ve parçaları kalır; oranlar, kapılar, bagaj ve kabin bu araç sınıfına göre yeniden kurulur.");
         paramChips(P_STYLE);
         paramChips(P_DOORS);
     }
-    sectionTitle("Hızlı İlham");
-    if (ImGui::Button("Rastgele özel bir araç tasarla", ImVec2(-1, 34 * A.ui))) randomize();
 }
 
 static void tabParts() {
-    sectionTitle("Ön Yüz: Far, Izgara ve Tampon", "Tüm 3B modüller gövde yüzeyinin eğriliğine otomatik sarılır ve birbirleriyle çakışmaz.");
+    sectionTitle("Hasar önizlemesi");
+    bool exploded = gExplode > 0;
+    if (ImGui::Checkbox("Parçaları ve kırık camı göster", &exploded)) {
+        gExplode = exploded ? 0.5f : 0.f;
+        A.dirty = true;
+    }
+    if (exploded) ImGui::TextWrapped("Hasar önizlemesi. Kaydedilen araç sağlam kalır.");
+    sectionTitle("Ön far, ızgara ve tampon", "Modüller gövdeye göre biçimlenir. Elle seçimde tüm sınıfların parçalarını deneyebilirsin.");
     kitModChips(P_HEADLAMP);
     if (ImGui::Button("Far atölyesinde kendi farını çiz", ImVec2(-1, 0))) A.tab = kTabLamp;
     paramSlider(P_HEAD_SIZE);
@@ -552,6 +608,9 @@ static void tabParts() {
     kitModChips(P_MIRROR);
 
     sectionTitle("Arka Yüz: Stop, Difüzör ve Spoyler");
+    ImGui::Checkbox("Dörtlü sinyal", &A.rs.hazards);
+    ImGui::SameLine();
+    ImGui::Checkbox("Geri vites", &A.rs.reverse);
     kitModChips(P_TAILLAMP);
     paramSlider(P_TAILL_SIZE);
     paramSlider(P_TAILL_Y);
@@ -711,6 +770,17 @@ static void tabAll() {
 
 static float gShotScroll = -1;   // screenshots: scroll the left panel
 #include "far_sekmesi.inc"
+static void syncDesignLamp() {
+    LampSpec lamp;
+    L.tmpl = A.spec.geti(P_HEADLAMP);
+    if (L.tmpl >= lampTemplateCount() && !A.spec.lamp.empty() && loadLamp(A.spec.lamp.data(), A.spec.lamp.size(), lamp)) {
+        lampSet(lamp);
+        L.tmpl=-1;
+    } else {
+        if (L.tmpl >= lampTemplateCount()) L.tmpl=6;
+        lampSet(lampTemplate(L.tmpl));
+    }
+}
 
 static void leftPanel(float W, float H) {
     float pw = kLeftPanelW * A.ui, m = 14 * A.ui;
@@ -847,9 +917,10 @@ static void bottomBar(float W, float H) {
     ImGui::SameLine(0, 18 * A.ui);
     auto toggle = [&](const char* n, bool* v) {
         ImGui::SameLine(0, 6 * A.ui);
-        if (*v) { ImGui::PushStyleColor(ImGuiCol_Button, kAccentDim); }
+        const bool active = *v;
+        if (active) ImGui::PushStyleColor(ImGuiCol_Button, kAccentDim);
         if (ImGui::Button(n)) *v = !*v;
-        if (*v) ImGui::PopStyleColor();
+        if (active) ImGui::PopStyleColor();
     };
     ImGui::SameLine(0, 18 * A.ui);
     toggle("Farlar", &A.rs.lightsOn);
@@ -880,17 +951,18 @@ static void topBar(float W) {
     ImGui::Begin("##top", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
     if (A.tab != kTabLamp) {
         ImGui::BeginDisabled(A.undo.empty());
-        if (ImGui::Button("Geri al")) { A.redo.push_back(A.spec); A.spec = A.undo.back(); A.undo.pop_back(); changed(); }
+        if (ImGui::Button("Geri al")) { A.redo.push_back(A.spec); A.spec = A.undo.back(); A.undo.pop_back(); A.design = -1; syncDesignLamp(); changed(); }
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled(A.redo.empty());
-        if (ImGui::Button("Yinele")) { A.undo.push_back(A.spec); A.spec = A.redo.back(); A.redo.pop_back(); changed(); }
+        if (ImGui::Button("Yinele")) { A.undo.push_back(A.spec); A.spec = A.redo.back(); A.redo.pop_back(); A.design = -1; syncDesignLamp(); changed(); }
         ImGui::EndDisabled();
         ImGui::SameLine(0, 14 * A.ui);
     }
     ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4 * A.ui);
     if (A.tab == kTabLamp) ImGui::Text("Far: %s · %.0f ms", L.spec.name, L.ms);
+    else if (A.dirty || gPendingLod >= 0) ImGui::Text("%s · Hazırlanıyor…", A.spec.name);
     else ImGui::Text("%s · %.0f ms · %zu üçgen", A.spec.name, A.genMs, A.mesh.triangleCount());
     ImGui::PopStyleColor();
     ImGui::End();
@@ -940,7 +1012,6 @@ static int pickRegion(float px, float py, float W, float H) {
 
 // ------------------------------------------------------------------ main
 // --explode: the damage output (vk_damage) made visible: pieces moved away from the shell, windows in shards
-static float gExplode = 0;
 static void explodeMesh(VehicleMesh& m, float t) {
     auto D = buildDamage(m);
     std::vector<std::array<float, 3>> off(m.parts.size(), {0.f, 0.f, 0.f});
@@ -949,18 +1020,28 @@ static void explodeMesh(VehicleMesh& m, float t) {
         if (q.wheel >= 0) { for (int c = 0; c < 3; ++c) m.wheels[q.wheel].pos[c] += d[c] * t * 0.8f; continue; }
         for (int i : q.parts) for (size_t c = 0; c < 3; ++c) off[size_t(i)][c] = d[c] * t;
     }
-    std::vector<Part> glass;
+    // The preview batches shards by material. The engine keeps their individual hulls.
+    Part glass;
+    glass.name = "Fracture_Preview";
     auto panes = findPanes(m);
     for (auto& g : panes) {
         ShatterOptions so; so.hasImpact = true; for (int c = 0; c < 3; ++c) so.impact[c] = g.center[c];
         for (auto& x : shatterPane(m, g, so)) {
             for (size_t c = 0; c < 3; ++c) { float k = off[size_t(g.part)][c] + (x.center[c] - g.center[c]) * 0.35f * t + (c == 0 ? 0.25f * x.center[0] * t : c == 1 ? 0.10f * t : 0.f); for (auto& v : x.mesh.verts) v.pos[c] += k; }
-            glass.push_back(std::move(x.mesh));
+            const uint32_t base = uint32_t(glass.verts.size());
+            glass.verts.insert(glass.verts.end(), x.mesh.verts.begin(), x.mesh.verts.end());
+            for (const auto& sm : x.mesh.submeshes) {
+                if (glass.submeshes.empty() || glass.submeshes.back().material != sm.material)
+                    glass.submeshes.push_back({sm.material, uint32_t(glass.indices.size()), 0});
+                for (uint32_t j = 0; j < sm.indexCount; ++j)
+                    glass.indices.push_back(base + x.mesh.indices[sm.firstIndex + j]);
+                glass.submeshes.back().indexCount += sm.indexCount;
+            }
         }
     }
     for (auto& g : panes) removePane(m, g);
     for (size_t i = 0; i < off.size(); ++i) for (auto& v : m.parts[i].verts) for (size_t c = 0; c < 3; ++c) v.pos[c] += off[i][c];
-    for (auto& g : glass) m.parts.push_back(std::move(g));
+    if (!glass.indices.empty()) m.parts.push_back(std::move(glass));
 }
 
 static int gForceLod = -1;     // --lod N: show this level of detail
@@ -971,8 +1052,8 @@ static void regenerateIfNeeded() {
         return;
     }
     if (L.shown) { L.shown = false; A.dirty = true; A.shownLod = -1; A.camGoal = L.carCam; }
-    bool dragging = A.editingSlider || ImGui::IsMouseDown(0);
-    int want = gForceLod >= 0 ? gForceLod : dragging ? 2 : 0;
+    bool dragging = A.editingSlider;
+    int want = gForceLod >= 0 ? gForceLod : dragging ? 3 : 0;
     // generated bodies: during a drag every frame bends the body generated for the spec from before the drag
     static Spec settled = A.spec;
     static bool haveSettled = false;
@@ -994,10 +1075,8 @@ static void regenerateIfNeeded() {
         return;
     }
     // send the newest state; a finer LOD is asked for once the slider is let go
-    if (A.dirty || (A.shownLod > want && gPendingLod != want)) {
+    if (A.dirty || ((A.shownLod > want || gPendingLod > want) && gPendingLod != want)) {
         gBuild.submit(A.spec, want, ++gSerial, base);
-        if (gSubmitT.size() <= gSerial) gSubmitT.resize(gSerial + 1, 0.0);
-        gSubmitT[gSerial] = now();
         gPendingLod = want;
         A.dirty = false;
     }
@@ -1006,17 +1085,17 @@ static void regenerateIfNeeded() {
     {
         std::lock_guard<std::mutex> g(gBuild.m);
         if (gBuild.hasRes && gBuild.resSerial > gShownSerial) {
-            A.mesh = std::move(gBuild.res);
+            std::swap(A.mesh, gBuild.res);
             gBuild.hasRes = false;
             gShownSerial = gBuild.resSerial;
             A.shownLod = gBuild.resLod;
             A.genMs = gBuild.resMs;
+            A.lastLatency = now() - gBuild.resTime;
             if (!gBuild.resErr.empty()) say("Far takılamadı: " + gBuild.resErr);
             got = true;
         }
     }
     if (got) {
-        if (gShownSerial < gSubmitT.size()) A.lastLatency = now() - gSubmitT[gShownSerial];
         if (A.region >= 0) markRegion(A.mesh, A.region);
         A.R.setVehicle(A.mesh);
         if (gShownSerial == gSerial) gPendingLod = -1;
@@ -1026,12 +1105,12 @@ static void updateStats() {
     if (!A.sync) {
         {
             std::lock_guard<std::mutex> g(gStats.m);
-            if (gStats.hasRes) {
+            if (gStats.hasRes && gStats.resGen == gStats.gen.load()) {
                 std::memcpy(A.lodTris, gStats.tris, sizeof(A.lodTris)); std::memcpy(A.lodMs, gStats.ms, sizeof(A.lodMs));
                 A.vmeshBytes = gStats.vmesh; A.glbBytes = gStats.glb; gStats.hasRes = false;
             }
         }
-        if (!A.statsDirty || now() - A.lastEdit < 0.6 || A.editingSlider) return;
+        if (!A.statsDirty || now() - A.lastEdit < 0.6 || A.editingSlider || gShownSerial != gSerial) return;
         A.statsDirty = false;
         gStats.submit(A.spec);
         return;
@@ -1048,11 +1127,59 @@ static void updateStats() {
     }
 }
 
+// On a cache miss generate the bodies once and use a shared baked donor for wheel cards.
+static void loadThumbnails(uint32_t kitKey) {
+    constexpr int width = 400, bodyH = 225, wheelH = 248;
+    const int bodies = kitBodyCount(*A.kit), wheels = kitWheelCount(*A.kit);
+    const std::string file = A.outDir + (gRuntimeBody ? "/thumb-gen-v1-" : "/thumb-kit-v1-") +
+                             std::to_string(kitKey) + ".rgba";
+    std::vector<uint8_t> data;
+    const size_t bytes = size_t(width) * 4 * (bodyH * bodies + wheelH * wheels);
+    if (readFile(file, data) && data.size() == bytes) {
+        const uint8_t* ptr = data.data();
+        for (int i = 0; i < bodies + wheels; ++i) {
+            const int h = i < bodies ? bodyH : wheelH;
+            unsigned tex;
+            glGenTextures(1, &tex);
+            glBindTexture(GL_TEXTURE_2D, tex);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, ptr);
+            (i < bodies ? A.thumbs : A.wheelThumbs).push_back(tex);
+            ptr += size_t(width) * h * 4;
+        }
+        return;
+    }
+    data.resize(bytes);
+    uint8_t* ptr = data.data();
+    Camera tc; tc.yaw = 0.80f; tc.pitch = 0.10f; tc.dist = 8.4f; tc.fov = 30.f; tc.target[1] = 0.62f;
+    GenOptions o; o.lod = 2; o.runtimeBody = gRuntimeBody;
+    for (int i = 0; i < kitBodyCount(*A.kit); ++i) {
+        auto m = assemble(*A.kit, factorySpec(*A.kit, i), o);
+        A.thumbs.push_back(A.R.renderThumbnail(m, width, 225, tc, 0, ptr));
+        ptr += width * 225 * 4;
+        glfwPollEvents();
+    }
+    o.runtimeBody = false;
+    Spec ws = factorySpec(*A.kit, std::min(3, kitBodyCount(*A.kit) - 1));
+    ws.set(P_PAINT_R, 0.30f); ws.set(P_PAINT_G, 0.31f); ws.set(P_PAINT_B, 0.32f);
+    for (int w = 0; w < kitWheelCount(*A.kit); ++w) {
+        ws.seti(P_WHEEL, w);
+        auto m = assemble(*A.kit, ws, o);
+        Camera wc; wc.yaw = 1.5708f; wc.pitch = 0.02f; wc.dist = 1.75f; wc.fov = 30.f;
+        wc.target[0] = m.wheels[0].pos[0]; wc.target[1] = m.wheels[0].pos[1]; wc.target[2] = m.wheels[0].pos[2];
+        A.wheelThumbs.push_back(A.R.renderThumbnail(m, width, 248, wc, 0, ptr));
+        ptr += width * 248 * 4;
+        glfwPollEvents();
+    }
+    writeFile(file, data.data(), bytes);
+}
+
 int main(int argc, char** argv) {
     std::vector<std::string> shotSets;
     std::string shotPath, vvehPath;
     int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900;
-    bool selfTest = false, noUI = false, customCam = false;
+    bool selfTest = false, noUI = false, customCam = false, seeded = false;
     int benchFrames = 0;   // --bench N: drag two sliders for N frames, report frame times and edit-to-screen delay
     float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f; float cliTarget[3] = {0, -1, 0};
     int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f; bool shotLampFit = false;
@@ -1071,6 +1198,10 @@ int main(int argc, char** argv) {
         else if (a == "--lights") A.rs.lightsOn = true;
         else if (a == "--lod" && i + 1 < argc) gForceLod = std::max(0, std::min(3, std::atoi(argv[++i])));
         else if (a == "--brake") A.rs.brake = true;
+        else if (a == "--reverse") A.rs.reverse = true;
+        else if (a == "--hazards") A.rs.hazards = true;
+        else if (a == "--design" && i+1<argc) A.design=std::atoi(argv[++i]);
+        else if (a == "--seed" && i+1<argc) { seeded=true; A.randSeed=uint32_t(std::strtoul(argv[++i],nullptr,10)); }
         else if (a == "--doors" && i + 1 < argc) A.doorGoal = float(std::atof(argv[++i]));
         else if (a == "--hood" && i + 1 < argc) A.hoodGoal = float(std::atof(argv[++i]));
         else if (a == "--trunk" && i + 1 < argc) A.trunkGoal = float(std::atof(argv[++i]));
@@ -1084,11 +1215,12 @@ int main(int argc, char** argv) {
         else if (a == "--set" && i + 1 < argc) shotSets.push_back(argv[++i]);
         else if (a == "--far" && i + 1 < argc) shotLamp = std::atoi(argv[++i]);
         else if (a == "--far-seed" && i + 1 < argc) shotLampSeed = std::atoi(argv[++i]);
-        else if (a == "--lights") A.rs.lightsOn = true;
-        else if (a == "--lod" && i + 1 < argc) gForceLod = std::max(0, std::min(3, std::atoi(argv[++i])));
         else if (a == "--far-tak") shotLampFit = true;
         else if (a == "--scroll" && i + 1 < argc) gShotScroll = float(std::atof(argv[++i]));
     }
+    if (A.design < -1 || A.design >= designCount()) return 2;
+    if (benchFrames > 0 && (gForceLod >= 0 || !shotPath.empty() || shotTab == kTabLamp)) return 2;
+    if (!seeded && shotPath.empty()) A.randSeed = uint32_t(std::chrono::steady_clock::now().time_since_epoch().count());
     if (!glfwInit()) return 1;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -1102,7 +1234,7 @@ int main(int argc, char** argv) {
     glfwMakeContextCurrent(A.win);
     glfwSwapInterval(benchFrames > 0 ? 0 : 1);   // the benchmark keeps 60 frames a second by itself; waiting for the screen as well would count twice
     if (!vglLoad((void* (*)(const char*))glfwGetProcAddress)) { std::fprintf(stderr, "OpenGL işlevleri yüklenemedi\n"); return 1; }
-    if (shotPath.empty()) glfwMaximizeWindow(A.win);
+    if (shotPath.empty() && !benchFrames) glfwMaximizeWindow(A.win);
     std::string err;
     if (!A.R.init(&err)) { std::fprintf(stderr, "Renderer: %s\n", err.c_str()); return 1; }
     A.outDir = exeDir() + "/araclar";
@@ -1126,14 +1258,16 @@ int main(int argc, char** argv) {
     ImGui_ImplGlfw_InitForOpenGL(A.win, true);
     ImGui_ImplOpenGL3_Init("#version 330");
 
+    uint32_t kitKey = 2166136261u;
     {
         std::vector<uint8_t> kb;
         if (readFile(exeDir() + "/valtorre.vkit", kb)) A.kit = loadKit(kb.data(), kb.size(), &A.kitError);
         else if (readFile("valtorre.vkit", kb)) A.kit = loadKit(kb.data(), kb.size(), &A.kitError);
         else A.kitError = "Dosya okunamadı: " + exeDir() + "/valtorre.vkit";
+        if (!noUI) for (auto byte : kb) kitKey = (kitKey ^ byte) * 16777619u;
     }
     A.sync = !shotPath.empty();
-    if (A.kit && !A.sync) { gBuild.start(A.kit); gStats.start(A.kit); }
+    if (A.kit && !A.sync) { prioritizeEditorInput(); gBuild.start(A.kit); gStats.start(A.kit); }
     if (!A.kit) {
         std::fprintf(stderr, "valtorre.vkit: %s\n", A.kitError.c_str());
         while (!glfwWindowShouldClose(A.win) && shotPath.empty()) {
@@ -1154,29 +1288,17 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    // body and wheel thumbnails
-    if (!noUI) {
-        Camera tc; tc.yaw = 0.80f; tc.pitch = 0.10f; tc.dist = 8.4f; tc.fov = 30.f; tc.target[1] = 0.62f;
-        GenOptions o; o.lod = 1; o.runtimeBody = gRuntimeBody;
-        for (int i = 0; i < kitBodyCount(*A.kit); ++i) {
-            auto m = assemble(*A.kit, factorySpec(*A.kit, i), o);
-            A.thumbs.push_back(A.R.renderThumbnail(m, 400, 225, tc, 0));
-        }
-        Spec ws = factorySpec(*A.kit, std::min(3, kitBodyCount(*A.kit) - 1));
-        ws.set(P_PAINT_R, 0.30f); ws.set(P_PAINT_G, 0.31f); ws.set(P_PAINT_B, 0.32f);
-        for (int w = 0; w < kitWheelCount(*A.kit); ++w) {
-            ws.seti(P_WHEEL, w);
-            auto m = assemble(*A.kit, ws, o);
-            Camera wc; wc.yaw = 1.5708f; wc.pitch = 0.02f; wc.dist = 1.75f; wc.fov = 30.f;
-            wc.target[0] = m.wheels[0].pos[0]; wc.target[1] = m.wheels[0].pos[1]; wc.target[2] = m.wheels[0].pos[2];
-            A.wheelThumbs.push_back(A.R.renderThumbnail(m, 400, 248, wc, 0));
-        }
-    }
+    if (!noUI) loadThumbnails(kitKey);
 
-    A.spec = factorySpec(*A.kit, shotPreset >= 0 ? shotPreset : 0);
+    A.spec = seeded ? randomSpec(*A.kit,A.randSeed,A.design) :
+             A.design>=0 ? designSpec(*A.kit,A.design) : factorySpec(*A.kit, shotPreset >= 0 ? shotPreset : 0);
     if (!vvehPath.empty()) {
         std::vector<uint8_t> vb; std::string verr;
-        if (readFile(vvehPath, vb)) loadSpec(vb.data(), vb.size(), A.spec, &verr);
+        if (!readFile(vvehPath, vb) || !loadSpec(vb.data(), vb.size(), A.spec, &verr)) {
+            std::fprintf(stderr, "%s: %s\n", vvehPath.c_str(), verr.c_str());
+            gBuild.stop(); gStats.stop();
+            return 2;
+        }
     }
     A.activePreset = A.spec.geti(P_BODY);
     if (shotTab >= 0) A.tab = shotTab;
@@ -1189,7 +1311,8 @@ int main(int argc, char** argv) {
     A.camGoal = A.cam;
     if (shotLamp >= 0) { L.spec = lampTemplate(shotLamp); L.tmpl = shotLamp; }
     else if (shotLampSeed >= 0) L.spec = randomLamp(uint32_t(shotLampSeed));
-    else { L.spec = lampTemplate(6); L.tmpl = 6; }
+    else if (!A.spec.lamp.empty() && loadLamp(A.spec.lamp.data(),A.spec.lamp.size(),L.spec)) L.tmpl=-1;
+    else { L.tmpl=std::min(A.spec.geti(P_HEADLAMP), lampTemplateCount()-1); L.spec=lampTemplate(L.tmpl); }
     if (shotLampFit) { A.spec.lamp = saveLamp(L.spec); A.spec.seti(P_HEADLAMP, kitModCount(*A.kit, MS_HEADLAMP)); }
 
     if (selfTest) {
@@ -1260,8 +1383,8 @@ int main(int argc, char** argv) {
                 if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Z) && !L.undo.empty()) { L.redo.push_back(L.spec); L.spec = L.undo.back(); L.undo.pop_back(); lampChanged(); }
                 if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Y) && !L.redo.empty()) { L.undo.push_back(L.spec); L.spec = L.redo.back(); L.redo.pop_back(); lampChanged(); }
                 if (ctrl && ImGui::IsKeyPressed(ImGuiKey_S)) lampSave();
-            } else if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Z) && !A.undo.empty()) { A.redo.push_back(A.spec); A.spec = A.undo.back(); A.undo.pop_back(); changed(); }
-            if (A.tab != kTabLamp && ctrl && ImGui::IsKeyPressed(ImGuiKey_Y) && !A.redo.empty()) { A.undo.push_back(A.spec); A.spec = A.redo.back(); A.redo.pop_back(); changed(); }
+            } else if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Z) && !A.undo.empty()) { A.redo.push_back(A.spec); A.spec = A.undo.back(); A.undo.pop_back(); A.design = -1; syncDesignLamp(); changed(); }
+            if (A.tab != kTabLamp && ctrl && ImGui::IsKeyPressed(ImGuiKey_Y) && !A.redo.empty()) { A.undo.push_back(A.spec); A.spec = A.redo.back(); A.redo.pop_back(); A.design = -1; syncDesignLamp(); changed(); }
             if (A.tab != kTabLamp && ctrl && ImGui::IsKeyPressed(ImGuiKey_S)) exportVveh();
         }
         if (A.turntable) A.camGoal.yaw += dt * 0.35f;
@@ -1297,7 +1420,9 @@ int main(int argc, char** argv) {
             if (bf == 0 && (now() < rest || gShownSerial != gSerial || A.shownLod != 0)) { regenerateIfNeeded(); updateStats(); bt = now(); }
             else {
             if (bf > 1 && bf <= benchFrames) work.push_back((now() - bt) * 1000.0);
-            while (bf <= benchFrames && now() - bt < 1.0 / 60) std::this_thread::yield();   // a sleep lasts 15 ms on Windows
+            // A timer for the bulk of the simulated refresh interval avoids handing
+            // the rest of our time slice to a busy worker on each yield.
+            if (bf <= benchFrames) waitForFrame(bt + 1.0/60);
             double tnow = now();
             if (bf > 0 && bf <= benchFrames) ft.push_back((tnow - bt) * 1000.0);
             if (bf == 0) { A.R.resetGpuMs(); lastShown = gShownSerial; }   // leave the thumbnails and the first build out
@@ -1320,6 +1445,12 @@ int main(int argc, char** argv) {
                 std::printf("bench: sürüklerken %d araç ekrana geldi, düzenlemeden ekrana gecikme ort %.0f ms, %%95 %.0f ms\n", shownCount, 
                             [&] { double a = 0; for (double x : lat) a += x; return lat.empty() ? 0 : a / lat.size(); }(), pc(lat, 0.95));
                 std::printf("bench: bırakınca LOD0 %.0f ms sonra ekranda\n", (tnow - settleT) * 1000.0);
+                std::printf("bench: p99 %.2f ms, >20ms %zu, >33.33ms %zu, >50ms %zu\n", pc(ft,0.99),
+                    size_t(ft.end()-std::upper_bound(ft.begin(),ft.end(),20.0)),
+                    size_t(ft.end()-std::upper_bound(ft.begin(),ft.end(),1000.0/30)),
+                    size_t(ft.end()-std::upper_bound(ft.begin(),ft.end(),50.0)));
+                std::printf("bench: is p99 %.2f ms, max %.2f ms, >16.67ms %zu\n", pc(work,0.99),
+                    work.empty() ? 0.0 : work.back(),size_t(work.end()-std::upper_bound(work.begin(),work.end(),1000.0/60)));
                 std::printf("bench: GPU kare süresi ort %.2f ms\n", A.R.gpuMs());
                 break;
             }
@@ -1332,7 +1463,13 @@ int main(int argc, char** argv) {
         if (!noUI) {
             float left = kLeftPanelW * A.ui + 28 * A.ui, right = kRightPanelW * A.ui + 28 * A.ui;
             float cx = (left + (W - right)) * 0.5f;
-            A.cam.shiftX = (cx / W) * 2.f - 1.f;
+            // The projection stores the negative NDC shift. Keep picking in the same view.
+            A.cam.shiftX = 1.f - 2.f * cx / std::max(1,W);
+            if (!customCam && A.tab != kTabLamp) {
+                const float freeWidth = std::max(0.48f*H, W-left-right);
+                A.cam.fov = 2.f * std::atan(std::tan(A.camGoal.fov * 0.00872664626f) *
+                    std::max(1.f, 1.08f*H/freeWidth)) * 57.2957795f;
+            }
         } else {
             A.cam.shiftX = 0.f;
         }
@@ -1351,6 +1488,8 @@ int main(int argc, char** argv) {
         glfwSwapBuffers(A.win);
     }
     gBuild.stop(); gStats.stop();
+    if (!A.thumbs.empty()) glDeleteTextures(int(A.thumbs.size()), A.thumbs.data());
+    if (!A.wheelThumbs.empty()) glDeleteTextures(int(A.wheelThumbs.size()), A.wheelThumbs.data());
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

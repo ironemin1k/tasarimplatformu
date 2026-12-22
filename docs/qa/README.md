@@ -1,0 +1,199 @@
+# Araç Stüdyosu doğrulama raporu
+
+**Durum**
+
+Editör 26 sınıftan tekrarlanabilir araç üretiyor. Far, stop, gövde, dışa aktarma ve hasar kontrolleri aşağıda ayrı ayrı gösteriliyor. Model sadakati ve açık dünya performansı hâlâ doğrulanmadı. Görselleri doğrudan editör ve Vulkan örneği üretti. Görüntülere sonradan rötuş yapılmadı.
+
+[Karşılaştırma için 24 düzenlenebilir araç tarifi](recipes/) · [Eski sürümdeki tüm kayıtlar](once.csv) · [CTest](ctest.txt) · [Vulkan ölçümleri](vulkan.txt) · [12 araç aynı sahnede](fleet.txt)
+
+## Nasıl denenir
+
+1. Kök klasördeki `AracStudyosu.exe` dosyasını yanındaki `valtorre.vkit` ile çalıştırın.
+2. **Gövde → Yeni tasarım** bölümünde sınıf seçince örnek açılır. **Rastgele araç üret** aynı sınıfın oranlarını ve uyumlu parça gruplarını değiştirir. **Tüm sınıflar** seçiliyken gövde de değişir. **Tekrar üret** düğmesi aynı sınıf ve aynı tohumla aynı tarifi kurar. **Örnek** temel tasarıma döner.
+3. **Parçalar** bölümünde kaporta panellerini ve kırık camı gösterebilirsiniz. Arka yüz bölümünde dörtlü ve geri vites, alt çubukta far ve fren bulunur. Elle parça seçimi serbesttir. Sınıf kuralları rastgele üretime uygulanır.
+4. **Kaydet** tarifi saklar. Pişmiş mesh ve GLB dışa aktarma sağlam aracı tam ayrıntıyla kurar. Parçalanma görünümü kaydı değiştirmez. [Çalıştırılabilir dosyanın kendi testi](editor-smoke.txt) kayıt, yükleme, iki dışa aktarma, bölge seçimi ve 13 far şablonunu kapsar.
+
+![Editör içinde minibüs](ui6.png)
+
+## Görsel karşılaştırma
+
+| Konu | Önce | Güncel |
+|---|---|---|
+| Ön far | ![Önceden far](head0.png) | ![Projektör ve hücreler](head2.png) |
+| Stop ve bagaj | ![Merkeze toplanan yansıma](back0.png) | ![Ayrı optikler ve düzeltilmiş yüzey normalleri](back2.png) |
+| Fastback | ![Önceki kuyruk](gt0.png) | ![Yeni arka hat](gt1.png) |
+| Minibüs | ![Önceki minibüs](van0.png) | ![Yeni kapak ve tampon](van1.png) |
+| 1903024754 tohumu | ![Spor araçta ticari ayna](legacy1.png) | ![Yeni üreticinin seçtiği GT](random1.png) |
+
+Son satırda üretim kuralı gövdeyi de değiştirir. Diğer satırlar ilgili profil ve geometri değişikliklerini birlikte gösterir. Özellikle ön çamurluk ve tampon geçişinde bazı açılardan hâlâ sert yansımalar görülüyor. Minibüsün camı ve klasik otomobillerin burunları daha fazla tasarım çalışması gerektiriyor.
+
+| Gece, fren, dörtlü ve geri vites | Rastgele tasarım, tohum 1234 |
+|---|---|
+| ![Stop kanalları](lampNight.png) | ![GT örneği](seed1234.png) |
+
+## Hata kayıtları
+
+[Denetim özeti](roadtest.txt) ve [2.979 satırlık CSV](once.csv) temel sürüm `82a5790` için iki başlangıç tohumu kullanır. İlk akışta 1.400 araç, ikinci akışta 360 araç üretildi. 1.656 farklı tohumda en az bir kayıt var. Önem derecelerini bu çalışma için belirledim. Her satır bir tarifte tek kontrolün başarısızlığını temsil eder. Aynı neden çok sayıda araçta görülüyor. 750 bağımsız yazılım kusuru tespit edilmiş sayılmaz.
+
+| Önem | Kontrol | Kayıt |
+|---|---|---:|
+| Büyük | Bir veya iki tarafta geçerli üçgenli fren ışığı kanalı eksik | 299 |
+| Orta | Arka konum ışığı eksik | 608 |
+| Orta | Arka sinyal eksik | 562 |
+| Orta | Geri vites ışığı iki tarafta da eksik | 1.195 |
+| Küçük | Ayna ağında sıfır alanlı üçgen | 315 |
+
+Toplam 299 büyük, 2.365 orta ve 315 küçük kayıt var. Işık maskesinde 1 sol, 2 sağ, 3 iki taraf, 0 hiçbir taraf demektir. Ayna satırındaki değer üçgen sayısıdır. Işık testleri gerçekten atanmış malzemeyi ve sıfırdan büyük yüzey alanını denetler. Işık dağılımı, görünürlük açısı ve fotometrik doğruluk ölçülmedi.
+
+- İkinci akıştaki 360 eski tarifin 335'inde bulgu vardı. Aynı tarifler yeni geometri koduyla yeniden kurulduğunda 0 bulgu çıktı. İlk 1.400 eski tarifin tamamı yeniden çalıştırılmadı.
+- Yeni üreticide 400 rastgele araç LOD2 seviyesinde kuruldu. Kayıt, sonlu koordinatlar, geçerli indeksler, panel ezikleri, montaj, lamba kanalları, ayna üçgenleri ve seçili sınıf kurallarında 0 bulgu çıktı. Tarama süreleri diğer testlerle örtüştüğü için hız karşılaştırmasına uygun değil.
+- LOD3 taramasında [ilk 12 araçtan üçünde](distant-before.csv) tampon ve marşpiyelde, yüzey normalleriyle aynı doğrultuya yaklaşan kenarlar bulundu. İkinci sadeleştirme artık boyalı tamponu koruyor. Tekerlek açıklıklarında panel sınırlarının ve keskin dönüşlerin örnek aralığı sınırlandı. Aynı ilk 12 aracı da kapsayan 100 araçlık tekrarda 0 bulgu çıktı. Kenarın uzunluk eşiği 12 mm, iki uçtaki normalle mutlak iç çarpım eşiği 0,85.
+- [6.656 tarif denemesi](recipes.txt) 26 sınıfta 0–255 tohumlarını kapsıyor. Tekrarlanabilirlik, stil, geçerli modül indeksleri, ayna, kaput, spoyler ve çeşitlilik kontrol edildi. Bu aşamada her tarif için mesh kurulmadı. Paket sayacı özel far yuvasını farklı bir kimlik olarak sayar.
+- [69 far testi](lamp6.txt) kurulum, kısa far, kesişim, açık kenar ve yüzey bütünlüğünü kontrol ediyor. Günlükte bazı tasarımlarda yerleşim sırasında elenen iç parçalar da görülüyor.
+- [24 sınıf testi](cl6.txt) temel tarif, ölçüye uydurma, LOD1 gövde ve pişmiş mesh geri okumasını denetliyor. Konum toleransı her eksende 0,1 mm. Parça, üçgen indeksleri, alt ağlar, menteşe ve ışık bayrakları da karşılaştırılıyor.
+
+## 12 referans sınıfı
+
+Aşağıdaki eşlemeler kullanıcının belirttiği tasarım kıyaslarıdır. Sınıf hedefleri depodaki ölçü tablosundan gelir. Uzunluk, genişlik, yükseklik, dingil mesafesi ve ortalama lastik çapı için analitik tolerans 1,5 cm. Bu kontrol gövde üzerindeki her noktanın gerçek araca uzaklığını ölçmez. Marka modellerinin taramalarıyla veya kalibre edilmiş silüetleriyle eşleştirme yapılmadı. Örnekler markasızdır. Küçük görseller editörün OpenGL görünümünü gösterir.
+
+| Örnek | Örnek |
+|---|---|
+| **12 · Lamborghini Huracán**<br>[Kama hiper spor](recipes/kama_spor.vveh)<br>![Kama hiper spor](kama_spor.png) | **13 · Aston Martin DB11**<br>[Büyük GT](recipes/buyuk_gt.vveh)<br>![Büyük GT](buyuk_gt.png) |
+| **14 · Alfa Romeo Giulia**<br>[Spor sedan](recipes/spor_sedan.vveh)<br>![Spor sedan](spor_sedan.png) | **15 · Jaguar E-Type**<br>[Uzun burunlu klasik](recipes/uzun_burun_klasik.vveh)<br>![Uzun burunlu klasik](uzun_burun_klasik.png) |
+| **16 · Maserati GranTurismo**<br>[İtalyan GT](recipes/italyan_gt.vveh)<br>![İtalyan GT](italyan_gt.png) | **17 · Dodge Charger**<br>[Klasik muscle](recipes/klasik_muscle.vveh)<br>![Klasik muscle](klasik_muscle.png) |
+| **18 · Subaru WRX STI**<br>[Ralli sedanı](recipes/ralli_sedan.vveh)<br>![Ralli sedanı](ralli_sedan.png) | **19 · Mazda RX-7**<br>[Hafif rotor motorlu coupé](recipes/hafif_kupe.vveh)<br>![Hafif rotor motorlu coupé](hafif_kupe.png) |
+| **20 · Volvo 240**<br>[80'ler köşeli wagon](recipes/koseli_wagon.vveh)<br>![80'ler köşeli wagon](koseli_wagon.png) | **21 · Land Rover Defender**<br>[Köşeli arazi](recipes/koseli_arazi.vveh)<br>![Köşeli arazi](koseli_arazi.png) |
+| **22 · Jeep Wrangler**<br>[Kısa arazi](recipes/kisa_arazi.vveh)<br>![Kısa arazi](kisa_arazi.png) | **23 · Chevrolet Corvette**<br>[Önden motorlu modern spor](recipes/modern_spor.vveh)<br>![Önden motorlu modern spor](modern_spor.png) |
+
+## Vulkan ölçümleri
+
+Windows ve MSVC Release, Ryzen 5 3500X ve RTX 5060 Ti. Örnek sahnede kamera tam tur döner. Her test önce 24 kare ısınır. Zamanlayıcı komut kaydından GPU bitiş sinyaline kadar çalışır. Görüntüye aktarma ve PNG kaydı ayrı bir karede yapılır. Araç üretimi, veri yükleme ve Vulkan başlatma kare süresine dahil değildir. Arka planda derleme ve başka testler de çalıştığından özellikle kurulum süreleri değişebilir.
+
+İlk kamera turu günlüklerinde `materials` etiketi birleştirilen alt ağ sayısını gösteriyordu. Sonraki sürüm bu etikette malzeme tablosunun boyutunu veriyor. LOD3 toplu sahnesinde 849 alt ağ ve 1.244 malzeme kaydı bulunuyor. Hareketli parça desteği eklendikten sonra aynı sabit sahnenin PNG çıktısı öncekiyle bayt düzeyinde eşleşti.
+
+### Her seferinde tek araç
+
+1280 × 720, 4× MSAA, LOD1, araç başına 240 kare. Tabloda süreler ms, geometri belleği MiB cinsinden. Kurulum sütunu yalnız araç üretimi ve geometriyi tek tampon için birleştirmeyi kapsar. Yükleme sütunu ara tamponlar, GPU aktarımı ve ilk beklemeyi ölçer.
+
+| Tasarım | Üçgen | Kurulum | Bellek | Yükleme | p50 | p99 | En uzun |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Kama hiper spor | 489961 | 1212,8 | 16,54 | 8,31 | 0,230 | 0,368 | 0,422 |
+| Büyük GT | 510806 | 1172,3 | 17,31 | 6,69 | 0,260 | 0,486 | 0,577 |
+| Spor sedan | 570088 | 1192,8 | 19,04 | 7,65 | 0,273 | 0,790 | 0,855 |
+| Uzun burunlu klasik | 290499 | 476,9 | 10,16 | 5,19 | 0,205 | 0,317 | 0,342 |
+| İtalyan GT | 493855 | 1112,5 | 16,86 | 6,50 | 0,246 | 0,434 | 0,536 |
+| Klasik muscle | 506032 | 1042,4 | 16,45 | 7,02 | 0,255 | 0,460 | 0,480 |
+| Ralli sedanı | 600425 | 1322,1 | 20,59 | 9,30 | 0,256 | 0,384 | 0,477 |
+| Hafif rotor motorlu coupé | 479484 | 978,8 | 16,30 | 7,69 | 0,240 | 0,423 | 0,513 |
+| 80'ler köşeli wagon | 474437 | 960,2 | 16,32 | 6,82 | 0,235 | 0,366 | 0,457 |
+| Köşeli arazi | 548322 | 1193,6 | 17,88 | 7,02 | 0,276 | 0,467 | 0,541 |
+| Kısa arazi | 471186 | 802,9 | 15,78 | 5,94 | 0,239 | 0,427 | 0,542 |
+| Önden motorlu modern spor | 516829 | 1364,6 | 17,25 | 7,56 | 0,238 | 0,442 | 0,600 |
+
+[Ham günlükteki](vulkan.txt) 2.880 karenin tamamı 16,67 ms'nin altında kaldı. En uzun kare 0,855 ms sürdü.
+
+| İlk Vulkan stüdyosu | Güncel Vulkan stüdyosu |
+|---|---|
+| ![İlk Vulkan stüdyosu](vk-kama_spor.png) | ![Dört örnekli kenar yumuşatma, zemin ve yeni yansımalar](vk7.png) |
+
+### Aynı sahnede 12 araç
+
+![12 sınıf, tek kamera ve Vulkan geçişi](fleet2.png)
+
+[Son koşuda](fleet.txt) 12 sabit araç aynı anda görünür. 1920 × 1080 çözünürlükte, 4× MSAA açıkken, her ayrıntı düzeyinde 24 ısınma karesinin ardından dönen kamerayla 360 kare ölçüldü. Süreler ms, bellek MiB cinsindendir. Bellek sütunu yalnız köşe ve indeks tamponlarını kapsar.
+
+| Düzey | Üçgen | Bellek | Kurulum | Yükleme | p50 | p95 | p99 | En uzun | 16,67 ms üzeri |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [LOD2](fleet2.png) | 2.918.185 | 101,26 | 7.103,18 | 32,14 | 0,835 | 0,899 | 1,007 | 1,078 | 0/360 |
+| [LOD3](fleet3.png) | 2.455.127 | 89,32 | 7.800,61 | 29,47 | 0,739 | 0,951 | 1,081 | 1,198 | 0/360 |
+
+İlk karşılaştırmada kamera, araçlar ve çizim komutları sabit tutuldu. [İşlemcinin erişebildiği tamponlarda](host-memory.txt) LOD2 ortanca kare süresi 23,162 ms, p99 30,130 ms ve 16,67 ms'yi aşan kare sayısı 360 idi. [Aynı veriyi ekran kartının yerel belleğine taşıyınca](device-memory.txt) ortanca 0,876 ms, p99 1,107 ms ve aşım sayısı 0 oldu. İki LOD2 görüntüsünün SHA-256 değeri aynıydı (`0F1374A7A5CE167AC501FA91FF08971425F252DEDEEA2990BD8A98FD13B30E47`).
+
+Bu karşılaştırmadan sonra kamera geri çekildi ve LOD3'te kaput ile tampon yansımalarını bozan sadeleştirme azaltıldı. Bunun maliyeti daha fazla üçgen ve bellek oldu. LOD3'ün en yavaş kareleri artık LOD2'den biraz daha uzun sürüyor. Kurulum ve yükleme tek kare bütçesinin üzerinde. Hazır araçların ekransız çizim süresi açık dünyada kesintisiz araç yüklemeyi veya ekrana sunum hızını kanıtlamaz.
+
+## Parçalanma ve oyuna bağlama
+
+![Editörün parça ve kırık cam görünümü](damage.png)
+
+[12 tasarımın hasar sonuçları](refdamage.txt) ve [20 gövde/stil denemesi](damage6.txt) farklı test kümeleridir. LOD1 üzerinde 12 örnekte araç başına 20–26 parça, 43–49 dışbükey çarpışma gövdesi ve 4–8 cam üretildi. En büyük çarpışma gövdesi sapması 15,5 mm. Kütleler ve kopma eşikleri başlangıç değerleridir. Gerçek bir çarpışmayla kalibre edilmedi.
+
+**Yükleme sırasında** aynı tarif ve ayrıntı düzeyi için geometri, hasar grupları ve istenirse kırık camı önceden üretin. Çalışan örnekler `tools/damagetest.cpp` ve `sample/vulkan_sample.cpp` içinde. Her fizik nesnesinin kendi bağlantı ve cam durumu olmalı.
+
+```cpp
+vg::GenOptions options;
+options.runtimeBody = true;
+options.lod = 1;
+auto mesh = vg::assemble(*kit, spec, options);
+auto pieces = vg::buildDamage(mesh);
+auto panes = vg::prepareGlass(mesh);
+vg::DamageState joints(pieces);
+vg::GlassState glass(panes);
+```
+
+**Fizik adımında** her bağlantının çözücüden gelen toplam tepki itkisinin büyüklüğünü N·s ve adım süresini saniye cinsinden bir kez iletin. Aynı darbenin toplamını her cıvataya uygulamak eşiği yapay biçimde aşar.
+
+```cpp
+auto event = joints.applyImpulse(pieceIndex, jointIndex, impulseNs, dt);
+if (event != vg::BreakEvent::Unchanged) {
+    // Oyun motorundaki bu bağlantıyı kaldır.
+}
+if (event == vg::BreakEvent::Detached) {
+    // Son bağlantı da koptu. Alt parçalar kendi taşıyıcısına bağlı kalır.
+}
+if (const auto* broken = glass.breakPane(paneIndex)) {
+    // Bu örnekte sağlam camı gizle ve önceden yüklenmiş kırıkları etkinleştir.
+}
+```
+
+Hazır cam geometrisi aynı tarifi kullanan araçlarda paylaşılır. `breakPane` her cam için bir kez sonuç verir. Aynı anda başka araçların camı sağlam kalır. Hazırlama 44–119 ms, hasar gövdelerini kurma 228–500 ms sürdü. Günlükteki mikrosaniyelik ölçüm yalnız durum sıfırlama ve işaretlemeyi kapsar. Çizim, GPU yüklemesi ve fizik nesnesi oluşturma buna dahil değildir. İsabet yerine özgü kırık gerekiyorsa `shatterPane` kullanılır. Bu koşudaki en uzun tek cam üretimi 28 ms, önceki eşzamanlı testlerde daha uzun süreler de görüldü.
+
+### Vulkan ile kopma anı
+
+| Sağ ön kapı sağlam | Aynı kamera, kopmadan yaklaşık 0,21 saniye sonra |
+|---|---|
+| ![Sağ ön kapı ve yan cam](intact.png) | ![Kopan kapı, ayna ve cam kırıkları](impact.png) |
+
+[`sample/impact_test.h`](../../sample/impact_test.h) geometriyi birleştirmeden önce sağ ön kapıyı, ona bağlı parçaları ve yan camın üçgenlerini ayırır. Kapıdaki boyalı sac, camın baskılı kenarı ve saydam kısımlar kendi malzemelerini korur. Kırıklar başta yüklenir. Kapının son bağlantısı koptuğunda ayna kapıyla birlikte hareket eder. Cam kırıldığı anda sağlam yüzey gizlenir. Her kırık kendi kütle merkezi çevresinde döner. Değişen konum ve yön için GPU'ya adım başına parça başına 48 bayt gönderilir.
+
+240 karelik her koşu 60 adımlık dört tekrardan oluşur. 120 Hz fizik adımında ilk 20 adım sağlam geçer. 21. adımda her bağlantıya kendi kopma eşiğinin %125'ine karşılık gelen bir test itkisi uygulanır. Kırılma, görünürlük, dönüşümler, komut kaydı ve GPU'nun işi bitirmesi kare süresine dahildir. Görsel için sonradan alınan kare ölçüme girmez. Spor sedanda üç bağlantı, kapı, ayna ve önceden hazırlanmış 124 kırık var.
+
+[12 profilin Vulkan kaydı](impact.txt) tek seferde bir araçla, 1280 × 720, LOD1 ve 4× MSAA kullanılarak alındı. Başta spor sedan için bir sağlam kontrol koşusu var. Hasar koşularında araç başına 72–317 kırık, 3.600–15.360 bayt dönüşüm verisi ve dört kopma anı vardı. 48 kopma karesinin en uzunu köşeli arazide 0,425 ms sürdü. Profillerin p99 süreleri 0,327–0,497 ms arasındaydı. **2.880 karenin birinde 16,67 ms aşıldı.** Klasik muscle örneğinde bir kare 87,272 ms sürdü. Aynı araçta en uzun kopma karesi 0,346 ms idi. İlk ölçüm bu sıçramanın nedenini belirlemedi.
+
+[Aynı klasik muscle aracıyla 14.400 karelik tekrar](impact-long.txt) 240 kopma anı içerdi. Ortanca 0,298 ms, p99 0,404 ms, en uzun kopma karesi 0,882 ms, en uzun kare 2,703 ms oldu. İki koşunun hasar görüntüleri bayt düzeyinde eşleşti. 16,67 ms aşılırsa komut hazırlama, kuyruğa gönderme ve tamamlanmayı bekleme süreleri ayrı kaydediliyor. Uzun denemede sıçrama tekrarlanmadığı için ilk koşudaki 87,272 ms'nin nedeni hâlâ açık.
+
+İlk hız ve açısal hızlar bu test için sabit kurallarla atanıyor. Serbest uçuş yerçekimiyle en fazla saniyenin üçte biri kadar sürüyor. Bir sonraki tekrar için araç sıfırlanıyor. Bu ölçümde çarpışma çözücüsü, zemin teması, araç gövdesinin geri tepmesi, sac ezilmesi, lastik fiziği, trafik, çevre ve ses yok. Oyunda hızlar ve bağlantı tepkileri fizik motorundan gelmeli. Tekerlekler ve diğer hareketli paneller için de `VehicleMesh::parts` ve `wheels` içindeki dönüşümler korunmalı.
+
+## Editörün kare süreleri
+
+[240 karelik sürükleme testi](editor.txt) 1600 × 900 boyutunda arayüz açıkken kaput yüksekliği ve dingil mesafesini değiştiriyor. 60 Hz hedefli zamanlayıcı dahil p95 17,3 ms, p99 21,70 ms, en uzun kare 25,0 ms. 7 kare 20 ms'yi geçti. Zamanlayıcı beklemesi hariç uygulama işinin p99 değeri 11,88 ms ve en uzun süresi 16,06 ms. 138 ara model gösterildi. İsteğin arka planda işlenmek üzere gönderilmesinden modelin ana iş parçacığına alınmasına kadar ortalama 46 ms, p95 54 ms ölçüldü. Bu sonuç fiziksel ekran gecikmesini içermez. Sürgü bırakıldıktan sonra tam ayrıntıya geçiş 1.472 ms sürdü. **Editörde takılmasız kullanım hedefi henüz karşılanmadı.**
+
+[Bir önceki koşuda](editor-before-priority.txt) 38 kare 20 ms'yi geçmişti. İki koşu arasında editörün giriş önceliği, isteğe bağlı istatistik işinin önceliği, OpenGL tampon güncellemeleri ve LOD3 panel örneklemesi değişti. Önceki koşuda 163 ara model gösterildi ve tam ayrıntıya geçiş 1.413 ms sürdü. Bu iki ölçüm her değişikliğin tek başına etkisini ayırmıyor.
+
+## Yeniden çalıştırma
+
+Windows, MSVC, CMake ve Vulkan geliştirme dosyalarıyla proje kökünde çalıştırın. SPIR-V başlığı depoya dahil. Gölgelendirici kaynakları değişirse `python sample/compile_shaders.py` ile yeniden üretilebilir.
+
+```powershell
+cmake -S . -B build -DVG_BUILD_VULKAN_SAMPLE=ON -DVG_BUILD_KIT_TOOLS=ON -DBUILD_TESTING=ON
+cmake --build build --config Release --target AracStudyosu roadtest classtest damagetest lamptest vulkan_sample
+./tools/validate_designs.ps1
+```
+
+Yalnız Vulkan sahneleri için `./tools/validate_designs.ps1 -VulkanOnly` çalışır. Sonuçlar `build/verification` altına yazılır. Tek örnekler için aşağıdaki komutlar kullanılabilir.
+
+```powershell
+./AracStudyosu.exe --design 9
+./AracStudyosu.exe --seed 1903024754
+./AracStudyosu.exe --design 14 --explode 0.5 --noui --shot build/damage.png
+./build/Release/roadtest.exe valtorre.vkit --recipes
+./build/Release/roadtest.exe valtorre.vkit 360 build/replay.csv replay 2 987654321
+./build/Release/roadtest.exe valtorre.vkit 400 build/random.csv new 2 1234
+./build/Release/roadtest.exe valtorre.vkit 100 build/distant.csv new 3 1234
+./build/Release/vulkan_sample.exe valtorre.vkit docs/qa/recipes/kama_spor.vveh build/kama.png 1 240
+./build/Release/vulkan_sample.exe valtorre.vkit fleet build/fleet.png 3 360
+./build/Release/vulkan_sample.exe valtorre.vkit docs/qa/recipes/spor_sedan.vveh build/intact.png 1 240 24 intact
+./build/Release/vulkan_sample.exe valtorre.vkit docs/qa/recipes/spor_sedan.vveh build/impact.png 1 240 24 impact
+./build/Release/vulkan_sample.exe valtorre.vkit docs/qa/recipes/klasik_muscle.vveh build/long.png 1 14400 24 impact
+```
+
+Eski sürümü doğrulamak için ayrı bir `82a5790` kaynak kopyasında `vehgen` derlenir. Güncel `tools/roadtest.cpp` ve `tools/legacy_random.inc` bu kopyanın `tools` klasörüne eklenir. `roadtest.cpp` eski `vehgen` ile ve `VG_BASELINE` derleyici tanımıyla bağlanır. `old` modunda LOD2 ile 1.400 araç için 1234, 360 araç için 987654321 başlangıç tohumu kullanılır. Güncel testte `replay` eski seçim akışını yeni geometriye uygular. `new` aynı başlangıç tohumu dizisiyle yeni tarifler üretir.

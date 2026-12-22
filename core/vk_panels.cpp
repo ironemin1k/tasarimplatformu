@@ -281,7 +281,10 @@ SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array
     if (P.yBand < s.yChin + 0.15f) P.band = false;      // no room below the grille for a bar of its own
     // ---- rear: from the arch up to just below the lamps and the boot opening, then straight across the tail
     P.ry1 = std::min(s.yTail - 0.022f, s.yTrunk - 0.030f);
-    P.ry0 = std::min(s.rR + 0.40f * s.archR, P.ry1);
+    // Continue the shut line along the quarter panel rather than cutting
+    // diagonally through the bumper shelf on a tall van or pickup.
+    P.ry0 = std::min(s.rR + 0.80f*s.archR, std::max(P.ry1-0.045f, s.rR+0.40f*s.archR));
+    P.ry0 = std::min(P.ry0,P.ry1);
     P.rz0 = s.zR - std::sqrt(std::max(0.f, s.archR * s.archR - (P.ry0 - s.rR) * (P.ry0 - s.rR)));
     P.rz1 = std::min(s.zTailCorner, P.rz0 - 0.06f);
     return P;
@@ -308,7 +311,8 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
     else front = [&P, &s, ahead, corner](D3 p) { const Corner c = corner(p); return std::min(std::max(right(P.z0, P.y0, c.z, c.y, p.z, p.y), ahead(p)), p.z - double(s.zF)); };
     split(body, front, M, rim, out[PN_BUMPER_F]);
     Field rear = [&P, &s](D3 p) {
-        double low = smin(right(-P.rz0, P.ry0, -P.rz1, P.ry1, -p.z, p.y), double(P.ry1) - p.y, 0.05);
+        const double u = std::clamp((P.rz0-p.z)/std::max(0.001f,P.rz0-P.rz1),0.0,1.0);
+        double low = P.ry0 + (P.ry1-P.ry0)*u*u*(3-2*u) - p.y;
         return std::min(low, double(s.zR) - p.z);
     };
     split(bed ? *bed : body, rear, M, rim, out[PN_BUMPER_R]);

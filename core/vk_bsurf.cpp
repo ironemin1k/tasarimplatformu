@@ -1138,7 +1138,10 @@ double Body::x_e(double z) const { return np_interp(z, edge_z, edge_x); }
 
 std::pair<double, double> Body::zone(double z) const {
     const double wh = sstep((z - (d.z_cowl - 0.30)) / 0.30);
-    const double wd = sstep(((d.z_blb + 0.25) - z) / 0.25);
+    // Spread the change in deck width over the entire rear quarter of a
+    // liftback. Both the glass foot and the shoulder use these weights.
+    const double fade = d.lid_rear && d.is_hatch ? 0.62 : 0.25;
+    const double wd = sstep(((d.z_blb + fade) - z) / fade);
     const double tot = std::max(1.0, wh + wd);
     return {wh / tot, wd / tot};
 }

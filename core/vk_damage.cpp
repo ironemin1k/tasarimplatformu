@@ -12,6 +12,41 @@
 #include <unordered_map>
 
 namespace vg {
+DamageState::DamageState(const std::vector<DamagePiece>& pieces) {
+    links.reserve(pieces.size());
+    for (const auto& p : pieces) {
+        links.push_back({p.parent, thresholds.size(), p.attach.size(), p.attach.size()});
+        for (const auto& joint : p.attach) thresholds.push_back(joint.breakForce);
+    }
+    broken.resize(thresholds.size());
+}
+void DamageState::reset() {
+    for (auto& link : links) link.remaining = link.count;
+    std::fill(broken.begin(), broken.end(), 0);
+}
+bool DamageState::intact(int piece, int joint) const {
+    return size_t(piece) < links.size() && size_t(joint) < links[piece].count &&
+           !broken[links[piece].first + joint];
+}
+bool DamageState::connectedToShell(int piece) const {
+    for (size_t depth = 0; depth < links.size() && size_t(piece) < links.size(); ++depth) {
+        const auto& link = links[piece];
+        if (piece == 0) return link.parent == -1;
+        if (!link.remaining) break;
+        piece = link.parent;
+    }
+    return false;
+}
+BreakEvent DamageState::applyImpulse(int piece, int joint, float magnitudeNs, float stepSeconds) {
+    if (!intact(piece, joint) || !std::isfinite(stepSeconds) || stepSeconds <= 0 ||
+        !std::isfinite(magnitudeNs) || magnitudeNs <= 0) return BreakEvent::Unchanged;
+    auto& link = links[piece];
+    const size_t i = link.first + joint;
+    if (!(thresholds[i] > 0 && magnitudeNs >= thresholds[i] * stepSeconds)) return BreakEvent::Unchanged;
+    broken[i] = 1;
+    return --link.remaining ? BreakEvent::Broken : BreakEvent::Detached;
+}
+
 namespace {
 struct D3 { double x, y, z; };
 D3 operator+(D3 a, D3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
@@ -504,6 +539,30 @@ std::vector<Shard> shatterPane(const VehicleMesh& m, const GlassPane& g, const S
     });
     for (auto& s : made) if (!s.mesh.indices.empty()) out.push_back(std::move(s));
     return out;
+}
+
+std::shared_ptr<const GlassSet> prepareGlass(const VehicleMesh& m, const ShatterOptions& o) {
+    auto prepared = std::make_shared<GlassSet>();
+    auto panes = findPanes(m);
+    prepared->reserve(panes.size());
+    for (auto& pane : panes) {
+        auto shards = shatterPane(m, pane, o);
+        prepared->push_back({std::move(pane), std::move(shards)});
+    }
+    return prepared;
+}
+GlassState::GlassState(std::shared_ptr<const GlassSet> prepared)
+    : panes(std::move(prepared)), broken(panes ? panes->size() : 0) {}
+bool GlassState::intact(size_t index) const {
+    return index < broken.size() && !broken[index];
+}
+const PreparedPane* GlassState::breakPane(size_t index) {
+    if (!intact(index) || (*panes)[index].shards.empty()) return nullptr;
+    broken[index] = 1;
+    return &(*panes)[index];
+}
+void GlassState::reset() {
+    std::fill(broken.begin(), broken.end(), 0);
 }
 
 void removePane(VehicleMesh& m, const GlassPane& g) {

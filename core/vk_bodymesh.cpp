@@ -34,6 +34,8 @@ class Pool {
     std::deque<Job*> q_;
     Pool() {
         unsigned hw = std::max(1u, std::min(16u, std::thread::hardware_concurrency()));
+        // Leave headroom for rendering, input and the driver while a car is being rebuilt.
+        if (hw >= 4) --hw;
         for (unsigned t = 1; t < hw; ++t) std::thread([this] { loop(); }).detach();
         helpers = int(hw) - 1;
     }
@@ -1499,8 +1501,11 @@ Stations stations(const Body& b) {
 
 MeshDensity MeshDensity::scaled(double f) const {
     MeshDensity d = *this;
-    d.h *= f; d.hc *= f; d.hMin *= f; d.hMax *= f; d.rowMax *= f;
-    d.theta *= f;
+    // Coarsen straight runs at distance while keeping enough samples to
+    // follow the change in normal at arch and rocker transitions.
+    const double bendScale = std::min(f, double(2.2f));
+    d.h *= f; d.hc *= bendScale; d.hMin *= bendScale; d.hMax *= f; d.rowMax *= f;
+    d.theta *= bendScale;
     d.fieldStep = fieldStep * std::min(f, 2.0);
     d.scale = scale * f;
     return d;

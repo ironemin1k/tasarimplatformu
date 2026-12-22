@@ -1,0 +1,27 @@
+ 0 Orta motorlu hiper spor         packages 6  wheels 7  mirrors 1
+ 1 Premium coupé                  packages 6  wheels 7  mirrors 2
+ 2 Üst orta sınıf sedan         packages 6  wheels 6  mirrors 1
+ 3 90'lar kompakt sedan            packages 4  wheels 5  mirrors 1
+ 4 Arkadan motorlu spor            packages 5  wheels 7  mirrors 1
+ 5 Önden motorlu GT               packages 6  wheels 7  mirrors 2
+ 6 Kompakt hatchback               packages 6  wheels 6  mirrors 1
+ 7 Muscle coupé                   packages 4  wheels 4  mirrors 1
+ 8 Çift kabin pikap               packages 6  wheels 3  mirrors 2
+ 9 Yolcu minibüsü                packages 6  wheels 4  mirrors 2
+10 90'lar köşeli coupé          packages 4  wheels 5  mirrors 1
+11 90'lar yuvarlak coupé          packages 6  wheels 5  mirrors 1
+12 Kama hiper spor                 packages 6  wheels 7  mirrors 1
+13 Büyük GT                      packages 6  wheels 7  mirrors 2
+14 Spor sedan                      packages 6  wheels 6  mirrors 1
+15 Uzun burunlu klasik             packages 3  wheels 2  mirrors 1
+16 İtalyan GT                     packages 6  wheels 7  mirrors 2
+17 Klasik muscle                   packages 3  wheels 3  mirrors 1
+18 Ralli sedanı                   packages 6  wheels 4  mirrors 1
+19 Hafif rotor motorlu coupé      packages 6  wheels 5  mirrors 1
+20 80'ler köşeli wagon           packages 4  wheels 5  mirrors 1
+21 Köşeli arazi                  packages 3  wheels 3  mirrors 1
+22 Kısa arazi                     packages 3  wheels 3  mirrors 1
+23 Önden motorlu modern spor      packages 6  wheels 7  mirrors 1
+24 Kompakt crossover               packages 6  wheels 6  mirrors 2
+25 Aile SUV                        packages 6  wheels 6  mirrors 2
+6656 recipes, 0 failures

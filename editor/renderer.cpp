@@ -397,10 +397,19 @@ void main() {
         float F = 0.04 + 0.96 * fresnel(nv); F = 2.0 * F / (1.0 + F);
         float clear = 1.0 - uOpacity; vec3 hue = uBase / max(max(uBase.r, max(uBase.g, uBase.b)), 1e-4);
         vec3 T = uMatKind == 4 ? vec3(mix(clear, 1.0, 0.75)) : clear * mix(vec3(0.94, 1.0, 0.97), hue, smoothstep(0.012, 0.03, uBase.r));
+        // The rear assembly has clear windows over the amber and reverse
+        // cells. Their own materials supply colour behind a lightly tinted cover.
+        if (uMatKind == 3) T = mix(vec3(0.99,0.96,0.94),vec3(0.55,0.45,0.42),uOpacity);
+        if (uMatKind == 5) T *= vec3(0.91,0.98,1.0);
         T = pow(T, vec3(0.75 + 0.25 / max(nv, 0.25))) * (1.0 - F);
         vec3 r = envAt(vP, R, sqrt(sqrt(wide))); r = r / (1.0 + 0.45 * max(r.r, max(r.g, r.b)));
         vec3 H = normalize(uSunDir + V); float g = D_GGX(max(dot(N, H), 0.0), 0.012 + wide) * 0.25;
         vec3 c = r * F + uSunCol * uSunSpec * min(g, 60.0) * F * max(dot(N, uSunDir), 0.0) * sh + uBase * vUp * 0.12 * uOpacity + uEmis * uEmisK;
+        if (uMatKind == 5) {
+            // Weak blue-violet internal return at grazing incidence on a projector.
+            vec3 back = envAt(vP, reflect(V, N), 0.085);
+            c += vec3(0.10,0.28,0.61) * back / (1.0+back) * (0.18+0.48*fresnel(nv));
+        }
         float hw = smoothstep(0.15, 0.85, vUV.x) * uHighlight;
         c = mix(c, vec3(1.0, 0.42, 0.16) * 0.45, 0.30 * hw); T *= 1.0 - 0.30 * hw;
         frag = vec4(min(c, vec3(64.0)), 1.0);
@@ -844,15 +853,21 @@ void Renderer::freeParts() {
 }
 
 void Renderer::uploadPart(GPUPart& g, const Part& p) {
-    glGenVertexArrays(1, &g.vao); glGenBuffers(1, &g.vbo); glGenBuffers(1, &g.ibo);
+    const bool init = !g.vao;
+    if (init) {
+        glGenVertexArrays(1, &g.vao); glGenBuffers(1, &g.vbo); glGenBuffers(1, &g.ibo);
+    }
     glBindVertexArray(g.vao);
     glBindBuffer(GL_ARRAY_BUFFER, g.vbo);
     glBufferData(GL_ARRAY_BUFFER, p.verts.size() * sizeof(Vertex), p.verts.data(), GL_STATIC_DRAW);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g.ibo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, p.indices.size() * 4, p.indices.data(), GL_STATIC_DRAW);
-    glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 32, (void*)0);
-    glEnableVertexAttribArray(1); glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 32, (void*)12);
-    glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 32, (void*)24);
+    if (init) {
+        // The buffer names and vertex layout persist across slider updates.
+        glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 32, (void*)0);
+        glEnableVertexAttribArray(1); glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 32, (void*)12);
+        glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 32, (void*)24);
+    }
     glBindVertexArray(0);
     g.subs = p.submeshes; g.kind = p.kind;
     g.section.assign(4 * p.submeshes.size(), 0.f);
@@ -862,10 +877,19 @@ void Renderer::uploadPart(GPUPart& g, const Part& p) {
 }
 
 void Renderer::setVehicle(const VehicleMesh& m) {
-    freeParts(); geomKey_.clear(); still_ = 0;
-    for (auto& p : m.parts) { GPUPart g; uploadPart(g, p); parts_.push_back(g); }
-    for (auto& p : m.wheel) { GPUPart g; uploadPart(g, p); wheel_.push_back(g); }
-    for (auto& p : m.wheelRear) { GPUPart g; uploadPart(g, p); wheelRear_.push_back(g); }
+    geomKey_.clear(); still_ = 0;
+    // Keep the GL object names through a drag. BufferData replaces the backing
+    // store so a frame in flight can finish reading its previous geometry.
+    auto upload = [&](std::vector<GPUPart>& dst,const std::vector<Part>& src) {
+        for (size_t i=src.size(); i<dst.size(); ++i) {
+            glDeleteVertexArrays(1,&dst[i].vao);
+            glDeleteBuffers(1,&dst[i].vbo);
+            glDeleteBuffers(1,&dst[i].ibo);
+        }
+        dst.resize(src.size());
+        for (size_t i=0; i<src.size(); ++i) uploadPart(dst[i],src[i]);
+    };
+    upload(parts_,m.parts); upload(wheel_,m.wheel); upload(wheelRear_,m.wheelRear);
     std::memcpy(wheels_, m.wheels, sizeof(wheels_));
     setMaterials(m.materials);
     std::memcpy(bmin_, m.bmin, 12); std::memcpy(bmax_, m.bmax, 12);
@@ -886,6 +910,7 @@ void Renderer::setMaterials(const std::vector<Material>& mats) {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         }
         if (n.rfind("Tyre", 0) == 0) matKind_[i] = 1;
+        else if (n.rfind("Tail_Lens_", 0) == 0) matKind_[i] = 3;
         else if (n.rfind("Glass_Lamp", 0) == 0) matKind_[i] = 4;                                        // clear lamp cover
         else if (n.rfind("Glass_Projector", 0) == 0) matKind_[i] = 5;   // optics behind it
         else if (n.rfind("Glass_Crystal", 0) == 0) matKind_[i] = 6;
@@ -959,6 +984,8 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
                 if (mt.flags & MF_LIGHT_HEAD) k = rs.lightsOn ? 14.f : 0.f;
                 if (mt.flags & MF_LIGHT_TAIL) k = rs.lightsOn ? 5.f : 0.12f;
                 if (mt.flags & MF_LIGHT_BRAKE) k = rs.brake ? 14.f : (rs.lightsOn ? 2.f : 0.f);
+                if (mt.flags & MF_LIGHT_INDICATOR) k = rs.hazards ? 9.f : 0.f;
+                if (mt.flags & MF_LIGHT_REVERSE) k = rs.reverse ? 7.f : 0.f;
                 if (mt.flags & MF_SCREEN) k = 0.45f;
                 if (mk == 5 && rs.lightsOn) { k = 9.f; glUniform3f(U(prog, "uEmis"), 1.f, 0.95f, 0.86f); }   // a lit projector lens is a disc of light
                 else glUniform3f(U(prog, "uEmis"), mt.emissive[0], mt.emissive[1], mt.emissive[2]);
@@ -1027,7 +1054,7 @@ void Renderer::render(int w, int h, const Camera& cam, const RenderSettings& rs,
     ensureTargets(w, h);
     gpuTimer(true);
     const float view_[] = {cam.yaw, cam.pitch, cam.dist, cam.target[0], cam.target[1], cam.target[2], cam.fov * 0.02f, cam.shiftX, rs.doors, rs.hood, rs.trunk,
-                           rs.wheelSpin, rs.wheelSteer, rs.exposure, rs.highlight, float(rs.lightsOn), float(rs.brake), float(rs.floorReflection), rs.photo ? 1.f : 0.f};
+                           rs.wheelSpin, rs.wheelSteer, rs.exposure, rs.highlight, float(rs.lightsOn), float(rs.brake), float(rs.hazards), float(rs.reverse), float(rs.floorReflection), rs.photo ? 1.f : 0.f};
     const int nk = int(sizeof(view_) / 4);
     bool same = int(viewKey_.size()) == nk;
     for (int i = 0; same && i < nk; ++i) same = std::fabs(view_[i] - viewKey_[i]) < 5e-5f;   // a camera that is easing out counts as still
@@ -1236,7 +1263,7 @@ bool Renderer::renderToPixels(int w, int h, const Camera& cam, const RenderSetti
     return true;
 }
 
-unsigned Renderer::renderThumbnail(const VehicleMesh& m, int w, int h, const Camera& cam, int env) {
+unsigned Renderer::renderThumbnail(const VehicleMesh& m, int w, int h, const Camera& cam, int env, unsigned char* pixels) {
     setVehicle(m);
     unsigned fbo, tex;
     glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D, tex);
@@ -1246,6 +1273,7 @@ unsigned Renderer::renderThumbnail(const VehicleMesh& m, int w, int h, const Cam
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
     RenderSettings rs; rs.env = env; rs.floorReflection = true;
     for (int i = 0, n = low_ ? 1 : 8; i < n; ++i) render(w, h, cam, rs, fbo);
+    if (pixels) glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glDeleteFramebuffers(1, &fbo);
     return tex;

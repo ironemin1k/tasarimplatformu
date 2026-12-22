@@ -330,7 +330,7 @@ struct Trim {
             for (auto& p : c) p = top(p.x, p.z, 0.0004);
             for (int side : {1, -1}) { Msh m; sweep(m, c, {0, 1, 0}, rrect(0.0110, 0.0030, 0.0012, 1), [](int) { return 1.0; }, satin); if (side < 0) m.mirror(); out["Body"].add(m); }
         }
-        if (d.k_rail < 0.0560 || s == "supercar" || s == "offroad" || s == "pickup") return;
+        if (d.k_rail < 0.0560 || s == "supercar" || s == "offroad" || s == "pickup" || s == "van") return;
         // aerial: a fin that rises towards the rear
         const double L = 0.150, H = 0.052, z0 = d.z_rhdr + 0.30; const int A = n(18, 6), C = n(14, 6); Msh& m = out["Body"]; const size_t f0 = m.F.size();
         auto P = [&](int i, int j) {

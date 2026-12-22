@@ -1129,6 +1129,20 @@ struct Builder {
         auto rings = housingRings(pod);
         int K = int(rings.size()) - 1;
         std::vector<int> mats(K, M_HOUSING);
+        // A stepped metallised reveal immediately behind the printed seal.
+        // Keep it inside the original wall envelope and well clear of the optics.
+        const Loop lip = offsetLoop(pod.loop, -0.0057);
+        if (lip.size() == rings.front().size()) {
+            std::vector<D3> front, back;
+            for (auto& pt : lip) {
+                double z = faceX(pt.a,pt.b);
+                front.push_back({z-0.009,pt.a,pt.b});
+                back.push_back({z-0.012,pt.a,pt.b});
+            }
+            rings.insert(rings.begin()+1,{front,back});
+            mats.insert(mats.begin(),{M_SHROUD,M_CHROME});
+            K+=2;
+        }
         ringMesh(H, rings, mats, nullptr);
         size_t n = rings[0].size();
         capFill(H, rings.back(), int(K * n), [&](double y, double z) { return backX(y, z); }, M_BEZEL, 0.02);
@@ -1274,6 +1288,11 @@ struct Builder {
             }
             gl.push_back({0.0095 * k, rl - 0.0004}); gl.push_back({0.0095 * k, 0.0});
             out.push_back({"Headlamp_ProjGlass_L", lathe(gl, c, 56, M_GLASS_PROJ)});
+            // Recessed aperture in front of the reflector. Its dark annulus
+            // remains visible through the convex optic even with the beam off.
+            out.push_back({"Headlamp_Iris_L", lathe({
+                {0.0060*k,0.0240*k},{0.0080*k,0.0240*k},{0.0086*k,0.0200*k},
+                {0.0080*k,0.0170*k},{0.0060*k,0.0170*k}},c,48,M_BLACK,true)});
             emit(out, fn, lathe({{-0.040 * k, 0}, {-0.040 * k, 0.007 * k}, {-0.043 * k, 0.007 * k}, {-0.043 * k, 0}}, c, 32, 0));
             if (halo) {
                 double rh = R + 0.006;
@@ -1940,9 +1959,9 @@ const std::vector<Tmpl>& templates() {
              lampDefaultShape(s, LF_BANT); s.shape[LS_UZUNLUK] = 0.62f; s.shape[LS_GEN_IC] = 0.15f; s.shape[LS_GEN_DIS] = 0.075f; s.shape[LS_EGIM] = 0.025f;
              s.shape[LS_UC_IC_EGIM] = 0.2f; s.shape[LS_UC_DIS_EGIM] = 0.5f; s.shape[LS_UC_YUVARLAK] = 0.5f;
              s.sweep = 0.17f; s.vcurv = 1.0f; s.depth = 0.24f; s.finish = LFI_GUNMETAL; s.led = LLED_SOGUK;
-             s.groups = {grp(LP_PROJEKTOR, LFN_KISA_UZUN, LL_SIRA, 2, 0.05f, 0.45f, 0.034f, 0, 0, 0.013f, 0, 2),
+             s.groups = {grp(LP_PROJEKTOR, LFN_KISA_UZUN, LL_SIRA, 2, 0.06f, 0.50f, 0.042f, 0.14f, 0, 0.013f, 0, 2),
                          grp(LP_SERIT, LFN_DRL, LL_KENAR, 1, 0.0f, 0.55f, 0.007f, 0, 0, 0.015f),
-                         grp(LP_MATRIS, LFN_UZUN, LL_SIRA, 4, 0.55f, 0.75f, 0.008f), grp(LP_CIP, LFN_SINYAL, LL_SIRA, 8, 0.82f, 0.97f, 0.009f, 0, 0, 0.013f, 0, 1)}; }},
+                         grp(LP_HUCRE, LFN_UZUN, LL_SIRA, 4, 0.51f, 0.79f, 0.016f), grp(LP_CIP, LFN_SINYAL, LL_SIRA, 6, 0.82f, 0.96f, 0.010f, 0, 0, 0.013f, 0, 1)}; }},
         {"2020'ler ince şerit + alt far", "Üstte 35 mm ince gündüz şeridi, altta ana far", [](LampSpec& s) {
              lampDefaultShape(s, LF_IKI_KAT); s.shape[LS_UZUNLUK] = 0.68f; s.shape[LS_IKINCI_GEN] = 0.035f; s.shape[LS_GEN_IC] = 0.11f; s.shape[LS_GEN_DIS] = 0.09f;
              s.shape[LS_ARALIK] = 0.05f; s.shape[LS_EGIM] = 0.02f;

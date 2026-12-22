@@ -1,6 +1,7 @@
 #include "platform.h"
 #include <cstdio>
 #include <algorithm>
+#define GLFW_INCLUDE_NONE
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -10,6 +11,26 @@
 #endif
 #include <windows.h>
 #include <shellapi.h>
+#include <GLFW/glfw3.h>
+// Only the editor adjusts its own UI and optional statistics threads. Keep
+// vehicle generation at the host's default priority, including in games.
+void prioritizeEditorInput() { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL); }
+void lowerStatsPriority() { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); }
+void waitForFrame(double deadline) {
+    struct Timer {
+        HANDLE handle = CreateWaitableTimerExW(nullptr, nullptr, 2 /* high resolution */, TIMER_ALL_ACCESS);
+        ~Timer() { if (handle) CloseHandle(handle); }
+    };
+    static Timer timer;
+    double wait = deadline - glfwGetTime() - 0.0004;
+    if (wait > 0 && timer.handle) {
+        LARGE_INTEGER due;
+        due.QuadPart = -LONGLONG(wait * 1.e7);
+        if (SetWaitableTimer(timer.handle, &due, 0, nullptr, nullptr, FALSE))
+            WaitForSingleObject(timer.handle, INFINITE);
+    }
+    while (glfwGetTime() < deadline) YieldProcessor();
+}
 static std::wstring W(const std::string& s) {
     int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
     std::wstring w(n ? n - 1 : 0, L'\0');
@@ -54,6 +75,14 @@ std::vector<std::string> listFiles(const std::string& dir, const std::string& ex
 }
 void openFolder(const std::string& p) { ShellExecuteW(nullptr, L"open", W(p).c_str(), nullptr, nullptr, SW_SHOWNORMAL); }
 #else
+#include <GLFW/glfw3.h>
+#include <thread>
+#include <chrono>
+void prioritizeEditorInput() {}
+void lowerStatsPriority() {}
+void waitForFrame(double deadline) {
+    std::this_thread::sleep_for(std::chrono::duration<double>(deadline - glfwGetTime()));
+}
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>

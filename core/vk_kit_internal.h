@@ -60,6 +60,7 @@ struct KMod {
     std::vector<KPart> parts;
 };
 struct Kit {
+    uint64_t cacheId = 0;    // loading a kit can reuse the address of a previous one
     std::vector<std::vector<uint8_t>> blobs;   // decompressed
     std::vector<KBody> bodies;
     std::vector<KWheel> wheels;

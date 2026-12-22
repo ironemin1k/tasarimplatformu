@@ -1,0 +1,48 @@
+kama_spor
+glass load 65.47 ms, reset + activate all 0.021 us (CPU state only)
+Sferza   stil  4: 20 parca,  43 govde (sapma  8.3 mm), 2122 kg, 437 ms | 6 cam, 2634 kirik, en uzun 22 ms | 3 cm panel 489961 -> 599367 ucgen
+1 araba, 0 hatali
+buyuk_gt
+glass load 57.43 ms, reset + activate all 0.021 us (CPU state only)
+Strale   stil  3: 22 parca,  45 govde (sapma  6.4 mm), 2473 kg, 407 ms | 6 cam, 2438 kirik, en uzun 21 ms | 3 cm panel 510806 -> 653483 ucgen
+1 araba, 0 hatali
+spor_sedan
+glass load 58.43 ms, reset + activate all 0.020 us (CPU state only)
+Lucerna  stil  1: 25 parca,  48 govde (sapma  7.4 mm), 2391 kg, 373 ms | 6 cam, 2650 kirik, en uzun 17 ms | 3 cm panel 570088 -> 740071 ucgen
+1 araba, 0 hatali
+uzun_burun_klasik
+glass load 44.27 ms, reset + activate all 0.018 us (CPU state only)
+Strale   stil  3: 22 parca,  45 govde (sapma  6.9 mm), 1953 kg, 228 ms | 4 cam, 1728 kirik, en uzun 18 ms | 3 cm panel 290499 -> 418842 ucgen
+1 araba, 0 hatali
+italyan_gt
+glass load 63.17 ms, reset + activate all 0.021 us (CPU state only)
+Strale   stil  3: 22 parca,  45 govde (sapma  6.1 mm), 2464 kg, 437 ms | 6 cam, 2677 kirik, en uzun 20 ms | 3 cm panel 493855 -> 638312 ucgen
+1 araba, 0 hatali
+klasik_muscle
+glass load 67.20 ms, reset + activate all 0.020 us (CPU state only)
+Strale   stil  3: 20 parca,  43 govde (sapma  9.0 mm), 2668 kg, 361 ms | 6 cam, 3065 kirik, en uzun 23 ms | 3 cm panel 506032 -> 656953 ucgen
+1 araba, 0 hatali
+ralli_sedan
+glass load 68.97 ms, reset + activate all 0.020 us (CPU state only)
+Lucerna  stil  1: 26 parca,  49 govde (sapma  6.7 mm), 2417 kg, 500 ms | 6 cam, 2717 kirik, en uzun 19 ms | 3 cm panel 600425 -> 749578 ucgen
+1 araba, 0 hatali
+hafif_kupe
+glass load 45.91 ms, reset + activate all 0.020 us (CPU state only)
+Strale   stil  3: 24 parca,  47 govde (sapma  6.0 mm), 2047 kg, 357 ms | 6 cam, 2068 kirik, en uzun 18 ms | 3 cm panel 479484 -> 598519 ucgen
+1 araba, 0 hatali
+koseli_wagon
+glass load 71.08 ms, reset + activate all 0.027 us (CPU state only)
+Lucerna  stil  9: 22 parca,  45 govde (sapma  6.0 mm), 2394 kg, 337 ms | 8 cam, 3545 kirik, en uzun 18 ms | 3 cm panel 474437 -> 692432 ucgen
+1 araba, 0 hatali
+koseli_arazi
+glass load 118.21 ms, reset + activate all 0.027 us (CPU state only)
+Corteo   stil  7: 23 parca,  46 govde (sapma 15.3 mm), 2784 kg, 328 ms | 8 cam, 4844 kirik, en uzun 19 ms | 3 cm panel 548322 -> 812579 ucgen
+1 araba, 0 hatali
+kisa_arazi
+glass load 82.98 ms, reset + activate all 0.021 us (CPU state only)
+Corteo   stil  7: 21 parca,  44 govde (sapma 15.5 mm), 2513 kg, 343 ms | 6 cam, 3265 kirik, en uzun 17 ms | 3 cm panel 471186 -> 663377 ucgen
+1 araba, 0 hatali
+modern_spor
+glass load 64.01 ms, reset + activate all 0.026 us (CPU state only)
+Strale   stil  3: 21 parca,  44 govde (sapma  6.7 mm), 2269 kg, 362 ms | 6 cam, 2336 kirik, en uzun 28 ms | 3 cm panel 516829 -> 636964 ucgen
+1 araba, 0 hatali

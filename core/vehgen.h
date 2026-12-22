@@ -218,6 +218,12 @@ const char* finishName(int i);
 // factory look of each body (paint, wheels, default matched modules) as a recipe
 Spec factorySpec(const Kit& k, int body);
 
+// Runtime body catalog. Indices are zero based. A negative index selects a class by seed.
+int designCount();
+const char* designName(int index);
+Spec designSpec(const Kit& kit, int index);
+Spec randomSpec(const Kit& kit, uint32_t seed, int index = -1);
+
 // Overall dimensions in metres (0 = leave as it is). fitDimensions moves the proportion sliders of a runtime generated
 // car until its body measures them; returns what the car measures afterwards. Sliders at their stop or a style whose
 // proportions do not allow a size leave a difference: compare the result with the request.

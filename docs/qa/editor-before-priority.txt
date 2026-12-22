@@ -1,0 +1,7 @@
+bench: 240 kare, kare süresi ort 18.0 ms, %95 23.0 ms, en çok 30.3 ms
+bench: karede yapılan iş ort 6.2 ms, %95 13.2 ms
+bench: sürüklerken 163 araç ekrana geldi, düzenlemeden ekrana gecikme ort 45 ms, %95 56 ms
+bench: bırakınca LOD0 1413 ms sonra ekranda
+bench: p99 26.08 ms, >20ms 38, >33.33ms 0, >50ms 0
+bench: is p99 14.96 ms, max 16.70 ms, >16.67ms 1
+bench: GPU kare süresi ort 0.76 ms

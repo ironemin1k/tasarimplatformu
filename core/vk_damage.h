@@ -1,5 +1,5 @@
-// vk_damage.h - everything a game needs to take a generated car apart. The damage itself (what breaks when, how far a
-// panel bends) belongs to the engine; this file only prepares the pieces:
+// vk_damage.h - damage geometry and per-instance state. The game supplies solver impulses,
+// rigid body motion and panel deformation.
 //   buildDamage()   which parts come off together, where they are held, their mass and convex collision hulls
 //   findPanes() / shatterPane()   every window as one pane, broken into closed glass shards around a hit
 //   refinePanels()  sheet metal with no edge longer than wanted, for smooth dents (no gaps between neighbours)
@@ -37,6 +37,25 @@ struct DamageOptions {
 };
 std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& o = DamageOptions());
 
+// One state per simulated car. No allocations on the physics thread after construction.
+// Feed each constraint's total reaction impulse once per solver step (not the whole hit
+// impulse to every bolt). Remove the constraint on Broken or Detached. Children stay
+// with their parent when it separates, until their own constraints break.
+enum class BreakEvent { Unchanged, Broken, Detached };
+class DamageState {
+public:
+    explicit DamageState(const std::vector<DamagePiece>& pieces);
+    BreakEvent applyImpulse(int piece, int joint, float magnitudeNs, float stepSeconds);
+    bool connectedToShell(int piece) const;
+    bool intact(int piece, int joint) const;
+    void reset();
+private:
+    struct Link { int parent; size_t first, count, remaining; };
+    std::vector<Link> links;
+    std::vector<float> thresholds;
+    std::vector<uint8_t> broken;
+};
+
 struct GlassPane {
     int part = 0;                // index into VehicleMesh::parts
     std::vector<uint32_t> tris;  // first index of each of its triangles in Part::indices (glass and its black edge)
@@ -54,6 +73,25 @@ struct ShatterOptions {
 struct Shard { Part mesh; float center[3]; float area = 0, mass = 0; };   // mesh: closed, same materials as the car
 std::vector<Shard> shatterPane(const VehicleMesh& m, const GlassPane& p, const ShatterOptions& o = ShatterOptions());
 void removePane(VehicleMesh& m, const GlassPane& p);   // takes the whole window out; indices keep their place, so other panes stay valid
+
+// Optional for traffic and vehicles that must react within one frame. Prepare once
+// per mesh/LOD on a loading thread, then share immutable geometry between cars.
+// This fixes the fracture pattern at load time. For an exact impact use shatterPane.
+struct PreparedPane { GlassPane pane; std::vector<Shard> shards; };
+using GlassSet = std::vector<PreparedPane>;
+std::shared_ptr<const GlassSet> prepareGlass(const VehicleMesh& m, const ShatterOptions& o = ShatterOptions());
+class GlassState {
+public:
+    explicit GlassState(std::shared_ptr<const GlassSet> prepared);
+    // Returns geometry once per pane. Hide the matching intact triangle ranges
+    // in this instance and activate the pre-uploaded shard draws on the engine side.
+    const PreparedPane* breakPane(size_t index);
+    bool intact(size_t index) const;
+    void reset();
+private:
+    std::shared_ptr<const GlassSet> panes;
+    std::vector<uint8_t> broken;
+};
 
 void refinePanels(VehicleMesh& m, float maxEdge);      // body panels only: shell, doors, bonnet, boot, bumpers
 

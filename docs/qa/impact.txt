@@ -1,0 +1,117 @@
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 124 preloaded shards, 6096 bytes/step
+Spor sedan: 449429 vertices, 581912 triangles, 105 materials
+LOD1 build+flatten 1532.60 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 20.37 MiB, stage+upload 7.63 ms
+MSAA 4x
+measured releases 0, max release frame 0.000 ms
+1280x720 frames 240 CPU+GPU ms p50 0.273 p95 0.307 p99 0.384 max 0.442 over16.67 0
+wrote docs/qa/intact.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 109 preloaded shards, 5376 bytes/step
+Kama hiper spor: 394408 vertices, 500349 triangles, 98 materials
+LOD1 build+flatten 1676.71 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 17.76 MiB, stage+upload 7.43 ms
+MSAA 4x
+measured releases 4, max release frame 0.329 ms
+1280x720 frames 240 CPU+GPU ms p50 0.307 p95 0.350 p99 0.416 max 0.488 over16.67 0
+wrote build/qa/impact-kama_spor.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 77 preloaded shards, 3840 bytes/step
+Büyük GT: 407750 vertices, 518294 triangles, 104 materials
+LOD1 build+flatten 1488.56 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 18.37 MiB, stage+upload 6.52 ms
+MSAA 4x
+measured releases 4, max release frame 0.399 ms
+1280x720 frames 240 CPU+GPU ms p50 0.285 p95 0.311 p99 0.392 max 0.477 over16.67 0
+wrote build/qa/impact-buyuk_gt.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 124 preloaded shards, 6096 bytes/step
+Spor sedan: 449429 vertices, 581912 triangles, 105 materials
+LOD1 build+flatten 1614.44 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 20.37 MiB, stage+upload 7.57 ms
+MSAA 4x
+measured releases 4, max release frame 0.319 ms
+1280x720 frames 240 CPU+GPU ms p50 0.308 p95 0.347 p99 0.416 max 0.429 over16.67 0
+wrote docs/qa/impact.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 78 preloaded shards, 3888 bytes/step
+Uzun burunlu klasik: 244119 vertices, 297955 triangles, 104 materials
+LOD1 build+flatten 687.08 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 10.86 MiB, stage+upload 4.86 ms
+MSAA 4x
+measured releases 4, max release frame 0.304 ms
+1280x720 frames 240 CPU+GPU ms p50 0.256 p95 0.288 p99 0.327 max 0.428 over16.67 0
+wrote build/qa/impact-uzun_burun_klasik.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 99 preloaded shards, 4896 bytes/step
+İtalyan GT: 395868 vertices, 503435 triangles, 105 materials
+LOD1 build+flatten 1655.41 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 17.84 MiB, stage+upload 6.91 ms
+MSAA 4x
+measured releases 4, max release frame 0.353 ms
+1280x720 frames 240 CPU+GPU ms p50 0.285 p95 0.314 p99 0.340 max 0.386 over16.67 0
+wrote build/qa/impact-italyan_gt.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 101 preloaded shards, 4992 bytes/step
+Klasik muscle: 385088 vertices, 515696 triangles, 104 materials
+LOD1 build+flatten 1406.16 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 17.65 MiB, stage+upload 6.56 ms
+MSAA 4x
+measured releases 4, max release frame 0.346 ms
+1280x720 frames 240 CPU+GPU ms p50 0.295 p95 0.367 p99 0.419 max 87.272 over16.67 1
+wrote build/qa/impact-klasik_muscle.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 116 preloaded shards, 5712 bytes/step
+Ralli sedanı: 487551 vertices, 611141 triangles, 109 materials
+LOD1 build+flatten 1923.49 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 21.87 MiB, stage+upload 8.60 ms
+MSAA 4x
+measured releases 4, max release frame 0.355 ms
+1280x720 frames 240 CPU+GPU ms p50 0.311 p95 0.342 p99 0.368 max 0.449 over16.67 0
+wrote build/qa/impact-ralli_sedan.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 72 preloaded shards, 3600 bytes/step
+Hafif rotor motorlu coupé: 388363 vertices, 486468 triangles, 99 materials
+LOD1 build+flatten 1429.77 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 17.42 MiB, stage+upload 7.27 ms
+MSAA 4x
+measured releases 4, max release frame 0.270 ms
+1280x720 frames 240 CPU+GPU ms p50 0.267 p95 0.301 p99 0.362 max 0.437 over16.67 0
+wrote build/qa/impact-hafif_kupe.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 154 preloaded shards, 7536 bytes/step
+80'ler köşeli wagon: 394757 vertices, 488617 triangles, 105 materials
+LOD1 build+flatten 1381.47 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 17.64 MiB, stage+upload 6.96 ms
+MSAA 4x
+measured releases 4, max release frame 0.336 ms
+1280x720 frames 240 CPU+GPU ms p50 0.328 p95 0.351 p99 0.378 max 0.535 over16.67 0
+wrote build/qa/impact-koseli_wagon.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 317 preloaded shards, 15360 bytes/step
+Köşeli arazi: 452372 vertices, 581718 triangles, 106 materials
+LOD1 build+flatten 1499.14 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 20.46 MiB, stage+upload 8.01 ms
+MSAA 4x
+measured releases 4, max release frame 0.425 ms
+1280x720 frames 240 CPU+GPU ms p50 0.381 p95 0.440 p99 0.497 max 0.521 over16.67 0
+wrote build/qa/impact-koseli_arazi.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 250 preloaded shards, 12144 bytes/step
+Kısa arazi: 401263 vertices, 496234 triangles, 105 materials
+LOD1 build+flatten 1236.89 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 17.92 MiB, stage+upload 7.23 ms
+MSAA 4x
+measured releases 4, max release frame 0.376 ms
+1280x720 frames 240 CPU+GPU ms p50 0.344 p95 0.394 p99 0.419 max 0.465 over16.67 0
+wrote build/qa/impact-kisa_arazi.png
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 75 preloaded shards, 3744 bytes/step
+Önden motorlu modern spor: 402954 vertices, 523949 triangles, 100 materials
+LOD1 build+flatten 1631.30 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 18.29 MiB, stage+upload 7.43 ms
+MSAA 4x
+measured releases 4, max release frame 0.294 ms
+1280x720 frames 240 CPU+GPU ms p50 0.275 p95 0.304 p99 0.352 max 0.399 over16.67 0
+wrote build/qa/impact-modern_spor.png

@@ -26,31 +26,31 @@ const std::vector<Lamp>& lamps() {
         {"Geniş LED", 0.46, 0.55, 0.128, 0.62, {{{{0.00, 0.16, 0.012}, {0.60, 0.00, 0.040}, {1.00, 0.36, 0.014}, {0.97, 0.98, 0.020}, {0.03, 0.86, 0.012}}, T_RED, T_TRAY,
             {bar({{0.05, 0.72}, {0.90, 0.84}, {0.93, 0.44}, {0.60, 0.15}, {0.06, 0.29}}, 0.0085), bar({{0.12, 0.52}, {0.80, 0.56}}, 0.012, T_BRAKE), block(0.10, 0.34, 0.36, 0.45, T_WHITE), block(0.40, 0.66, 0.31, 0.43, T_AMBER)}}}},
         {"Boydan ışık bandı", 0.50, 0.75, 0.088, 0.70, {{{{0.00, 0.30, 0.010}, {0.62, 0.05, 0.05}, {1.00, 0.38, 0.016}, {0.98, 0.96, 0.016}, {0.00, 0.80, 0.010}}, T_RED, T_TRAY,
-            {bar({{0.02, 0.62}, {0.93, 0.76}}, 0.0075), bar({{0.55, 0.30}, {0.92, 0.46}}, 0.012, T_BRAKE), block(0.14, 0.46, 0.33, 0.47, T_AMBER)}}}, true},
+            {bar({{0.02, 0.62}, {0.93, 0.76}}, 0.0075), bar({{0.55, 0.30}, {0.92, 0.46}}, 0.012, T_BRAKE), block(0.14, 0.31, 0.33, 0.47, T_AMBER), block(0.32, 0.48, 0.33, 0.47, T_WHITE)}}}, true},
         {"Üç dikey blok", 0.42, 0.10, 0.150, 0.66, {
-            {{{0.00, 0.06, 0.012}, {0.29, 0.03, 0.012}, {0.29, 0.97, 0.012}, {0.03, 0.97, 0.012}}, T_RED, T_TRAY, {bar({{0.075, 0.14}, {0.085, 0.86}}, 0.011), block(0.13, 0.245, 0.14, 0.86, T_REFLECT)}},
-            {{{0.35, 0.03, 0.012}, {0.64, 0.01, 0.012}, {0.65, 0.98, 0.012}, {0.36, 0.97, 0.012}}, T_RED, T_TRAY, {bar({{0.43, 0.13}, {0.435, 0.87}}, 0.011), block(0.48, 0.60, 0.13, 0.87, T_REFLECT)}},
-            {{{0.70, 0.01, 0.012}, {0.98, 0.00, 0.016}, {1.00, 1.00, 0.016}, {0.71, 0.98, 0.012}}, T_RED, T_TRAY, {bar({{0.78, 0.12}, {0.785, 0.88}}, 0.011), block(0.83, 0.95, 0.12, 0.88, T_REFLECT)}}}},
+            {{{0.00, 0.06, 0.012}, {0.29, 0.03, 0.012}, {0.29, 0.97, 0.012}, {0.03, 0.97, 0.012}}, T_RED, T_TRAY, {bar({{0.075, 0.14}, {0.085, 0.86}}, 0.011), block(0.13, 0.245, 0.14, 0.34, T_WHITE), block(0.13, 0.245, 0.38, 0.86, T_BRAKE)}},
+            {{{0.35, 0.03, 0.012}, {0.64, 0.01, 0.012}, {0.65, 0.98, 0.012}, {0.36, 0.97, 0.012}}, T_RED, T_TRAY, {bar({{0.43, 0.13}, {0.435, 0.87}}, 0.011), block(0.48, 0.60, 0.13, 0.87, T_BRAKE)}},
+            {{{0.70, 0.01, 0.012}, {0.98, 0.00, 0.016}, {1.00, 1.00, 0.016}, {0.71, 0.98, 0.012}}, T_RED, T_TRAY, {bar({{0.78, 0.12}, {0.785, 0.88}}, 0.011), block(0.83, 0.95, 0.12, 0.40, T_AMBER), block(0.83, 0.95, 0.44, 0.88, T_BRAKE)}}}},
         {"İkiz yuvarlak", 0.44, 0.0, 0.150, 0.62, {
-            {{{0.21, 0.50, 0.42}}, T_RED, T_TRAY, {ring(0.21, 0.50, 0.36, 0.09, T_LIGHT), dot(0.21, 0.50, 0.15, T_REFLECT)}, true},
-            {{{0.76, 0.50, 0.50}}, T_RED, T_TRAY, {ring(0.76, 0.50, 0.44, 0.10, T_LIGHT), dot(0.76, 0.50, 0.19, T_BRAKE)}, true}}},
-        {"İnce bıçak", 0.48, 0.60, 0.058, 0.70, {{{{0.00, 0.18, 0.008}, {1.00, 0.34, 0.010}, {0.97, 1.00, 0.012}, {0.02, 0.76, 0.010}}, T_SMOKE, T_TRAY,
-            {bar({{0.03, 0.47}, {0.94, 0.68}}, 0.0095), bar({{0.20, 0.26}, {0.88, 0.40}}, 0.005, T_BRAKE)}}}},
-        {"Dikey", 0.80, 0.10, 0.300, 0.75, {{box(0.0, 1.0, 0.0, 1.0, 0.016), T_RED, T_CHROME,
-            {block(0.12, 0.88, 0.66, 0.94, T_REFLECT), block(0.12, 0.88, 0.40, 0.62, T_AMBER), block(0.12, 0.88, 0.24, 0.37, T_WHITE), block(0.12, 0.88, 0.05, 0.21, T_BRAKE)}}}},
+            {{{0.21, 0.50, 0.42}}, T_RED, T_TRAY, {ring(0.21, 0.50, 0.36, 0.09, T_LIGHT), dot(0.21, 0.50, 0.18, T_WHITE)}, true},
+            {{{0.76, 0.50, 0.50}}, T_RED, T_TRAY, {ring(0.76, 0.50, 0.44, 0.10, T_LIGHT), ring(0.76, 0.50, 0.29, 0.09, T_AMBER), dot(0.76, 0.50, 0.17, T_BRAKE)}, true}}},
+        {"İnce bıçak", 0.46, 0.60, 0.080, 0.70, {{{{0.00, 0.07, 0.008}, {1.00, 0.25, 0.010}, {0.97, 1.00, 0.012}, {0.02, 0.76, 0.010}}, T_SMOKE, T_TRAY,
+            {bar({{0.04, 0.55}, {0.94, 0.76}}, 0.011), bar({{0.07, 0.29}, {0.26, 0.33}}, 0.007, T_WHITE), bar({{0.28, 0.34}, {0.68, 0.42}}, 0.009, T_BRAKE), bar({{0.70, 0.43}, {0.92, 0.48}}, 0.007, T_AMBER)}}}},
+        {"Dikey", 0.80, 0.10, 0.340, 0.75, {{box(0.0, 1.0, 0.0, 1.0, 0.016), T_RED, T_CHROME,
+            {block(0.12, 0.88, 0.66, 0.94, T_LIGHT), block(0.12, 0.88, 0.40, 0.62, T_AMBER), block(0.12, 0.88, 0.24, 0.37, T_WHITE), block(0.12, 0.88, 0.05, 0.21, T_BRAKE)}}}},
         {"Klasik dikdörtgen", 0.42, 0.45, 0.138, 0.60, {
-            {{{0.00, 0.03, 0.010}, {0.46, 0.00, 0.006}, {0.46, 1.00, 0.006}, {0.00, 0.97, 0.010}}, T_RED, T_CHROME, {block(0.03, 0.43, 0.52, 0.92, T_REFLECT), block(0.03, 0.43, 0.07, 0.46, T_BRAKE)}},
-            {{{0.475, 0.00, 0.006}, {1.00, 0.04, 0.012}, {1.00, 0.44, 0.012}, {0.475, 0.44, 0.006}}, T_RED, T_CHROME, {block(0.51, 0.96, 0.08, 0.38, T_REFLECT)}},
+            {{{0.00, 0.03, 0.010}, {0.46, 0.00, 0.006}, {0.46, 1.00, 0.006}, {0.00, 0.97, 0.010}}, T_RED, T_CHROME, {block(0.03, 0.43, 0.52, 0.92, T_LIGHT), block(0.03, 0.43, 0.07, 0.46, T_BRAKE)}},
+            {{{0.475, 0.00, 0.006}, {1.00, 0.04, 0.012}, {1.00, 0.44, 0.012}, {0.475, 0.44, 0.006}}, T_RED, T_CHROME, {block(0.51, 0.72, 0.08, 0.38, T_WHITE), block(0.74, 0.96, 0.08, 0.38, T_REFLECT)}},
             {{{0.475, 0.48, 0.006}, {1.00, 0.48, 0.012}, {0.98, 0.97, 0.014}, {0.475, 1.00, 0.006}}, T_CLEAR, T_CHROME, {block(0.51, 0.94, 0.54, 0.92, T_AMBER)}}}},
         {"Tek camda dörtlü", 0.40, 0.55, 0.150, 0.60, {{{{0.00, 0.20, 0.040}, {0.45, 0.02, 0.10}, {0.98, 0.10, 0.055}, {1.00, 0.86, 0.050}, {0.50, 1.00, 0.10}, {0.02, 0.80, 0.045}}, T_CLEAR, T_TRAY,
-            {ring(0.14, 0.50, 0.24, 0.07, T_CHROME), dot(0.14, 0.50, 0.17, T_WHITE), ring(0.38, 0.51, 0.33, 0.07, T_CHROME), dot(0.38, 0.51, 0.26, T_BRAKE), ring(0.66, 0.51, 0.36, 0.07, T_CHROME), dot(0.66, 0.51, 0.29, T_REFLECT), ring(0.90, 0.50, 0.25, 0.06, T_CHROME), dot(0.90, 0.50, 0.19, T_AMBER)}}}},
+            {ring(0.14, 0.50, 0.24, 0.07, T_CHROME), dot(0.14, 0.50, 0.17, T_WHITE), ring(0.38, 0.51, 0.33, 0.07, T_CHROME), dot(0.38, 0.51, 0.26, T_BRAKE), ring(0.66, 0.51, 0.36, 0.07, T_CHROME), dot(0.66, 0.51, 0.27, T_LIGHT), ring(0.90, 0.50, 0.25, 0.06, T_CHROME), dot(0.90, 0.50, 0.19, T_AMBER)}}}},
         {"C formu", 0.46, 0.70, 0.150, 0.66, {{{{0.00, 0.46, 0.012}, {0.40, 0.34, 0.03}, {0.62, 0.00, 0.020}, {1.00, 0.06, 0.018}, {0.97, 1.00, 0.022}, {0.04, 0.88, 0.012}}, T_RED, T_TRAY,
-            {bar({{0.06, 0.70}, {0.60, 0.82}, {0.90, 0.88}, {0.91, 0.18}, {0.67, 0.14}}, 0.013), block(0.62, 0.84, 0.36, 0.68, T_BRAKE), block(0.14, 0.52, 0.50, 0.60, T_AMBER)}}}},
-        {"Tek yuvarlak", 0.66, 0.0, 0.165, 0.66, {{{{0.50, 0.50, 0.50}}, T_RED, T_TRAY, {ring(0.50, 0.50, 0.45, 0.07, T_LIGHT), ring(0.50, 0.50, 0.31, 0.035, T_CHROME), dot(0.50, 0.50, 0.24, T_BRAKE)}, true}}},
+            {bar({{0.06, 0.70}, {0.60, 0.82}, {0.90, 0.88}, {0.91, 0.18}, {0.67, 0.14}}, 0.013), block(0.62, 0.84, 0.36, 0.68, T_BRAKE), block(0.12, 0.29, 0.53, 0.61, T_WHITE), block(0.31, 0.52, 0.49, 0.60, T_AMBER)}}}},
+        {"Tek yuvarlak", 0.66, 0.0, 0.165, 0.66, {{{{0.50, 0.50, 0.50}}, T_RED, T_TRAY, {ring(0.50, 0.50, 0.45, 0.07, T_LIGHT), ring(0.50, 0.50, 0.33, 0.08, T_BRAKE), ring(0.50, 0.50, 0.21, 0.07, T_AMBER), dot(0.50, 0.50, 0.105, T_WHITE)}, true}}},
         {"Klasik elips", 0.56, 0.75, 0.128, 0.58, {{{{0.00, 0.24, 0.030}, {0.50, 0.00, 0.12}, {1.00, 0.16, 0.050}, {1.00, 0.90, 0.045}, {0.45, 1.00, 0.12}, {0.02, 0.84, 0.035}}, T_RED, T_CHROME,
-            {block(0.08, 0.36, 0.26, 0.76, T_WHITE), block(0.40, 0.68, 0.16, 0.84, T_REFLECT), block(0.72, 0.93, 0.24, 0.80, T_AMBER)}}}},
+            {block(0.08, 0.36, 0.26, 0.76, T_WHITE), block(0.40, 0.68, 0.16, 0.84, T_BRAKE), block(0.72, 0.93, 0.24, 0.80, T_AMBER)}}}},
         {"Köşe saran", 0.52, 0.85, 0.190, 0.72, {{{{0.00, 0.40, 0.014}, {0.55, 0.02, 0.05}, {0.98, 0.00, 0.026}, {1.00, 0.72, 0.030}, {0.80, 1.00, 0.030}, {0.04, 0.88, 0.016}}, T_RED, T_TRAY,
-            {bar({{0.07, 0.74}, {0.78, 0.87}, {0.91, 0.70}}, 0.012), bar({{0.12, 0.56}, {0.68, 0.64}, {0.90, 0.50}}, 0.012), bar({{0.30, 0.39}, {0.66, 0.41}, {0.90, 0.29}}, 0.012, T_BRAKE), block(0.56, 0.90, 0.09, 0.22, T_AMBER)}}}},
+            {bar({{0.07, 0.74}, {0.78, 0.87}, {0.91, 0.70}}, 0.012), bar({{0.12, 0.56}, {0.68, 0.64}, {0.90, 0.50}}, 0.012), bar({{0.30, 0.39}, {0.66, 0.41}, {0.90, 0.29}}, 0.012, T_BRAKE), block(0.56, 0.72, 0.11, 0.22, T_WHITE), block(0.74, 0.90, 0.09, 0.22, T_AMBER)}}}},
     };
     return L;
 }
@@ -76,15 +76,29 @@ struct Skin {        // the tail in metres: a along the skin from the centre lin
         if (k == 0) return to[0]; if (k >= from.size()) return to.back();
         double w = (v - from[k - 1]) / std::max(1e-12, from[k] - from[k - 1]); return to[k - 1] + w * (to[k] - to[k - 1]);
     }
-    double phiOf(double s) const { std::vector<double> t(a.size()); (void)t; double k = 0; {
+    double phiOf(double s) const { double k = 0; {
         size_t i = size_t(std::upper_bound(a.begin(), a.end(), s) - a.begin()); if (i == 0) k = 0; else if (i >= a.size()) k = double(a.size() - 1); else k = double(i - 1) + (s - a[i - 1]) / std::max(1e-12, a[i] - a[i - 1]); }
         return 1.0 - k / double(a.size() - 1); }
     double arcOfX(double v) const { return look(v, x, a); }
     double xOfArc(double s) const { return look(s, a, x); }
-    V point(double s, double yy, double h) const {       // yy: height above the ground
-        const double ph = phiOf(s); double lo = 0, hi = 1;
-        for (int i = 0; i < 18; ++i) { const double m = 0.5 * (lo + hi); (at(ph, m, 0).y < yy ? lo : hi) = m; }
-        return at(ph, 0.5 * (lo + hi), h);
+    V point(double s, double yy, double h, V* normal=nullptr) const {
+        // Each row of an EndGuide column is linear in tau. Search its
+        // measured heights, then evaluate the bilinear surface only once.
+        const double ph=phiOf(s), col=ph*(g.np-1);
+        const int i=std::clamp(int(col),0,g.np-2);
+        auto yAt=[&](int j) {
+            const size_t k=size_t(j)*g.np+i;
+            return mix(double(g.P[k][1]),double(g.P[k+1][1]),col-i);
+        };
+        int lo=0,hi=g.nt-1;
+        while(hi-lo>1) {
+            int mid=(lo+hi)/2;
+            if(yAt(mid)<yy) lo=mid; else hi=mid;
+        }
+        const double y0=yAt(lo), u=std::clamp((yy-y0)/std::max(1e-9,yAt(hi)-y0),0.,1.);
+        float p[3],n[3]; g.at(float(ph),float((lo+u)/(g.nt-1)),p,n);
+        if(normal) *normal=V{n[0],n[1],-n[2]};
+        return {p[0]+h*n[0],p[1]+h*n[1],-(p[2]+h*n[2])};
     }
 };
 
@@ -111,15 +125,47 @@ double area(const std::vector<P2>& o) { double s = 0; for (size_t i = 0, n = o.s
 
 struct Builder {
     const Skin& S; double f; Msh m;
+    std::vector<std::pair<int,V>> smooth;
     Chart c() const { return [this](double a, double b, double h) { return S.point(a, b, h); }; }
     // nested outlines at given heights, closed in the middle
     void stack(const std::vector<std::vector<P2>>& r, const std::vector<double>& h, const std::vector<int>& mat, bool cap, double capH) {
         const size_t f0 = m.F.size(); const int n = int(r[0].size()); int b = int(m.P.size());
-        for (size_t k = 0; k < r.size(); ++k) for (auto& p : r[k]) m.v(S.point(p.x, p.y, h[k]));
+        const bool cover = mat.back() == T_RED || mat.back() == T_CLEAR || mat.back() == T_SMOKE;
+        // Sample a single bivariate crown. Giving each polygon ring a constant
+        // elevation put a visible spoke in the reflection at every corner.
+        P2 lo{1e9,1e9}, hi{-1e9,-1e9};
+        if (cover) for (auto p:r.front()) {
+            lo.x=std::min(lo.x,p.x); lo.y=std::min(lo.y,p.y);
+            hi.x=std::max(hi.x,p.x); hi.y=std::max(hi.y,p.y);
+        }
+        auto height=[&](P2 p, double base) {
+            if (!cover || base < 0.010) return base;
+            const double u=(2*p.x-lo.x-hi.x)/std::max(0.001,hi.x-lo.x);
+            const double v=(2*p.y-lo.y-hi.y)/std::max(0.001,hi.y-lo.y);
+            return 0.0136 - 0.0016*(u*u+v*v);
+        };
+        auto vertex=[&](P2 p,double base) {
+            V normal;
+            const int id=m.v(S.point(p.x,p.y,height(p,base),&normal));
+            if (cap && (!cover || base>=0.010)) {
+                // The skinny triangles of the centre fan give unstable normals.
+                // Use the guide normal plus the two derivatives of the crown.
+                if (cover) {
+                    const double w=std::max(0.001,hi.x-lo.x), l=std::max(0.001,hi.y-lo.y);
+                    const V t=unit(cross(normal,V{0,1,0}));
+                    const V up=cross(t,normal);
+                    normal=unit(normal+t*(0.0064*(2*p.x-lo.x-hi.x)/(w*w))
+                                      +up*(0.0064*(2*p.y-lo.y-hi.y)/(l*l)));
+                }
+                smooth.emplace_back(id,normal);
+            }
+            return id;
+        };
+        for (size_t k = 0; k < r.size(); ++k) for (auto& p : r[k]) vertex(p,h[k]);
         for (size_t k = 0; k + 1 < r.size(); ++k) for (int i = 0; i < n; ++i) { int j = (i + 1) % n; m.quad(b + int(k) * n + i, b + int(k) * n + j, b + int(k + 1) * n + j, b + int(k + 1) * n + i, mat[k]); }
         if (cap) {
             P2 g{0, 0}; for (auto& p : r.back()) g = g + p * (1.0 / n);
-            int t = m.v(S.point(g.x, g.y, capH)), q = b + int(r.size() - 1) * n; for (int i = 0; i < n; ++i) m.tri(q + i, q + (i + 1) % n, t, mat.back());
+            int t = vertex(g,capH), q = b + int(r.size() - 1) * n; for (int i = 0; i < n; ++i) m.tri(q + i, q + (i + 1) % n, t, mat.back());
         }
         orient(f0);
     }
@@ -138,24 +184,36 @@ struct Builder {
         stack({out, out, mid, inset(o, -0.0004), o}, {-0.0030, 0.0022, 0.0034, 0.0034, 0.0004}, {T_FRAME, T_FRAME, T_FRAME, T_FRAME, T_FRAME}, false, 0);
         { std::vector<std::vector<P2>> r{o}; std::vector<double> h{0.0008}; for (int k = 1; k <= rings; ++k) { r.push_back(toward(o, g, double(k) / (rings + 1))); h.push_back(0.0008); } stack(r, h, std::vector<int>(r.size(), tray), true, 0.0008); }
         if (simple) return;
-        const auto rim = inset(o, 0.0030);
-        std::vector<std::vector<P2>> r{o, inset(o, 0.0004), inset(o, 0.0014), rim}; std::vector<double> h{0.0020, 0.0052, 0.0068, 0.0074};
-        for (int k = 1; k <= rings; ++k) { const double t = double(k) / (rings + 1); r.push_back(toward(rim, g, t)); h.push_back(0.0074 + 0.0012 * (1 - (1 - t) * (1 - t))); }
-        stack(r, h, std::vector<int>(r.size(), lens), true, 0.0086);
+        // Stepped metallised return and a raised, curved polycarbonate cover.
+        // Keep the wall outside the emitters even on narrow split lenses.
+        const double lip = std::min({0.0030,0.10*(hi.x-lo.x),0.10*(hi.y-lo.y)});
+        const auto rim = inset(o, lip);
+        if (f < 2.0 && lip > 0.0018)
+            stack({inset(o,lip*0.95),inset(o,lip*0.72),inset(o,lip*0.35),o},
+                  {0.0010,0.0050,0.0060,0.0056}, {T_TRAY,T_CHROME,T_FRAME,T_FRAME},false,0);
+        std::vector<std::vector<P2>> r{o, inset(o, lip*0.14), inset(o, lip*0.47), rim}; std::vector<double> h{0.0020, 0.0070, 0.0092, 0.0104};
+        for (int k = 1; k <= rings; ++k) { const double t = double(k) / (rings + 1); r.push_back(toward(rim, g, t)); h.push_back(0.0104 + 0.0032 * (1 - (1 - t) * (1 - t))); }
+        stack(r, h, std::vector<int>(r.size(), lens), true, 0.0136);
     }
     void strip(const std::vector<P2>& path, double w, int mat) {     // a light bar: half round, on the tray
         auto q = finer(path, 0.012 * f, false); const int n = int(q.size()), nk = f < 2 ? 5 : 3; if (n < 2) return;
         std::vector<P2> nr(q.size());
         for (int i = 0; i < n; ++i) { P2 d = q[size_t(std::min(n - 1, i + 1))] - q[size_t(std::max(0, i - 1))]; double l = std::max(1e-9, len(d)); nr[size_t(i)] = {-d.y / l, d.x / l}; }
         const size_t f0 = m.F.size();
-        sheet(m, n, nk, [&](int i, int k) { const double t = 2.0 * k / (nk - 1) - 1; P2 p = q[size_t(i)] + nr[size_t(i)] * (0.5 * w * t); return S.point(p.x, p.y, 0.0010 + 0.0026 * std::sqrt(std::max(0.0, 1 - t * t))); }, [&](int, int) { return mat; });
+        sheet(m, n, nk, [&](int i, int k) { const double t = 2.0 * k / (nk - 1) - 1; P2 p = q[size_t(i)] + nr[size_t(i)] * (0.5 * w * t); return S.point(p.x, p.y, 0.0028 + 0.0044 * std::sqrt(std::max(0.0, 1 - t * t))); }, [&](int, int) { return mat; });
         orient(f0);
     }
     void tile(const std::vector<P2>& o0, double pitch, int mat) {      // a reflector: small ridges across it
         double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (auto& p : o0) { x0 = std::min(x0, p.x); x1 = std::max(x1, p.x); y0 = std::min(y0, p.y); y1 = std::max(y1, p.y); }
         if (x1 - x0 < 0.004 || y1 - y0 < 0.004) return;
-        const int nx = std::max(1, int((x1 - x0) / (0.014 * f))), ny = f > 1.8 ? 2 : 2 * std::max(1, int((y1 - y0) / pitch)); const size_t f0 = m.F.size();
-        sheet(m, nx + 1, ny + 1, [&](int i, int k) { return S.point(mix(x0, x1, double(i) / nx), mix(y0, y1, double(k) / ny), k % 2 ? 0.0034 : 0.0016); }, [&](int, int) { return mat; });
+        // Diamond facets on a recessed backing. At distance replace the cells by a single ridge.
+        const int nx = 2 * std::max(1, int((x1 - x0) / (f < 2 ? 0.012*f : 0.048*f)));
+        const int ny = f > 1.8 ? 2 : 2 * std::max(1, int((y1 - y0) / (pitch*f)));
+        const size_t f0 = m.F.size();
+        sheet(m, nx + 1, ny + 1, [&](int i, int k) {
+            const double h = 0.0021 + 0.0015*(i%2) + 0.0019*(k%2);
+            return S.point(mix(x0, x1, double(i) / nx), mix(y0, y1, double(k) / ny), h);
+        }, [&](int, int) { return mat; });
         orient(f0);
     }
 };
@@ -187,15 +245,16 @@ void putUnit(Builder& B, const Unit& u, const Frame& F, double lim, bool below, 
             }
             const Chart c = B.c(); const size_t f0 = B.m.F.size(); const int nk = B.f < 2 ? 5 : 3;
             sheet(B.m, n, nk, [&](int i, int k) { const double t = double(k) / (nk - 1), q = e.kind == E_RING ? mix(r0, r, t) : std::max(1e-4, r * t), a = 2 * PI * i / n, d = 2 * t - 1;
-                return c(p[0].x + q * std::cos(a), p[0].y + q * std::sin(a), e.kind == E_RING ? 0.0012 + 0.0030 * std::sqrt(std::max(0.0, 1 - d * d)) : 0.0012 + 0.0032 * (1 - t * t)); }, [&](int, int) { return e.mat; }, true, false);
+                return c(p[0].x + q * std::cos(a), p[0].y + q * std::sin(a), e.kind == E_RING ? 0.0022 + 0.0043 * std::sqrt(std::max(0.0, 1 - d * d)) : 0.0020 + 0.0045 * (1 - t * t)); }, [&](int, int) { return e.mat; }, true, false);
             B.orient(f0);
         }
     }
 }
 
-Part toPart(Msh& m, const char* name, int kind, bool right, int matBase) {
-    if (right) { for (auto& p : m.P) p.x = -p.x; for (auto& t : m.F) std::swap(t[1], t[2]); }
+Part toPart(Builder& b, const char* name, int kind, int matBase) {
+    auto& m=b.m;
     m.shade(42);
+    for (auto& [i,n]:b.smooth) m.N[size_t(i)]=n;
     Part p; p.name = name; p.kind = kind; p.verts.resize(m.P.size());
     for (size_t i = 0; i < m.P.size(); ++i) { Vertex& v = p.verts[i]; v = Vertex{}; v.pos[0] = float(m.P[i].x); v.pos[1] = float(m.P[i].y); v.pos[2] = float(m.P[i].z); v.nrm[0] = float(m.N[i].x); v.nrm[1] = float(m.N[i].y); v.nrm[2] = float(m.N[i].z); }
     for (int k = 0; k < T_COUNT; ++k) {
@@ -224,7 +283,7 @@ std::vector<Material> tailLampMaterials() {
     mk(T_TRAY, "Tail_Tray", 0.050f, 0.012f, 0.012f, 0.3f, 0.30f, 0, 1, 0);
     mk(T_CHROME, "Tail_Chrome", 0.72f, 0.72f, 0.74f, 1, 0.12f, 0, 1, 0);
     mk(T_LIGHT, "Tail_Light", 0.85f, 0.035f, 0.022f, 0, 0.25f, 0.5f, 1, MF_LIGHT_TAIL); glow(T_LIGHT, 1.0f, 0.020f, 0.010f);
-    mk(T_BRAKE, "Tail_Brake", 0.72f, 0.020f, 0.014f, 0, 0.25f, 0.5f, 1, MF_LIGHT_BRAKE); glow(T_BRAKE, 1.0f, 0.015f, 0.008f);
+    mk(T_BRAKE, "Tail_Brake", 0.72f, 0.020f, 0.014f, 0, 0.25f, 0.5f, 1, MF_LIGHT_BRAKE | MF_LIGHT_TAIL); glow(T_BRAKE, 1.0f, 0.015f, 0.008f);
     mk(T_REFLECT, "Tail_Reflector", 0.78f, 0.016f, 0.014f, 0.35f, 0.18f, 1, 1, 0);
     mk(T_AMBER, "Tail_Turn", 0.80f, 0.26f, 0.010f, 0.2f, 0.20f, 0.8f, 1, MF_LIGHT_INDICATOR); glow(T_AMBER, 1.0f, 0.42f, 0.04f);
     mk(T_WHITE, "Tail_Reverse", 0.74f, 0.74f, 0.76f, 0.5f, 0.16f, 0.8f, 1, MF_LIGHT_REVERSE); glow(T_WHITE, 1.0f, 0.97f, 0.92f);
@@ -233,11 +292,12 @@ std::vector<Material> tailLampMaterials() {
 
 std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
     std::vector<Part> out;
-    if (!fit.tail || fit.tail->np < 3) return out;
+    if (!fit.tail || fit.tail->np < 3 || fit.tail->nt < 2) return out;
     const Lamp& L = lamps()[size_t(std::max(0, std::min(tailLampCount() - 1, kind)))];
     static const double fine[4] = {1.0, 1.6, 2.4, 3.6}; const double f = fine[std::max(0, std::min(3, fit.lod))];
     Skin S(*fit.tail, 0.66);
     const double half = S.x.back(), yTop = S.at(0.25, 0.955, 0).y, room = yTop - (fit.yLow + 0.020);
+    if (room < 0.020) return out;
     Frame F; F.h = std::min(L.h * (1 + 0.30 * fit.size), 0.98 * room);
     const double yc = fit.yLow + 0.020 + 0.5 * F.h + std::min(1.0, std::max(0.0, L.at + 0.45 * fit.y)) * (room - F.h);
     F.y0 = yc - 0.5 * F.h;
@@ -250,35 +310,46 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
     bool round = true; for (auto& u : L.u) round &= u.round;
     double lim = fit.gateX > 0 ? S.arcOfX(fit.gateX) : 0;
     const bool tall = kind == 5 && lim > 0 && !fit.bed;      // the upright lamp stands beside the tailgate
-    if (tall && last - lim > 0.075) { F.a0 = lim + 0.012; F.a1 = std::max(F.a0 + 0.060, std::min(last, F.a0 + 0.120)); }
+    if (tall && last - lim > 0.075) { F.a0 = lim + 0.012; F.a1 = std::min(last, F.a0 + 0.152); }
     if (fit.bed && lim > 0) { F.a0 = lim + 0.012; F.a1 = std::max(F.a0 + 0.055, std::min(last, F.a0 + 0.105)); F.h = std::min(0.98 * room, std::max(F.h, 0.24)); F.y0 = yTop - F.h; }
-    const double wide = F.a1 - F.a0;
+    // A pickup has only a narrow fixed strip beside its drop gate. Round
+    // units must fit horizontally too, otherwise the skin lookup clamps their tips.
+    if (fit.bed && round) {
+        F.h = std::min(F.h, (F.a1-F.a0)/(L.u.size()>1 ? 2.02 : 1.0));
+        F.y0 = yTop-F.h;
+    }
     if (round) {      // circles keep their shape: the pair takes the width it needs
         const double need = L.u.size() > 1 ? 2.02 * F.h : 1.0 * F.h, m1 = std::max(F.a1 - need, 0.05); F.a0 = m1; F.a1 = m1 + need;
         if (lim > 0 && !fit.bed && F.a1 > lim - 0.012 && F.a0 < lim) { const double d = F.a1 - (lim - 0.012); F.a0 -= d; F.a1 -= d; }      // never cut a round lamp in half
     }
-    (void)wide;
     const bool split = lim > 0 && !fit.bed && F.a0 < lim - 0.02 && F.a1 > lim + 0.02, inner = lim > 0 && !fit.bed && F.a1 <= lim + 0.02;
     const double gap = 0.0068;      // as in putUnit
-    for (int side = 0; side < 2; ++side) {
-        if (split) {
-            Builder A{S, f, {}}, G{S, f, {}};
-            for (auto& u : L.u) { putUnit(A, u, F, lim + gap, false, true); putUnit(G, u, F, lim - gap, true, true); }
-            if (!A.m.F.empty()) out.push_back(toPart(A.m, side ? "Taillamp_R" : "Taillamp_L", PK_STATIC, side == 1, fit.matBase));
-            if (!G.m.F.empty()) out.push_back(toPart(G.m, side ? "Taillamp_Gate_R" : "Taillamp_Gate_L", PK_TRUNK, side == 1, fit.matBase));
-        } else {
-            Builder A{S, f, {}}; for (auto& u : L.u) putUnit(A, u, F, 0, false, false);
-            out.push_back(toPart(A.m, inner ? (side ? "Taillamp_Gate_R" : "Taillamp_Gate_L") : (side ? "Taillamp_R" : "Taillamp_L"), inner ? PK_TRUNK : PK_STATIC, side == 1, fit.matBase));
+    // The guide is symmetric. Build and smooth one half and reflect the finished
+    // part, preserving the separate hinges on the moving and fixed halves.
+    auto pair=[&](Builder& b,const char* name,int host) {
+        if (b.m.F.empty()) return;
+        out.push_back(toPart(b,name,host,fit.matBase));
+        Part other=out.back();
+        other.name.back()='R';
+        for (auto& v:other.verts) { v.pos[0]=-v.pos[0]; v.nrm[0]=-v.nrm[0]; }
+        for (size_t k=0;k<other.indices.size();k+=3) std::swap(other.indices[k+1],other.indices[k+2]);
+        out.push_back(std::move(other));
+    };
+    Builder fixed{S,f,{},{}}, moving{S,f,{},{}};
+    if (split) {
+        for (auto& u:L.u) {
+            putUnit(fixed,u,F,lim+gap,false,true);
+            putUnit(moving,u,F,lim-gap,true,true);
         }
-    }
-    if (L.across && !fit.bed) {      // the strip between them, one half each: the skin is described on the left only
-        const double y0 = F.y0 + 0.36 * F.h, y1 = F.y0 + 0.78 * F.h, a1 = F.a0 - 0.0072;
-        for (int side = 0; side < 2; ++side) {
-            Builder A{S, f, {}};
-            const std::vector<P2> o = {{0.0, y0}, {a1, y0}, {a1, y1}, {0.0, y1}};
-            A.housing(o, T_RED, T_TRAY, false); A.strip({{0.004, F.y0 + 0.62 * F.h}, {a1 - 0.004, F.y0 + 0.62 * F.h}}, 0.0075, T_LIGHT);
-            out.push_back(toPart(A.m, side ? "Taillamp_Bar_R" : "Taillamp_Bar_L", lim > 0 ? PK_TRUNK : PK_STATIC, side == 1, fit.matBase));
-        }
+    } else for(auto& u:L.u) putUnit(inner?moving:fixed,u,F,0,false,false);
+    pair(fixed,"Taillamp_L",PK_STATIC);
+    pair(moving,"Taillamp_Gate_L",PK_TRUNK);
+    if (L.across && !fit.bed) {
+        const double y0=F.y0+0.36*F.h, y1=F.y0+0.78*F.h, a1=F.a0-0.0072;
+        Builder bar{S,f,{},{}};
+        bar.housing({{0.0,y0},{a1,y0},{a1,y1},{0.0,y1}},T_RED,T_TRAY,false);
+        bar.strip({{0.004,F.y0+0.62*F.h},{a1-0.004,F.y0+0.62*F.h}},0.0075,T_LIGHT);
+        pair(bar,"Taillamp_Bar_L",lim>0 ? PK_TRUNK : PK_STATIC);
     }
     return out;
 }

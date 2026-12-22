@@ -1,0 +1,12 @@
+12 cars: 1145422 vertices, 898324 triangles, 849 materials
+LOD3 build+flatten 7392.84 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+MSAA 4x
+1920x1080 frames 360 CPU+GPU ms p50 10.743 p95 13.392 p99 14.124 max 14.793 over16.67 0
+wrote docs/qa/fleet3.png
+12 cars: 2223868 vertices, 2918185 triangles, 855 materials
+LOD2 build+flatten 7914.77 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+MSAA 4x
+1920x1080 frames 360 CPU+GPU ms p50 23.162 p95 27.353 p99 30.130 max 31.863 over16.67 360
+wrote docs/qa/fleet2.png

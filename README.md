@@ -1,5 +1,9 @@
 # Valtorre Araç Stüdyosu
 
+**Gövde → Yeni tasarım** bölümünde 26 sınıftan birini seçip **Rastgele araç üret** düğmesini kullanın. Aynı sınıf ve tohumla **Tekrar üret** aynı tarifi açar. **Parçalar** sekmesinden hasar önizlemesini, dörtlü sinyali ve geri vites lambasını açabilirsiniz.
+
+[Güncel test raporu, önceki sürümle görsel karşılaştırma, 12 örnek araç ve Vulkan ölçümleri](docs/qa/README.md)
+
 Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 100 bayt** olur (kendi çizdiği far varsa 100–250 bayt daha). Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 14,6 MB) kurar.
 
 ![Aynı üreticiden 24 araç sınıfı, ilk 12: hiper spor, kupe, sedan, GT, hatchback, muscle, pikap, minibüs...](docs/img/siniflar.png)
@@ -283,7 +287,7 @@ vg::loadSpecFile("araclar/Valtorre Lucerna.vveh", spec);   // ~100 bayt
 vg::GenOptions opt;
 opt.lod = 0;                                   // 0 en detaylı ... 3 en hafif
 opt.runtimeBody = true;                        // gövdeyi tariften üret (gövde tarzları ve karakter sürgüleri bunu ister)
-vg::VehicleMesh car = vg::assemble(*kit, spec, opt);   // 0,2–0,5 sn (far ve ızgara burada kesilir); iş parçacığında çalıştırılabilir
+vg::VehicleMesh car = vg::assemble(*kit, spec, opt);   // ilk kurulumu yükleme iş parçacığında yapın
 
 // Kolay yol: tek vertex/index tamponu, malzemeye göre alt parçalar
 vg::Part all = vg::flatten(car);
@@ -304,7 +308,7 @@ Koordinatlar: metre, +Y yukarı, araç +Z'ye bakar, sol taraf +X, üçgenler ön
 
 ### Parçalanma (`core/vk_damage.h`)
 
-Fizik ve hasar kuralları senin motorunda; kütüphane onun ihtiyacı olan veriyi verir:
+Fizik çözücüsü, hareket ve sac deformasyonu oyunda çalışır. Kütüphane bağlantıların kopma durumunu ve önceden hazırlanan kırık camların araç başına durumunu da yönetir. [Çalışma zamanında kullanım örneği ve ölçümler](docs/qa/README.md#parçalanma-ve-oyuna-bağlama)
 
 ```cpp
 #include "vk_damage.h"
@@ -327,15 +331,19 @@ vg::refinePanels(car, 0.03f);            // sac panelleri en uzun kenar 3 cm ola
 
 Deri, süet tavan, halı, torpido, lastik yanağı ve sırtı, delikli fren diski için hesaplanan normal + pürüzlülük + örtülme dokuları (512×512, dikişsiz). `vg::applyDetailUVs(car)` doku koordinatlarını yazar, `vg::detailTexture(vg::detailKind(malzeme))` pikselleri verir. `.glb` çıktısında gömülüdür, editör önizlemesi aynılarını kullanır.
 
-**Çalışan örnek:** `sample/vulkan_sample.cpp` kütüphaneyi ve bir `.vveh` dosyasını okur, aracı kurar, Vulkan ile ekran dışında çizer ve PNG yazar.
+`sample/vulkan_sample.cpp` tek tarifi veya aynı sahnede 12 ayrı sınıfı çalıştırır. Geometriyi GPU belleğine bir kez aktarır. Kamera turunda komut kaydından Vulkan işinin bitimine kadar geçen süreyi ölçer ve son görünümü PNG olarak yazar. Kare sayısından sonraki parametre ışık bayraklarının toplamını kabul eder. Örneğin 24 gündüz ve arka konum ışıklarını açar.
+
+Tek araç için `impact` seçeneği sağ ön kapıyı bağlantılarından ayırır ve yan camı kırar. Kırıklar ve kapı için her adımda yalnız dönüşümler aktarılır. `intact` aynı kamerada sağlam aracı çizer. Bu iki test kontrollü itki ve kısa süreli serbest uçuş kullanır. [Vulkan hasar sonuçları](docs/qa/README.md#vulkan-ile-kopma-anı)
 
 ```
 cmake -B build -DVG_BUILD_VULKAN_SAMPLE=ON
 cmake --build build --config Release
-build/vulkan_sample valtorre.vkit presets/solenne.vveh solenne.png 1
+build/Release/vulkan_sample.exe valtorre.vkit docs/qa/recipes/buyuk_gt.vveh build/gt.png 1 240 24
+build/Release/vulkan_sample.exe valtorre.vkit fleet build/fleet.png 3 360
+build/Release/vulkan_sample.exe valtorre.vkit docs/qa/recipes/spor_sedan.vveh build/impact.png 1 240 24 impact
 ```
 
-![Vulkan örneği](docs/img/vulkan_sample.png)
+![Vulkan örneği](docs/qa/fleet2.png)
 
 ## Dosya formatları
 
@@ -385,7 +393,9 @@ cmake -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --build bui
 
 Kökteki `AracStudyosu.exe`, MSVC ile statik çalışma zamanıyla derlenmiş sürümdür (yalnızca Windows'un kendi DLL'lerini kullanır). `.github/workflows/build.yml` her push'ta Windows (MSVC) ve Linux derlemesini yapar, exe'yi Türkçe karakterli bir klasörde yazılımsal OpenGL ile açar; Linux'ta kesişme, normal, far/ızgara takma (LOD0 ve LOD1), rastgele tarif, araç sınıfı, parçalanma ve tarama testlerini (her gövde için 71 ayar, LOD2) çalıştırır ve denetimin listesini yazdırır.
 
-## Şu anki durum (dürüst)
+## Kapsam ve önceki sürümlerde yapılan denemeler
+
+Aşağıdaki taramalar ve altı çekirdekli bilgisayardaki hız tablosu geçmiş sürümlere aittir. Güncel sonuçlar için [editör, hasar ve Vulkan raporuna](docs/qa/README.md) bakın. Yeni sürümde 26 tasarım profili var. Bunların 24'ü ölçü tablosuyla sınanıyor.
 
 Hazır olanlar:
 - Prosedürel üretilen 9 gövde (sedan, fastback, GT, süper spor, hatchback, SUV, arazi), tek parça analitik yüzeyden; kapılar, kaput ve bagaj kapağı menteşe ekseniyle açılıyor, altında kapalı motor bölmesi ve bagaj havuzu var. Hatchback ve SUV'larda bagaj kapağı camla birlikte tampona kadar iner.
@@ -403,10 +413,10 @@ Henüz AAA seviyesinde olmayanlar:
 - 9 kabin düzeni birbirinden belirgin ayrı, ama koltuk iskeleti ve kapı döşemesinin ana hatları ortak. Minibüsün bagaj kapağının içi gövde renginde.
 - **Arka yüzler** ön yüzler kadar ayrışmıyor: bagaj kapağı ve arka çamurluk yüzeyi birçok sınıfta sade ve birbirine yakın; ayıran stop, tampon ve egzoz. Bir sonraki en görünür eksik bu.
 - Yan yüzey kıvrımları gövdenin kendi hattını izler, ama serbest çizilemez. Yakın planda bazı köşelerde yansıma hafifçe kırılıyor.
-- Kir ve çıkartma yok. Lastik yanağında yazı yok. Hasarın kendisi (bükülme, kopma kararı) motorun işi; kütüphane yalnızca verisini üretir.
+- Kir ve çıkartma yok. Lastik yanağında yazı yok. Kütüphane bağlantı başına itkiyle kopma kararını ve cam durumunu yönetir. Sac deformasyonu ve ayrılan parçaların hareketi oyun motoruna aittir.
 - Modern far şablonlarının ölçüleri tahmini. Stop, tampon, ayna ve rüzgârlıklar hazır tasarımlardan araca göre üretiliyor; far gibi serbest çizilemiyor.
 - Çok uçta birleşen iki kıvrımda (ör. Corteo'da arka cam dibi) yakın planda tek tek iğne üçgenler var (gövde başına birkaç tane, çoğu 1 mm'den dar).
-- Önizlemede ekran-uzayı gölge (AO) yok; asıl görüntü senin motorunun ışıklandırmasına bağlı.
+- Editör ve Vulkan örneği farklı ışıklandırma kullanıyor. Oyunun kendi sahnesinde görünüm ayrıca doğrulanmalı.
 - Windows exe'si GitHub CI'da yazılımsal OpenGL ile açılıp kaydetme/fotoğraf testinden geçiyor; gerçek ekran kartında bu bilgisayarda denendi.
 
 ## Lisanslar

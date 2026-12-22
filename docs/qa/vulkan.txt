@@ -1,0 +1,107 @@
+kama_spor
+Kama hiper spor: 358392 vertices, 489961 triangles, 77 materials
+LOD1 build+flatten 1212.84 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 16.54 MiB, stage+upload 8.31 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.230 p95 0.273 p99 0.368 max 0.422 over16.67 0
+wrote build/verification/vk-kama_spor.png
+
+buyuk_gt
+Büyük GT: 375735 vertices, 510806 triangles, 82 materials
+LOD1 build+flatten 1172.35 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 17.31 MiB, stage+upload 6.69 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.260 p95 0.342 p99 0.486 max 0.577 over16.67 0
+wrote build/verification/vk-buyuk_gt.png
+
+spor_sedan
+Spor sedan: 410235 vertices, 570088 triangles, 83 materials
+LOD1 build+flatten 1192.82 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 19.04 MiB, stage+upload 7.65 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.273 p95 0.718 p99 0.790 max 0.855 over16.67 0
+wrote build/verification/vk-spor_sedan.png
+
+uzun_burun_klasik
+Uzun burunlu klasik: 224003 vertices, 290499 triangles, 74 materials
+LOD1 build+flatten 476.86 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 10.16 MiB, stage+upload 5.19 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.205 p95 0.243 p99 0.317 max 0.342 over16.67 0
+wrote build/verification/vk-uzun_burun_klasik.png
+
+italyan_gt
+İtalyan GT: 367254 vertices, 493855 triangles, 83 materials
+LOD1 build+flatten 1112.50 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 16.86 MiB, stage+upload 6.50 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.246 p95 0.289 p99 0.434 max 0.536 over16.67 0
+wrote build/verification/vk-italyan_gt.png
+
+klasik_muscle
+Klasik muscle: 349271 vertices, 506032 triangles, 78 materials
+LOD1 build+flatten 1042.36 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 16.45 MiB, stage+upload 7.02 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.255 p95 0.344 p99 0.460 max 0.480 over16.67 0
+wrote build/verification/vk-klasik_muscle.png
+
+ralli_sedan
+Ralli sedanı: 449382 vertices, 600425 triangles, 81 materials
+LOD1 build+flatten 1322.10 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 20.59 MiB, stage+upload 9.30 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.256 p95 0.299 p99 0.384 max 0.477 over16.67 0
+wrote build/verification/vk-ralli_sedan.png
+
+hafif_kupe
+Hafif rotor motorlu coupé: 354474 vertices, 479484 triangles, 77 materials
+LOD1 build+flatten 978.82 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 16.30 MiB, stage+upload 7.69 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.240 p95 0.310 p99 0.423 max 0.513 over16.67 0
+wrote build/verification/vk-hafif_kupe.png
+
+koseli_wagon
+80'ler köşeli wagon: 356956 vertices, 474437 triangles, 78 materials
+LOD1 build+flatten 960.16 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 16.32 MiB, stage+upload 6.82 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.235 p95 0.266 p99 0.366 max 0.457 over16.67 0
+wrote build/verification/vk-koseli_wagon.png
+
+koseli_arazi
+Köşeli arazi: 380421 vertices, 548322 triangles, 80 materials
+LOD1 build+flatten 1193.57 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 17.88 MiB, stage+upload 7.02 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.276 p95 0.302 p99 0.467 max 0.541 over16.67 0
+wrote build/verification/vk-koseli_arazi.png
+
+kisa_arazi
+Kısa arazi: 340334 vertices, 471186 triangles, 79 materials
+LOD1 build+flatten 802.86 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 15.78 MiB, stage+upload 5.94 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.239 p95 0.290 p99 0.427 max 0.542 over16.67 0
+wrote build/verification/vk-kisa_arazi.png
+
+modern_spor
+Önden motorlu modern spor: 371325 vertices, 516829 triangles, 76 materials
+LOD1 build+flatten 1364.60 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 17.25 MiB, stage+upload 7.56 ms
+MSAA 4x
+1280x720 frames 240 CPU+GPU ms p50 0.238 p95 0.277 p99 0.442 max 0.600 over16.67 0
+wrote build/verification/vk-modern_spor.png

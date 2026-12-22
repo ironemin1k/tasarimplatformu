@@ -64,6 +64,27 @@ int main(int argc, char** argv) {
             double t0 = now();
             auto D = buildDamage(m);
             double tD = now() - t0;
+            DamageState state(D);
+            if (D.empty() || state.connectedToShell(-1) || state.intact(0, 0))
+                why.push_back("gecersiz sasi");
+            for (int i = 1; i < int(D.size()); ++i) {
+                state.reset();
+                if (!state.connectedToShell(i)) why.push_back(D[i].name + " kopuk basladi");
+                const int count = int(D[i].attach.size());
+                for (int j = 0; j < count; ++j) {
+                    constexpr float dt = 1.f / 120;
+                    const float limit = D[i].attach[j].breakForce * dt;
+                    const bool last = j + 1 == count;
+                    if (!state.intact(i,j) || state.applyImpulse(i,j,limit,0) != BreakEvent::Unchanged ||
+                        state.applyImpulse(i,j,0.9f*limit,dt) != BreakEvent::Unchanged ||
+                        state.applyImpulse(i,j,1.1f*limit,dt) != (last ? BreakEvent::Detached : BreakEvent::Broken) ||
+                        state.intact(i,j) || state.applyImpulse(i,j,2*limit,dt) != BreakEvent::Unchanged ||
+                        state.connectedToShell(i) == last) why.push_back(D[i].name + " kopma esigi");
+                }
+                for (int child = 1; child < int(D.size()); ++child)
+                    if (D[child].parent == i && (state.connectedToShell(child) || !state.intact(child,0)))
+                        why.push_back(D[child].name + " yanlis tasiyici");
+            }
             std::vector<int> seen(m.parts.size(), 0); size_t hulls = 0; float worst = 0; double mass = 0;
             for (auto& q : D) {
                 mass += q.mass; hulls += q.hulls.size();
@@ -86,11 +107,37 @@ int main(int argc, char** argv) {
             }
             for (size_t i = 0; i < seen.size(); ++i) if (seen[i] != 1 && !m.parts[i].indices.empty()) why.push_back(m.parts[i].name + " bir parcaya ait degil");
             if (worst > 0.03f) { std::snprintf(t, sizeof(t), "sac govdeden %.0f mm tasiyor", double(worst * 1000)); why.push_back(t); }
-            auto panes = findPanes(m); size_t shards = 0; double tS = 0, tSmax = 0;
+            auto panes = findPanes(m); size_t shards = 0; double tSmax = 0;
+            ShatterOptions pattern; pattern.seed = 7;
+            double start = now();
+            auto ready = prepareGlass(m, pattern);
+            const double prepareMs = now() - start;
+            GlassState first(ready), second(ready);
+            if (ready->size() != panes.size() || first.breakPane(panes.size())) {
+                std::printf("cam tablosu bozuk\n"); return 2;
+            }
+            size_t activations = 0;
+            start = now();
+            for (int pass = 0; pass < 10000; ++pass) {
+                first.reset();
+                for (size_t i = 0; i < panes.size(); ++i)
+                    activations += first.breakPane(i) != nullptr;
+            }
+            const double activateUs = (now() - start) * 1000 / 10000;
+            if (activations != 10000 * panes.size()) why.push_back("eksik cam etkinlestirme");
+            std::printf("glass load %.2f ms, reset + activate all %.3f us (CPU state only)\n",prepareMs,activateUs);
             if (panes.size() < 4) why.push_back("cam eksik");
             for (auto& g : panes) for (int hit = 0; hit < 2; ++hit) {
                 ShatterOptions so; so.seed = 7 + unsigned(hit); so.hasImpact = hit == 1; for (int k = 0; k < 3; ++k) so.impact[k] = g.center[k];
-                double t1 = now(); auto S = shatterPane(m, g, so); double dt = now() - t1; tS += dt; tSmax = std::max(tSmax, dt);
+                const size_t index = size_t(&g - panes.data());
+                if (!hit && (first.breakPane(index) || !second.intact(index) ||
+                    second.breakPane(index) != &(*ready)[index] || second.intact(index) ||
+                    (*ready)[index].pane.tris != g.tris)) why.push_back("cam durumu paylasildi");
+                double t1 = now();
+                std::vector<Shard> dynamic;
+                if (hit) dynamic = shatterPane(m, g, so);
+                const auto& S = hit ? dynamic : (*ready)[index].shards;
+                tSmax = std::max(tSmax, now() - t1);
                 double A = 0; int open = 0, flipped = 0;
                 for (auto& x : S) {
                     A += x.area; ++shards;
@@ -116,7 +163,7 @@ int main(int argc, char** argv) {
             refinePanels(m, 0.03f);
             for (auto& p : m.parts) if (panel(p)) A1 += area(p, &e1);
             if (e1 > 0.0301f || std::fabs(A1 - A0) > 1e-4 * A0) { std::snprintf(t, sizeof(t), "siklastirma: kenar %.1f mm, alan %.4f -> %.4f", double(e1 * 1000), A0, A1); why.push_back(t); }
-            std::printf("%-8s stil %2d: %2zu parca, %3zu govde (sapma %4.1f mm), %4.0f kg, %.0f ms | %zu cam, %zu kirik, en uzun %.0f ms | 3 cm panel %zu -> %zu ucgen%s\n", kitBodyName(*kit, b), st,
+            std::printf("%-8s stil %2d: %2zu parca, %3zu govde (sapma %4.1f mm), %4.0f kg, %.0f ms | %zu cam, %zu kirik, en uzun %.0f ms | 3 cm panel %zu -> %zu ucgen%s\n", kitBodyName(*kit, b), s.geti(P_STYLE),
                         D.size(), hulls, double(worst * 1000), mass, tD, panes.size(), shards, tSmax, T0, m.triangleCount(), why.empty() ? "" : "  HATA");
             for (size_t i = 0; i < why.size() && i < 12; ++i) std::printf("     %s\n", why[i].c_str());
             bad += !why.empty(); std::fflush(stdout);

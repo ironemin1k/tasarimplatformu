@@ -1,0 +1,18 @@
+    Start 1: design_recipes
+1/7 Test #1: design_recipes ...................   Passed    0.13 sec
+    Start 2: random_mesh
+2/7 Test #2: random_mesh ......................   Passed    7.48 sec
+    Start 3: distant_mesh
+3/7 Test #3: distant_mesh .....................   Passed    7.35 sec
+    Start 4: legacy_lights
+4/7 Test #4: legacy_lights ....................   Passed    7.26 sec
+    Start 5: class_export
+5/7 Test #5: class_export .....................   Passed   38.63 sec
+    Start 6: damage
+6/7 Test #6: damage ...........................   Passed   53.68 sec
+    Start 7: lamps
+7/7 Test #7: lamps ............................   Passed   77.15 sec
+
+100% tests passed, 0 tests failed out of 7
+
+Total Test time (real) = 191.72 sec

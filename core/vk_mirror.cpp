@@ -60,14 +60,19 @@ Part buildMirror(int kind, const BayPatch& bay, const MirrorMats& mt, double f) 
     {
         const size_t f0 = m.F.size(); const int base = int(m.P.size());
         // from the rim round the glass forward to the nose of the shell
-        for (int r = 0; r <= rings; ++r) {
+        // The last latitude collapses to one pole. A quad strip there
+        // duplicates its tip and generates a zero-area triangle per segment.
+        for (int r = 0; r < rings; ++r) {
             const double t = double(r) / rings, z = s.d * std::sin(0.5 * PI * t), w = std::pow(std::max(0.0, std::cos(0.5 * PI * t)), s.full);
             for (auto& p : o) { P2 q = mix(focus, p, w); q.x -= 0.10 * s.w * t * t; m.v(pt(q, z)); }
         }
         const double cut = 0.36 * s.h;
-        for (int r = 0; r < rings; ++r) for (int i = 0; i < n; ++i) {
+        for (int r = 0; r + 1 < rings; ++r) for (int i = 0; i < n; ++i) {
             const int j = (i + 1) % n; m.quad(base + r * n + i, base + r * n + j, base + (r + 1) * n + j, base + (r + 1) * n + i, shell);
         }
+        const int pole = m.v(pt({focus.x - 0.10 * s.w, focus.y}, s.d));
+        const int last = base + (rings - 1) * n;
+        for (int i=0; i<n; ++i) m.tri(last+i, last+(i+1)%n, pole, shell);
         m.outward(f0);
         if (low != shell) {       // the lower shell is black: the faces are cut along the border
             const std::vector<std::array<int, 3>> F(m.F.begin() + long(f0), m.F.end()); m.F.resize(f0); m.M.resize(f0);

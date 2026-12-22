@@ -31,32 +31,48 @@ size_t VehicleMesh::vertexCount() const {
 }
 
 Part flatten(const VehicleMesh& m, bool includeWheels) {
-    std::vector<std::vector<uint32_t>> byMat(m.materials.size());
     Part out; out.name = "vehicle";
-    auto add = [&](const Part& p, bool mirrorX, const float* off) {
-        uint32_t base = uint32_t(out.verts.size());
-        for (auto v : p.verts) {
+    // Count once and write into final material spans. Avoid per-material scratch
+    // index buffers and their copies on the streaming path.
+    auto visit = [&](auto fn) {
+        for (const auto& p : m.parts) fn(p, false, nullptr);
+        if (includeWheels)
+            for (const auto& w : m.wheels)
+                for (const auto& p : (w.front || m.wheelRear.empty()) ? m.wheel : m.wheelRear)
+                    fn(p, w.leftSide, w.pos);
+    };
+    size_t vertices = 0;
+    std::vector<uint32_t> cursor(m.materials.size());
+    visit([&](const Part& p, bool, const float*) {
+        vertices += p.verts.size();
+        for (const auto& sm : p.submeshes) cursor[sm.material] += sm.indexCount;
+    });
+    uint32_t total = 0;
+    for (size_t mt = 0; mt < cursor.size(); ++mt) {
+        const uint32_t count = cursor[mt];
+        if (count) out.submeshes.push_back({int(mt), total, count});
+        cursor[mt] = total;
+        total += count;
+    }
+    out.verts.reserve(vertices);
+    out.indices.resize(total);
+    visit([&](const Part& p, bool mirrorX, const float* off) {
+        const uint32_t base = uint32_t(out.verts.size());
+        if (!off) out.verts.insert(out.verts.end(), p.verts.begin(), p.verts.end());
+        else for (auto v : p.verts) {
             if (mirrorX) { v.pos[0] = -v.pos[0]; v.nrm[0] = -v.nrm[0]; }
-            if (off) for (int i = 0; i < 3; ++i) v.pos[i] += off[i];
+            for (int i = 0; i < 3; ++i) v.pos[i] += off[i];
             out.verts.push_back(v);
         }
-        for (auto& sm : p.submeshes)
-            for (uint32_t i = 0; i < sm.indexCount; i += 3) {
-                uint32_t a = p.indices[sm.firstIndex + i], b = p.indices[sm.firstIndex + i + 1], c = p.indices[sm.firstIndex + i + 2];
-                if (mirrorX) std::swap(b, c);
-                byMat[sm.material].push_back(base + a); byMat[sm.material].push_back(base + b); byMat[sm.material].push_back(base + c);
+        for (const auto& sm : p.submeshes) {
+            auto& pos = cursor[sm.material];
+            for (uint32_t i = sm.firstIndex; i < sm.firstIndex + sm.indexCount; i += 3) {
+                out.indices[pos++] = base + p.indices[i];
+                out.indices[pos++] = base + p.indices[i + (mirrorX ? 2 : 1)];
+                out.indices[pos++] = base + p.indices[i + (mirrorX ? 1 : 2)];
             }
-    };
-    for (auto& p : m.parts) add(p, false, nullptr);
-    if (includeWheels)
-        for (int k = 0; k < 4; ++k)
-            for (auto& p : (m.wheels[k].front || m.wheelRear.empty()) ? m.wheel : m.wheelRear) add(p, m.wheels[k].leftSide, m.wheels[k].pos);
-    for (size_t mt = 0; mt < byMat.size(); ++mt) {
-        if (byMat[mt].empty()) continue;
-        Submesh sm; sm.material = int(mt); sm.firstIndex = uint32_t(out.indices.size()); sm.indexCount = uint32_t(byMat[mt].size());
-        out.indices.insert(out.indices.end(), byMat[mt].begin(), byMat[mt].end());
-        out.submeshes.push_back(sm);
-    }
+        }
+    });
     return out;
 }
 
@@ -153,7 +169,7 @@ std::vector<uint8_t> bakeVMesh(const VehicleMesh& m) {
         for (auto& sm : p.submeshes) { putU32(r, uint32_t(sm.material)); putU32(r, sm.firstIndex); putU32(r, sm.indexCount); }
         putU32(r, uint32_t(p.indices.size()));
         uint32_t last = 0;  // zig-zag delta varints
-        for (uint32_t idx : p.indices) { int32_t d = int32_t(idx) - int32_t(last); last = idx; putVar(r, uint32_t((d << 1) ^ (d >> 31))); }
+        for (uint32_t idx : p.indices) { int32_t d = int32_t(idx) - int32_t(last); last = idx; putVar(r, (uint32_t(d) << 1) ^ uint32_t(-(d < 0))); }
     };
     putU32(r, uint32_t(m.parts.size()));
     for (auto& p : m.parts) writePart(p);
@@ -370,9 +386,10 @@ bool loadVMesh(const uint8_t* data, size_t size, VehicleMesh& out, std::string* 
     size_t i = 0;
     bool bad = false;
     auto u8 = [&]() -> uint8_t { if (i >= r.size()) { bad = true; return 0; } return r[i++]; };
+    auto u16 = [&]() { uint16_t low = u8(); return uint16_t(low | (u8() << 8)); };
     auto u32 = [&]() { uint32_t v = 0; for (int k = 0; k < 4; ++k) v |= uint32_t(u8()) << (8 * k); return v; };
     auto f32 = [&]() { uint32_t v = u32(); float f; std::memcpy(&f, &v, 4); return f; };
-    auto var = [&]() { uint32_t v = 0; int sh = 0; for (;;) { uint8_t b = u8(); v |= uint32_t(b & 0x7f) << sh; if (!(b & 0x80) || bad) break; sh += 7; } return v; };
+    auto var = [&]() { uint32_t v = 0; int sh = 0; for (;;) { uint8_t b = u8(); if (sh == 28 && b > 15) { bad = true; break; } v |= uint32_t(b & 0x7f) << sh; if (!(b & 0x80) || bad) break; sh += 7; } return v; };
     VehicleMesh m;
     uint32_t nm = u32();
     for (uint32_t k = 0; k < nm && !bad; ++k) {
@@ -400,21 +417,25 @@ bool loadVMesh(const uint8_t* data, size_t size, VehicleMesh& out, std::string* 
         if (bad || nv > (1u << 26)) { bad = true; return; }
         p.verts.resize(nv);
         for (int c = 0; c < 3; ++c)
-            for (uint32_t v = 0; v < nv; ++v) { uint16_t q = uint16_t(u8() | (u8() << 8)); p.verts[v].pos[c] = mn[c] + (mx[c] - mn[c]) * (q / 65535.f); }
+            for (uint32_t v = 0; v < nv; ++v) { uint16_t q = u16(); p.verts[v].pos[c] = mn[c] + (mx[c] - mn[c]) * (q / 65535.f); }
         for (uint32_t v = 0; v < nv; ++v) {
             float x = int8_t(u8()) / 127.f, y = int8_t(u8()) / 127.f, z = 1 - std::fabs(x) - std::fabs(y);
             if (z < 0) { float ox = (1 - std::fabs(y)) * (x >= 0 ? 1 : -1), oy = (1 - std::fabs(x)) * (y >= 0 ? 1 : -1); x = ox; y = oy; }
             float l = std::sqrt(x * x + y * y + z * z) + 1e-12f;
             p.verts[v].nrm[0] = x / l; p.verts[v].nrm[1] = y / l; p.verts[v].nrm[2] = z / l;
         }
-        for (uint32_t v = 0; v < nv; ++v) { uint16_t a = uint16_t(u8() | (u8() << 8)), b = uint16_t(u8() | (u8() << 8)); p.verts[v].uv[0] = h2f(a); p.verts[v].uv[1] = h2f(b); }
+        for (uint32_t v = 0; v < nv; ++v) { uint16_t a = u16(), b = u16(); p.verts[v].uv[0] = h2f(a); p.verts[v].uv[1] = h2f(b); }
         uint32_t ns = u32();
         for (uint32_t k = 0; k < ns && !bad; ++k) { Submesh sm; sm.material = int(u32()); sm.firstIndex = u32(); sm.indexCount = u32(); p.submeshes.push_back(sm); }
         uint32_t ni = u32();
         if (bad || ni > (1u << 28)) { bad = true; return; }
+        for (const auto& sm : p.submeshes)
+            if (unsigned(sm.material) >= nm || sm.firstIndex > ni || sm.indexCount > ni - sm.firstIndex || sm.indexCount % 3) {
+                bad = true; return;
+            }
         p.indices.resize(ni);
-        int32_t last = 0;
-        for (uint32_t k = 0; k < ni; ++k) { uint32_t zz = var(); int32_t d = int32_t(zz >> 1) ^ -int32_t(zz & 1); last += d; p.indices[k] = uint32_t(last); }
+        uint32_t last = 0;
+        for (uint32_t k = 0; k < ni; ++k) { uint32_t zz = var(); last += (zz >> 1) ^ (0u - (zz & 1)); p.indices[k] = last; }
         for (uint32_t idx : p.indices) if (idx >= nv) { bad = true; break; }
     };
     uint32_t np = u32();
@@ -436,6 +457,7 @@ bool loadVMesh(const uint8_t* data, size_t size, VehicleMesh& out, std::string* 
     if (bad) return fail("Dosya kısa veya bozuk");
     for (int c = 0; c < 3; ++c) { m.bmin[c] = 1e9f; m.bmax[c] = -1e9f; }
     for (auto& p : m.parts) for (auto& v : p.verts) for (int c = 0; c < 3; ++c) { m.bmin[c] = std::min(m.bmin[c], v.pos[c]); m.bmax[c] = std::max(m.bmax[c], v.pos[c]); }
+    m.bmin[1] = std::min(m.bmin[1], 0.f);
     out = std::move(m);
     return true;
 }

@@ -16,6 +16,8 @@ struct RenderSettings {
     int env = 0;            // 0 studio, 1 outdoor (Toscana afternoon), 2 night street
     bool lightsOn = false;
     bool brake = false;
+    bool reverse = false;
+    bool hazards = false;
     float doors = 0, hood = 0, trunk = 0;   // 0..1 open
     float wheelSpin = 0;
     float exposure = 1.0f;
@@ -40,7 +42,7 @@ public:
     // offscreen render, returns RGBA8 pixels (top-down)
     bool renderToPixels(int w, int h, const Camera& cam, const RenderSettings& rs, std::vector<unsigned char>& rgba);
     // small render into a texture (for UI preset cards); returns GL texture id
-    unsigned renderThumbnail(const vg::VehicleMesh& m, int w, int h, const Camera& cam, int env);
+    unsigned renderThumbnail(const vg::VehicleMesh& m, int w, int h, const Camera& cam, int env, unsigned char* pixels = nullptr);
     void setEnv(int env);
     double gpuMs() const { return gpuN_ ? gpuSum_ / gpuN_ : 0; }   // mean GPU time of the frames really drawn since the last reset
     void resetGpuMs() { gpuSum_ = 0; gpuN_ = 0; }

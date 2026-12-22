@@ -859,6 +859,12 @@ std::array<BayDef, BAY_COUNT> bayDefs(const Body& b, const Stations& st) {
                                double z0 = b.z_tail_top + 0.06;
                                double z1 = !is_hatch ? std::min(z0 + 0.22, z_blb - 0.08) : z0 + 0.18;
                                if (z1 < z0 + 0.10) z1 = z0 + 0.12;
+                               if (b.d.lid_rear && is_hatch) {
+                                   // A short liftback is hinged at the roof but the wing feet
+                                   // still need to stand on metal behind the rear glass.
+                                   z0 = b.z_tail_top + 0.024;
+                                   z1 = std::clamp(z_blb - 0.055,z0 + 0.055,z0 + 0.185);
+                               }
                                double z = lerp(z0, z1, 0.5 * (v + 1));
                                return top(0.84 * u * (b.x_e(z) - 0.08), z);
                            }, {0.0, 1.0, -0.15}, 0.004};

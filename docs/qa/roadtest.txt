@@ -1,0 +1,5 @@
+old LOD2: cars=1400 affected=1321 major=240 medium=1871 minor=239 build_ms p50=512.89 p95=852.58 p99=1010.61 max=1338.93
+old LOD2: cars=360 affected=335 major=59 medium=494 minor=76 build_ms p50=566.37 p95=936.39 p99=1152.91 max=1207.44
+replay LOD2: cars=360 affected=0 major=0 medium=0 minor=0 build_ms p50=503.18 p95=893.57 p99=1065.17 max=1232.63
+new LOD2: cars=400 affected=0 major=0 medium=0 minor=0 build_ms p50=650.74 p95=913.54 p99=1150.13 max=1220.03
+new LOD3: cars=100 affected=0 major=0 medium=0 minor=0 build_ms p50=554.41 p95=689.21 p99=890.27 max=890.27

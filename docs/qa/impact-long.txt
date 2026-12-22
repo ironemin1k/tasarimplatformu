@@ -1,0 +1,9 @@
+impact fixture Door_F_R: 3 constraints, 2 carried parts, 101 preloaded shards, 4992 bytes/step
+Klasik muscle: 385088 vertices, 515696 triangles, 104 materials
+LOD1 build+flatten 1416.71 ms
+GPU: NVIDIA GeForce RTX 5060 Ti
+resident 17.65 MiB, stage+upload 6.79 ms
+MSAA 4x
+measured releases 240, max release frame 0.882 ms
+1280x720 frames 14400 CPU+GPU ms p50 0.298 p95 0.344 p99 0.404 max 2.703 over16.67 0
+wrote build/qa/recheck.png

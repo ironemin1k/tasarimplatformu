@@ -1,0 +1,21 @@
+Sferza   stil  0: 22 parca,  45 govde (sapma  9.3 mm), 2249 kg, 433 ms | 6 cam, 2522 kirik, en uzun 70 ms | 3 cm panel 403728 -> 529011 ucgen
+Sferza   stil  1: 26 parca,  49 govde (sapma  7.1 mm), 2588 kg, 384 ms | 6 cam, 2881 kirik, en uzun 70 ms | 3 cm panel 458367 -> 653344 ucgen
+Sferza   stil 10: 26 parca,  49 govde (sapma  6.7 mm), 2459 kg, 516 ms | 8 cam, 5718 kirik, en uzun 40 ms | 3 cm panel 504727 -> 773636 ucgen
+Gemma    stil  0: 25 parca,  48 govde (sapma  7.4 mm), 2106 kg, 384 ms | 8 cam, 2975 kirik, en uzun 39 ms | 3 cm panel 402334 -> 553625 ucgen
+Gemma    stil  2: 25 parca,  48 govde (sapma  7.3 mm), 2548 kg, 388 ms | 8 cam, 3322 kirik, en uzun 51 ms | 3 cm panel 434550 -> 618609 ucgen
+Gemma    stil 11: 23 parca,  50 govde (sapma  7.0 mm), 2795 kg, 353 ms | 6 cam, 3176 kirik, en uzun 54 ms | 3 cm panel 461334 -> 786350 ucgen
+Ondina   stil  0: 27 parca,  50 govde (sapma  6.2 mm), 2318 kg, 365 ms | 8 cam, 3242 kirik, en uzun 41 ms | 3 cm panel 433646 -> 619745 ucgen
+Ondina   stil  3: 25 parca,  48 govde (sapma  7.0 mm), 2489 kg, 423 ms | 6 cam, 2892 kirik, en uzun 25 ms | 3 cm panel 428759 -> 591462 ucgen
+Lucerna  stil  0: 24 parca,  47 govde (sapma  7.2 mm), 2586 kg, 409 ms | 6 cam, 2881 kirik, en uzun 27 ms | 3 cm panel 445578 -> 629769 ucgen
+Lucerna  stil  4: 20 parca,  43 govde (sapma  9.3 mm), 2248 kg, 452 ms | 6 cam, 2522 kirik, en uzun 37 ms | 3 cm panel 392087 -> 513892 ucgen
+Solenne  stil  0: 27 parca,  50 govde (sapma  7.3 mm), 2547 kg, 364 ms | 8 cam, 3322 kirik, en uzun 191 ms | 3 cm panel 456415 -> 640186 ucgen
+Solenne  stil  5: 27 parca,  50 govde (sapma  7.4 mm), 2106 kg, 449 ms | 8 cam, 2975 kirik, en uzun 27 ms | 3 cm panel 419571 -> 577254 ucgen
+Sovrana  stil  0: 24 parca,  47 govde (sapma  8.7 mm), 2890 kg, 543 ms | 6 cam, 3117 kirik, en uzun 61 ms | 3 cm panel 484481 -> 690630 ucgen
+Sovrana  stil  6: 24 parca,  47 govde (sapma  6.2 mm), 2318 kg, 574 ms | 8 cam, 3242 kirik, en uzun 145 ms | 3 cm panel 446776 -> 624131 ucgen
+Rocca    stil  0: 25 parca,  48 govde (sapma  6.4 mm), 2619 kg, 349 ms | 8 cam, 3718 kirik, en uzun 127 ms | 3 cm panel 444025 -> 656294 ucgen
+Rocca    stil  7: 25 parca,  48 govde (sapma  6.0 mm), 2848 kg, 550 ms | 8 cam, 4415 kirik, en uzun 118 ms | 3 cm panel 477384 -> 723451 ucgen
+Corteo   stil  0: 23 parca,  46 govde (sapma  6.0 mm), 2847 kg, 318 ms | 8 cam, 4415 kirik, en uzun 103 ms | 3 cm panel 445029 -> 673794 ucgen
+Corteo   stil  8: 21 parca,  44 govde (sapma  7.5 mm), 2321 kg, 342 ms | 6 cam, 2667 kirik, en uzun 62 ms | 3 cm panel 344075 -> 464504 ucgen
+Strale   stil  0: 24 parca,  47 govde (sapma  7.0 mm), 2490 kg, 387 ms | 6 cam, 2892 kirik, en uzun 116 ms | 3 cm panel 440314 -> 603007 ucgen
+Strale   stil  9: 26 parca,  49 govde (sapma  6.2 mm), 2435 kg, 360 ms | 8 cam, 3383 kirik, en uzun 109 ms | 3 cm panel 454414 -> 653457 ucgen
+20 araba, 0 hatali

@@ -940,6 +940,39 @@ void recipeDesign(Design& d, const Spec& s) {
         case 6: d.front_face = 0.70; d.bow_f = 0.105; d.front_rake = std::max(0.170, d.front_rake); d.bump_f = 0.20; d.fender_f = std::min(0.075, d.fender_f + 0.026); d.r_top_f *= 0.8; d.prow = 0.012; d.taper_f *= 0.6; break;     // Alçak Geniş
     }
     d.bow_r = std::max(0.012, d.bow_r + (d.gate_rear ? 0.03 : 0.06) * g(P_TAIL_CURVE));
+    if (st == BodyStyle::fastback || st == BodyStyle::fastback_gt) {
+        // A steep step between the axle and screen foot turns the highlight
+        // back on itself. Keep a falling shoulder and let the glass run into it.
+        const double shoulder = d.y_belt_r - d.d_ledge;
+        const double run = d.z_blb - d.z_tail;
+        const double fall = std::clamp(shoulder - d.y_tt, 0.016, 0.075);
+        d.y_tt = shoulder - fall;
+        d.deck_crown = 0.016;
+        d.y_blb = d.y_tt + d.deck_crown + std::clamp(0.095*run, 0.014, 0.055);
+        d.gh_taper_r = 0.038;
+        d.deck_inset = 0.078;
+        d.bk_wrap = 0.055;
+        d.bow_r = std::min(d.bow_r, 0.085);
+        d.r_top_r = std::clamp(d.r_top_r, 0.034, 0.068);
+        d.rear_rake = std::clamp(d.rear_rake, 0.015, 0.065);
+        d.fender_r = std::min(d.fender_r, 0.044);
+    }
+    if (st == BodyStyle::van) {
+        // Leave a straight fixed post for the vertical tail lights. A high
+        // belt and a shallower step keep the sliding door and bumper continuous.
+        d.gate_x = 0.795;
+        d.taper_r = std::min(d.taper_r,0.017);
+        d.rear_face = 0.88;
+        d.bow_r = std::clamp(d.bow_r,0.018,0.037);
+        d.bk_wrap = 0.034;
+        d.front_face = std::max(0.74,d.front_face);
+        d.r_top_f = std::min(0.056,d.r_top_f);
+        d.bumper_step *= 0.56;
+        d.chin_r *= 0.60;
+        d.rail = 0.064;
+        d.swage *= 0.36;
+        d.line *= 0.50;
+    }
 }
 
 // ------------------------------------------------------------------ the flanks
@@ -985,7 +1018,11 @@ std::vector<Pressing> sidePressings(const Body& B, const Spec& s) {
     for (const SideShape& q : sideShapes(s.geti(P_SIDE_FORM))) {
         std::vector<std::array<float, 2>> c; for (auto& a : q.c) c.push_back({float(a[0] * wb), float(a[1] * h)});
         c = roundCorners(c, float(q.r));
-        Pressing p; p.depth = float(q.depth * k); p.wall = float(q.wall); p.edge = float(q.edge); p.base = float(0.42 * q.wall);
+        // Do not turn the return wall inside out on a short or low body.
+        const double depth = std::min(q.depth*k, std::min(0.72*q.wall,0.055*h));
+        Pressing p; p.depth = float(depth); p.wall = float(q.wall); p.edge = float(q.edge); p.base = float(0.42 * q.wall);
+        p.fade.push_back({1.f,0.f,float(B.z_rc+0.035),0.24f});
+        p.fade.push_back({-1.f,0.f,float(-B.z_fc+0.035),0.24f});
         // onto the car: long edges in short steps, heights between its own sill and shoulder
         for (size_t i = 0; i < c.size(); ++i) {
             const auto &a = c[i], &b = c[(i + 1) % c.size()]; const int n = std::max(1, int(std::hypot(a[0] - b[0], a[1] - b[1]) / 0.030f));
@@ -1061,7 +1098,8 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     uint64_t key = fnv(&a, sizeof(a));
     if (recipe) for (int p = 0; p < P_COUNT; ++p) if (recipeSlider(p)) key = fnv(&s.q[p], 1, key);
     key = fnv(&lod, sizeof(lod), key);
-    key = fnv(&kit, sizeof(&kit), key) | 1ull;
+    key = fnv(&kit.cacheId, sizeof(kit.cacheId), key);
+    if (!key) key = 1;
     {
         std::lock_guard<std::mutex> g(g_mtx);
         for (auto it = g_cache.begin(); it != g_cache.end(); ++it)

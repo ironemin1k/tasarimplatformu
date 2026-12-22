@@ -1,0 +1,23 @@
+Kaydedildi: Valtorre Sferza.vveh (129 bayt)
+Pişmiş mesh yazıldı (4.63 MB)
+Blender dosyası yazıldı (28.36 MB)
+kayıtlı: Valtorre Sferza.vveh
+Açıldı: Valtorre Sferza -> Valtorre Sferza
+Fotoğraf kaydedildi
+sportif adım: tavan -0.025
+rastgele: V13-B6DCDE09
+seçim 0: Farlar
+seçim 1: Ön çamurluk
+seçim 2: Tekerlekler
+seçim 3: Tekerlekler
+seçim 4: Yanlar
+seçim 5: Yanlar
+seçim 6: Yanlar
+seçim 7: Arka çamurluk
+seçim 8: Tekerlekler
+bölge sürgüleri: burun +12.4 cm, arka çamurluk -4.5 cm, ölçek 1.00
+far şablonları: 13 / 13 kuruldu
+Far kaydedildi: Dörtlü yuvarlak 5¾ inç.vfar (141 bayt)
+Açıldı: Dörtlü yuvarlak 5¾ inç -> Dörtlü yuvarlak 5¾ inç
+Far .glb yazıldı (2.05 MB)
+serbest çizime çevrildi: 2 parça, 4 nokta, hata: yok
