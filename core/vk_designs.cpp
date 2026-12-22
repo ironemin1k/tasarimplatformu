@@ -13,17 +13,17 @@ struct Setting { int param; float value; };
 struct Design { const char* name; int body; std::vector<Setting> settings; };
 const Design designs[] = {
     {"Orta motorlu hiper spor", 0, {
-        {P_FORM, 22}, {P_STYLE, 4}, {P_HEADLAMP, 9}, {P_GRILLE, 8}, {P_WHEEL, 17}, {P_TAILLAMP, 9},
+        {P_FORM, 22}, {P_WHEELBASE, 0.016f}, {P_REAR_OH, -0.196f}, {P_ROOF, 0.082f}, {P_TYRE_D, 0.006f}, {P_STYLE, 4}, {P_HEADLAMP, 9}, {P_GRILLE, 8}, {P_WHEEL, 17}, {P_TAILLAMP, 9},
         {P_BUMPER_F, 1}, {P_BUMPER_R, 1}, {P_HOOD_MOD, 0}, {P_SPOILER, 1}, {P_MIRROR, 1}, {P_PAINT_R, 0.1f},
         {P_PAINT_G, 0.16f}, {P_PAINT_B, 0.34f}, {P_HEAD_SIZE, 1}, {P_SIDE_INTAKE, 1}, {P_HEAD_Y, 0.9f}, {P_ENGINE, 0},
         {P_INTAKE, 1}, {P_GRILLE_W, 1}, {P_GRILLE_H, 1}, {P_FACE, 0.6f}, {P_HOOD_LINE, 0.2f}, {P_CABIN, 6}}},
     {"Premium coupé", 4, {
-        {P_FORM, 18}, {P_STYLE, 2}, {P_DOORS, 1}, {P_HEADLAMP, 6}, {P_GRILLE, 7}, {P_WHEEL, 20},
+        {P_FORM, 18}, {P_WHEELBASE, -0.046f}, {P_REAR_OH, -0.046f}, {P_WIDTH, -0.019f}, {P_ROOF, -0.037f}, {P_TYRE_D, -0.046f}, {P_STYLE, 2}, {P_DOORS, 1}, {P_HEADLAMP, 6}, {P_GRILLE, 7}, {P_WHEEL, 20},
         {P_TAILLAMP, 0}, {P_BUMPER_F, 7}, {P_BUMPER_R, 2}, {P_HOOD_MOD, 0}, {P_SPOILER, 1}, {P_MIRROR, 0},
         {P_PAINT_R, 0.55f}, {P_PAINT_G, 0.57f}, {P_PAINT_B, 0.6f}, {P_HEAD_SIZE, 1}, {P_HEAD_Y, 0.9f}, {P_GRILLE_W, 1},
         {P_GRILLE_H, 1}, {P_INTAKE, 0.6f}, {P_FACE, 0.7f}, {P_HOOD_LINE, 0.6f}, {P_CABIN, 7}, {P_TAILL_SIZE, 0.80f}}},
     {"Üst orta sınıf sedan", 5, {
-        {P_FORM, 3}, {P_STYLE, 1}, {P_DOORS, 2}, {P_HEADLAMP, 6}, {P_GRILLE, 0}, {P_WHEEL, 22},
+        {P_FORM, 3}, {P_WHEELBASE, 0.019f}, {P_REAR_OH, 0.171f}, {P_WIDTH, -0.003f}, {P_ROOF, 0.077f}, {P_TYRE_D, -0.024f}, {P_STYLE, 1}, {P_DOORS, 2}, {P_HEADLAMP, 6}, {P_GRILLE, 0}, {P_WHEEL, 22},
         {P_TAILLAMP, 11}, {P_BUMPER_F, 2}, {P_BUMPER_R, 2}, {P_HOOD_MOD, 0}, {P_SPOILER, 0}, {P_PAINT_R, 0.06f},
         {P_PAINT_G, 0.07f}, {P_PAINT_B, 0.09f}, {P_HEAD_SIZE, 1}, {P_MIRROR, 0}, {P_HEAD_Y, 0.8f}, {P_WINDOW_TRIM, 1},
         {P_GRILLE_W, 1}, {P_GRILLE_H, 1}, {P_INTAKE, -0.4f}, {P_FACE, 0.3f}, {P_HOOD_LINE, 0.6f}, {P_CABIN, 1}}},
@@ -34,17 +34,17 @@ const Design designs[] = {
         {P_GRILLE_H, 0.5f}, {P_FACE, -0.5f}, {P_HOOD_LINE, 0.4f}, {P_SKIRT, 2}, {P_SIDE_STRIP, 1}, {P_CALIPER, 6},
         {P_CABIN, 3}}},
     {"Arkadan motorlu spor", 8, {
-        {P_FORM, 17}, {P_STYLE, 8}, {P_SPOILER, 0}, {P_HEADLAMP, 0}, {P_GRILLE, 19}, {P_WHEEL, 22},
+        {P_FORM, 17}, {P_WIDTH, -0.010f}, {P_ROOF, 0.010f}, {P_TYRE_D, -0.014f}, {P_STYLE, 8}, {P_SPOILER, 0}, {P_HEADLAMP, 0}, {P_GRILLE, 19}, {P_WHEEL, 22},
         {P_TAILLAMP, 1}, {P_BUMPER_F, 6}, {P_BUMPER_R, 6}, {P_HOOD_MOD, 0}, {P_PAINT_R, 0.78f}, {P_PAINT_G, 0.62f},
         {P_PAINT_B, 0.1f}, {P_HEAD_SIZE, 0.8f}, {P_MIRROR, 1}, {P_HEAD_Y, 1}, {P_INTAKE, 1}, {P_FACE, 0.2f},
         {P_HOOD_LINE, -1}, {P_CABIN, 2}}},
     {"Önden motorlu GT", 8, {
-        {P_FORM, 5}, {P_STYLE, 3}, {P_HEADLAMP, 9}, {P_GRILLE, 12}, {P_WHEEL, 17}, {P_TAILLAMP, 9},
+        {P_FORM, 5}, {P_WHEELBASE, -0.093f}, {P_REAR_OH, 0.047f}, {P_WIDTH, 0.029f}, {P_ROOF, -0.070f}, {P_TYRE_D, -0.020f}, {P_STYLE, 3}, {P_HEADLAMP, 9}, {P_GRILLE, 12}, {P_WHEEL, 17}, {P_TAILLAMP, 9},
         {P_BUMPER_F, 5}, {P_BUMPER_R, 5}, {P_HOOD_MOD, 3}, {P_SPOILER, 0}, {P_MIRROR, 1}, {P_PAINT_R, 0.62f},
         {P_PAINT_G, 0.03f}, {P_PAINT_B, 0.04f}, {P_HEAD_SIZE, 1}, {P_HEAD_Y, 0.9f}, {P_GRILLE_W, 1}, {P_GRILLE_H, 0.6f},
         {P_INTAKE, 1}, {P_FACE, 0.8f}, {P_HOOD_LINE, 0.7f}, {P_FENDER_VENT, 3}, {P_CABIN, 2}, {P_TAILL_SIZE, 0.80f}}},
     {"Kompakt hatchback", 1, {
-        {P_FORM, 14}, {P_STYLE, 5}, {P_DOORS, 2}, {P_HEADLAMP, 6}, {P_GRILLE, 13}, {P_WHEEL, 20},
+        {P_FORM, 14}, {P_WHEELBASE, -0.012f}, {P_REAR_OH, 0.060f}, {P_WIDTH, -0.011f}, {P_ROOF, 0.043f}, {P_TYRE_D, -0.019f}, {P_STYLE, 5}, {P_DOORS, 2}, {P_HEADLAMP, 6}, {P_GRILLE, 13}, {P_WHEEL, 20},
         {P_TAILLAMP, 8}, {P_BUMPER_F, 7}, {P_BUMPER_R, 7}, {P_HOOD_MOD, 0}, {P_SPOILER, 4}, {P_PAINT_R, 0.75f},
         {P_PAINT_G, 0.77f}, {P_PAINT_B, 0.8f}, {P_HEAD_SIZE, 1}, {P_MIRROR, 0}, {P_HEAD_Y, 0.9f}, {P_GRILLE_W, 1},
         {P_GRILLE_H, 0.4f}, {P_INTAKE, 1}, {P_FACE, 1}, {P_HOOD_LINE, 0.6f}, {P_CABIN, 7}}},
@@ -54,7 +54,7 @@ const Design designs[] = {
         {P_PAINT_R, 0.8f}, {P_PAINT_G, 0.34f}, {P_PAINT_B, 0.05f}, {P_HEAD_SIZE, 1}, {P_HEAD_Y, 1}, {P_ENGINE, 4},
         {P_GRILLE_W, 1}, {P_GRILLE_H, 0.4f}, {P_FACE, 0.7f}, {P_HOOD_LINE, 1}, {P_CABIN, 2}}},
     {"Çift kabin pikap", 7, {
-        {P_FORM, 16}, {P_STYLE, 11}, {P_DOORS, 2}, {P_HEADLAMP, 8}, {P_GRILLE, 3}, {P_WHEEL, 7},
+        {P_FORM, 16}, {P_WHEELBASE, 0.016f}, {P_REAR_OH, -0.033f}, {P_WIDTH, 0.020f}, {P_ROOF, 0.075f}, {P_TYRE_D, -0.002f}, {P_STYLE, 11}, {P_DOORS, 2}, {P_HEADLAMP, 8}, {P_GRILLE, 3}, {P_WHEEL, 7},
         {P_TAILLAMP, 5}, {P_BUMPER_F, 4}, {P_BUMPER_R, 4}, {P_HOOD_MOD, 0}, {P_MIRROR, 4}, {P_PAINT_R, 0.2f},
         {P_PAINT_G, 0.3f}, {P_PAINT_B, 0.42f}, {P_HEAD_SIZE, 1}, {P_HEAD_Y, 0.6f}, {P_GRILLE_H, 1}, {P_GRILLE_W, 1},
         {P_WINDOW_TRIM, 1}, {P_FACE, 0}, {P_HOOD_LINE, 0.8f}, {P_ARCH_TRIM, 2}, {P_SKIRT, 5}, {P_CABIN, 4}}},
@@ -65,7 +65,7 @@ const Design designs[] = {
         {P_WINDOW_TRIM, 1}, {P_FACE, -1}, {P_SKIRT, 1}, {P_CABIN, 4}, {P_TAILL_SIZE, 0.85f}, {P_TAILL_X, -0.8f},
         {P_GRILLE_W, 0.8f}, {P_GRILLE_H, 0.75f}}},
     {"90'lar köşeli coupé", 3, {
-        {P_FORM, 19}, {P_STYLE, 1}, {P_DOORS, 1}, {P_HEADLAMP, 4}, {P_GRILLE, 18}, {P_WHEEL, 22},
+        {P_FORM, 19}, {P_WHEELBASE, -0.014f}, {P_REAR_OH, 0.207f}, {P_WIDTH, 0.040f}, {P_ROOF, -0.070f}, {P_TYRE_D, 0.047f}, {P_STYLE, 1}, {P_DOORS, 1}, {P_HEADLAMP, 4}, {P_GRILLE, 18}, {P_WHEEL, 22},
         {P_TAILLAMP, 3}, {P_BUMPER_F, 9}, {P_BUMPER_R, 8}, {P_HOOD_MOD, 0}, {P_SPOILER, 2}, {P_PAINT_R, 0.16f},
         {P_PAINT_G, 0.28f}, {P_PAINT_B, 0.62f}, {P_HEAD_SIZE, 1}, {P_MIRROR, 3}, {P_HEAD_Y, 0.9f}, {P_ENGINE, 2},
         {P_GRILLE_W, 1}, {P_GRILLE_H, 0.5f}, {P_INTAKE, 1}, {P_FACE, 0.3f}, {P_HOOD_LINE, 0.5f}, {P_CABIN, 3}}},

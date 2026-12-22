@@ -9,6 +9,7 @@
 #include <cstring>
 #include <functional>
 
+#include <string>
 namespace vg {
 using namespace op;
 namespace {
@@ -286,7 +287,7 @@ std::vector<Material> grilleMaterials(int design) {
     M[G_BLACK] = mk("Grille_Mesh", 0.010f, 0, 0.32f, 0.3f);
     M[G_LINER] = mk("Bay_Liner", 0.006f, 0, 0.85f, 0);
     M[G_PAINT] = mk("Body_Paint", 0.02f, 0.5f, 0.3f, 1, MF_PAINT, R_PAINT);
-    M[G_LIGHT] = mk("Grille_Light", 0.85f, 0, 0.2f, 0, MF_EMISSIVE | MF_LIGHT_DRL);
+    M[G_LIGHT] = mk("Grille_Light", 0.85f, 0, 0.2f, 0, MF_EMISSIVE | (grilleHidesLamps(design) ? MF_LIGHT_HEAD : MF_LIGHT_DRL));
     M[G_LIGHT].emissive[0] = 0.86f; M[G_LIGHT].emissive[1] = 0.92f; M[G_LIGHT].emissive[2] = 1.0f; M[G_LIGHT].emissiveStrength = 1;
     return M;
 }
@@ -410,10 +411,20 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
             for (size_t i = from; i < pat.p.verts.size(); ++i) if (pat.p.verts[i].pos[2] < 0) pat.p.verts[i].pos[2] *= k;
         }
     }
-    for (int k = 0; k < 3; ++k) {
-        Mesher& M = k == 0 ? bay : k == 1 ? frame : pat;
+    Mesher hidden[2];
+    if (names[0] == std::string("Bay_Grille") && grilleHidesLamps(m.design)) for (int side = 0; side < 2; ++side) for (double at : {0.655, 0.865}) {      // round lamps in the dark behind the bars
+        Mesher& M = hidden[side]; const double r = std::min(0.80 * m.hh, 0.095 * m.halfW), cx = (side ? -1 : 1) * at * m.halfW, back = m.open[0].depth - 0.006; const int N = m.lod >= 2 ? 16 : 32;
+        static const double prof[5][3] = {{1.0, 0.030, 1}, {0.94, 0.034, 1}, {0.80, 0.018, 0}, {0.42, 0.004, 0}, {0.0, 0.0, 0}};      // share of the radius, height over the back; bright rim, then the lit glass
+        for (int k = 0; k < 4; ++k) {
+            const double dr = (prof[k][0] - prof[k + 1][0]) * r, dz = prof[k][1] - prof[k + 1][1], l = std::hypot(dr, dz); const int mat = k < 1 ? G_PATTERN : G_LIGHT; uint32_t base = uint32_t(M.p.verts.size());
+            for (int i = 0; i <= N; ++i) { const double a = 6.283185307 * i / N, c = std::cos(a), q = std::sin(a); for (int e = 0; e < 2; ++e) M.v(float(cx + prof[k + e][0] * r * c), float(prof[k + e][0] * r * q), float(back - prof[k + e][1]), float(-c * dz / l), float(-q * dz / l), float(dr / l)); }
+            for (uint32_t i = 0; i < uint32_t(N); ++i) { const uint32_t b = base + 2 * i; M.tri(mat, b, b + 1, b + 2); if (k < 3) M.tri(mat, b + 1, b + 3, b + 2); }
+        }
+    }
+    for (int k = 0; k < 5; ++k) {
+        Mesher& M = k == 0 ? bay : k == 1 ? frame : k == 2 ? pat : hidden[k - 3];
         if (M.p.verts.empty()) continue;
-        Part p = M.finish(names[k]);
+        Part p = M.finish(k < 3 ? names[k] : k == 3 ? "Headlamp_Hidden_L" : "Headlamp_Hidden_R");
         for (auto& sm : p.submeshes) sm.material += matBase;
         // the floor has long edges: over a step in the skin (the recessed corner of a bumper) they would cut through the
         // mesh and the frame in front, so the back of the pocket hangs from the lowest skin within an edge's length

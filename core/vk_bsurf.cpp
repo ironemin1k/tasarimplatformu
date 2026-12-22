@@ -422,8 +422,9 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
     double gap_f = clamp_py(cfg.arch_gap_f, 0.022 * D / 0.7, gap_hi);
     double gap_r = clamp_py(cfg.arch_gap_r, 0.022 * D / 0.7, gap_hi);
     double Raf = rf + gap_f, Rar = rr + gap_r;
-    FOH = std::max(FOH, Raf + 0.08 + 0.16);
-    ROH = std::max(ROH, Rar + 0.08 + 0.16);
+    const double ends = tune.exact && off ? 0.18 : 0.24;      // metal between a wheel opening and the end of the car; a short off-roader has little
+    FOH = std::max(FOH, Raf + ends);
+    ROH = std::max(ROH, Rar + ends);
     L = WB + FOH + ROH;
     d.L = L;
     d.WB = WB;
