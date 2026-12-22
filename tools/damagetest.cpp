@@ -1,5 +1,5 @@
 // damagetest - checks the damage output (core/vk_damage) on every archetype and every body style.
-//   damagetest <kit.vkit> [lod = 1] [body]
+//   damagetest <kit.vkit> [lod = 1] [body | car.vveh]
 // Glass: shards cover their pane exactly and are closed. Hulls: convex, closed, the mesh inside them. Pieces: every part
 // belongs to one, every piece is held. Panels: no edge longer than asked, the surface area unchanged.
 #include "../core/vk_damage.h"
@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <cstdlib>
 #include <map>
 #include <string>
@@ -49,11 +50,14 @@ int main(int argc, char** argv) {
     if (!kit) { std::printf("kit: %s\n", err.c_str()); return 1; }
     int lod = argc > 2 ? std::atoi(argv[2]) : 1, only = argc > 3 ? std::atoi(argv[3]) : -1, bad = 0, cars = 0;
     auto now = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
+    Spec own; const bool file = argc > 3 && std::strstr(argv[3], ".vveh");
+    if (file) { if (!loadSpecFile(argv[3], own, &err)) { std::printf("%s: %s\n", argv[3], err.c_str()); return 1; } only = own.geti(P_BODY); }
     for (int b = 0; b < kitBodyCount(*kit); ++b) {
         if (only >= 0 && b != only) continue;
         for (int st = 0; st < paramInfo(P_STYLE).enumCount; ++st) {
-            if (st && (st - 1) % kitBodyCount(*kit) != b) continue;   // each style once, spread over the bodies
-            Spec s = factorySpec(*kit, b); s.seti(P_STYLE, st);
+            if (file && st) break;
+            if (!file && st && (st - 1) % kitBodyCount(*kit) != b) continue;   // each style once, spread over the bodies
+            Spec s = file ? own : factorySpec(*kit, b); if (!file) s.seti(P_STYLE, st);
             GenOptions o; o.lod = lod; o.runtimeBody = true;
             VehicleMesh m = assemble(*kit, s, o); ++cars;
             std::vector<std::string> why; char t[200];

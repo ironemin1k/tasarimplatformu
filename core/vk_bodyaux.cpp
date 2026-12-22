@@ -785,6 +785,7 @@ TubDims engineTub(const Ctx& c) {
 TubDims bootTub(const Ctx& c) {
     double qmin, qmax;
     if (c.d.is_hatch || c.d.open_bed || !labelExtent(c.hm, LB_TRUNK, qmin, qmax)) return {};
+    if (c.d.lid_rear) qmin = std::max(qmin, c.b.z_tail_top + 0.11);      // the lid reaches down the tail: the box ends ahead of the sill
     return tubDims(c, qmin + 0.03, qmax - 0.03, c.d.y_sill + 0.12, nullptr);
 }
 
@@ -807,8 +808,9 @@ std::array<BayDef, BAY_COUNT> bayDefs(const Body& b, const Stations& st) {
     std::array<BayDef, BAY_COUNT> B;
     auto F = [&b](double s, double t) { return auxFrontPoint(b, s, t); };
     auto R = [&b](double s, double t) { return auxRearPoint(b, s, t); };
-    B[BAY_HEADLAMP] = {PK_STATIC, [F](double u, double v) {
-                           return F(lerp(0.46, 0.96, 0.5 * (u + 1)), lerp(0.55, 0.90, 0.5 * (v + 1)));
+    const bool soft = d.soft;
+    B[BAY_HEADLAMP] = {PK_STATIC, [F, soft](double u, double v) {
+                           return soft ? F(lerp(0.44, 0.985, 0.5 * (u + 1)), lerp(0.52, 0.945, 0.5 * (v + 1))) : F(lerp(0.46, 0.96, 0.5 * (u + 1)), lerp(0.55, 0.90, 0.5 * (v + 1)));
                        }, {0.20, 0.12, 1.0}};
     double glo = 0.36, ghi = d.style != "supercar" ? 0.86 : 0.72;
     B[BAY_GRILLE] = {PK_STATIC, [F, glo, ghi](double u, double v) {
@@ -826,8 +828,8 @@ std::array<BayDef, BAY_COUNT> bayDefs(const Body& b, const Stations& st) {
                                return R(lerp(0.885, 1.045, 0.5 * (u + 1)), lerp(0.50, 0.90, 0.5 * (v + 1)));
                            }, {0.45, 0.04, -1.0}};
     else
-    B[BAY_TAILLAMP] = {pk_rear, [R](double u, double v) {
-                           return R(lerp(0.46, 0.90, 0.5 * (u + 1)), lerp(0.52, 0.74, 0.5 * (v + 1)));
+    B[BAY_TAILLAMP] = {pk_rear, [R, soft](double u, double v) {
+                           return soft ? R(lerp(0.44, 0.95, 0.5 * (u + 1)), lerp(0.50, 0.90, 0.5 * (v + 1))) : R(lerp(0.46, 0.90, 0.5 * (u + 1)), lerp(0.52, 0.74, 0.5 * (v + 1)));
                        }, {0.18, 0.08, -1.0}};
     B[BAY_TAILBAR] = {pk_rear, [R, tb = d.open_bed ? 0.76 : 0.88](double u, double v) { return R(tb * u, lerp(0.54, 0.72, 0.5 * (v + 1))); },
                       {0.0, 0.06, -1.0}};

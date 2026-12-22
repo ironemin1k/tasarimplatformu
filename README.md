@@ -4,6 +4,8 @@ Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkl
 
 ![Aynı üreticiden 12 araç sınıfı: hiper spor, kupe, sedan, GT, hatchback, muscle, pikap, minibüs...](docs/img/siniflar.png)
 
+![Aynı 12 sınıf arkadan: her birinin kendi stopu ve kuyruğu](docs/img/siniflar_arka.png)
+
 ![9 fabrika gövdesi](docs/img/yeni_govdeler.png)
 
 ![9 fabrika gövdesi arkadan: hatchback ve SUV'larda tek parça bagaj kapağı](docs/img/govdeler_arka.png)
@@ -34,14 +36,16 @@ Sürüm 2'de araçlar formülle üretilmiyor:
 - **Oranlar tek bir bükmeyle değişir:** ön/arka çıkıntı, dingil mesafesi, genişlik, tavan yüksekliği ve yerden yükseklik bütün araca aynı anda uygulanan, her eksende sürekli artan (tersinir) bir bükmeyle değişir. Böyle bir bükme, birbirine değmeyen iki yüzeyi birbirine değdiremez. Tekerleklerin çevresinde bükmenin eğimi 1 olduğu için teker yuvaları tam yuvarlak kalır.
 - **Jantlar kütüphaneden:** 9 aracın jantı ve 3 mod jant her gövdeye takılabilir; jant o aracın lastiğine ve frenine göre ölçeklenir, kaliperin içine girecekse kol yüzü dışa çekilir.
 - **Renkler:** boya (5 tip), jant, kaliper, krom süsler, cam koyuluğu, döşeme.
-- **Kapılarda** gövdeyle aynı yüzeyden çıkan gömme kapı kolu, **aynalar** ön yan camın köşesinde, kapıya iki ayakla bağlı (4 tasarım).
+- **Kapılarda** gövdeyle aynı yüzeyden çıkan gömme kapı kolu, **aynalar** ön yan camın köşesinde, kapıya bağlı (`core/vk_mirror.*`, araca göre üretilen 6 tasarım).
 
 ## Sürüm 4: gövde çalışma anında tariften üretiliyor
 
 Gövde artık hazır bir modeli bükerek değil, C++ üreticisiyle (`core/vk_bsurf`, `vk_bodymesh`, `vk_bodyaux`, `vk_bodygen`) tariften baştan kuruluyor. 9 Valtorre bu üreticinin hazır tarifleri. Yeni olanlar:
 
 - **11 gövde tarzı:** sedan, fastback, kupe / GT, ortadan motorlu, hatchback, SUV, arazi, arkadan motorlu, station, minibüs, pikap; hepsi her tabana uygulanabilir, 2 ya da 4 kapı.
-- **Karakter sürgüleri:** köşelilik, ön ve arka çamurluk kası, tavan çizgisi, cam altı çizgisi, bagaj boyu, burun ve kuyruğun üstten kavisi, lastik çapı ve genişliği.
+- **Karakter sürgüleri:** köşelilik, ön ve arka çamurluk kası, tavan çizgisi, cam altı çizgisi, bagaj boyu, burun ve kuyruğun üstten kavisi, lastik çapı ve genişliği; çamurluk kasının yayılımı ve ağız dudağı, arka sütun kalınlığı, yan camın arka dönüşü, burun alçalması, çene.
+- **Stoplar araca göre üretiliyor** (`core/vk_taillamp.*`, 12 tasarım): kuyruğun yüzeyine oturur, bagaj aralığında ikiye bölünür, kapakla birlikte açılır ve kopar.
+- **Bagaj kapağı** sedan, fastback ve GT'de kuyruk kenarını aşıp tampona iner.
 - **Ölçüyle kur:** Oranlar sekmesine uzunluk, genişlik, yükseklik, dingil ve lastik çapını santimle yaz; sürgüler o ölçüye oturur (`vg::fitDimensions`).
 - **İki renk boya:** cam altı çizgisinin üstü ikinci renk.
 
@@ -357,11 +361,12 @@ Hazır olanlar:
 
 Henüz AAA seviyesinde olmayanlar:
 - 12 araç sınıfı ölçüleri 1 cm içinde tutuyor (`classtest`) ve her sınıfın kendi ön ve arka yüzü var. Bunlar sınıf, belirli bir markanın kopyası değil; ölçüler bir kaynaktan doğrulanmadı.
+- 12 sınıf dört detay seviyesinde parçalanma testinden hatasız geçiyor (`damagetest valtorre.vkit 0 araç.vveh`); far, ızgara ve tamponlar 9 gövdede 2502 araçta 0 takılmayan, 0 kesişen (`fittest`).
 - Ön ve arka tamponlar ile ön çamurluklar ayrı parça: parçalanmada kopuyor, altından çarpışma traversi, radyatör ve motor bölmesi görünüyor. Rüzgârlıklar araca göre üretiliyor (`core/vk_spoiler.*`).
-- Hız (12 sınıf, 6 çekirdek, `--bench 60`): sürüklerken 60 kare/sn, değişiklik ekrana ortalama 0,05–0,09 sn sonra geliyor, sürgü bırakılınca tam detay 0,6–1,15 sn sonra (hedef 0,15 sn idi, tutmadı). GPU kare süresi 1,2–1,4 ms.
+- Hız (12 sınıf, 6 çekirdek, `--bench 60`): sürüklerken 60 kare/sn, değişiklik ekrana ortalama 0,06–0,11 sn sonra geliyor, sürgü bırakılınca tam detay 0,67–1,2 sn sonra (hedef 0,15 sn idi, tutmadı). GPU kare süresi 1,2–1,5 ms. 12 sınıfta LOD0 577–804 bin, LOD1 278–378 bin, LOD2 142–214 bin, LOD3 60–85 bin üçgen.
 - İç mekân sade: koltuklar, torpido, gösterge, orta ekran, konsol, direksiyon ve tavan döşemesi var ama basit formlarda. Motor bölmesi motorsuz, koyu bir havuz.
 - Kir ve çıkartma yok. Lastik yanağında yazı yok. Hasarın kendisi (bükülme, kopma kararı) motorun işi; kütüphane yalnızca verisini üretir.
-- Modern far şablonlarının ölçüleri tahmini. Stoplar, tamponlar, aynalar ve spoylerler hâlâ hazır modül; far gibi serbest çizilemiyor.
+- Modern far şablonlarının ölçüleri tahmini. Stop, tampon, ayna ve rüzgârlıklar hazır tasarımlardan araca göre üretiliyor; far gibi serbest çizilemiyor.
 - Çok uçta birleşen iki kıvrımda (ör. Corteo'da arka cam dibi) yakın planda tek tek iğne üçgenler var (gövde başına birkaç tane, çoğu 1 mm'den dar).
 - Önizlemede ekran-uzayı gölge (AO) yok; asıl görüntü senin motorunun ışıklandırmasına bağlı.
 - Windows exe'si GitHub CI'da yazılımsal OpenGL ile açılıp kaydetme/fotoğraf testinden geçiyor; gerçek ekran kartında bu bilgisayarda denendi.

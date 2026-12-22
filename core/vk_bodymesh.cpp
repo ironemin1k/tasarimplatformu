@@ -531,6 +531,10 @@ struct Mesher {
                 adaptivePositions(pr->v, sp, 0.5, lined ? &anchor : nullptr, pos, ps);
                 for (size_t i = 0; i < pos.size(); ++i) {
                     bool stray = false; for (double k : keepOff) stray |= k >= 0 && std::fabs(pos[i] - k) < 0.020;
+                    if (D.arch_lip > 0.0 && !stray) {      // the rolled lip has rows of its own (sideFeatures)
+                        const double y = interp(pos[i], pr->v, pr->y);
+                        for (int a = 0; a < 2; ++a) { double R; const double q = b.arch_dist(a, z, y, &R); stray |= (q - 1.0) * R < 0.034; }
+                    }
                     if (!stray) { pts.push_back({z, pos[i]}); spc.push_back(std::min(ps[i], dn.rowMax)); }
                 }
             }
@@ -856,14 +860,18 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     auto F1 = [&](auto fn) { return fmap(N, fn); };
     auto Gws = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(sW[i] - 0.045, sWy[i] - 0.050, kc), sWH[i] - 0.012, kc); }));
     auto Gbk = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(sB[i] - 0.040, sBy[i] - 0.050, kc), sBH[i] - 0.012, kc); }));
-    Field Gs = F1([&](size_t i) { return smin(sR[i] - 0.030, sBelt[i] - a_glass, kc); });
+    Field Gs = F1([&](size_t i) { return smin(sR[i] - (D.soft ? D.rail : 0.030), sBelt[i] - a_glass, kc); });
     if (D.soft) {     // where pillar and belt close in on each other the glass ends in a round corner, not in a needle
         double za = 1e9, zb = -1e9;
         for (size_t i = 0; i < nA; ++i) {
-            double open = -1; for (size_t j = 0; j < nB; ++j) open = std::max(open, std::min(sR[i * nB + j] - 0.030, sBelt[i * nB + j] - a_glass));
+            double open = -1; for (size_t j = 0; j < nB; ++j) open = std::max(open, std::min(sR[i * nB + j] - D.rail, sBelt[i * nB + j] - a_glass));
             if (open > 0.017) { za = std::min(za, Z[i * nB]); zb = std::max(zb, Z[i * nB]); }
         }
         if (zb > za) for (size_t i = 0; i < N; ++i) Gs[i] = smin(Gs[i], smin(Z[i] - za, zb - Z[i], kc), kc);
+        if (zb > za && D.c_pillar > 0.0) {      // the pillar behind the window: body colour from here on, its edge leaning as designed
+            const double c = 1.0 / std::hypot(1.0, D.dlo_lean), y0 = D.y_belt_r, zr = za + D.c_pillar, mid = 0.5 * std::max(0.0, D.H_roof - y0) * D.dlo_lean;
+            for (size_t i = 0; i < N; ++i) Gs[i] = smin(Gs[i], (Z[i] - zr - (std::max(Hh[i], std::min(yw[i], Gt[i])) - y0) * D.dlo_lean + mid) * c, kc);
+        }
     }
     double z_df = st.z_df, z_dr = st.z_dr;
     std::optional<double> z_B = st.z_B;
@@ -895,6 +903,12 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         for (size_t i = 0; i < N; ++i) {
             double c = g.c + (1.0 - g.c) * clampd((Z[i] - g.z) / 0.08, 0.0, 1.0);
             (*Gtr)[i] = smin((g.x - X[i]) / c, D.z_bed - Z[i], 0.06);
+        }
+    } else if (D.lid_rear) {   // over the edge of the tail and down it (rearFeatures)
+        const auto& g = *b.gate;
+        for (size_t i = 0; i < N; ++i) {
+            const double c = g.c + (1.0 - g.c) * clampd((Z[i] - g.z) / 0.08, 0.0, 1.0), lat = (g.x - X[i]) / c;
+            (*Gtr)[i] = isHatch ? smin(smin(sB[i] + 0.05, smax(sBy[i] - 0.015, 0.020 - sBH[i], 0.03), 0.04), lat, 0.05) : smin(lat, -sBH[i] - 0.06, 0.05);
         }
     } else if (b.gate) {
         const auto& g = *b.gate;
@@ -1040,7 +1054,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         for (double lvl : {-0.013, -0.006, 0.0}) rows(*above, lvl, *edge, -0.030);
         rows(*above, 0.019, *edge, EDGE + 0.004);
         // a hatch opens along the pillar: its shut line gets a companion on either side there
-        const bool alongPillar = isHatch && !b.gate && !D.open_bed;
+        const bool alongPillar = isHatch && (!b.gate || D.lid_rear) && !D.open_bed;
         auto pillar = std::make_shared<Field>(F1([&](size_t i) { return std::min(0.046 + sR[i], 0.040 - sR[i]); }));
         if (alongPillar) for (double lvl : {-(GAP / 2 + 0.008), GAP / 2 + 0.008}) rows(*Gtr, lvl, *pillar, 0.0, true);
         // the feet of the screens: rows along the round between glass and bonnet or deck, up to the pillars' own lattice
@@ -1254,6 +1268,28 @@ void sideFeatures(const Body& b, Chart& chart, const Stations& st, double STEP) 
             flush();
         }
     }
+    // rows along the rolled lip of the wheel arches: its highlight follows the opening in one clean stroke
+    if (b.d.arch_lip > 0.0)
+        for (int axle = 0; axle < 2; ++axle) for (double off : {0.0055, 0.0110, 0.0170, 0.0230, 0.0295}) {
+            const double zh = axle ? b.zR : b.zF, yh = axle ? b.d.rr : b.d.rf, R = (axle ? b.d.Rar : b.d.Raf) + off, p = 2.0 + 1.4 * b.d.arch_trap;
+            vector<V2> cur;
+            auto flush = [&] { if (cur.size() > 6) chart.addLine(resample(cur, false, chart.hc), false, {}, false); cur.clear(); };
+            auto put = [&](double z, double y) {
+                if (z < b.z_rc + 0.012 || z > b.z_fc - 0.012 || y < b.y_low(z) + 0.014) { flush(); return; }
+                auto pr = b.side_profile(z);
+                const V2 q{z, interp(y, pr->y, pr->v)};
+                if (y > pr->y.back() - 0.012 || (b.d.line > 0.0 && y > b.line_y(0, z) - 0.020) || std::fabs(G->sample(*Fd, q)) < GAP / 2 + 0.0022 || (bed && std::fabs(z - zSplit) < 0.008)) { flush(); return; }
+                cur.push_back(q);
+            };
+            const int nl = std::max(8, int((yh - b.d.y_sill) / 0.008));
+            for (int k = 0; k < nl; ++k) put(zh - R, (b.d.y_sill - 0.03 + (yh - b.d.y_sill + 0.03) * k / nl));
+            for (int k = 0; k <= 200; ++k) {
+                const double t = kPi * (1.0 - k / 200.0), c = std::cos(t), s = std::sin(t), rr = 1.0 / std::pow(std::pow(std::fabs(c), p) + std::pow(std::fabs(s), p), 1.0 / p);
+                put(zh + R * c * rr, yh + R * s * rr);
+            }
+            for (int k = nl - 1; k >= 0; --k) put(zh + R, (b.d.y_sill - 0.03 + (yh - b.d.y_sill + 0.03) * k / nl));
+            flush();
+        }
     chart.labelFn = [G, Fd, z_B, bed, zSplit](const V2* c, size_t n, int* lab) {
         for (size_t i = 0; i < n; ++i) {
             double f = G->sample(*Fd, c[i]), z = c[i].x;

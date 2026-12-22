@@ -455,6 +455,7 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
     d.hood_crown = clamp_py(cfg.roof_crown * 0.95, 0.030, 0.048);
     d.deck_crown = !off ? 0.026 : 0.018;
     d.hood_pow = van ? 2.6 : sup ? 1.55 : off ? 2.4 : suv ? 1.9 : 1.75;
+    d.hood_pow *= 1.0 + (tune.nose_drop > 0 ? 0.45 : 0.30) * tune.nose_drop;
     d.hood_dome = sup ? 0.008 : st == BS::fastback_gt ? 0.012 : st == BS::fastback ? 0.009 : off ? 0.010 : 0.007;
     d.crease = off ? 0.10 : suv ? 0.20 : sup ? 0.22 : 0.24;
     d.bumper_step = off ? 0.030 : suv ? 0.022 : sup ? 0.012 : 0.016;
@@ -485,6 +486,7 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
             }
         }
         if (worst >= (sup ? 0.058 : 0.070)) break;
+        if (tune.free_nose && d.hood_pow < (van ? 3.2 : 4.2)) { d.hood_pow += 0.12; continue; }
         raised = true;
         if (at > 0.0 && d.y_hf < d.y_belt_f - 0.10) {
             d.y_hf += 0.01;
@@ -837,7 +839,7 @@ Body::Body(const Design& dd) : d(dd) {
 // ------------------------------------------------------------------ tailgate
 void Body::build_gate() {
     gate.reset();
-    if (!d.gate_rear) return;
+    if (!d.gate_rear && !d.lid_rear) return;
     const double x = d.gate_x * sh_x[0];
     std::vector<double> ph = np_linspace(0.0, 1.0, 1500);
     std::vector<Vec3> P(ph.size());
@@ -967,7 +969,12 @@ Body::FlankCtx Body::flank(double z) const {
         c.yh[axle] = axle == 0 ? D.rf : D.rr;
         c.R[axle] = axle == 0 ? D.Raf : D.Rar;
         const double a = std::fabs(z - zh) / c.R[axle];
-        c.nearArch[axle] = (a - 1.0) * c.R[axle] < (axle == 0 ? 0.27 : 0.33) + 1e-9;   // further away the flare is exactly nothing
+        c.wa[axle] = axle == 0 ? D.arch_wf : D.arch_wr;
+        if (D.soft) {     // towards the bumper the flare runs out slowly: the corner of the car takes it over
+            const double t = npclip((axle == 0 ? z - zh : zh - z) / c.R[axle], 0.0, 1.0);
+            c.wa[axle] += std::max(0.0, 0.34 - c.wa[axle]) * t * t * (3.0 - 2.0 * t);
+        }
+        c.nearArch[axle] = (a - 1.0) * c.R[axle] < c.wa[axle] + 1e-9;   // further away the flare is exactly nothing
         c.ap[axle] = c.nearArch[axle] ? npow(a, c.p) : 0.0;
     }
     return c;
@@ -993,9 +1000,10 @@ double Body::X_at(const FlankCtx& c, double y) const {
         if (!c.nearArch[axle]) continue;
         const double R = c.R[axle], q = std::max(y - c.yh[axle], 0.0) / R;
         const double r = npow(c.ap[axle] + npow(q, c.p), 1.0 / c.p);
-        fl = fl + (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - (D.soft ? softer((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33)) : sstep((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33))));
+        fl = fl + (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - (D.soft ? softer((r - 1.0) * R / c.wa[axle]) : sstep((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33))));
         dist = std::min(dist, (r - 1.0) * R);
     }
+    if (D.arch_lip > 0.0 && dist < 0.030) { const double t = npclip(1.0 - dist / 0.030, 0.0, 1.0); fl += D.arch_lip * t * t * (3.0 - 2.0 * t); }
     const double sn = std::sin(kPi * npclip((y - yl) / h, 0.0, 1.0));
     const double waist = c.waist * (sn * sn);
     const double x = c.w_plan + fl * wy + barrel - waist - ins_b - ins_t;
@@ -1121,10 +1129,10 @@ Body::ZCtx Body::zctx(double z, bool scalar_call) const {
     const double wr = 0.036 * c.wc + 0.15 * c.wh + d.deck_inset * c.wd;  // x_bw
     c.xb = x_e(z) - wr - 0.004 - gh_taper(z);
     c.Pw = H_at(c, c.xb);
-    const double zm = 0.5 * (d.z_hdr + d.z_rhdr);  // Rf
+    const double zm = 0.5 * (d.z_hdr + d.z_rhdr) + d.roof_peak;  // Rf
     const double span = 0.5 * d.roof_len + 0.35;
     const double e = (z - zm) / span;
-    c.rf_y = d.H_roof + k_hdr * 0.18 - 0.018 * (scalar_call ? std::pow(e, 2.0) : e * e);
+    c.rf_y = d.H_roof + k_hdr * 0.18 - d.roof_arc * (scalar_call ? std::pow(e, 2.0) : e * e);
     return c;
 }
 
@@ -1177,10 +1185,10 @@ double Body::W(double x, double z) const {
 }
 
 double Body::Rf(double x, double z, bool scalar_call) const {
-    const double zm = 0.5 * (d.z_hdr + d.z_rhdr);
+    const double zm = 0.5 * (d.z_hdr + d.z_rhdr) + d.roof_peak;
     const double span = 0.5 * d.roof_len + 0.35;
     const double e = (z - zm) / span;
-    const double y = d.H_roof + k_hdr * 0.18 - 0.018 * (scalar_call ? std::pow(e, 2.0) : e * e);
+    const double y = d.H_roof + k_hdr * 0.18 - d.roof_arc * (scalar_call ? std::pow(e, 2.0) : e * e);
     const double r = x / x_gh;
     return y - d.roof_crown * (r * r);
 }
@@ -1246,10 +1254,10 @@ double Body::Gt_at(const ZCtx& c, double x, double foot) const {
     const double w = d.y_cowl + ((d.z_cowl - d.ws_wrap * q) - z) * sW - ws_crown * q;
     const double rf = c.rf_y - d.roof_crown * q;
     const double bk = d.y_blb + (z - foot) * sB - bk_crown * q;
-    return smin(smin(w, rf, k_hdr), bk, k_hdr);
+    return smin(smin(w, rf, k_hdr), bk, d.k_rhdr > 0.0 ? d.k_rhdr : k_hdr);
 }
 
-double Body::Gt(double x, double z) const { return smin(smin(W(x, z), Rf(x, z), k_hdr), Bk(x, z), k_hdr); }
+double Body::Gt(double x, double z) const { return smin(smin(W(x, z), Rf(x, z), k_hdr), Bk(x, z), d.k_rhdr > 0.0 ? d.k_rhdr : k_hdr); }
 
 double Body::wall_at(const ZCtx& c, double x) const {
     const double dl = c.xb - x;
@@ -1439,6 +1447,7 @@ EndChart::EndChart(const Body& body, int sgn_) : b(&body), sgn(sgn_) {
         prow = D.prow;
         tau_bump = 0.32;
         step = D.bumper_step;
+        chin = D.chin_f;
         t_step[0] = 0.33;
         t_step[1] = 0.44;
     } else {
@@ -1453,6 +1462,7 @@ EndChart::EndChart(const Body& body, int sgn_) : b(&body), sgn(sgn_) {
         prow = 0.0;
         tau_bump = 0.36;
         step = 0.8 * D.bumper_step;
+        chin = D.chin_r;
         t_step[0] = D.gate_rear ? 0.31 : 0.37;
         t_step[1] = D.gate_rear ? 0.40 : 0.47;
     }
@@ -1506,7 +1516,7 @@ double EndChart::zc(double tau) const {
     const double a1 = npclip((tau - tau_bump) / (1.0 - tau_bump), 0.0, 1.0);
     ins = ins + rake * (a1 * a1);
     const double a2 = npclip((tau_bump - tau) / tau_bump, 0.0, 1.0);
-    ins = ins + 0.025 * (a2 * a2);
+    ins = ins + chin * (a2 * a2);
     // the bumper stands proud of the upper face
     ins = ins + step * sstep((tau - t_step[0]) / (t_step[1] - t_step[0]));
     return z_tip - sgn * ins;

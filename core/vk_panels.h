@@ -19,6 +19,7 @@ struct PanelSeams {              // landmarks of a generated body (rest space), 
     float zDoor = 0, xShoulder = 0;       // front door gap; half width of the shoulder there
     float hoodFront[3] = {}, hoodRear[3] = {};   // outer corners of the bonnet
     float yTrunk = 1e9f;                  // lower edge of a boot lid or tailgate that reaches down the tail
+    float xGate = 0;                      // half width of a tailgate that reaches down the tail (0: none)
     float yTail = 0;                      // lower edge of the tail lamps
     float zTailCorner = 0;                // where the flank turns into the tail
     float yChin = 0, yNose = 0;           // lower and upper edge of the nose

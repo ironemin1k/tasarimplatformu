@@ -459,8 +459,8 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
         std::memcpy(P0, S, 12);
     }
     float asp = std::max(1.10f, std::min(1.55f, 1.2f * arc / W)), f = lay.shrink * (1.f + (lay.size > 0 ? 0.28f : 0.34f) * lay.size);
-    m.kx = std::min(1.f, 0.95f * W / w);
-    m.ky = std::min(std::min(1.f, 0.92f * Hh / h), m.kx * asp);
+    m.kx = std::min(1.45f, 0.95f * W / w);        // a lamp fills its corner of the car
+    m.ky = std::min(std::min(1.45f, 0.92f * Hh / h), m.kx * asp);
     m.kx = std::min(m.kx, m.ky * 1.12f);
     m.kx = std::min(m.kx * f, W / w);
     m.ky = std::min(std::min(m.ky * f, Hh / h), m.kx * 1.75f);

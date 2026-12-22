@@ -138,6 +138,9 @@ enum ParamId : int {
     P_INTAKE, P_DIFFUSER,                           // size of the openings in the front and rear bumper
     P_PLATE,                                        // number plates
     P_CREASE, P_SWAGE,                              // sharp lines of the flank: under the shoulder, over the sill
+    P_ARCH_SPREAD, P_ARCH_LIP,                      // how far the flares blend into the flank, and the rolled lip around the wheel
+    P_CPILLAR, P_DLO_KICK,                          // thickness of the rear pillar and the lean of the window's rear edge
+    P_NOSE_DROP, P_CHIN,                            // the bonnet dives late to a low nose; how far the bumper tucks in below
     P_COUNT,
     P_REGION_FIRST = P_NOSE_H, P_REGION_END = P_STYLE, P_REGION_COUNT = P_REGION_END - P_NOSE_H
 };

@@ -517,7 +517,7 @@ void refinePanels(VehicleMesh& m, float maxEdge) {
     maxEdge = std::max(0.005f, maxEdge);
     for (auto& p : m.parts) {
         if (!(p.name == "Body" || p.name == "Bed" || p.name == "Hood" || p.name == "Trunk_Lid" || p.name == "Tailgate" || starts(p.name, "Door_") || starts(p.name, "Bumper"))) continue;
-        for (int round = 0; round < 8; ++round) {
+        for (int round = 0; round < 12; ++round) {
             // an edge is split by its length alone: triangles on both sides of it, also in another part, agree
             std::unordered_map<uint64_t, uint32_t> mids; bool any = false; std::vector<uint32_t> idx; idx.reserve(p.indices.size() * 2);
             auto mid = [&](uint32_t a, uint32_t b) -> uint32_t {

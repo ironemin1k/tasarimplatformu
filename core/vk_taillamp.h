@@ -1,0 +1,25 @@
+// vk_taillamp.h - tail lamps made to measure: drawn on the skin of the tail itself, so they fill their corner, wrap round
+// it and stay flush on every car. A lamp that crosses the gap of a tailgate is split there and its inner half opens with it.
+// Engine coordinates: +X left, +Y up, +Z forward, metres.
+#pragma once
+#include "vehgen.h"
+#include "vk_panels.h"
+
+namespace vg {
+
+int tailLampCount();
+const char* tailLampName(int i);
+std::vector<Material> tailLampMaterials();      // appended to the car's materials, the parts count from matBase
+
+struct TailLampFit {
+    const EndGuide* tail = nullptr;             // skin of the tail
+    float yLow = 0;                             // upper edge of the bumper: the lamps stay above it
+    float gateX = 0;                            // half width of a tailgate that reaches down the tail (0: none)
+    bool bed = false;                           // pickup: only the posts beside the tailgate
+    float size = 0, x = 0, y = 0;               // sliders -1..1
+    int lod = 0, matBase = 0;
+};
+// left and right lamps; PK_TRUNK marks the pieces that open with the tailgate
+std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit);
+
+}  // namespace vg

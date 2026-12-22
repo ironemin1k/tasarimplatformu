@@ -612,6 +612,7 @@ PanelSeams measureSeams(const Body& b, const HalfMesh& hm, const BayPatch& tail,
     s.zDoor = float(hm.st.z_df); s.xShoulder = float(b.E(hm.st.z_df).first);
     float q[3];
     if (b.gate && best(LB_TRUNK, [](const Vec3& p) { return -p.y; }, q)) s.yTrunk = q[1];
+    if (b.gate) s.xGate = float(b.gate->x);
     s.yTail = 1e9f;
     for (auto& row : tail.pos) for (auto& p : row) s.yTail = std::min(s.yTail, p[1]);
     s.zTailCorner = float(b.rear->points(0.10, 0.4).z);
@@ -788,6 +789,7 @@ Archetype recipeArchetype(const Archetype& base, const Spec& s) {
     c.W = base.W * (1.0 + g(P_WIDTH));
     c.H = base.belt_f_y + (base.H - base.belt_f_y) * (1.0 + g(P_ROOF));
     c.hood_front_y += 0.10 * g(P_NOSE_H) + 0.06 * g(P_HOOD_H) - 0.04 * g(P_RAKE);
+    c.hood_front_y -= 0.17 * std::max(0.0, g(P_NOSE_DROP));
     c.nose_tip_y += 0.10 * g(P_NOSE_H);
     c.plan_taper_f = std::min(1.0, std::max(0.6, base.plan_taper_f + 0.08 * g(P_NOSE_W) - 0.06 * g(P_PLAN_TAPER)));
     c.plan_taper_r = std::min(1.0, std::max(0.6, base.plan_taper_r + 0.08 * g(P_TAIL_W) - 0.06 * g(P_PLAN_TAPER)));
@@ -804,6 +806,10 @@ Archetype recipeArchetype(const Archetype& base, const Spec& s) {
     c.sill_y += 0.04 * g(P_SILL);
     c.flare_f = std::max(0.0, base.flare_f + 0.025 * g(P_FLARE_F));
     c.flare_r = std::max(0.0, base.flare_r + 0.030 * g(P_FLARE_R));
+    {   // a flare that ends close to the wheel only needs a little width; the broad haunch of a sports car takes the whole of it
+        const double sp = g(P_ARCH_SPREAD), k = sp > 0 ? 0.24 + 0.50 * sp : 0.24 + 0.14 * sp;
+        c.flare_f *= k; c.flare_r *= k;
+    }
     c.deck_tip_y += 0.07 * g(P_DECK_H);
     c.deck_front_y += 0.07 * g(P_DECK_H);
     c.tail_bot_y += 0.08 * g(P_TAIL_LIFT);
@@ -833,6 +839,29 @@ void recipeDesign(Design& d, const Spec& s) {
     d.fender_f = std::max(0.0, std::min(0.075, d.fender_f + 0.060 * g(P_FENDER_F)));
     d.fender_r = std::max(0.0, std::min(0.060, d.fender_r + 0.050 * g(P_FENDER_R)));
     d.two_tone = s.geti(P_TWOTONE) == 1;
+    const double sp = g(P_ARCH_SPREAD), wide = sp > 0 ? 0.130 + 0.190 * sp : 0.130 + 0.075 * sp;
+    d.arch_wf = wide; d.arch_wr = 1.15 * wide;
+    d.arch_lip = 0.0045 + 0.0045 * g(P_ARCH_LIP);
+    d.chin_f = std::max(0.0, 0.050 + 0.050 * g(P_CHIN)); d.chin_r = std::max(0.0, 0.045 + 0.035 * g(P_CHIN));
+    BodyStyle st = BodyStyle::sedan; body_style_from_name(d.style, st);
+    static const double pillar[BODY_STYLE_COUNT] = {0.16, 0.26, 0.26, 0.30, 0.20, 0.06, 0.04, 0.26, 0.04, 0.0, 0.03};
+    {
+        // sedan fastback gt mid hatch suv offroad rear-engine wagon van pickup
+        static const double arc[BODY_STYLE_COUNT] = {0.040, 0.046, 0.046, 0.050, 0.046, 0.028, 0.010, 0.055, 0.024, 0.014, 0.014};
+        static const double rear[BODY_STYLE_COUNT] = {0.24, 0.30, 0.30, 0.30, 0.12, 0.10, 0.07, 0.34, 0.10, 0.10, 0.10};
+        const double b = g(P_BOX);
+        d.roof_arc = arc[int(st)] * (1.0 + 0.7 * g(P_ROOF_CROWN)) * (1.0 - 0.35 * std::max(0.0, b));
+        d.roof_peak = d.gate_rear ? 0.0 : 0.16 * d.roof_len;
+        d.k_rhdr = std::max(0.06, std::min(rear[int(st)] * (1.0 - 0.40 * std::max(0.0, b)), 0.55 * d.roof_len));
+        if (st == BodyStyle::van) d.rail = 0.085;
+        if (st == BodyStyle::pickup || st == BodyStyle::suv || st == BodyStyle::offroad) d.rail = 0.042;
+    }
+    const double cp = g(P_CPILLAR);
+    d.c_pillar = pillar[int(st)] * (1.0 + (cp < 0 ? cp : 0.6 * cp)) + 0.10 * std::max(0.0, cp);
+    const double lean = std::tan(d.bl_rake * 3.14159265358979 / 180.0), kick = g(P_DLO_KICK);
+    d.dlo_lean = kick < 0 ? -kick * 0.85 * lean + (1.0 + kick) * 0.20 * lean : 0.20 * lean + kick * (-0.90 - 0.20 * lean);
+    d.lid_rear = st == BodyStyle::sedan || st == BodyStyle::fastback || st == BodyStyle::fastback_gt;
+    if (d.lid_rear) d.gate_x = 0.79;
     d.bow_f = std::max(0.02, d.bow_f + 0.07 * g(P_NOSE_CURVE));
     d.bow_r = std::max(0.012, d.bow_r + (d.gate_rear ? 0.03 : 0.06) * g(P_TAIL_CURVE));
 }
@@ -850,8 +879,16 @@ Design specDesign(int body, const Spec& s, int* donor) {
     Tune t;
     t.roofline = s.get(P_ROOFLINE);
     t.deck_len = s.get(P_DECK_LEN);
+    t.nose_drop = s.get(P_NOSE_DROP); t.free_nose = true;
     Design d = resolve(recipeArchetype(baseArchetype(body, s, donor), s), t);
     recipeDesign(d, s);
+    static const bool show = std::getenv("VG_DESIGN") != nullptr;
+    if (show) {
+        auto pc = [&](double z) { return 100.0 * (d.z_nose - z) / d.L; };
+        std::fprintf(stderr, "DESIGN %-12s L %.3f W %.3f H %.3f | %% cowl %.1f hdr %.1f rhdr %.1f deck %.1f axF %.1f axR %.1f | nose %.3f fenF %.3f belt %.3f/%.3f tip %.3f chin %.3f sill %.3f | ws %.1f bl %.1f pow %.2f tumble %.1f\n", d.style.c_str(), d.L, d.W, d.H,
+                     pc(d.z_cowl), pc(d.z_hdr), pc(d.z_rhdr), pc(d.z_blb), pc(d.zF), pc(d.zR), d.y_hf, d.y_fender_f, d.y_belt_f, d.y_belt_r, d.y_tt, d.y_chin, d.y_sill, d.ws_rake, d.bl_rake, d.hood_pow, d.tumble);
+        for (auto& n : d.notes) std::fprintf(stderr, "    %s\n", n.c_str());
+    }
     return d;
 }
 
@@ -862,7 +899,7 @@ bool recipeSlider(int p) {
     return (p >= P_NOSE_H && p <= P_PLAN_TAPER) || recipeOnly(p);
 }
 bool recipeOnly(int p) {
-    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || p == P_CREASE || p == P_SWAGE;
+    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || (p >= P_CREASE && p <= P_CHIN);
 }
 bool recipeSlidersEnabled() {
     static const bool on = [] { const char* e = std::getenv("VG_RECIPE"); return !e || std::strcmp(e, "0") != 0; }();

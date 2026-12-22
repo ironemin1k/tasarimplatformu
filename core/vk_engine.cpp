@@ -407,7 +407,7 @@ void frontBoot(const Bay& B, Msh& m) {
 // load space of a hatchback, estate or van: a floor above the crash rails, and the sill between floor and tailgate
 void loadSpace(const Body& b, const EndGuide& g, const PanelSeams& s, double f, int felt, int plastic, int metal, Msh& m) {
     const Design& d = b.d;
-    if (g.np < 4 || !s.ok || s.yTrunk > 100 || d.open_bed || !d.is_hatch) return;
+    if (g.np < 4 || !s.ok || s.yTrunk > 100 || d.open_bed || (!d.is_hatch && !d.lid_rear)) return;
     const double yb = g.P[size_t(g.np - 1)][1], yt = g.P.back()[1], rail = yb + 0.42 * (std::min(double(s.yTail), yt) - yb) + 0.05, ySill = s.yTrunk - 0.006;
     double yF = rail + 0.068; if (yF > ySill - 0.004) yF = ySill - 0.004;
     if (yF < rail + 0.056) return;
@@ -429,6 +429,7 @@ void loadSpace(const Body& b, const EndGuide& g, const PanelSeams& s, double f, 
         if (j == 4) edge.push_back(v); return v; }, [&](int, int j) { return j == 2 ? plastic : j < 2 ? plastic : felt; });
     m.towards(f0, {0, 1, 0});
     if (f < 2) for (int k = -1; k <= 1; ++k) { std::vector<V> p; for (int i = N / 2; i <= 2 * N - N / 2; ++i) { double t = double(i) / N - 1, phi = phi0 + (1 - phi0) * (1 - std::fabs(t)); g.at(float(phi), float((ySill - yb) / std::max(0.05, yt - yb)), a, n); p.push_back({(t > 0 ? -1 : 1) * std::max(0.0, a[0] - 0.03), ySill + 0.0045, -(a[2] - 0.110 - 0.016 * k)}); } sweep(m, p, {0, 1, 0}, rrect(0.007, 0.004, 0.0015, 1), [](int) { return 1.0; }, metal); }
+    if (!d.is_hatch) return;      // a boot has its own box
     // floor: from the sill to the back of the rear seat, narrow between the wheelhouses
     const double z1 = -b.zR > 0 ? b.zR + 0.10 : b.zR; const int M = std::max(5, int(std::lround(14 / f)));
     size_t f1 = m.F.size();

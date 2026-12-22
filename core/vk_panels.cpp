@@ -365,7 +365,7 @@ Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, i
         if (end) continue;
         // ---- radiator pack behind the beam, held by a frame
         g.at(1, 0.5f, a, n);
-        double zr = a[2] - 0.224, y0 = yb + 0.05, y1 = std::min(double(s.hoodFront[1]), yt) - 0.10, xr = 0.35;
+        double zr = a[2] - 0.224, y0 = yb + 0.05, y1 = std::min(double(s.hoodFront[1]), yt) - 0.10, xr = 0.335;      // clear of a large lamp pushed all the way in
         if (y1 - y0 > 0.15) {
             box(black, {-xr, y0, zr - 0.045}, {xr, y1, zr});
             int fins = lod >= 2 ? 0 : lod == 1 ? 12 : 26;

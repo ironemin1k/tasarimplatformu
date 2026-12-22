@@ -85,7 +85,7 @@ vec3 envStudio(vec3 d) {
         float ax = abs(p.x), az = abs(p.z);
         float m = smoothstep(1.95, 1.35, ax) * smoothstep(4.8, 3.2, az);
         float tube = smoothstep(0.16, 0.05, abs(ax - 1.15)) * smoothstep(4.6, 4.0, az);   // two light tubes: the thin lines on hood and roof
-        vec3 c = vec3(1.0, 0.985, 0.965) * (m * mix(1.7, 2.5, smoothstep(0.0, 1.4, ax)) + 10.0 * tube);
+        vec3 c = vec3(1.0, 0.985, 0.965) * (m * mix(0.75, 1.30, smoothstep(0.0, 1.4, ax)) + 7.0 * tube);
         return c + vec3(0.10, 0.10, 0.105) * exp(-max(ax - 1.6, 0.0) * 0.9) + 0.015;
     }
     // Side walls: dark at the floor, a wash that grows with height and ends in a long bright strip with a
@@ -102,7 +102,7 @@ vec3 studioBackdrop(vec3 d, vec3 view) {
     vec2 h = normalize(d.xz + 1e-5), v = normalize(view.xz + 1e-5);
     float az = acos(clamp(dot(h, v), -1.0, 1.0)), y = max(d.y, 0.0);
     float glow = exp(-az * az * 5.5) * exp(-pow(y * 4.2, 1.4));
-    return vec3(0.0075, 0.008, 0.0095) + vec3(0.075, 0.079, 0.090) * glow;
+    return vec3(0.014, 0.015, 0.0175) + vec3(0.135, 0.142, 0.160) * glow;
 }
 
 const vec3 kSunDir = vec3(0.5919, 0.4520, 0.6673);

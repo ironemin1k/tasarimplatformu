@@ -96,6 +96,7 @@ struct Design {
     double y_belt_f = 0, y_belt_r = 0, d_ledge = 0, y_hf = 0, y_fender_f = 0, y_fender_r = 0, y_tt = 0;
     double hood_crown = 0, deck_crown = 0, hood_pow = 0, hood_dome = 0, crease = 0, bumper_step = 0;
     bool is_hatch = false, gate_rear = false;
+    bool lid_rear = false;              // the boot lid reaches down the tail to the bumper
     double H_roof = 0, z_cowl = 0, y_cowl = 0, ws_rake = 0, z_hdr = 0, roof_len = 0, bl_rake = 0, z_rhdr = 0,
            z_blb = 0, y_blb = 0;
     double tumble = 0, roof_crown = 0, ws_wrap = 0, bk_wrap = 0, gh_taper_f = 0, gh_taper_r = 0;
@@ -117,6 +118,11 @@ struct Design {
     double deck_inset = 0.12;            // how far the greenhouse stands in from the shoulder at the tail
     bool soft = false;                   // flares blend without a jump in curvature (not in Python)
     double line = 0, swage = 0;          // sharp character line under the shoulder, scallop over the sill (0..1; not in Python)
+    double arch_wf = 0.27, arch_wr = 0.33, arch_lip = 0;   // distance over which the flares fade, rolled lip at the wheel opening
+    double c_pillar = 0, dlo_lean = 0;   // side window: how far its rear end stays ahead of where the pillar would end it, dz/dy of that edge
+    double roof_arc = 0.018, roof_peak = 0, k_rhdr = 0;    // drop of the roof line towards its ends, its highest point ahead of the middle, radius into the rear screen (0 = k_hdr)
+    double rail = 0.030;                 // skin between the side windows and the edge of the roof
+    double chin_f = 0.025, chin_r = 0.025;   // how far the ends tuck in below the bumper
     std::vector<std::string> notes;  // the solver's notes (second value of resolve())
 };
 
@@ -124,6 +130,8 @@ struct Design {
 struct Tune {
     double roofline = 0;   // -1 upright notchback / square tail .. +1 fastback sweep
     double deck_len = 0;   // boot lid / bed length
+    double nose_drop = 0;  // the bonnet stays level longer and dives to a lower nose
+    bool free_nose = false;  // a low nose is kept by bending the bonnet later instead of raising everything
 };
 Design resolve(const Archetype& cfg, const Tune& tune = Tune());
 // Boxy (+1) or round (-1) sections, corners, plan view and roof edges.
@@ -252,7 +260,7 @@ public:
     const Body* b;
     int sgn;
     double z_end, z_tip, y_bot_c, r_top, r_bot, rake, bow, face, prow;
-    double tau_bump, step, t_step[2];
+    double tau_bump, step, chin, t_step[2];
     double yl_end, ye_end, y_top_c, top_slope;
     double phi_c, S_ref;
     bool has_top_phi = false;
@@ -276,7 +284,7 @@ public:
     double y_e(double z, bool scalar_call) const;
     // sharp lines of the flank: which = 0 under the shoulder, 1 over the sill; height at z and strength there (0..1)
     struct FlankCtx {                    // what X needs of z alone
-        double yl, ye, h, hb, ht, mq, w_plan, waist, k0, k1, y1, ap[2], R[2], yh[2], p; bool nearArch[2];
+        double yl, ye, h, hb, ht, mq, w_plan, waist, k0, k1, y1, ap[2], R[2], yh[2], wa[2], p; bool nearArch[2];
     };
     FlankCtx flank(double z) const;
     double X_at(const FlankCtx& c, double y) const;

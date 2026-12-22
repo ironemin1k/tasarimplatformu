@@ -236,14 +236,14 @@ void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
     case PT_BLADES: { int n = std::max(1, rows(h, d.pitch) - 1); for (int i = 1; i <= n; ++i) bar(cx, y0 + h * i / (n + 1.f), 1, 0, d.bar, 0.004f, 0.034f); break; }
     case PT_FINS: { int n = std::max(1, rows(w, d.pitch) - 1); for (int i = 1; i <= n; ++i) bar(x0 + w * i / (n + 1.f), cy, 0, 1, d.bar, 0.004f, 0.050f); break; }
     case PT_REFLECTOR: {     // a flush red lens
-        std::vector<P2> c; R.at(GAP + d.frameW, c); std::vector<int> oi; for (size_t i = 0; i < c.size(); ++i) oi.push_back(int(i));
+        std::vector<P2> c; R.at(GAP + d.frameW + 0.0005, c); std::vector<int> oi; for (size_t i = 0; i < c.size(); ++i) oi.push_back(int(i));
         std::vector<std::array<int, 3>> T; if (!triangulateLoops(c, oi, {}, T)) break;
         uint32_t base = uint32_t(M.p.verts.size()); for (auto& q : c) M.v(q[0], q[1], 0.0015f, 0, 0, 1);
         for (auto& t : T) M.tri(G_RED, base + t[0], base + t[1], base + t[2]);
         break;
     }
     case PT_FOG: {           // bowl, lamp in the middle and a clear cover
-        double rin = 0.5 * std::min(w, h), k0 = GAP + d.frameW;
+        double rin = 0.5 * std::min(w, h), k0 = GAP + d.frameW + 0.0005;      // clear of the frame's wall
         std::vector<Prof> bowl; for (int i = 0; i <= 6; ++i) { double t = i / 6.0; bowl.push_back({k0 + t * 0.62 * rin, 0.004 + 0.030 * std::sin(1.5707963 * t), G_CHROME}); }
         sweepRing(M, R, bowl, -1);
         sweepRing(M, R, {{k0 + 0.62 * rin, 0.034, G_FOG}, {k0 + 0.66 * rin, 0.024, G_FOG}, {k0 + 0.90 * rin, 0.021, G_FOG}}, -1);

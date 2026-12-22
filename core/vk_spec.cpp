@@ -119,6 +119,12 @@ static const ParamInfo kParams[P_COUNT] = {
     E("plate", "Plaka", "Parçalar", 0, E_PLATE, "Kurgusal plaka levhası"),
     R("crease", "Omuz çizgisi", "Karakter", "Yan yüzeyde omuz altındaki keskin karakter çizgisi; -1 düz yüzey"),
     R("swage", "Alt kapı çizgisi", "Karakter", "Kapıların altında, eşiğin üstündeki keskin oyuk; -1 düz yüzey"),
+    R("arch_spread", "Çamurluk geçişi", "Karakter", "-1 düz yan panelde dar ve gergin davlumbaz, +1 geniş kaslı kalça"),
+    R("arch_lip", "Davlumbaz dudağı", "Karakter", "Tekerlek yuvasının kenarındaki kıvrık sac dudak"),
+    R("c_pillar", "Arka sütun kalınlığı", "Karakter", "Yan camın arkasında kalan gövde rengi sütun"),
+    R("dlo_kick", "Yan cam arka ucu", "Karakter", "-1 arka camla aynı yöne yatık, 0 dik, +1 yukarı doğru geriye uzanan sivri uç"),
+    R("nose_drop", "Burun düşüşü", "Karakter", "Kaput tekerleğin üstünden sonra eğilip alçak bir burunda biter"),
+    R("chin", "Çene girintisi", "Karakter", "Tamponun altı içeri kaçar; ön yüz havada durur"),
 };
 #undef C
 #undef E

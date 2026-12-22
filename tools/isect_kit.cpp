@@ -1,6 +1,7 @@
 // isect_kit - counts parts passing through each other in assembled cars:
 // factory look, extreme proportions and every rim design on every body.
 //   isect_kit <kit.vkit> [body] [--visible]
+//   isect_kit <kit.vkit> <car.vveh> [...]     the generated body of saved cars: every pair that can be seen crossing
 #include "../core/vehgen.h"
 #include "isect.h"
 #include <cstdio>
@@ -37,9 +38,10 @@ static isect::Soup soupOf(const VehicleMesh& m) {
 }
 
 struct Count { std::map<std::string, size_t> visPairs; std::vector<char> visFlags; size_t all = 0, wheel = 0, rimCal = 0, vis = 0, body = 0, wb = 0, wbVis = 0; isect::Result r; isect::Soup s; };
-static Count measure(const Kit& kit, const Spec& s, bool vis) {
+static Count measure(const Kit& kit, const Spec& s, bool vis, bool runtime = false) {
     Count c;
-    VehicleMesh m = assemble(kit, s);
+    GenOptions o; o.runtimeBody = runtime;
+    VehicleMesh m = assemble(kit, s, o);
     c.s = soupOf(m);
     c.r = isect::count(c.s, 0.03f, 0.0005f, false);
     c.all = c.r.crossPairs;
@@ -81,6 +83,16 @@ int main(int argc, char** argv) {
     auto kit = loadKitFile(argv[1], &err);
     if (!kit) { std::printf("%s\n", err.c_str()); return 1; }
     bool vis = false; int only = -1;
+    if (argc > 2 && std::strstr(argv[2], ".vveh")) {
+        for (int i = 2; i < argc; ++i) {
+            Spec s; std::string e; if (!loadSpecFile(argv[i], s, &e)) { std::printf("%s: %s\n", argv[i], e.c_str()); return 1; }
+            Count c = measure(*kit, s, true, true);
+            std::printf("%s: visible body-body %zu, wheel-body %zu, rim-caliper %zu\n", argv[i], c.vis, c.wbVis, c.rimCal);
+            std::vector<std::pair<size_t, std::string>> v; for (auto& q : c.visPairs) v.push_back({q.second, q.first});
+            std::sort(v.rbegin(), v.rend()); for (auto& q : v) std::printf("   %5zu %s\n", q.first, q.second.c_str());
+        }
+        return 0;
+    }
     for (int i = 2; i < argc; ++i) { if (!std::strcmp(argv[i], "--visible")) vis = true; else only = std::atoi(argv[i]); }
     for (int b = 0; b < kitBodyCount(*kit); ++b) {
         if (only >= 0 && b != only) continue;

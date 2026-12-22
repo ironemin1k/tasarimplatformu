@@ -1,6 +1,8 @@
 // vk_kit.cpp - .vkit v1..v3 reader, self-adjusting automotive proportion solver,
 // conformal C1 fascia bay mapper, and vehicle assembly
 #include "vk_spoiler.h"
+#include "vk_taillamp.h"
+#include "vk_mirror.h"
 #include "vk_bodymesh.h"
 #include "vk_lampfit.h"
 #include "vk_fascia.h"
@@ -152,11 +154,13 @@ const char* kitBodyName(const Kit& k, int i) { return (i >= 0 && i < kitBodyCoun
 const char* kitBodyDesc(const Kit& k, int i) { return (i >= 0 && i < kitBodyCount(k)) ? k.bodies[i].desc.c_str() : ""; }
 int kitWheelCount(const Kit& k) { return int(k.wheels.size()); }
 const char* kitWheelName(const Kit& k, int i) { return (i >= 0 && i < kitWheelCount(k)) ? k.wheels[i].name.c_str() : ""; }
-int kitModCount(const Kit& k, int slot) { if (slot == MS_HEADLAMP) return lampTemplateCount(); if (slot == MS_GRILLE) return grilleCount(); if (slot == MS_BUMPER_F || slot == MS_BUMPER_R) return fasciaCount(slot == MS_BUMPER_R); return (slot >= 0 && slot < MS_COUNT) ? int(k.mods[slot].size()) : 0; }
+int kitModCount(const Kit& k, int slot) { if (slot == MS_HEADLAMP) return lampTemplateCount(); if (slot == MS_GRILLE) return grilleCount(); if (slot == MS_BUMPER_F || slot == MS_BUMPER_R) return fasciaCount(slot == MS_BUMPER_R); if (slot == MS_TAILLAMP) return tailLampCount(); if (slot == MS_MIRROR) return mirrorCount(); return (slot >= 0 && slot < MS_COUNT) ? int(k.mods[slot].size()) : 0; }
 const char* kitModName(const Kit& k, int slot, int i) {
     if (slot == MS_HEADLAMP) return (i >= 0 && i < lampTemplateCount()) ? lampTemplateName(i) : "";
     if (slot == MS_BUMPER_F || slot == MS_BUMPER_R) return (i >= 0 && i < fasciaCount(slot == MS_BUMPER_R)) ? fasciaName(slot == MS_BUMPER_R, i) : "";
     if (slot == MS_GRILLE) return (i >= 0 && i < grilleCount()) ? grilleName(i) : "";
+    if (slot == MS_TAILLAMP) return tailLampName(i);
+    if (slot == MS_MIRROR) return mirrorName(i);
     return (slot >= 0 && slot < MS_COUNT && i >= 0 && i < int(k.mods[slot].size())) ? k.mods[slot][i].name.c_str() : "";
 }
 size_t kitByteSize(const Kit& k) { return k.fileSize; }
@@ -695,6 +699,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         for (int slot = 0; slot < MS_COUNT; ++slot) {
             if (slot == MS_HEADLAMP || slot == MS_GRILLE || kit.mods[slot].empty()) continue;
             if (B.seams.ok && (slot == MS_BUMPER_F || slot == MS_BUMPER_R)) continue;   // these are built and cut in below
+            if (B.seams.ok && B.endR.np > 2 && slot == MS_TAILLAMP) continue;             // drawn on the car's own tail (vk_taillamp)
             int idx = std::max(0, std::min(s.geti(modSlotParam(slot)), int(kit.mods[slot].size()) - 1));
             const KMod& M = kit.mods[slot][idx];
             if (M.flags & MODF_EMPTY) continue;
@@ -703,16 +708,23 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             out.materials.insert(out.materials.end(), M.mats.begin(), M.mats.end());
         }
     }
+    const bool ownTail = B.seams.ok && B.endR.np > 2;
+    const int tailMatBase = int(out.materials.size());
+    if (ownTail) { auto tm = tailLampMaterials(); out.materials.insert(out.materials.end(), tm.begin(), tm.end()); }
     // on a generated body the spoiler is made to measure (vk_spoiler); the kit's module only names the design
     gen::SpoilerMats spMats;
     const int spKind = opt.runtimeBody && chosenMods[MS_SPOILER] ? std::min(s.geti(P_SPOILER), int(gen::SP_ROOF)) : 0;
-    if (spKind) {
+    const bool ownMirror = B.seams.ok && chosenMods[MS_MIRROR];
+    MirrorMats miMats;
+    if (ownMirror) { miMats.base = int(out.materials.size()); auto mm = mirrorMaterials(); out.materials.insert(out.materials.end(), mm.begin(), mm.end()); }
+    if (spKind || ownMirror) {
         auto pick = [&](const char* name) {
             for (size_t i = 0; i < out.materials.size(); ++i) if (out.materials[i].name == name) return int(i);
             for (auto& slot : kit.mods) for (auto& md : slot) for (auto& mt : md.mats) if (mt.name == name) { out.materials.push_back(mt); return int(out.materials.size()) - 1; }
             return 0;
         };
         spMats.paint = pick(spKind == gen::SP_ROOF && s.geti(P_TWOTONE) == 1 ? "Paint_Body_2" : "Paint_Body"); spMats.carbon = pick("Carbon_Fibre"); spMats.black = pick("Plastic_Black_Gloss");
+        miMats.paint = pick("Paint_Body"); miMats.black = spMats.black;
     }
     // the headlamp: a far atölyesi lamp fitted to the skin of the nose
     GrilleMount grille;
@@ -1016,11 +1028,14 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             bool mirrored = (M->flags & MODF_MIRRORED) != 0 && !(M->flags & MODF_FULL_WIDTH);
             int reg = regionForSlot(slot);
 
-            const bool made = slot == MS_SPOILER && spKind;
+            const bool made = (slot == MS_SPOILER && spKind) || (slot == MS_MIRROR && ownMirror);
             for (const KPart& kp : M->parts) {
                 if (made && &kp != &M->parts.front()) break;
                 auto baseM = std::make_shared<Part>();
-                if (made) { static const double fine[4] = {1.0, 1.5, 2.2, 3.4}; *baseM = gen::buildSpoiler(spKind, *bay, spMats, fine[std::max(0, std::min(3, opt.lod))]); }
+                if (made) {
+                    static const double fine[4] = {1.0, 1.5, 2.2, 3.4}; const double fi = fine[std::max(0, std::min(3, opt.lod))];
+                    *baseM = slot == MS_MIRROR ? buildMirror(s.geti(P_MIRROR), *bay, miMats, fi) : gen::buildSpoiler(spKind, *bay, spMats, fi);
+                }
                 else {
                     if (!decodeMesh(kp.mesh, opt.lod, *baseM)) continue;
                     for (auto& sm : baseM->submeshes) sm.material += int(modMatBase[slot]);
@@ -1035,7 +1050,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
 
                     // Store factory rest 3D positions (for sweep.cpp keepRest) AND active layout 3D positions
                     std::vector<float> factoryRest(p.verts.size() * 3);
-                    if (made) for (size_t i = 0; i < p.verts.size(); ++i) std::memcpy(&factoryRest[3 * i], p.verts[i].pos, 12);
+                    if (made) for (size_t i = 0; i < p.verts.size(); ++i) { if (rightSide) { p.verts[i].pos[0] = -p.verts[i].pos[0]; p.verts[i].nrm[0] = -p.verts[i].nrm[0]; } std::memcpy(&factoryRest[3 * i], p.verts[i].pos, 12); }
                     else for (size_t i = 0; i < p.verts.size(); ++i) {
                         float uvw[3] = {baseP.verts[i].pos[0], baseP.verts[i].pos[1], baseP.verts[i].pos[2]};
                         float nuvw[3] = {baseP.verts[i].nrm[0], baseP.verts[i].nrm[1], baseP.verts[i].nrm[2]};
@@ -1079,6 +1094,21 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                     return p;
                 });
             }
+        }
+        if (ownTail) {
+            TailLampFit tf; tf.tail = &B.endR; tf.yLow = B.seams.yTail; tf.gateX = B.seams.xGate; tf.bed = kBed != nullptr;
+            tf.size = ts; tf.x = tx; tf.y = ty; tf.lod = opt.lod; tf.matBase = tailMatBase;
+            auto made = std::make_shared<std::vector<Part>>(buildTailLamps(s.geti(P_TAILLAMP), tf));
+            for (size_t i = 0; i < made->size(); ++i) modJobs.push_back([&, made, i] {
+                Part p = std::move((*made)[i]); std::vector<float> rest;
+                if (shaped) mapPart(p, mapFnBody, 0.f, 0, rest);
+                else { rest.resize(p.verts.size() * 3); for (size_t k = 0; k < p.verts.size(); ++k) std::memcpy(&rest[3 * k], p.verts[k].pos, 12); }
+                for (auto& v : p.verts) { v.uv[0] = 0; v.uv[1] = float(RG_TAILLAMPS); }
+                if (opt.keepRest) p.restPos.swap(rest);
+                if (p.kind == PK_TRUNK && trunkHinge.found) { std::memcpy(p.pivot, trunkHinge.pivot, 12); std::memcpy(p.axis, trunkHinge.axis, 12); p.openAngle = trunkHinge.openAngle; transformHinge(p); }
+                else p.kind = PK_STATIC;
+                return p;
+            });
         }
         std::vector<Part> modParts(modJobs.size());
         gen::parallelTasks(int(modJobs.size()), [&](int i) { modParts[size_t(i)] = modJobs[size_t(i)](); });
