@@ -6,6 +6,8 @@
 #include <cstring>
 #include <cstdio>
 #include <algorithm>
+#include <cstdlib>
+#include <unordered_map>
 
 using namespace vg;
 
@@ -61,74 +63,119 @@ M4 rot(const float* axis, float a) {
 }
 
 // ------------------------------------------------------------------ shaders
+// The studio is a room: every light is a shape on its walls or ceiling. The cubemap is baked from
+// kRoomC and looked up through the same box (envAt), so a highlight slides along the body as it
+// would under real softboxes, and a flat door does not mirror one single texel.
 const char* kEnvGLSL = R"(
 uniform int uEnv;
-vec3 rectLight(vec3 d, vec3 n, float dist, vec2 hs, vec3 u, vec3 v, float soft) {
-    float dn = dot(d, n);
-    if (dn <= 0.0) return vec3(0.0);
-    vec3 p = d * (dist / dn);
-    float a = dot(p, u), b = dot(p, v);
-    float m = smoothstep(hs.x + soft, hs.x - soft, abs(a)) * smoothstep(hs.y + soft, hs.y - soft, abs(b));
-    return vec3(m);
-}
+const vec3 kRoomMin = vec3(-6.0, 0.0, -9.0), kRoomMax = vec3(6.0, 5.2, 9.0), kRoomC = vec3(0.0, 1.0, 0.0);
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-float vnoise(float x) { float i = floor(x), f = fract(x); float a = hash12(vec2(i, 1.7)), b = hash12(vec2(i + 1.0, 1.7)); return mix(a, b, f * f * (3.0 - 2.0 * f)); }
-vec3 envStudio(vec3 d) {
-    float y = d.y;
-    vec3 col = mix(vec3(0.012), vec3(0.20, 0.205, 0.215), smoothstep(-0.20, 0.06, y));
-    col = mix(col, vec3(0.035, 0.036, 0.040), smoothstep(0.08, 0.75, y));
-    // big overhead softbox + two long side strips + front/rear soft cards
-    col += vec3(1.0, 0.985, 0.96) * 5.0 * rectLight(d, vec3(0, 1, 0), 5.0, vec2(1.7, 3.6), vec3(1, 0, 0), vec3(0, 0, 1), 0.35);
-    col += vec3(0.95, 0.97, 1.0) * 3.2 * rectLight(d, vec3(1, 0, 0), 6.0, vec2(4.5, 0.32), vec3(0, 0, 1), vec3(0, 1, 0), 0.10) * smoothstep(0.0, 0.05, y - 0.04);
-    col += vec3(0.95, 0.97, 1.0) * 3.2 * rectLight(d, vec3(-1, 0, 0), 6.0, vec2(4.5, 0.32), vec3(0, 0, 1), vec3(0, 1, 0), 0.10) * smoothstep(0.0, 0.05, y - 0.04);
-    col += vec3(1.0, 0.95, 0.9) * 1.4 * rectLight(d, vec3(0, 0, -1), 7.0, vec2(2.5, 1.2), vec3(1, 0, 0), vec3(0, 1, 0), 0.8);
-    col += vec3(0.8, 0.88, 1.0) * 0.9 * rectLight(d, vec3(0, 0, 1), 7.0, vec2(2.5, 1.0), vec3(1, 0, 0), vec3(0, 1, 0), 0.8);
-    return col;
+float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y);
 }
-vec3 sunDirOutdoor() { return normalize(vec3(0.55, 0.42, 0.62)); }
+float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; ++i) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+float band(float x, float a, float b, float s) { return smoothstep(a - s, a + s, x) * smoothstep(b + s, b - s, x); }
+
+vec3 envStudio(vec3 d) {
+    vec3 t = (mix(kRoomMin, kRoomMax, step(0.0, d)) - kRoomC) / (d + vec3(equal(d, vec3(0.0))) * 1e-5);
+    float k = min(t.x, min(t.y, t.z)); vec3 p = kRoomC + d * k;
+    if (k == t.y && d.y < 0.0) return vec3(0.05) / (1.0 + dot(p.xz, p.xz) / 16.0);
+    if (k == t.y) {   // overhead softbox: brighter towards its long edges, so hood and roof get a gradient
+        float ax = abs(p.x), az = abs(p.z);
+        float m = smoothstep(1.95, 1.35, ax) * smoothstep(4.8, 3.2, az);
+        float tube = smoothstep(0.16, 0.05, abs(ax - 1.15)) * smoothstep(4.6, 4.0, az);   // two light tubes: the thin lines on hood and roof
+        vec3 c = vec3(1.0, 0.985, 0.965) * (m * mix(1.7, 2.5, smoothstep(0.0, 1.4, ax)) + 10.0 * tube);
+        return c + vec3(0.10, 0.10, 0.105) * exp(-max(ax - 1.6, 0.0) * 0.9) + 0.015;
+    }
+    // Side walls: dark at the floor, a wash that grows with height and ends in a long bright strip with a
+    // crisp upper edge. A door shows the gradient, the shoulder above it one clean unbroken line.
+    float y = p.y, side = k == t.x ? smoothstep(8.6, 5.0, abs(p.z)) : smoothstep(3.9, 1.7, abs(p.x));
+    float wash = smoothstep(0.15, 1.9, y); wash *= wash;
+    float strip = smoothstep(1.55, 2.15, y) * smoothstep(2.42, 2.36, y), above = smoothstep(2.3, 2.5, y) * smoothstep(5.2, 2.4, y);
+    vec3 tint = k == t.x ? vec3(0.95, 0.975, 1.0) : (p.z > 0.0 ? vec3(1.0, 0.965, 0.92) : vec3(0.88, 0.94, 1.0));
+    float amp = k == t.x ? 1.0 : 0.62;
+    return 0.022 + tint * amp * side * (0.70 * wash * (1.0 - above) + 8.0 * strip + 0.16 * above);
+}
+// what the camera sees behind the car: a dark cove with a glow that stays behind the subject
+vec3 studioBackdrop(vec3 d, vec3 view) {
+    vec2 h = normalize(d.xz + 1e-5), v = normalize(view.xz + 1e-5);
+    float az = acos(clamp(dot(h, v), -1.0, 1.0)), y = max(d.y, 0.0);
+    float glow = exp(-az * az * 5.5) * exp(-pow(y * 4.2, 1.4));
+    return vec3(0.0075, 0.008, 0.0095) + vec3(0.075, 0.079, 0.090) * glow;
+}
+
+const vec3 kSunDir = vec3(0.5919, 0.4520, 0.6673);
 vec3 envOutdoor(vec3 d) {
-    float y = d.y;
-    vec3 zen = vec3(0.16, 0.30, 0.62), hor = vec3(0.70, 0.76, 0.82);
-    float t = pow(clamp(y, 0.0, 1.0), 0.45);
-    vec3 sky = mix(hor, zen, t) * 1.6;
-    vec3 s = sunDirOutdoor();
-    float c = max(dot(d, s), 0.0);
-    sky += vec3(1.0, 0.85, 0.65) * (pow(c, 8.0) * 0.6 + pow(c, 64.0) * 1.2);
-    sky += vec3(1.0, 0.95, 0.85) * smoothstep(0.99985, 0.99995, c) * 900.0;
-    // distant Tuscan hills
-    float az = atan(d.z, d.x);
-    float h = 0.025 + 0.035 * vnoise(az * 3.0) + 0.02 * vnoise(az * 9.0 + 4.0);
-    vec3 hill = mix(vec3(0.20, 0.24, 0.22), hor * 0.95, 0.55);
-    vec3 ground = mix(vec3(0.20, 0.17, 0.12), vec3(0.32, 0.29, 0.24), smoothstep(-1.0, -0.02, y)) * 0.9;
-    vec3 col = (y < h && y > -0.005) ? hill : sky;
-    if (y <= -0.005) col = ground;
-    return col;
+    float y = d.y, az = atan(d.z, d.x);
+    float c = max(dot(d, kSunDir), 0.0);
+    // sky: blue overhead, pale and warm at the horizon, warmer towards the sun
+    vec3 sky = mix(vec3(0.86, 0.84, 0.80), vec3(0.38, 0.57, 0.88), smoothstep(0.0, 0.20, y));
+    sky = mix(sky, vec3(0.12, 0.26, 0.60), smoothstep(0.12, 0.95, y));
+    sky += vec3(1.0, 0.80, 0.55) * (0.30 * pow(c, 6.0) + 0.8 * pow(c, 60.0)) + vec3(1.0, 0.93, 0.80) * 6.0 * pow(c, 900.0);
+    if (y > 0.0) {   // thin high clouds
+        vec2 q = d.xz / (y + 0.14);
+        float cl = smoothstep(0.46, 0.80, fbm(q * vec2(0.75, 1.5) + 3.7 + 0.6 * fbm(q * 2.1)));
+        sky = mix(sky, vec3(1.25, 1.20, 1.14) + vec3(0.5, 0.36, 0.2) * pow(c, 5.0), cl * 0.72 * smoothstep(0.02, 0.22, y));
+    }
+    vec3 col = sky;
+    // four ridges of hills, hazier with distance, cypresses on the nearer ones
+    for (int i = 0; i < 4; ++i) {
+        float fi = float(i), u = az * (2.2 + 1.3 * fi) + 11.0 * fi;
+        // the noise is not periodic: fade the seam at az = +-pi, which lies behind a cypress-free saddle
+        float seam = smoothstep(3.14159, 2.6, abs(az));
+        float h = (0.085 - 0.021 * fi) * (0.35 + 0.65 * seam * (0.75 * vnoise(vec2(u, 3.0 + fi)) + 0.25 * vnoise(vec2(u * 3.7, 9.0 + fi))) );
+        vec3 near = mix(vec3(0.17, 0.19, 0.075), vec3(0.36, 0.29, 0.14), smoothstep(0.35, 0.7, vnoise(vec2(az * 26.0 + 7.0 * fi, y * 160.0))));
+        vec3 hc = mix(near, vec3(0.60, 0.66, 0.74), 0.80 - 0.25 * fi) * (0.85 + 0.35 * max(0.0, cos(az - 0.845)));
+        if (i > 1) {
+            float s = az * (55.0 + 18.0 * fi), ci = floor(s), r = hash12(vec2(ci, fi));
+            float w = 1.0 - abs(fract(s) - 0.5) * 2.6;
+            float tr = step(0.66, r) * (0.012 + 0.016 * fract(r * 37.0)) * sqrt(max(w, 0.0)) * seam;
+            float tm = smoothstep(h + tr + 0.0015, h + tr - 0.0015, y) * step(h - 0.002, y) * step(1e-4, tr);
+            col = mix(col, mix(vec3(0.045, 0.065, 0.03), vec3(0.60, 0.66, 0.74), 0.42 - 0.12 * fi), tm);
+        }
+        col = mix(col, hc, smoothstep(h + 0.0015, h - 0.0015, y));
+    }
+    return mix(col, vec3(0.34, 0.30, 0.235), smoothstep(0.004, -0.004, y));
 }
 vec3 envNight(vec3 d) {
-    float y = d.y;
-    vec3 col = mix(vec3(0.02, 0.018, 0.016), vec3(0.008, 0.012, 0.03), smoothstep(-0.05, 0.6, y));
-    col += vec3(1.0, 0.55, 0.25) * 0.25 * exp(-abs(y - 0.02) * 30.0);  // city glow
-    float az = atan(d.z, d.x);
-    for (int i = 0; i < 7; ++i) {  // street lamps
-        float a = -3.0 + float(i) * 0.95;
-        vec2 q = vec2((az - a) * 9.0, (y - 0.12) * 9.0);
-        col += vec3(1.0, 0.72, 0.42) * 30.0 * exp(-dot(q, q) * 18.0);
+    float y = d.y, az = atan(d.z, d.x);
+    vec3 col = mix(vec3(0.030, 0.026, 0.034), vec3(0.006, 0.010, 0.026), smoothstep(0.0, 0.55, y));
+    col += vec3(0.42, 0.20, 0.085) * 0.30 * exp(-max(y, 0.0) * 9.0);   // glow of the city
+    // the street runs along z: fronts of houses on both sides, open at its ends
+    vec2 h = abs(normalize(d.xz + 1e-5)); float side = smoothstep(0.10, 0.45, h.x);
+    float s = d.z / max(abs(d.x), 0.02), v = y / max(abs(d.x), 0.02);   // position on the front, unit: street half width
+    float hs = d.x > 0.0 ? 0.0 : 31.0, lot = floor(s * 1.1 + hs);
+    float top = 0.62 + 0.55 * hash12(vec2(lot, 5.0));
+    float wall = side * smoothstep(top + 0.02, top - 0.02, v) * step(0.0, y) * smoothstep(9.0, 4.0, abs(s));
+    vec3 front = vec3(0.020, 0.018, 0.021) * (0.6 + hash12(vec2(lot, 8.0)));
+    vec2 wq = vec2(s * 5.5, v * 8.0), wi = floor(wq), wf = fract(wq); float wr = hash12(wi + hs);
+    float win = band(wf.x, 0.24, 0.76, 0.06) * band(wf.y, 0.22, 0.80, 0.06) * step(0.26, v) * step(0.66, wr);
+    front += mix(vec3(1.0, 0.60, 0.26), vec3(0.65, 0.80, 1.0), step(0.90, wr)) * win * (0.35 + 1.1 * fract(wr * 53.0));
+    // lit shop windows at street level: the long broad lights that model the body sides
+    float sl = s * 1.9 + hs, sr = hash12(vec2(floor(sl), 2.0)), sx = fract(sl), sy = (v - 0.03) / 0.185;
+    float shop = band(sx, 0.07, 0.93, 0.02) * band(sy, 0.0, 1.0, 0.04) * step(0.30, sr);
+    float goods = smoothstep(0.02, -0.02, sy - 0.22 - 0.38 * vnoise(vec2(sl * 13.0, 1.0)));   // what stands in the window
+    vec3 sc = sr > 0.86 ? vec3(1.0, 0.36, 0.42) : (sr > 0.66 ? vec3(0.42, 0.72, 1.0) : vec3(1.0, 0.70, 0.40));
+    front += sc * shop * (0.35 + 1.1 * fract(sr * 91.0)) * (0.35 + 0.95 * sy * sy) * (1.0 - 0.75 * goods) * (0.55 + 0.45 * step(0.03, abs(sx - 0.5)));
+    col = mix(col, front, wall);
+    // street lamps over both kerbs and over the car
+    for (int i = -4; i <= 4; ++i) for (int k = -1; k <= 1; ++k) {
+        vec3 l = normalize(vec3(k == 0 ? 0.0 : float(k) * 0.72, k == 0 ? 0.95 : 0.80, float(i) * 0.95 + (k == 0 ? 0.45 : 0.0)));
+        float r = 1.0 - dot(d, l), w = k == 0 ? 0.0032 : 0.0011;
+        col += (k == 0 ? vec3(0.80, 0.90, 1.0) * 4.0 : vec3(1.0, 0.70, 0.38) * 14.0) * (exp(-r / w) + 0.0035 * exp(-r / (w * 20.0)));
     }
-    return col;
+    return mix(col, vec3(0.018, 0.016, 0.017), smoothstep(0.004, -0.004, y));
 }
-vec3 envColor(vec3 d) {
-    if (uEnv == 1) return envOutdoor(d);
-    if (uEnv == 2) return envNight(d);
-    return envStudio(d);
-}
+vec3 envColor(vec3 d) { return uEnv == 1 ? envOutdoor(d) : (uEnv == 2 ? envNight(d) : envStudio(d)); }
 )";
 
 const char* kQuadVS = R"(#version 330 core
 out vec2 vUV;
-void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUV = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUV = p; gl_Position = vec4(p * 2.0 - 1.0, 1.0, 1.0); }
 )";
 
-const char* kEnvBakeFS = R"(
+const char* kFaceGLSL = R"(
 in vec2 vUV; out vec4 frag;
 uniform int uFace;
 vec3 faceDir(int f, vec2 uv) {
@@ -140,58 +187,46 @@ vec3 faceDir(int f, vec2 uv) {
     if (f == 4) return normalize(vec3(p.x, -p.y, 1));
     return normalize(vec3(-p.x, -p.y, -1));
 }
-void main() { frag = vec4(envColor(faceDir(uFace, vUV)), 1.0); }
-)";
-
-const char* kPrefilterFS = R"(#version 330 core
-in vec2 vUV; out vec4 frag;
-uniform int uFace; uniform float uRough; uniform samplerCube uEnvMap; uniform float uBaseRes;
-vec3 faceDir(int f, vec2 uv) {
-    vec2 p = uv * 2.0 - 1.0;
-    if (f == 0) return normalize(vec3(1, -p.y, -p.x));
-    if (f == 1) return normalize(vec3(-1, -p.y, p.x));
-    if (f == 2) return normalize(vec3(p.x, 1, p.y));
-    if (f == 3) return normalize(vec3(p.x, -1, -p.y));
-    if (f == 4) return normalize(vec3(p.x, -p.y, 1));
-    return normalize(vec3(-p.x, -p.y, -1));
-}
 float radInv(uint b) { b = (b << 16u) | (b >> 16u); b = ((b & 0x55555555u) << 1u) | ((b & 0xAAAAAAAAu) >> 1u); b = ((b & 0x33333333u) << 2u) | ((b & 0xCCCCCCCCu) >> 2u); b = ((b & 0x0F0F0F0Fu) << 4u) | ((b & 0xF0F0F0F0u) >> 4u); b = ((b & 0x00FF00FFu) << 8u) | ((b & 0xFF00FF00u) >> 8u); return float(b) * 2.3283064365386963e-10; }
-vec3 ggx(vec2 xi, vec3 N, float r) {
-    float a = r * r; float phi = 6.2831853 * xi.x; float ct = sqrt((1.0 - xi.y) / (1.0 + (a * a - 1.0) * xi.y)); float st = sqrt(1.0 - ct * ct);
-    vec3 H = vec3(cos(phi) * st, sin(phi) * st, ct);
-    vec3 up = abs(N.z) < 0.999 ? vec3(0, 0, 1) : vec3(1, 0, 0); vec3 T = normalize(cross(up, N)); vec3 B = cross(N, T);
-    return normalize(T * H.x + B * H.y + N * H.z);
+vec3 ggx(vec2 xi, float r) {
+    float a = r * r, phi = 6.2831853 * xi.x, ct = sqrt((1.0 - xi.y) / (1.0 + (a * a - 1.0) * xi.y)), st = sqrt(1.0 - ct * ct);
+    return vec3(cos(phi) * st, sin(phi) * st, ct);
 }
+)";
+const char* kEnvBakeFS = R"(
+void main() {   // 2 x 2 per texel: the thin lines of the environments must not alias into the reflections
+    vec2 o = fwidth(vUV) * 0.25; vec3 c = vec3(0.0);
+    for (int i = 0; i < 4; ++i) c += envColor(faceDir(uFace, vUV + o * vec2((i & 1) * 2 - 1, (i & 2) - 1)));
+    frag = vec4(c * 0.25, 1.0);
+}
+)";
+const char* kPrefilterFS = R"(
+uniform float uRough; uniform samplerCube uEnvMap; uniform float uBaseRes; uniform int uCount;
 void main() {
     vec3 N = faceDir(uFace, vUV);
     if (uRough < 0.01) { frag = vec4(textureLod(uEnvMap, N, 0.0).rgb, 1.0); return; }
+    vec3 up = abs(N.z) < 0.999 ? vec3(0, 0, 1) : vec3(1, 0, 0), T = normalize(cross(up, N)), B = cross(N, T);
     vec3 acc = vec3(0.0); float w = 0.0;
-    const uint SC = 96u;
-    for (uint i = 0u; i < SC; ++i) {
-        vec2 xi = vec2(float(i) / float(SC), radInv(i));
-        vec3 H = ggx(xi, N, uRough); vec3 L = normalize(2.0 * dot(N, H) * H - N);
+    for (int i = 0; i < uCount; ++i) {
+        vec3 h = ggx(vec2((float(i) + 0.5) / float(uCount), radInv(uint(i))), uRough);
+        vec3 H = T * h.x + B * h.y + N * h.z, L = 2.0 * h.z * H - N;
         float nl = dot(N, L);
         if (nl > 0.0) {
-            float nh = max(dot(N, H), 0.0); float a = uRough * uRough; float d = (nh * nh * (a * a - 1.0) + 1.0); float D = a * a / (3.14159 * d * d);
-            float pdf = D * 0.25 + 1e-4; float sa = 1.0 / (float(SC) * pdf); float sx = 4.0 * 3.14159 / (6.0 * uBaseRes * uBaseRes);
-            float lod = 0.5 * log2(sa / sx) + 1.0;
-            acc += textureLod(uEnvMap, L, max(lod, 0.0)).rgb * nl; w += nl;
+            float a = uRough * uRough, d = h.z * h.z * (a * a - 1.0) + 1.0;
+            float pdf = a * a / (3.14159 * d * d) * 0.25 + 1e-4, sa = 1.0 / (float(uCount) * pdf), sx = 4.0 * 3.14159 / (6.0 * uBaseRes * uBaseRes);
+            acc += textureLod(uEnvMap, L, max(0.5 * log2(sa / sx) + 1.0, 0.0)).rgb * nl; w += nl;
         }
     }
     frag = vec4(acc / max(w, 1e-4), 1.0);
 }
 )";
 
-const char* kLUTFS = R"(#version 330 core
-in vec2 vUV; out vec4 frag;
-float radInv(uint b) { b = (b << 16u) | (b >> 16u); b = ((b & 0x55555555u) << 1u) | ((b & 0xAAAAAAAAu) >> 1u); b = ((b & 0x33333333u) << 2u) | ((b & 0xCCCCCCCCu) >> 2u); b = ((b & 0x0F0F0F0Fu) << 4u) | ((b & 0xF0F0F0F0u) >> 4u); b = ((b & 0x00FF00FFu) << 8u) | ((b & 0xFF00FF00u) >> 8u); return float(b) * 2.3283064365386963e-10; }
+const char* kLUTFS = R"(
 void main() {
     float nv = max(vUV.x, 1e-3), r = vUV.y;
     vec3 V = vec3(sqrt(1.0 - nv * nv), 0, nv); float A = 0.0, B = 0.0; float a = r * r;
     for (uint i = 0u; i < 256u; ++i) {
-        vec2 xi = vec2(float(i) / 256.0, radInv(i));
-        float phi = 6.2831853 * xi.x; float ct = sqrt((1.0 - xi.y) / (1.0 + (a * a - 1.0) * xi.y)); float st = sqrt(1.0 - ct * ct);
-        vec3 H = vec3(cos(phi) * st, sin(phi) * st, ct); vec3 L = normalize(2.0 * dot(V, H) * H - V);
+        vec3 H = ggx(vec2(float(i) / 256.0, radInv(i)), r), L = normalize(2.0 * dot(V, H) * H - V);
         float nl = max(L.z, 0.0), nh = max(H.z, 0.0), vh = max(dot(V, H), 0.0);
         if (nl > 0.0) {
             float k = a / 2.0; float gv = nv / (nv * (1.0 - k) + k), gl = nl / (nl * (1.0 - k) + k);
@@ -203,22 +238,65 @@ void main() {
 }
 )";
 
+// Light arriving at the floor and the light the floor sends back up. Shared by the floor itself and
+// by the car, whose lower half mirrors the floor next to it.
+const char* kFloorGLSL = R"(
+uniform samplerCube uSpec; uniform float uMaxLod; uniform int uFrame;
+uniform sampler2DShadow uShadow; uniform mat4 uLightVP; uniform float uShSpread; // filter radius, texels
+uniform vec3 uSunDir, uSunCol;
+uniform sampler2D uContact; uniform vec4 uCBox;      // floor openness under and around the car; min xz, 1 / size
+uniform vec3 uFloorBase; uniform float uPool;        // albedo, radius of the pool of light (0: endless)
+uniform vec4 uHead; uniform vec2 uTail;              // half spacing, z, height, strength; z, strength
+float shadowTap(vec3 p, float spread, int n) {
+    if (any(greaterThan(abs(p - 0.5), vec3(0.5)))) return 1.0;
+    float s = 0.0, rot = float(uFrame) * 2.399963;   // turned every frame: the accumulated picture has no steps
+    for (int i = 0; i < n; ++i) {
+        float a = float(i) * 2.399963 + rot, r = sqrt((float(i) + 0.5) / float(n)) * spread / 2048.0;
+        s += texture(uShadow, vec3(p.xy + r * vec2(cos(a), sin(a)), p.z - 0.0012 - spread * 2.5e-5));
+    }
+    return s / float(n);
+}
+float shadowAt(vec3 wp, float spread, int n) { return shadowTap((uLightVP * vec4(wp, 1.0)).xyz * 0.5 + 0.5, spread, n); }
+float openAt(vec2 p) { return texture(uContact, (p - uCBox.xy) * uCBox.zw).r; }
+float poolAt(vec2 p) { if (uPool <= 0.0) return 1.0; float q = 1.0 + dot(p, p) / (uPool * uPool); return 1.0 / (q * q); }
+vec3 beamAt(vec2 p) {   // head lamps on the road ahead, tail lamps behind
+    vec3 c = vec3(0.0);
+    if (uHead.w > 0.0) for (int i = -1; i <= 1; i += 2) {
+        vec2 q = p - vec2(float(i) * uHead.x, uHead.y); float r2 = dot(q, q) + uHead.z * uHead.z, a = atan(q.x, max(q.y, 1e-3));
+        c += vec3(1.0, 0.95, 0.86) * uHead.w * exp(-a * a * 7.0) * smoothstep(0.1, 2.2, q.y) / pow(r2, 0.75);
+    }
+    if (uTail.y > 0.0) { vec2 q = p - vec2(0.0, uTail.x); q.x = max(abs(q.x) - uHead.x, 0.0); c += vec3(1.0, 0.03, 0.015) * uTail.y * smoothstep(0.15, -0.7, q.y) / (1.0 + 2.5 * dot(q, q)); }
+    return c;
+}
+// diffuse light leaving the floor; up: sky light on an open floor
+vec3 floorLight(vec2 p, vec3 up, float sun) {
+    return uFloorBase * (up * openAt(p) * poolAt(p) + uSunCol * uSunDir.y * sun / 3.14159 + beamAt(p));
+}
+)";
+
 const char* kPBRVS = R"(#version 330 core
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV;
-uniform mat4 uModel, uVP, uLightVP; uniform int uMirrorY;
-out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vLS; out vec3 vO; out vec3 vON;
+uniform mat4 uModel, uVP; uniform int uMirrorY; uniform samplerCube uSpec; uniform float uMaxLod;
+centroid out vec3 vP; centroid out vec3 vN; out vec3 vNs; out vec2 vUV; out vec3 vO; out vec3 vON; flat out vec3 vUp;
 void main() {
     vO = aP; vON = aN;
     vec4 w = uModel * vec4(aP, 1.0);
     vec3 n = mat3(uModel) * aN;
-    if (uMirrorY == 1) { w.y = -w.y; n.y = -n.y; }
-    vP = w.xyz; vN = n; vUV = aUV; vLS = uLightVP * vec4(w.xyz, 1.0);
+    vP = w.xyz; vN = vNs = n; vUV = aUV; vUp = textureLod(uSpec, vec3(0, 1, 0), uMaxLod).rgb;
+    if (uMirrorY == 1) w.y = -w.y;
     gl_Position = uVP * w;
 }
 )";
 
+// MIRROR: the car as the floor sees it. It is shaded from the mirrored camera (uCam), so the picture
+// in the floor is the true reflection, not the front of the car turned upside down.
 const char* kPBRFS = R"(
-in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vLS; in vec3 vO; in vec3 vON; out vec4 frag;
+centroid in vec3 vP; centroid in vec3 vN; in vec3 vNs; in vec2 vUV; in vec3 vO; in vec3 vON; flat in vec3 vUp;
+#ifdef MIRROR
+layout(location=0) out vec4 frag; layout(location=1) out vec4 fragH;
+#else
+layout(location=0, index=0) out vec4 frag; layout(location=0, index=1) out vec4 fragT;   // light added, light let through
+#endif
 uniform mat4 uModel; uniform sampler2D uDetail; uniform int uDetailKind; uniform float uDetailTile, uDetailTurns; uniform vec4 uSection;
 // the same coordinates as applyDetailUVs (core/vk_detail.cpp), per pixel; T and B: directions of growing u and v
 vec4 detailAt(out vec3 T, out vec3 B) {
@@ -242,172 +320,321 @@ vec4 detailAt(out vec3 T, out vec3 B) {
     }
     return textureLod(uDetail, uv, max(0.0, log2(px * max(texel.x, texel.y)) - 0.5));
 }
-uniform vec3 uCam, uBase, uEmis; uniform float uMetal, uRough, uCC, uCCR, uFlake, uOpacity, uEmisK;
-uniform samplerCube uSpec; uniform sampler2D uLUT; uniform sampler2DShadow uShadow;
-uniform vec3 uSunDir, uSunCol; uniform float uMaxLod; uniform int uMirrorY; uniform int uTransparent; uniform int uMatKind;
+uniform vec3 uCam, uBase, uEmis; uniform float uMetal, uRough, uCC, uCCR, uFlake, uPearl, uOpacity, uEmisK;
+uniform sampler2D uLUT, uAO; uniform vec4 uAOScale;   // pixel -> AO texel, last AO texel; x = 0: no AO
+uniform float uSunSpec; uniform int uTransparent, uMatKind;
 uniform float uHighlight;
-float hash13(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 hash33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
-float shadowAt(vec4 ls, float spread) {
-    vec3 p = ls.xyz / ls.w * 0.5 + 0.5;
-    if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
-    float s = 0.0; vec2 ts = vec2(spread / 2048.0);
-    for (int i = -2; i <= 2; ++i) for (int j = -2; j <= 2; ++j) s += texture(uShadow, vec3(p.xy + vec2(i, j) * ts, p.z - 0.0015));
-    return s / 25.0;
-}
-vec3 fresnelR(float c, vec3 f0, float r) { return f0 + (max(vec3(1.0 - r), f0) - f0) * pow(1.0 - c, 5.0); }
+float fresnel(float c) { float k = 1.0 - c; return k * k * k * k * k; }
 float D_GGX(float nh, float a) { float a2 = a * a; float d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.14159 * d * d); }
+// half resolution AO, picked by depth so a near edge never darkens what is far behind it
+float aoAt() {
+    if (uAOScale.x == 0.0) return 1.0;
+    float z = 1.0 / gl_FragCoord.w; vec2 q = gl_FragCoord.xy * uAOScale.xy - 0.5; ivec2 b = ivec2(floor(q)); vec2 f = q - vec2(b);
+    float s = 0.0, w = 0.0;
+    for (int i = 0; i < 4; ++i) {
+        ivec2 o = ivec2(i & 1, i >> 1); vec2 t = texelFetch(uAO, clamp(b + o, ivec2(0), ivec2(uAOScale.zw)), 0).rg;
+        vec2 l = mix(1.0 - f, f, vec2(o)); float k = (l.x * l.y + 0.02) / (0.004 + abs(t.g - z) / z);
+        s += t.r * k; w += k;
+    }
+    return s / w;
+}
+// environment seen from P along R; below the horizon it is the floor, dark under the car
+vec3 envAt(vec3 P, vec3 R, float rough) {
+    vec3 D = R;
+    if (uEnv == 0) {
+        vec3 t = (mix(kRoomMin, kRoomMax, step(0.0, R)) - P) / (R + vec3(equal(R, vec3(0.0))) * 1e-5);
+        D = normalize(mix(R, normalize(P + R * max(min(t.x, min(t.y, t.z)), 0.0) - kRoomC), 1.0 - 0.7 * rough));
+    }
+    vec3 c = textureLod(uSpec, D, rough * uMaxLod).rgb;
+    float e = 0.015 + 0.5 * rough;
+    if (R.y < e) {
+        vec2 h = P.xz + R.xz * min(max(P.y, 0.0) / max(-R.y, 0.03), 40.0);
+        c = mix(c, floorLight(h, vUp, uSunSpec > 0.0 ? shadowAt(vec3(h.x, 0.0, h.y), 8.0, 1) : 1.0), smoothstep(e, -e, R.y));
+    }
+    return c;
+}
 void main() {
-    vec3 N = normalize(vN);
+    vec3 N = normalize(vN), Ng = N;
     vec3 V = normalize(uCam - vP);
+    // Normals that turn within a pixel widen the lobe (specular antialiasing): thin chrome frames
+    // give a steady grey-white line instead of single white dots.
+    vec3 Ns = normalize(vNs), nx = dFdx(Ns), ny = dFdy(Ns); float wide = min(0.5 * (dot(nx, nx) + dot(ny, ny)), 0.10);
     float dRough = 1.0, dOcc = 1.0;
+#ifndef MIRROR
     if (uDetailKind > 0) {
         vec3 T, B; vec4 d = detailAt(T, B);
         vec2 s = d.xy * 2.0 - 1.0;
         mat3 M = mat3(uModel); T = M * T; B = M * B;
-        if (uMirrorY == 1) { T.y = -T.y; B.y = -B.y; }
         N = normalize(N * sqrt(max(0.05, 1.0 - dot(s, s))) + T * s.x + B * s.y);
         dRough = d.z; dOcc = d.w;
     }
+#endif
     // double sided: turn the smooth normal towards the viewer. Going by the triangle's winding
     // instead flipped single triangles whose winding disagrees with their neighbours, which
     // showed as teeth in the reflections on glass and trim.
     if (dot(N, V) < 0.0) N = -N;
     float nv = max(dot(N, V), 1e-3);
-    float rough = clamp(uRough * dRough, 0.03, 1.0);
+    float rough = clamp(uRough * dRough, 0.03, 1.0), spec0 = 0.04;
     vec3 base = uBase * mix(1.0, dOcc, 0.6);
-    // tyre: subtle sidewall sheen variation; rubber is darker in the grooves
-    if (uMatKind == 1) { rough = 0.78 * dRough; }
-    float occ = (uMatKind == 2 ? 0.32 : 1.0) * dOcc;
-    vec3 f0 = mix(vec3(0.04), base, uMetal);
-    vec3 R = reflect(-V, N);
-    vec2 brdf = texture(uLUT, vec2(nv, rough)).rg;
-    vec3 F = fresnelR(nv, f0, rough);
-    vec3 spec = textureLod(uSpec, R, rough * uMaxLod).rgb * (F * brdf.x + brdf.y);
-    vec3 irr = textureLod(uSpec, N, uMaxLod).rgb;
-    vec3 kd = (1.0 - F) * (1.0 - uMetal);
-    vec3 col = (kd * base * irr + spec) * occ;
-    // direct sun / key light
-    float sh = shadowAt(vLS, uMirrorY == 1 ? 1.0 : 2.0);
-    vec3 L = normalize(uSunDir); vec3 H = normalize(L + V);
-    float nl = max(dot(N, L), 0.0), nh = max(dot(N, H), 0.0);
-    float a = rough * rough;
-    float k = (rough + 1.0) * (rough + 1.0) / 8.0;
-    float G = (nl / (nl * (1.0 - k) + k)) * (nv / (nv * (1.0 - k) + k));
-    vec3 Fd = f0 + (1.0 - f0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
-    vec3 dspec = D_GGX(nh, a) * G * Fd / max(4.0 * nl * nv, 1e-3);
-    col += (kd * base / 3.14159 + dspec) * uSunCol * nl * sh;
-    // metallic flakes: sparkle under the clear coat
-    if (uFlake > 0.0) {
-        vec3 cell = floor(vP * 1100.0);
-        vec3 h3 = hash33(cell) - 0.5;
-        float fade = clamp(1.0 - length(fwidth(vP)) * 700.0, 0.0, 1.0);
-        vec3 Nf = normalize(N + h3 * 0.9);
-        float sp = pow(max(dot(Nf, H), 0.0), 220.0) * step(0.55, hash13(cell + 7.0));
-        col += base * uSunCol * sp * uFlake * 6.0 * sh * fade;
-        vec3 Rf = reflect(-V, Nf);
-        col += base * textureLod(uSpec, Rf, 2.0).rgb * uFlake * 0.18 * step(0.75, hash13(cell + 3.0)) * fade;
+    if (uMatKind == 1) {   // rubber: matt, brownish where the sidewall is scuffed, hardly any gloss
+        float n = hash12(floor(vO.yz * 900.0)); rough = clamp(0.86 * dRough, 0.5, 1.0); spec0 = 0.022; base *= 0.80 + 0.12 * n;
     }
-    // clear coat
+    rough = pow(min(rough * rough * rough * rough + wide, 1.0), 0.25);
+    vec3 R = reflect(-V, N);
+    // the floor map also knows what lies under the car: wheel insides, sills and floor pan close with depth
+    float low = openAt(vP.xz + Ng.xz * sign(dot(Ng, V)) * 0.35);
+    float ao = aoAt() * dOcc * mix(low, 1.0, clamp(max(N.y, 0.0) + (vP.y - 0.25) * 1.6, 0.0, 1.0));
+    float sh = shadowAt(vP + Ng * 0.01, uShSpread, 12);
+    if (uMatKind == 2) ao *= mix(0.42, 1.0, sh);   // cabin: the roof keeps the overhead light out
+
+    if (uTransparent == 1) {
+        // thin pane: two faces reflect, the rest passes tinted. A mild shoulder stands in for the
+        // photographer's polariser, so a softbox does not turn the windscreen into a white slab.
+        float F = 0.04 + 0.96 * fresnel(nv); F = 2.0 * F / (1.0 + F);
+        float clear = 1.0 - uOpacity; vec3 hue = uBase / max(max(uBase.r, max(uBase.g, uBase.b)), 1e-4);
+        vec3 T = uMatKind == 4 ? vec3(mix(clear, 1.0, 0.75)) : clear * mix(vec3(0.94, 1.0, 0.97), hue, smoothstep(0.012, 0.03, uBase.r));
+        T = pow(T, vec3(0.75 + 0.25 / max(nv, 0.25))) * (1.0 - F);
+        vec3 r = envAt(vP, R, sqrt(sqrt(wide))); r = r / (1.0 + 0.45 * max(r.r, max(r.g, r.b)));
+        vec3 H = normalize(uSunDir + V); float g = D_GGX(max(dot(N, H), 0.0), 0.012 + wide) * 0.25;
+        vec3 c = r * F + uSunCol * uSunSpec * min(g, 60.0) * F * max(dot(N, uSunDir), 0.0) * sh + uBase * vUp * 0.12 * uOpacity + uEmis * uEmisK;
+        float hw = smoothstep(0.15, 0.85, vUV.x) * uHighlight;
+        c = mix(c, vec3(1.0, 0.42, 0.16) * 0.45, 0.30 * hw); T *= 1.0 - 0.30 * hw;
+        frag = vec4(min(c, vec3(64.0)), 1.0);
+#ifndef MIRROR
+        fragT = vec4(T, 1.0);
+#endif
+        return;
+    }
+
+    // ---- base layer. Under a clear coat the binder has no surface of its own: only flakes and metal shine there.
+    vec3 f0 = mix(vec3(spec0 * (1.0 - uCC * 0.9)), base, uMetal);
+    vec3 kdiff = base * (1.0 - uMetal);
+    if (uPearl > 0.0) {   // interference: the hue of the mica turns with the angle, the brightness stays
+        vec3 film = 0.5 + 0.5 * cos(6.2831853 * (vec3(0.02, 0.36, 0.68) + 0.95 * nv));
+        float l = dot(base, vec3(0.3, 0.6, 0.1));
+        f0 = mix(f0, (0.30 * l + 0.05) * (0.35 + 1.5 * film), 0.26 * uPearl);
+    }
+    vec2 brdf = texture(uLUT, vec2(nv, rough)).rg;
+    vec3 F = f0 + (max(vec3(1.0 - rough), f0) - f0) * fresnel(nv);
+    // light from below comes from the floor beside the car; ao also closes the rough reflections
+    vec3 irr = textureLod(uSpec, N, uMaxLod).rgb;
+    irr = mix(irr, floorLight(vP.xz + N.xz * 0.5, vUp, uSunSpec > 0.0 ? 0.5 : 1.0), 0.5 * clamp(0.6 - N.y, 0.0, 1.0));
+    float so = clamp(pow(nv + ao, exp2(-10.0 * rough - 1.0)) - 1.0 + ao, 0.0, 1.0);
+    vec3 envB = envAt(vP, R, rough);
+    if (uFlake > 0.0) envB = mix(envB, textureLod(uSpec, normalize(R + N), 0.72 * uMaxLod).rgb, 0.35);   // flakes are not level: a second, wide lobe
+    vec3 col = (1.0 - F) * kdiff * irr * ao + envB * (F * brdf.x + brdf.y * (uCC > 0.5 && uMetal < 0.1 ? 0.0 : 1.0)) * so;
+    // ---- sun or key light
+    vec3 L = uSunDir, H = normalize(L + V);
+    float nl = max(dot(N, L), 0.0), nh = max(dot(N, H), 0.0), fh = fresnel(max(dot(H, V), 0.0));
+    float a = max(rough * rough, 0.004), k = (rough + 1.0) * (rough + 1.0) / 8.0;
+    float G = 1.0 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
+    vec3 sun = uSunCol * nl * sh;
+    col += (kdiff / 3.14159 + (f0 + (1.0 - f0) * fh) * D_GGX(nh, a) * G * 0.25 * uSunSpec) * sun * mix(1.0, ao, 0.5);
+#ifndef MIRROR
+    // ---- flakes: tilted mirrors in cells that keep their size on screen, two sizes blended
+    if (uFlake > 0.0) {
+        float lv = max(0.0, log2(max(length(dFdx(vO)), length(dFdy(vO))) / 0.0006)), l0 = floor(lv);
+        vec3 fl = vec3(0.0);
+        for (int i = 0; i < 2; ++i) {
+            vec3 h = hash33(floor(vO / (0.0006 * exp2(l0 + float(i)))) + 11.0 * l0 + 11.0 * float(i));
+            vec3 Nf = normalize(N + (h - 0.5) * 0.75);
+            float s = pow(max(dot(Nf, H), 0.0), 350.0) * uSunSpec * 9.0;
+            vec3 e = textureLod(uSpec, reflect(-V, Nf), 2.0).rgb;
+            fl += (uSunCol * nl * sh * s + e * 0.55 * step(0.62, h.z) - 0.21 * e) * (i == 0 ? 1.0 - fract(lv) : fract(lv)) * exp2(-1.0 * (l0 + float(i)));
+        }
+        col = max(col + mix(base, vec3(dot(base, vec3(0.333))) + 0.02, 0.35) * fl * uFlake * so * 0.6, col * 0.4);
+    }
+#endif
+    // ---- clear coat: a second, smooth surface over everything
     if (uCC > 0.0) {
-        float ccr = clamp(uCCR, 0.02, 1.0);
-        float Fc = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * uCC;
-        vec2 b2 = texture(uLUT, vec2(nv, ccr)).rg;
-        vec3 ccSpec = textureLod(uSpec, R, ccr * uMaxLod).rgb * (0.04 * b2.x + b2.y) * uCC;
-        float dcc = D_GGX(nh, ccr * ccr) * 0.25 * (0.04 + 0.96 * pow(1.0 - max(dot(H, V), 0.0), 5.0)) / max(nl * nv, 1e-3) * nl;
-        col = col * (1.0 - Fc) + ccSpec + dcc * uSunCol * sh * uCC * G;
+        float ccr = clamp(uCCR, 0.02, 1.0); ccr = pow(min(ccr * ccr * ccr * ccr + wide, 1.0), 0.25);
+        // what the coat reflects at this angle and lobe width is exactly what the base loses
+        vec2 b2 = texture(uLUT, vec2(nv, ccr)).rg; float Fc = (0.05 * b2.x + b2.y) * uCC;
+        vec3 cs = envAt(vP, R, ccr) * Fc * clamp(0.35 + ao, 0.0, 1.0);
+        float ac = max(ccr * ccr, 0.0025);
+        cs += uSunCol * uSunSpec * nl * sh * uCC * min(D_GGX(nh, ac) * (0.04 + 0.96 * fh) * 0.25 / max(max(nl, nv), 0.1), 80.0);
+        col = col * (1.0 - Fc) * (1.0 - Fc) + cs;
     }
     col += uEmis * uEmisK;
-    float alpha = 1.0;
-    if (uTransparent == 1) {
-        // premultiplied: diffuse tinted by opacity, reflections added in full
-        float fr = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-        alpha = clamp(mix(uOpacity, 1.0, fr), 0.0, 1.0);
-        col = base * irr * uOpacity * 0.35 + textureLod(uSpec, R, 0.0).rgb * max(fr, 0.06) * 1.3 + uEmis * uEmisK + dspec * uSunCol * nl * 0.25;
-    }
+#ifndef MIRROR
     // picked region: a warm tint and a soft rim, so the area the sliders move is easy to see
     float hw = smoothstep(0.15, 0.85, vUV.x) * uHighlight;
-    if (hw > 0.0 && uMirrorY == 0) {
+    if (hw > 0.0) {
         vec3 acc = vec3(1.0, 0.42, 0.16);
-        float rim = pow(1.0 - nv, 2.0);
-        col = mix(col, acc * (0.35 + 0.65 * irr), 0.22 * hw) + acc * rim * 0.9 * hw;
-        alpha = max(alpha, 0.35 * hw);
+        col = mix(col, acc * (0.20 + 0.35 * irr), 0.34 * hw) + acc * pow(1.0 - nv, 2.0) * 0.6 * hw;
     }
-    if (uMirrorY == 1) { float f = exp(vP.y * 3.0) * 0.32; col *= f; }
+#endif
     // a bad normal must not turn into a black block through bloom
     if (any(isnan(col)) || any(isinf(col))) col = vec3(0.0);
-    col = min(col, vec3(64.0));
-    frag = vec4(col, alpha);
+    frag = vec4(min(col, vec3(64.0)), 1.0);
+#ifdef MIRROR
+    fragH = vec4(vP.y, 0.0, 0.0, 1.0);
+#else
+    fragT = vec4(0.0);
+#endif
 }
 )";
 
 const char* kShadowVS = R"(#version 330 core
-layout(location=0) in vec3 aP; uniform mat4 uModel, uLightVP;
-void main() { gl_Position = uLightVP * (uModel * vec4(aP, 1.0)); }
+layout(location=0) in vec3 aP; uniform mat4 uModel, uVP;
+void main() { gl_Position = uVP * (uModel * vec4(aP, 1.0)); }
 )";
 const char* kShadowFS = R"(#version 330 core
 void main() {}
 )";
 
+// Contact shadow. The car's underside is a height map h(x, z); a ring r0..r1 around a floor point,
+// covered at height h, hides h^2 / (r0^2 + h^2) - h^2 / (r1^2 + h^2) of an even sky (exact form
+// factor), so the floor closes to black at the tyres and opens softly beside the car.
+const char* kContactFS = R"(#version 330 core
+in vec2 vUV; out vec4 frag; uniform sampler2D uHeight; uniform vec4 uCBox; uniform vec2 uRange; uniform int uDirs;
+void main() {
+    const float r[11] = float[](0.0, 0.03, 0.06, 0.11, 0.18, 0.29, 0.46, 0.72, 1.10, 1.70, 2.60);
+    float occ = 0.0;
+    for (int j = 0; j < 10; ++j) for (int i = 0; i < uDirs; ++i) {
+        float a = 6.2831853 * (float(i) + 0.37 * float(j)) / float(uDirs), m = 0.5 * (r[j] + r[j + 1]);
+        float d = texture(uHeight, vUV + m * vec2(cos(a), sin(a)) * uCBox.zw).r;
+        if (d >= 1.0) continue;
+        float h = max(uRange.x + d * uRange.y, 0.006), h2 = h * h;
+        occ += h2 / (r[j] * r[j] + h2) - h2 / (r[j + 1] * r[j + 1] + h2);
+    }
+    vec2 e = min(vUV, 1.0 - vUV);   // reaches 1 at the border of the map
+    frag = vec4(1.0 - occ / float(uDirs) * smoothstep(0.0, 0.10, min(e.x, e.y)));
+}
+)";
+
+// Screen space obscurance at half resolution: a wide ring of taps for wheel arches and cabin, a tight one
+// for gaps and grilles. Taps outside the radius count nothing, so there are no halos around the car.
+const char* kAOFS = R"(#version 330 core
+in vec2 vUV; out vec4 frag; uniform sampler2D uDepth; uniform vec4 uProj; uniform vec2 uNF, uRes, uRad; uniform int uTaps, uFrame;
+float vz(vec2 uv) { float d = textureLod(uDepth, uv, 0.0).r * 2.0 - 1.0; return 2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - d * (uNF.y - uNF.x)); }
+vec3 posAt(vec2 uv) { float z = vz(uv); return vec3((uv * 2.0 - 1.0 + uProj.zw) / uProj.xy * z, -z); }
+void main() {
+    vec3 P = posAt(vUV); float z = -P.z;
+    if (z > 60.0) { frag = vec4(1.0, z, 0, 0); return; }
+    vec2 t = 1.0 / uRes;
+    vec3 r = posAt(vUV + vec2(t.x, 0)) - P, l = P - posAt(vUV - vec2(t.x, 0)), u = posAt(vUV + vec2(0, t.y)) - P, d = P - posAt(vUV - vec2(0, t.y));
+    vec3 N = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
+    ivec2 px = ivec2(gl_FragCoord.xy); float rot = (float((px.x & 3) * 4 + (px.y & 3)) * 5.0 / 16.0 + float(uFrame) * 0.38) * 6.2831853;
+    float open = 1.0;
+    for (int k = 0; k < 2; ++k) {
+        float R = k == 0 ? uRad.x : uRad.y, sum = 0.0;
+        vec2 ext = min(R / z * uProj.xy * 0.5, vec2(0.25));
+        if (ext.y * uRes.y < 1.2) continue;
+        for (int i = 0; i < uTaps; ++i) {
+            float f = (float(i) + 0.5) / float(uTaps), a = f * 6.2831853 * 3.0 + rot;
+            vec3 v = posAt(vUV + ext * f * vec2(cos(a), sin(a))) - P;
+            float vv = dot(v, v), q = max(1.0 - vv / (R * R), 0.0);
+            sum += q * max(dot(v, N) - 0.0015 * z, 0.0) / (sqrt(vv) + 0.02 * R);
+        }
+        open *= max(1.0 - 2.1 * sum / float(uTaps), 0.0);
+    }
+    frag = vec4(open, z, 0, 0);
+}
+)";
+const char* kAOBlurFS = R"(#version 330 core
+in vec2 vUV; out vec4 frag; uniform sampler2D uTex; uniform vec2 uDir;
+void main() {
+    vec2 c = texture(uTex, vUV).rg; float s = c.r, w = 1.0;
+    for (int i = -3; i <= 3; ++i) if (i != 0) {
+        vec2 t = texture(uTex, vUV + uDir * float(i)).rg; float k = exp(-float(i * i) * 0.14) * max(0.0, 1.0 - abs(t.g - c.g) / (0.012 * c.g));
+        s += t.r * k; w += k;
+    }
+    frag = vec4(s / w, c.g, 0, 0);
+}
+)";
+
 const char* kGroundVS = R"(#version 330 core
-layout(location=0) in vec3 aP; uniform mat4 uVP, uLightVP; out vec3 vP; out vec4 vLS;
-void main() { vP = aP; vLS = uLightVP * vec4(aP, 1.0); gl_Position = uVP * vec4(aP, 1.0); }
+layout(location=0) in vec3 aP; uniform mat4 uVP; uniform samplerCube uSpec; uniform float uMaxLod;
+out vec3 vP; flat out vec3 vUp;
+void main() { vP = aP; vUp = textureLod(uSpec, vec3(0, 1, 0), uMaxLod).rgb; gl_Position = uVP * vec4(aP, 1.0); }
 )";
 const char* kGroundFS = R"(
-in vec3 vP; in vec4 vLS; out vec4 frag;
-uniform vec3 uCam; uniform samplerCube uSpec; uniform sampler2DShadow uShadow; uniform float uMaxLod; uniform vec3 uSunCol; uniform vec3 uSunDir;
-uniform vec4 uCarBox; // xmin zmin xmax zmax
-uniform int uReflect;
-float shadowSoft(vec4 ls) {
-    vec3 p = ls.xyz / ls.w * 0.5 + 0.5;
-    if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;
-    float s = 0.0;
-    for (int i = -3; i <= 3; ++i) for (int j = -3; j <= 3; ++j) s += texture(uShadow, vec3(p.xy + vec2(i, j) * (3.2 / 2048.0), p.z - 0.002));
-    return s / 49.0;
+in vec3 vP; flat in vec3 vUp; out vec4 frag;
+uniform vec3 uCam, uView; uniform float uFloorRough, uMirror; uniform vec2 uRes;
+uniform sampler2D uRefl, uReflH;   // the mirrored car and its height above the floor, both with mips
+// the car in the floor: sharp where it touches, wider with height, as on a satin floor
+vec4 mirrored(vec2 uv, float px) {
+    float cov = textureLod(uRefl, uv, 3.0).a, h = textureLod(uReflH, uv, 3.0).r / max(cov, 0.05);
+    float blur = clamp(h * uFloorRough * 0.42 * px, 2.0, 60.0);   // radius in reflection texels
+    vec2 t = 1.0 / vec2(textureSize(uRefl, 0)); vec4 c = vec4(0.0);
+    for (int i = 0; i < 12; ++i) {
+        float a = float(i + uFrame) * 2.399963, r = sqrt((float(i) + 0.5) / 12.0) * blur;
+        c += textureLod(uRefl, uv + r * vec2(cos(a), 1.7 * sin(a)) * t, log2(blur * 1.2));
+    }
+    return c / 12.0 * exp(-h * 0.55);
 }
 void main() {
-    vec3 V = normalize(uCam - vP);
-    vec3 N = vec3(0, 1, 0);
-    float d = length(vP.xz);
-    vec3 baseC = uEnv == 1 ? vec3(0.16, 0.15, 0.14) : (uEnv == 2 ? vec3(0.03) : vec3(0.030, 0.030, 0.032));
-    vec3 irr = textureLod(uSpec, N, uMaxLod).rgb;
-    float sh = shadowSoft(vLS);
-    // ambient occlusion under the car (soft rounded box)
-    vec2 c = 0.5 * (uCarBox.xy + uCarBox.zw), hs = 0.5 * (uCarBox.zw - uCarBox.xy);
-    vec2 q = abs(vP.xz - c) - hs + 0.25; float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.25;
-    float ao = mix(0.25, 1.0, smoothstep(-0.25, 0.55, sd));
-    vec3 col = baseC * irr * ao + baseC * uSunCol * max(uSunDir.y, 0.0) * sh / 3.14159;
-    float fr = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-    float rough = uEnv == 1 ? 0.7 : 0.35;
-    vec3 R = reflect(-V, N);
-    col += textureLod(uSpec, R, rough * uMaxLod).rgb * mix(0.03, 0.25, fr) * ao * (uEnv == 1 ? 0.4 : 1.0);
-    float refl = uReflect == 1 ? mix(uEnv == 1 ? 0.10 : 0.35, 0.8, fr) : 0.0;
-    // fade the floor into the environment far away
-    vec3 dir = normalize(vP - uCam);
-    vec3 far = envColor(normalize(vec3(dir.x, max(dir.y, -0.02), dir.z)));
-    float fade = smoothstep(9.0, 26.0, d);
-    if (uEnv == 0) { col = mix(col, vec3(0.010), fade); }
-    else col = mix(col, far * 0.6, fade);
-    float alpha = 1.0 - refl * (1.0 - fade);
-    frag = vec4(col * alpha, alpha);
+    vec3 V = normalize(uCam - vP), R = vec3(-V.x, V.y, -V.z), dir = -V; vec2 p = vP.xz;
+    float d = length(p), px = max(length(dFdx(p)), length(dFdy(p))), nv = max(V.y, 1e-3);
+    // surface: polished concrete, stone slabs, damp asphalt. All detail fades before it gets smaller than a pixel.
+    float fine = 1.0 - smoothstep(0.004, 0.03, px), n = fbm(p * 0.55), g = vnoise(p * 60.0) * fine + 0.5 * (1.0 - fine);
+    float tone = 0.86 + 0.28 * n, gloss = 1.0;
+    if (uEnv == 1) {
+        vec2 q = p / vec2(1.2, 0.8); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 c = floor(q), e = min(fract(q), 1.0 - fract(q)) * vec2(1.2, 0.8);
+        float joint = smoothstep(0.004 + px * 0.5, 0.011 + px * 1.5, min(e.x, e.y)), far = smoothstep(0.02, 0.2, px);
+        tone = (0.80 + 0.30 * n + 0.16 * (hash12(c) - 0.5) + 0.16 * (g - 0.5)) * mix(mix(0.58, 1.0, joint), 0.95, far);
+        gloss = joint * (0.5 + n);
+    } else if (uEnv == 2) {
+        tone = 0.75 + 0.5 * g; gloss = 0.45 + 0.75 * smoothstep(0.30, 0.70, n);
+    } else gloss = 0.82 + 0.36 * n;
+    float sun = shadowAt(vP, uShSpread, 24), open = openAt(p);
+    vec3 col = floorLight(p, vUp, sun) * tone;
+    float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0) * (1.0 - 0.6 * uFloorRough);
+    // reflected surroundings, then the car on top of them
+    float lod = (uEnv == 0 ? 0.40 : uFloorRough) * uMaxLod; vec3 D = R;   // the softboxes only as a soft sheen
+    if (uEnv == 0) { vec3 t = (mix(kRoomMin, kRoomMax, step(0.0, R)) - vP) / (R + vec3(equal(R, vec3(0.0))) * 1e-5); D = normalize(vP + R * max(min(t.x, min(t.y, t.z)), 0.0) - kRoomC); }
+    vec3 env = textureLod(uSpec, D, lod).rgb * mix(0.4 + 0.6 * open, 1.0, 0.3) * (uEnv == 0 ? 0.40 * poolAt(p * 0.8) : 1.0);
+    if (uMirror > 0.0) {
+        vec4 m = mirrored(gl_FragCoord.xy / uRes, 0.25 * uRes.y / max(length(uCam - vP), 0.1) * 1.8);
+        env = env * (1.0 - m.a) + m.rgb;
+    }
+    col += env * F * gloss * uMirror;
+    // far away the floor is the backdrop: no edge, no band
+    if (uEnv == 0) col = mix(col, studioBackdrop(vec3(dir.x, 0.0, dir.z), uView), smoothstep(2.5, 12.0, d));
+    else col = mix(col, textureLod(uSpec, normalize(vec3(dir.x, -0.02, dir.z)), 1.0).rgb, uEnv == 1 ? smoothstep(12.0, 160.0, d) : smoothstep(10.0, 60.0, d));
+    frag = vec4(min(col, vec3(64.0)), 1.0);
 }
 )";
 
 const char* kSkyFS = R"(
 in vec2 vUV; out vec4 frag;
-uniform mat4 uInvVP; uniform samplerCube uSpec;
+uniform vec3 uRayX, uRayY, uRayZ, uView; uniform samplerCube uSpec; uniform int uFrame;
 void main() {
-    vec4 p = uInvVP * vec4(vUV * 2.0 - 1.0, 1.0, 1.0); vec3 d = normalize(p.xyz / p.w);
-    vec4 p0 = uInvVP * vec4(vUV * 2.0 - 1.0, -1.0, 1.0); d = normalize(p.xyz / p.w - p0.xyz / p0.w);
-    vec3 c = textureLod(uSpec, d, uEnv == 0 ? 2.5 : 0.6).rgb;
-    if (uEnv == 0) c *= 0.55;
+    vec2 p = vUV * 2.0 - 1.0; vec3 d = normalize(uRayX * p.x + uRayY * p.y + uRayZ), c = vec3(0.0);
+    if (uEnv == 0) c = studioBackdrop(d, uView);
+    else {   // out of focus, as behind a car in a photograph: a small disc of taps
+        vec3 T = normalize(cross(d, vec3(0, 1, 0))), B = cross(T, d); float blur = uEnv == 1 ? 0.0035 : 0.010;
+        for (int i = 0; i < 10; ++i) {
+            float a = float(i + uFrame) * 2.399963, r = sqrt((float(i) + 0.5) / 10.0) * blur;
+            c += textureLod(uSpec, d + r * (cos(a) * T + sin(a) * B), uEnv == 1 ? 0.0 : 1.0).rgb * 0.1;
+        }
+    }
     frag = vec4(c, 1.0);
 }
 )";
 
+// Resolve with weights of the tone mapped value: one very bright sample out of four must give the
+// quarter-bright edge the eye expects, not a white pixel.
+const char* kResolveFS = R"(#version 330 core
+out vec4 frag; uniform sampler2DMS uTex; uniform int uSamples; uniform float uExposure;
+void main() {
+    vec3 c = vec3(0.0); float w = 0.0; ivec2 p = ivec2(gl_FragCoord.xy);
+    for (int i = 0; i < uSamples; ++i) { vec3 s = texelFetch(uTex, p, i).rgb; float k = 1.0 / (1.0 + uExposure * max(s.r, max(s.g, s.b))); c += s * k; w += k; }
+    frag = vec4(c / w, 1.0);
+}
+)";
 const char* kBrightFS = R"(#version 330 core
-in vec2 vUV; out vec4 frag; uniform sampler2D uTex;
-void main() { vec3 c = texture(uTex, vUV).rgb; if (any(isnan(c))) c = vec3(0.0); float l = max(c.r, max(c.g, c.b)); frag = vec4(c * smoothstep(1.2, 4.0, l), 1.0); }
+in vec2 vUV; out vec4 frag; uniform sampler2D uTex; uniform vec2 uPx; uniform float uExposure;
+void main() {   // 4 x 4 pixels, bright single pixels weighted down (no fireflies)
+    vec3 c = vec3(0.0); float w = 0.0;
+    for (int i = 0; i < 4; ++i) {
+        vec3 s = min(texture(uTex, vUV + uPx * vec2((i & 1) * 2 - 1, (i & 2) - 1)).rgb * uExposure, vec3(24.0)); if (any(isnan(s))) s = vec3(0.0);
+        float l = max(s.r, max(s.g, s.b)), k = 1.0 / (1.0 + l); c += s * smoothstep(1.0, 3.5, l) * k; w += k;
+    }
+    frag = vec4(c / w, 1.0);
+}
 )";
 const char* kBlurFS = R"(#version 330 core
 in vec2 vUV; out vec4 frag; uniform sampler2D uTex; uniform vec2 uDir;
@@ -418,17 +645,27 @@ void main() {
     frag = vec4(c, 1.0);
 }
 )";
+// Filmic tone curve, still in linear light: frames are averaged after it (see render).
 const char* kPostFS = R"(#version 330 core
-in vec2 vUV; out vec4 frag; uniform sampler2D uTex, uBloom; uniform float uExposure; uniform vec2 uRes;
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+in vec2 vUV; out vec4 frag; uniform sampler2D uTex, uBloom, uBloom2; uniform float uExposure, uBlend, uVignette;
+vec3 film(vec3 x) {   // channels bleed a little before the curve, so bright colours go to white instead of neon
+    x = mix(x, vec3(dot(x, vec3(0.30, 0.55, 0.15))), 0.06);
+    x = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    return max(mix(vec3(dot(x, vec3(0.30, 0.55, 0.15))), x, 1.07), 0.0);
+}
 void main() {
-    vec3 c = texture(uTex, vUV).rgb + texture(uBloom, vUV).rgb * 0.35;
-    c = aces(c * uExposure * 0.9);
-    vec2 q = vUV - 0.5; c *= 1.0 - dot(q, q) * 0.55;
-    c = pow(c, vec3(1.0 / 2.2));
-    float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-    c += (n - 0.5) / 255.0;
-    frag = vec4(c, 1.0);
+    vec3 c = texture(uTex, vUV).rgb * uExposure + texture(uBloom, vUV).rgb * 0.10 + texture(uBloom2, vUV).rgb * 0.07;
+    vec2 q = vUV - 0.5; c *= 1.0 - dot(q, q) * uVignette;
+    frag = vec4(film(c * 0.80), uBlend);
+}
+)";
+const char* kOutFS = R"(#version 330 core
+in vec2 vUV; out vec4 frag; uniform sampler2D uTex;
+void main() {
+    vec3 c = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0).rgb;
+    c = mix(12.92 * c, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+    float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    frag = vec4(c + (n - 0.5) / 255.0, 1.0);
 }
 )";
 
@@ -449,59 +686,96 @@ unsigned program(const std::string& vs, const std::string& fs, std::string* err)
     int ok = 0; glGetProgramiv(p, GL_LINK_STATUS, &ok);
     if (!ok) { char log[4096]; glGetProgramInfoLog(p, 4096, nullptr, log); if (err) *err += log; return 0; }
     glDeleteShader(v); glDeleteShader(f);
+    // every sampler keeps one texture unit for good
+    static const struct { const char* name; int unit; } units[] = {
+        {"uSpec", 0}, {"uLUT", 1}, {"uShadow", 2}, {"uDetail", 3}, {"uContact", 4}, {"uAO", 5}, {"uRefl", 6}, {"uReflH", 7},
+        {"uTex", 0}, {"uBloom", 1}, {"uBloom2", 2}, {"uDepth", 0}, {"uHeight", 0}, {"uEnvMap", 0}};
+    glUseProgram(p);
+    for (auto& u : units) { int l = glGetUniformLocation(p, u.name); if (l >= 0) glUniform1i(l, u.unit); }
     return p;
 }
-int U(unsigned p, const char* n) { return glGetUniformLocation(p, n); }
-const int kEnvRes = 256, kEnvMips = 7;
+// uniform locations, asked once per program and name (names are literals: their address is the key)
+int U(unsigned p, const char* n) {
+    static std::unordered_map<uint64_t, int> at;
+    auto r = at.emplace((uint64_t(p) << 48) ^ uint64_t(uintptr_t(n)), -1);
+    if (r.second) r.first->second = glGetUniformLocation(p, n);
+    return r.first->second;
+}
+void tex(int unit, unsigned type, unsigned t) { glActiveTexture(GL_TEXTURE0 + unit); glBindTexture(type, t); }
+void texParams(unsigned type, int minf, int magf) {
+    glTexParameteri(type, GL_TEXTURE_MIN_FILTER, minf); glTexParameteri(type, GL_TEXTURE_MAG_FILTER, magf);
+    for (unsigned w : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) glTexParameteri(type, w, GL_CLAMP_TO_EDGE);
+}
+unsigned mkTex(int fmt, int w, int h, bool linear = true) {
+    unsigned t; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t);
+    bool depth = fmt == GL_DEPTH_COMPONENT24;
+    glTexImage2D(GL_TEXTURE_2D, 0, fmt, w, h, 0, depth ? GL_DEPTH_COMPONENT : GL_RGBA, GL_FLOAT, nullptr);
+    texParams(GL_TEXTURE_2D, linear ? GL_LINEAR : GL_NEAREST, linear ? GL_LINEAR : GL_NEAREST);
+    return t;
+}
+unsigned mkFbo(unsigned color, unsigned depth, unsigned color2 = 0, unsigned type = GL_TEXTURE_2D) {
+    unsigned f; glGenFramebuffers(1, &f); glBindFramebuffer(GL_FRAMEBUFFER, f);
+    if (color) glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, type, color, 0);
+    if (color2) glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, type, color2, 0);
+    if (depth) glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, type, depth, 0);
+    unsigned db[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+    if (color) glDrawBuffers(color2 ? 2 : 1, db); else { glDrawBuffer(GL_NONE); glReadBuffer(GL_NONE); }
+    return f;
+}
+const int kEnvMips = 7, kContactW = 128, kContactH = 256;
 } // namespace
 
 bool Renderer::init(std::string* err) {
-    std::string hdr = "#version 330 core\n";
-    std::string env = kEnvGLSL;
-    progPBR_ = program(kPBRVS, hdr + "uniform int uEnvUnused;\n" + kPBRFS, err);
-    progGround_ = program(kGroundVS, hdr + env + kGroundFS, err);
+    // software OpenGL (CI): fewer taps and smaller maps, the same picture in kind
+    const char* gpu = (const char*)glGetString(GL_RENDERER);
+    std::string g = gpu ? gpu : "";
+    low_ = g.find("llvmpipe") != std::string::npos || g.find("softpipe") != std::string::npos || g.find("SwiftShader") != std::string::npos ||
+           std::getenv("VALTORRE_LOW") != nullptr;
+    frames_ = low_ ? 4 : 32; envRes_ = low_ ? 256 : 512; shadowRes_ = low_ ? 1024 : 2048;
+    int maxS = 1; glGetIntegerv(GL_MAX_COLOR_TEXTURE_SAMPLES, &maxS); samples_ = std::max(1, std::min(4, maxS));
+    glGetIntegerv(GL_MAX_DEPTH_TEXTURE_SAMPLES, &maxS); samples_ = std::max(1, std::min(samples_, maxS));
+
+    const std::string hdr = "#version 330 core\n", env = kEnvGLSL, face = kFaceGLSL, fl = kFloorGLSL;
+    progPBR_ = program(kPBRVS, hdr + env + fl + kPBRFS, err);
+    progMirror_ = program(kPBRVS, hdr + "#define MIRROR\n" + env + fl + kPBRFS, err);
+    progGround_ = program(kGroundVS, hdr + env + fl + kGroundFS, err);
     progShadow_ = program(kShadowVS, kShadowFS, err);
-    progEnvBake_ = program(kQuadVS, hdr + env + kEnvBakeFS, err);
-    progPrefilter_ = program(kQuadVS, kPrefilterFS, err);
-    progLUT_ = program(kQuadVS, kLUTFS, err);
-    progPost_ = program(kQuadVS, kPostFS, err);
+    progContact_ = program(kQuadVS, kContactFS, err);
+    progAO_ = program(kQuadVS, kAOFS, err);
+    progAOBlur_ = program(kQuadVS, kAOBlurFS, err);
+    progEnvBake_ = program(kQuadVS, hdr + env + face + kEnvBakeFS, err);
+    progPrefilter_ = program(kQuadVS, hdr + face + kPrefilterFS, err);
+    unsigned progLUT = program(kQuadVS, hdr + face + kLUTFS, err);
+    progSky_ = program(kQuadVS, hdr + env + kSkyFS, err);
+    progResolve_ = program(kQuadVS, kResolveFS, err);
     progBright_ = program(kQuadVS, kBrightFS, err);
     progBlur_ = program(kQuadVS, kBlurFS, err);
-    progSky_ = program(kQuadVS, hdr + env + kSkyFS, err);
-    if (!progPBR_ || !progGround_ || !progShadow_ || !progEnvBake_ || !progPrefilter_ || !progLUT_ || !progPost_ || !progBright_ || !progBlur_ || !progSky_) return false;
+    progPost_ = program(kQuadVS, kPostFS, err);
+    progOut_ = program(kQuadVS, kOutFS, err);
+    for (unsigned p : {progPBR_, progMirror_, progGround_, progShadow_, progContact_, progAO_, progAOBlur_, progEnvBake_, progPrefilter_, progLUT,
+                       progSky_, progResolve_, progBright_, progBlur_, progPost_, progOut_}) if (!p) return false;
     glGenVertexArrays(1, &quadVAO_);
-    // ground disc
-    std::vector<float> gv;
-    const int seg = 96; const float R = 40.f;
-    gv.insert(gv.end(), {0, 0, 0});
+    // ground disc, far enough that its edge is the horizon
+    std::vector<float> gv = {0, 0, 0};
+    const int seg = 96; const float R = 500.f;
     for (int i = 0; i <= seg; ++i) { float a = -6.2831853f * i / seg; gv.insert(gv.end(), {std::cos(a) * R, 0, std::sin(a) * R}); }
     glGenVertexArrays(1, &groundVAO_); glGenBuffers(1, &groundVBO_);
     glBindVertexArray(groundVAO_); glBindBuffer(GL_ARRAY_BUFFER, groundVBO_);
     glBufferData(GL_ARRAY_BUFFER, gv.size() * 4, gv.data(), GL_STATIC_DRAW);
     glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 12, nullptr);
-    glBindVertexArray(0);
     // BRDF LUT
-    glGenTextures(1, &brdfLUT_);
-    glBindTexture(GL_TEXTURE_2D, brdfLUT_);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16F, 128, 128, 0, GL_RG, GL_FLOAT, nullptr);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    unsigned fbo; glGenFramebuffers(1, &fbo); glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, brdfLUT_, 0);
+    brdfLUT_ = mkTex(GL_RG16F, 128, 128);
+    unsigned fbo = mkFbo(brdfLUT_, 0);
     glViewport(0, 0, 128, 128); glDisable(GL_DEPTH_TEST);
-    glUseProgram(progLUT_); glBindVertexArray(quadVAO_); glDrawArrays(GL_TRIANGLES, 0, 3);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteFramebuffers(1, &fbo);
-    // shadow map
-    glGenTextures(1, &shadowTex_);
-    glBindTexture(GL_TEXTURE_2D, shadowTex_);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, 2048, 2048, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glUseProgram(progLUT); glBindVertexArray(quadVAO_); glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteFramebuffers(1, &fbo); glDeleteProgram(progLUT);
+    // shadow map, underside height map and contact shadow
+    shadowTex_ = mkTex(GL_DEPTH_COMPONENT24, shadowRes_, shadowRes_);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-    glGenFramebuffers(1, &shadowFBO_); glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO_);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, shadowTex_, 0);
-    glDrawBuffer(GL_NONE); glReadBuffer(GL_NONE);
+    shadowFBO_ = mkFbo(0, shadowTex_);
+    heightTex_ = mkTex(GL_DEPTH_COMPONENT24, kContactW, kContactH, false); heightFBO_ = mkFbo(0, heightTex_);
+    contactTex_ = mkTex(GL_RGBA8, kContactW, kContactH); contactFBO_ = mkFbo(contactTex_, 0);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     // env cubemaps
     for (unsigned* t : {&envCube_, &envSpec_}) {
@@ -509,12 +783,8 @@ bool Renderer::init(std::string* err) {
         glBindTexture(GL_TEXTURE_CUBE_MAP, *t);
         for (int m = 0; m < kEnvMips; ++m)
             for (int f = 0; f < 6; ++f)
-                glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, m, GL_RGBA16F, kEnvRes >> m, kEnvRes >> m, 0, GL_RGBA, GL_FLOAT, nullptr);
-        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+                glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, m, GL_RGBA16F, envRes_ >> m, envRes_ >> m, 0, GL_RGBA, GL_FLOAT, nullptr);
+        texParams(GL_TEXTURE_CUBE_MAP, GL_LINEAR_MIPMAP_LINEAR, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAX_LEVEL, kEnvMips - 1);
     }
     glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
@@ -522,36 +792,32 @@ bool Renderer::init(std::string* err) {
     return true;
 }
 
-void Renderer::setEnv(int env) { if (env != envBaked_) bakeEnv(env); }
+void Renderer::setEnv(int env) { if (env != envBaked_) { bakeEnv(env); still_ = 0; } }
 
 void Renderer::bakeEnv(int env) {
     envBaked_ = env;
     unsigned fbo; glGenFramebuffers(1, &fbo); glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND); glDisable(GL_CULL_FACE);
     glBindVertexArray(quadVAO_);
-    glUseProgram(progEnvBake_);
-    glUniform1i(U(progEnvBake_, "uEnv"), env);
-    for (int f = 0; f < 6; ++f) {
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, envCube_, 0);
-        glViewport(0, 0, kEnvRes, kEnvRes);
-        glUniform1i(U(progEnvBake_, "uFace"), f);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
-    }
-    glBindTexture(GL_TEXTURE_CUBE_MAP, envCube_);
-    glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
-    glUseProgram(progPrefilter_);
-    glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_CUBE_MAP, envCube_);
-    glUniform1i(U(progPrefilter_, "uEnvMap"), 0);
-    glUniform1f(U(progPrefilter_, "uBaseRes"), float(kEnvRes));
-    for (int m = 0; m < kEnvMips; ++m) {
-        float r = float(m) / (kEnvMips - 1);
-        glUniform1f(U(progPrefilter_, "uRough"), r);
+    auto faces = [&](unsigned prog, unsigned cube, int mip) {
+        glViewport(0, 0, envRes_ >> mip, envRes_ >> mip);
         for (int f = 0; f < 6; ++f) {
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, envSpec_, m);
-            glViewport(0, 0, kEnvRes >> m, kEnvRes >> m);
-            glUniform1i(U(progPrefilter_, "uFace"), f);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, cube, mip);
+            glUniform1i(U(prog, "uFace"), f);
             glDrawArrays(GL_TRIANGLES, 0, 3);
         }
+    };
+    glUseProgram(progEnvBake_);
+    glUniform1i(U(progEnvBake_, "uEnv"), env);
+    faces(progEnvBake_, envCube_, 0);
+    tex(0, GL_TEXTURE_CUBE_MAP, envCube_);
+    glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
+    glUseProgram(progPrefilter_);
+    glUniform1f(U(progPrefilter_, "uBaseRes"), float(envRes_));
+    glUniform1i(U(progPrefilter_, "uCount"), low_ ? 48 : 128);
+    for (int m = 0; m < kEnvMips; ++m) {
+        glUniform1f(U(progPrefilter_, "uRough"), float(m) / (kEnvMips - 1));
+        faces(progPrefilter_, envSpec_, m);
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteFramebuffers(1, &fbo);
 }
@@ -581,7 +847,7 @@ void Renderer::uploadPart(GPUPart& g, const Part& p) {
 }
 
 void Renderer::setVehicle(const VehicleMesh& m) {
-    freeParts();
+    freeParts(); geomKey_.clear(); still_ = 0;
     for (auto& p : m.parts) { GPUPart g; uploadPart(g, p); parts_.push_back(g); }
     for (auto& p : m.wheel) { GPUPart g; uploadPart(g, p); wheel_.push_back(g); }
     for (auto& p : m.wheelRear) { GPUPart g; uploadPart(g, p); wheelRear_.push_back(g); }
@@ -590,7 +856,7 @@ void Renderer::setVehicle(const VehicleMesh& m) {
     std::memcpy(bmin_, m.bmin, 12); std::memcpy(bmax_, m.bmax, 12);
 }
 void Renderer::setMaterials(const std::vector<Material>& mats) {
-    mats_ = mats;
+    mats_ = mats; still_ = 0;
     matKind_.assign(mats_.size(), 0);
     detail_.assign(mats_.size(), 0);
     for (size_t i = 0; i < mats_.size(); ++i) {
@@ -605,6 +871,9 @@ void Renderer::setMaterials(const std::vector<Material>& mats) {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         }
         if (n.rfind("Tyre", 0) == 0) matKind_[i] = 1;
+        else if (n.rfind("Glass_Lamp", 0) == 0) matKind_[i] = 4;                                        // clear lamp cover
+        else if (n.rfind("Glass_Projector", 0) == 0) matKind_[i] = 5;   // optics behind it
+        else if (n.rfind("Glass_Crystal", 0) == 0) matKind_[i] = 6;
         else if (mats_[i].role == R_LEATHER || n.find("Carpet") != std::string::npos || n.find("Alcantara") != std::string::npos ||
                  n.find("Headliner") != std::string::npos || n.find("Dash") != std::string::npos || n.find("Floor_Mat") != std::string::npos)
             matKind_[i] = 2;
@@ -625,80 +894,76 @@ void Renderer::partMatrix(const GPUPart& p, const RenderSettings& rs, float* out
 void Renderer::ensureTargets(int w, int h) {
     if (w == tw_ && h == th_ && msFBO_) return;
     if (msFBO_) {
-        glDeleteFramebuffers(1, &msFBO_); glDeleteRenderbuffers(1, &msColor_); glDeleteRenderbuffers(1, &msDepth_);
-        glDeleteFramebuffers(1, &resFBO_); glDeleteTextures(1, &resTex_);
-        glDeleteFramebuffers(2, bloomFBO_); glDeleteTextures(2, bloomTex_);
+        glDeleteFramebuffers(int(fbos_.size()), fbos_.data()); glDeleteTextures(int(texs_.size()), texs_.data());
+        fbos_.clear(); texs_.clear();
     }
-    tw_ = w; th_ = h;
-    glGenFramebuffers(1, &msFBO_); glBindFramebuffer(GL_FRAMEBUFFER, msFBO_);
-    glGenRenderbuffers(1, &msColor_); glBindRenderbuffer(GL_RENDERBUFFER, msColor_);
-    glRenderbufferStorageMultisample(GL_RENDERBUFFER, 4, GL_RGBA16F, w, h);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, msColor_);
-    glGenRenderbuffers(1, &msDepth_); glBindRenderbuffer(GL_RENDERBUFFER, msDepth_);
-    glRenderbufferStorageMultisample(GL_RENDERBUFFER, 4, GL_DEPTH_COMPONENT24, w, h);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, msDepth_);
-    auto mkTex = [](unsigned& t, int ww, int hh) {
-        glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, ww, hh, 0, GL_RGBA, GL_FLOAT, nullptr);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    };
-    mkTex(resTex_, w, h);
-    glGenFramebuffers(1, &resFBO_); glBindFramebuffer(GL_FRAMEBUFFER, resFBO_);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, resTex_, 0);
+    tw_ = w; th_ = h; still_ = 0;
+    auto T = [&](int fmt, int ww, int hh, bool linear = true) { texs_.push_back(mkTex(fmt, std::max(1, ww), std::max(1, hh), linear)); return texs_.back(); };
+    auto F = [&](unsigned c, unsigned d = 0, unsigned c2 = 0, unsigned type = GL_TEXTURE_2D) { fbos_.push_back(mkFbo(c, d, c2, type)); return fbos_.back(); };
+    // multisampled HDR scene
+    unsigned ms[2]; glGenTextures(2, ms);
     for (int i = 0; i < 2; ++i) {
-        mkTex(bloomTex_[i], std::max(1, w / 4), std::max(1, h / 4));
-        glGenFramebuffers(1, &bloomFBO_[i]); glBindFramebuffer(GL_FRAMEBUFFER, bloomFBO_[i]);
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, bloomTex_[i], 0);
+        glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, ms[i]); texs_.push_back(ms[i]);
+        glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples_, i ? GL_DEPTH_COMPONENT24 : GL_RGBA16F, w, h, GL_TRUE);
     }
+    msColor_ = ms[0]; msFBO_ = F(ms[0], ms[1], 0, GL_TEXTURE_2D_MULTISAMPLE);
+    resTex_ = T(GL_RGBA16F, w, h); resFBO_ = F(resTex_);
+    accTex_ = T(GL_RGBA16F, w, h, false); accFBO_ = F(accTex_);
+    // half resolution: depth and AO, mirrored car with its height
+    int hw = (w + 1) / 2, hh = (h + 1) / 2;
+    aoDepth_ = T(GL_DEPTH_COMPONENT24, hw, hh, false); aoDepthFBO_ = F(0, aoDepth_);
+    for (int i = 0; i < 2; ++i) { aoTex_[i] = T(GL_RG16F, hw, hh, false); aoFBO_[i] = F(aoTex_[i]); }
+    reflTex_ = T(GL_RGBA16F, hw, hh); reflH_ = T(GL_R16F, hw, hh);
+    for (unsigned t : {reflTex_, reflH_}) { glBindTexture(GL_TEXTURE_2D, t); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glGenerateMipmap(GL_TEXTURE_2D); }
+    reflFBO_ = F(reflTex_, T(GL_DEPTH_COMPONENT24, hw, hh, false), reflH_);
+    // bloom: a tight one at 1/4 and a wide one at 1/16
+    for (int i = 0; i < 4; ++i) { bloomTex_[i] = T(GL_RGBA16F, w >> (i < 2 ? 2 : 4), h >> (i < 2 ? 2 : 4)); bloomFBO_[i] = F(bloomTex_[i]); }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void Renderer::drawParts(unsigned prog, bool transparentPass, const RenderSettings& rs, bool mirrorY, bool shadowPass) {
+void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
+    const bool shade = pass != P_DEPTH;
     int uModel = U(prog, "uModel");
-    if (!shadowPass) glUniform1f(U(prog, "uHighlight"), rs.highlight);
-    auto drawPart = [&](const GPUPart& p, const float* model, bool flip) {
+    if (shade) glUniform1f(U(prog, "uHighlight"), rs.highlight);
+    auto drawPart = [&](const GPUPart& p, const float* model) {
         glUniformMatrix4fv(uModel, 1, GL_FALSE, model);
-        bool ff = flip != mirrorY;
-        glFrontFace(ff ? GL_CW : GL_CCW);
         glBindVertexArray(p.vao);
         for (auto& sm : p.subs) {
             const Material& mt = mats_[sm.material];
-            bool tr = (mt.flags & MF_TRANSPARENT) != 0;
-            if (!shadowPass && tr != transparentPass) continue;
-            if (shadowPass && tr) continue;
-            if (!shadowPass) {
+            int mk = sm.material < int(matKind_.size()) ? matKind_[sm.material] : 0;
+            Pass want = !(mt.flags & MF_TRANSPARENT) ? P_OPAQUE : (mk >= 5 ? P_OPTICS : P_GLASS);
+            if (want != (pass == P_DEPTH ? P_OPAQUE : pass)) continue;
+            if (shade) {
                 glUniform3f(U(prog, "uBase"), mt.base[0], mt.base[1], mt.base[2]);
                 glUniform1f(U(prog, "uMetal"), mt.metallic); glUniform1f(U(prog, "uRough"), mt.roughness);
                 glUniform1f(U(prog, "uCC"), mt.clearcoat); glUniform1f(U(prog, "uCCR"), mt.clearcoatRoughness);
                 glUniform1f(U(prog, "uFlake"), mt.flakes); glUniform1f(U(prog, "uOpacity"), mt.opacity);
+                glUniform1f(U(prog, "uPearl"), (mt.flags & MF_FLAKES) && mt.flakes > 0.8f ? 1.f : 0.f);
                 float k = 0;
                 if (mt.flags & MF_LIGHT_DRL) k = 6.f;
                 if (mt.flags & MF_LIGHT_HEAD) k = rs.lightsOn ? 14.f : 0.f;
-                if (mt.flags & MF_LIGHT_TAIL) k = rs.lightsOn ? 5.f : 0.25f;
+                if (mt.flags & MF_LIGHT_TAIL) k = rs.lightsOn ? 5.f : 0.12f;
                 if (mt.flags & MF_LIGHT_BRAKE) k = rs.brake ? 14.f : (rs.lightsOn ? 2.f : 0.f);
-                if (mt.flags & MF_LIGHT_INDICATOR) k = 0.0f;
-                if (mt.flags & MF_LIGHT_REVERSE) k = 0.0f;
                 if (mt.flags & MF_SCREEN) k = 0.45f;
-                glUniform3f(U(prog, "uEmis"), mt.emissive[0], mt.emissive[1], mt.emissive[2]);
+                if (mk == 5 && rs.lightsOn) { k = 9.f; glUniform3f(U(prog, "uEmis"), 1.f, 0.95f, 0.86f); }   // a lit projector lens is a disc of light
+                else glUniform3f(U(prog, "uEmis"), mt.emissive[0], mt.emissive[1], mt.emissive[2]);
                 glUniform1f(U(prog, "uEmisK"), k);
-                glUniform1i(U(prog, "uTransparent"), tr ? 1 : 0);
-                int mk = sm.material < int(matKind_.size()) ? matKind_[sm.material] : 0;
+                glUniform1i(U(prog, "uTransparent"), want != P_OPAQUE);
                 glUniform1i(U(prog, "uMatKind"), mk);
                 int dk = sm.material < int(detail_.size()) ? detail_[sm.material] : 0;
                 glUniform1i(U(prog, "uDetailKind"), dk);
-                if (dk) {
+                if (dk && prog == progPBR_) {
                     glUniform1f(U(prog, "uDetailTile"), detailTile(dk)); glUniform1f(U(prog, "uDetailTurns"), float(detailTurns(dk)));
                     const float* q = &p.section[4 * size_t(&sm - p.subs.data())];
                     glUniform4f(U(prog, "uSection"), q[0], q[1], q[2], q[3]);
-                    glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, detailTex_[dk]); glUniform1i(U(prog, "uDetail"), 3);
+                    tex(3, GL_TEXTURE_2D, detailTex_[dk]);
                 }
             }
             glDrawElements(GL_TRIANGLES, sm.indexCount, GL_UNSIGNED_INT, (void*)(size_t(sm.firstIndex) * 4));
         }
     };
     float m[16];
-    for (auto& p : parts_) { partMatrix(p, rs, m); drawPart(p, m, false); }
+    for (auto& p : parts_) { partMatrix(p, rs, m); drawPart(p, m); }
     for (int k = 0; k < 4; ++k) {
         const WheelInstance& w = wheels_[k];
         for (auto& p : (w.front || wheelRear_.empty()) ? wheel_ : wheelRear_) {
@@ -706,10 +971,9 @@ void Renderer::drawParts(unsigned prog, bool transparentPass, const RenderSettin
             if (w.front && rs.wheelSteer != 0) { float ay[3] = {0, 1, 0}; mm = mul(mm, rot(ay, rs.wheelSteer)); }
             if (w.leftSide) mm = mul(mm, scl(-1, 1, 1));
             if (p.kind == PK_WHEEL_ROT && rs.wheelSpin != 0) { float ax[3] = {1, 0, 0}; mm = mul(mm, rot(ax, rs.wheelSpin)); }
-            drawPart(p, mm.m, w.leftSide);
+            drawPart(p, mm.m);
         }
     }
-    glFrontFace(GL_CCW);
 }
 
 void cameraRay(const Camera& cam, float w, float h, float px, float py, float origin[3], float dir[3]) {
@@ -728,168 +992,213 @@ void cameraRay(const Camera& cam, float w, float h, float px, float py, float or
     v3n(dir);
 }
 
+void Renderer::gpuTimer(bool begin) {
+    if (!begin) { glEndQuery(GL_TIME_ELAPSED); queryAt_ = (queryAt_ + 1) % 4; return; }
+    if (!query_[0]) glGenQueries(4, query_);
+    else if (queryDrew_[queryAt_]) {
+        int ready = 0; glGetQueryObjectiv(query_[queryAt_], GL_QUERY_RESULT_AVAILABLE, &ready);
+        if (ready) { GLuint64 ns = 0; glGetQueryObjectui64v(query_[queryAt_], GL_QUERY_RESULT, &ns); gpuSum_ += double(ns) * 1e-6; ++gpuN_; }
+    }
+    queryDrew_[queryAt_] = false;
+    glBeginQuery(GL_TIME_ELAPSED, query_[queryAt_]);
+}
+
+// A picture is refined while nothing moves: every further frame is shaded with the camera shifted by
+// a fraction of a pixel and with other sample patterns, and averaged after tone mapping. That is
+// supersampling at no cost for the moving picture; after frames_ frames nothing is drawn any more.
 void Renderer::render(int w, int h, const Camera& cam, const RenderSettings& rs, unsigned targetFbo) {
     if (w <= 0 || h <= 0) return;
     setEnv(rs.env);
     ensureTargets(w, h);
-    // camera
+    gpuTimer(true);
+    const float view_[] = {cam.yaw, cam.pitch, cam.dist, cam.target[0], cam.target[1], cam.target[2], cam.fov * 0.02f, cam.shiftX, rs.doors, rs.hood, rs.trunk,
+                           rs.wheelSpin, rs.wheelSteer, rs.exposure, rs.highlight, float(rs.lightsOn), float(rs.brake), float(rs.floorReflection), rs.photo ? 1.f : 0.f};
+    const int nk = int(sizeof(view_) / 4);
+    bool same = int(viewKey_.size()) == nk;
+    for (int i = 0; same && i < nk; ++i) same = std::fabs(view_[i] - viewKey_[i]) < 5e-5f;   // a camera that is easing out counts as still
+    if (!same) { viewKey_.assign(view_, view_ + nk); still_ = 0; }
+    if (still_ < frames_) { queryDrew_[queryAt_] = true; drawFrame(w, h, cam, rs, still_); ++still_; }
+    glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND);
+    glBindVertexArray(quadVAO_);
+    glBindFramebuffer(GL_FRAMEBUFFER, targetFbo); glViewport(0, 0, w, h);
+    glUseProgram(progOut_); tex(0, GL_TEXTURE_2D, accTex_);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindVertexArray(0);
+    gpuTimer(false);
+}
+
+void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& rs, int frame) {
+    // ---- light of the three places
+    struct Place { float dir[3], col[3], spec, spread, pool, floor[3], floorRough, mirror, exposure; };
+    static const Place places[3] = {
+        {{0.10f, 0.985f, 0.14f}, {0.35f, 0.345f, 0.335f}, 0.f, 60.f, 7.0f, {0.056f, 0.057f, 0.060f}, 0.16f, 1.0f, 1.04f},     // studio: the softboxes do the work
+        {{0.5919f, 0.4520f, 0.6673f}, {4.6f, 3.9f, 3.05f}, 1.f, 5.f, 0.f, {0.30f, 0.265f, 0.215f}, 0.42f, 0.40f, 0.72f},      // Toscana, late afternoon
+        {{-0.12f, 0.96f, 0.25f}, {0.55f, 0.62f, 0.75f}, 0.4f, 22.f, 7.0f, {0.035f, 0.035f, 0.038f}, 0.20f, 0.75f, 1.35f}};    // night street
+    const Place& pl = places[rs.env >= 0 && rs.env < 3 ? rs.env : 0];
+    const float expo = rs.exposure * pl.exposure;
+    float sun[3] = {pl.dir[0], pl.dir[1], pl.dir[2]}; v3n(sun);
+
+    // ---- camera, shifted inside the pixel from the second frame on
     float tgt[3] = {cam.target[0], cam.target[1], cam.target[2]};
-    float eye[3] = {tgt[0] + cam.dist * std::cos(cam.pitch) * std::sin(cam.yaw), tgt[1] + cam.dist * std::sin(cam.pitch),
-                    tgt[2] + cam.dist * std::cos(cam.pitch) * std::cos(cam.yaw)};
+    float dir[3] = {std::cos(cam.pitch) * std::sin(cam.yaw), std::sin(cam.pitch), std::cos(cam.pitch) * std::cos(cam.yaw)};
+    float eye[3] = {tgt[0] + cam.dist * dir[0], tgt[1] + cam.dist * dir[1], tgt[2] + cam.dist * dir[2]};
+    eye[1] = std::max(eye[1], 0.03f);
     float up[3] = {0, 1, 0};
+    const float zn = 0.05f, zf = 800.f;
     M4 view = lookAt(eye, tgt, up);
-    M4 proj = persp(cam.fov * 3.14159f / 180.f, float(w) / h, 0.05f, 200.f);
-    proj.m[8] += cam.shiftX;
-    M4 vp = mul(proj, view);
-    // key light
-    float sun[3];
-    if (rs.env == 1) { sun[0] = 0.55f; sun[1] = 0.42f; sun[2] = 0.62f; }
-    else if (rs.env == 2) { sun[0] = -0.2f; sun[1] = 0.9f; sun[2] = 0.3f; }
-    else { sun[0] = 0.12f; sun[1] = 0.97f; sun[2] = 0.20f; }
-    v3n(sun);
-    float sunCol[3] = {2.2f, 2.1f, 2.0f};
-    if (rs.env == 1) { sunCol[0] = 6.5f; sunCol[1] = 5.8f; sunCol[2] = 5.0f; }
-    if (rs.env == 2) { sunCol[0] = 0.25f; sunCol[1] = 0.2f; sunCol[2] = 0.17f; }
-    float c[3] = {0, 0.6f, 0}; float le[3] = {sun[0] * 10, sun[1] * 10, sun[2] * 10};
-    float lup[3] = {0, 0, 1}; if (std::fabs(sun[1]) < 0.9f) { lup[0] = 0; lup[1] = 1; lup[2] = 0; }
-    M4 lview = lookAt(le, c, lup);
+    M4 proj = persp(cam.fov * 3.14159f / 180.f, float(w) / h, zn, zf);
+    auto halton = [](int i, int b) { float f = 1, r = 0; for (; i > 0; i /= b) { f /= b; r += f * (i % b); } return r; };
+    const float jx = frame ? (halton(frame, 2) - 0.5f) * 2.f / w : 0.f, jy = frame ? (halton(frame, 3) - 0.5f) * 2.f / h : 0.f;
+    proj.m[8] += cam.shiftX + 2 * jx; proj.m[9] += 2 * jy;
+    const M4 vpHalf = mul(proj, view);   // the mirrored picture has pixels of twice the size
+    proj.m[8] -= jx; proj.m[9] -= jy;
+    const M4 vp = mul(proj, view);
+
+    // ---- shadow map: only when the car or a panel moved
+    float c[3] = {0, 0.6f, 0}, le[3] = {sun[0] * 10, sun[1] * 10, sun[2] * 10};
+    float lup[3] = {0, 0, 1}; if (std::fabs(sun[1]) < 0.9f) { lup[1] = 1; lup[2] = 0; }
     float ext = std::max(3.2f, 0.62f * (bmax_[2] - bmin_[2]) + 0.6f);
-    M4 lproj = ortho(-ext, ext, -ext, ext, 1.0f, 25.f);
-    M4 lvp = mul(lproj, lview);
+    M4 lvp = mul(ortho(-ext, ext, -ext, ext, 1.0f, 25.f), lookAt(le, c, lup));
+    const float margin = 1.3f, box[4] = {bmin_[0] - margin, bmin_[2] - margin, 1.f / (bmax_[0] - bmin_[0] + 2 * margin), 1.f / (bmax_[2] - bmin_[2] + 2 * margin)};
+    const float hMin = -0.1f, hRange = 2.6f;
+    std::vector<float> gk = {float(rs.env), rs.doors, rs.hood, rs.trunk, rs.wheelSpin, rs.wheelSteer};
+    glDisable(GL_BLEND); glDisable(GL_CULL_FACE);   // authored parts are double sided
+    glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE); glDepthFunc(GL_LESS);
+    if (gk != geomKey_) {
+        geomKey_ = gk;
+        auto depthPass = [&](unsigned fbo, int dw, int dh, const M4& m) {
+            glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, dw, dh); glClear(GL_DEPTH_BUFFER_BIT);
+            glUseProgram(progShadow_); glUniformMatrix4fv(U(progShadow_, "uVP"), 1, GL_FALSE, m.m);
+            drawParts(progShadow_, P_DEPTH, rs);
+        };
+        glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(2.0f, 4.0f);
+        depthPass(shadowFBO_, shadowRes_, shadowRes_, lvp);
+        glDisable(GL_POLYGON_OFFSET_FILL);
+        M4 below{};   // x, z -> map, height -> depth: the lowest surface wins
+        below.m[0] = 2 * box[2]; below.m[12] = -2 * box[0] * box[2] - 1; below.m[9] = 2 * box[3]; below.m[13] = -2 * box[1] * box[3] - 1;
+        below.m[6] = 2 / hRange; below.m[14] = -2 * hMin / hRange - 1; below.m[15] = 1;
+        depthPass(heightFBO_, kContactW, kContactH, below);
+        glBindFramebuffer(GL_FRAMEBUFFER, contactFBO_); glDisable(GL_DEPTH_TEST);
+        glUseProgram(progContact_); tex(0, GL_TEXTURE_2D, heightTex_);
+        glUniform4f(U(progContact_, "uCBox"), box[0], box[1], box[2], box[3]);
+        glUniform2f(U(progContact_, "uRange"), hMin, hRange); glUniform1i(U(progContact_, "uDirs"), low_ ? 12 : 32);
+        glBindVertexArray(quadVAO_); glDrawArrays(GL_TRIANGLES, 0, 3);
+        glEnable(GL_DEPTH_TEST);
+    }
 
-    // ---- shadow pass
-    glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO_);
-    glViewport(0, 0, 2048, 2048);
-    glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE); glDisable(GL_BLEND);
-    glClear(GL_DEPTH_BUFFER_BIT);
-    glDisable(GL_CULL_FACE);
-    glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(2.0f, 4.0f);
-    glUseProgram(progShadow_);
-    glUniformMatrix4fv(U(progShadow_, "uLightVP"), 1, GL_FALSE, lvp.m);
-    drawParts(progShadow_, false, rs, false, true);
-    glDisable(GL_POLYGON_OFFSET_FILL);
+    // ---- AO from a half resolution depth image
+    const int hw = (w + 1) / 2, hh = (h + 1) / 2;
+    glBindFramebuffer(GL_FRAMEBUFFER, aoDepthFBO_); glViewport(0, 0, hw, hh); glClear(GL_DEPTH_BUFFER_BIT);
+    glUseProgram(progShadow_); glUniformMatrix4fv(U(progShadow_, "uVP"), 1, GL_FALSE, vp.m);
+    drawParts(progShadow_, P_DEPTH, rs);
+    glDisable(GL_DEPTH_TEST); glBindVertexArray(quadVAO_);
+    glBindFramebuffer(GL_FRAMEBUFFER, aoFBO_[0]);
+    glUseProgram(progAO_); tex(0, GL_TEXTURE_2D, aoDepth_);
+    glUniform4f(U(progAO_, "uProj"), proj.m[0], proj.m[5], proj.m[8], proj.m[9]);
+    glUniform2f(U(progAO_, "uNF"), zn, zf); glUniform2f(U(progAO_, "uRes"), float(hw), float(hh));
+    glUniform2f(U(progAO_, "uRad"), std::min(0.45f, 0.10f * cam.dist), std::min(0.07f, 0.02f * cam.dist));
+    glUniform1i(U(progAO_, "uTaps"), low_ ? 6 : 12); glUniform1i(U(progAO_, "uFrame"), frame);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glUseProgram(progAOBlur_);
+    for (int i = 0; i < 2; ++i) {
+        glBindFramebuffer(GL_FRAMEBUFFER, aoFBO_[1 - i]); tex(0, GL_TEXTURE_2D, aoTex_[i]);
+        glUniform2f(U(progAOBlur_, "uDir"), i ? 0.f : 1.f / hw, i ? 1.f / hh : 0.f);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+    }
+    glEnable(GL_DEPTH_TEST);
 
-    // ---- main HDR pass
+    // ---- shared by car, mirrored car and floor
+    auto setup = [&](unsigned p, float eyeY) {
+        glUseProgram(p);
+        glUniform1i(U(p, "uEnv"), rs.env); glUniform1i(U(p, "uFrame"), frame);
+        glUniformMatrix4fv(U(p, "uVP"), 1, GL_FALSE, vp.m); glUniformMatrix4fv(U(p, "uLightVP"), 1, GL_FALSE, lvp.m);
+        glUniform3f(U(p, "uCam"), eye[0], eyeY, eye[2]);
+        glUniform3f(U(p, "uSunDir"), sun[0], sun[1], sun[2]); glUniform3f(U(p, "uSunCol"), pl.col[0], pl.col[1], pl.col[2]);
+        glUniform1f(U(p, "uSunSpec"), pl.spec); glUniform1f(U(p, "uShSpread"), pl.spread); glUniform1f(U(p, "uMaxLod"), float(kEnvMips - 1));
+        glUniform4f(U(p, "uCBox"), box[0], box[1], box[2], box[3]);
+        glUniform3f(U(p, "uFloorBase"), pl.floor[0], pl.floor[1], pl.floor[2]); glUniform1f(U(p, "uPool"), pl.pool);
+        float half = 0.36f * (bmax_[0] - bmin_[0]) * 0.9f, on = rs.lightsOn ? 1.f : 0.f;
+        glUniform4f(U(p, "uHead"), half, bmax_[2], 0.65f, on * (rs.env == 2 ? 5.0f : 2.0f)); glUniform2f(U(p, "uTail"), bmin_[2], rs.brake ? 1.6f : 0.5f * on);
+        tex(0, GL_TEXTURE_CUBE_MAP, envSpec_); tex(1, GL_TEXTURE_2D, brdfLUT_); tex(2, GL_TEXTURE_2D, shadowTex_);
+        tex(4, GL_TEXTURE_2D, contactTex_); tex(5, GL_TEXTURE_2D, aoTex_[0]); tex(6, GL_TEXTURE_2D, reflTex_); tex(7, GL_TEXTURE_2D, reflH_);
+    };
+    // ---- the car as the floor mirrors it, half resolution
+    glClearColor(0, 0, 0, 0);
+    if (rs.floorReflection) {
+        glBindFramebuffer(GL_FRAMEBUFFER, reflFBO_); glViewport(0, 0, hw, hh); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        setup(progMirror_, -eye[1]);
+        tex(6, GL_TEXTURE_2D, 0); tex(7, GL_TEXTURE_2D, 0);
+        glUniformMatrix4fv(U(progMirror_, "uVP"), 1, GL_FALSE, vpHalf.m);
+        glUniform1i(U(progMirror_, "uMirrorY"), 1);
+        drawParts(progMirror_, P_OPAQUE, rs);
+        for (unsigned t : {reflTex_, reflH_}) { tex(6, GL_TEXTURE_2D, t); glGenerateMipmap(GL_TEXTURE_2D); }
+    }
+
+    // ---- main HDR pass: car, floor, backdrop, glass
     glBindFramebuffer(GL_FRAMEBUFFER, msFBO_);
     glViewport(0, 0, w, h);
-    glClearColor(0, 0, 0, 1); glClearDepth(1.0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    // sky
-    glDisable(GL_DEPTH_TEST); glDepthMask(GL_FALSE);
-    glUseProgram(progSky_);
-    // inverse VP for sky rays
-    {
-        // invert vp (general 4x4)
-        const float* a = vp.m; float inv[16];
-        inv[0] = a[5] * a[10] * a[15] - a[5] * a[11] * a[14] - a[9] * a[6] * a[15] + a[9] * a[7] * a[14] + a[13] * a[6] * a[11] - a[13] * a[7] * a[10];
-        inv[4] = -a[4] * a[10] * a[15] + a[4] * a[11] * a[14] + a[8] * a[6] * a[15] - a[8] * a[7] * a[14] - a[12] * a[6] * a[11] + a[12] * a[7] * a[10];
-        inv[8] = a[4] * a[9] * a[15] - a[4] * a[11] * a[13] - a[8] * a[5] * a[15] + a[8] * a[7] * a[13] + a[12] * a[5] * a[11] - a[12] * a[7] * a[9];
-        inv[12] = -a[4] * a[9] * a[14] + a[4] * a[10] * a[13] + a[8] * a[5] * a[14] - a[8] * a[6] * a[13] - a[12] * a[5] * a[10] + a[12] * a[6] * a[9];
-        inv[1] = -a[1] * a[10] * a[15] + a[1] * a[11] * a[14] + a[9] * a[2] * a[15] - a[9] * a[3] * a[14] - a[13] * a[2] * a[11] + a[13] * a[3] * a[10];
-        inv[5] = a[0] * a[10] * a[15] - a[0] * a[11] * a[14] - a[8] * a[2] * a[15] + a[8] * a[3] * a[14] + a[12] * a[2] * a[11] - a[12] * a[3] * a[10];
-        inv[9] = -a[0] * a[9] * a[15] + a[0] * a[11] * a[13] + a[8] * a[1] * a[15] - a[8] * a[3] * a[13] - a[12] * a[1] * a[11] + a[12] * a[3] * a[9];
-        inv[13] = a[0] * a[9] * a[14] - a[0] * a[10] * a[13] - a[8] * a[1] * a[14] + a[8] * a[2] * a[13] + a[12] * a[1] * a[10] - a[12] * a[2] * a[9];
-        inv[2] = a[1] * a[6] * a[15] - a[1] * a[7] * a[14] - a[5] * a[2] * a[15] + a[5] * a[3] * a[14] + a[13] * a[2] * a[7] - a[13] * a[3] * a[6];
-        inv[6] = -a[0] * a[6] * a[15] + a[0] * a[7] * a[14] + a[4] * a[2] * a[15] - a[4] * a[3] * a[14] - a[12] * a[2] * a[7] + a[12] * a[3] * a[6];
-        inv[10] = a[0] * a[5] * a[15] - a[0] * a[7] * a[13] - a[4] * a[1] * a[15] + a[4] * a[3] * a[13] + a[12] * a[1] * a[7] - a[12] * a[3] * a[5];
-        inv[14] = -a[0] * a[5] * a[14] + a[0] * a[6] * a[13] + a[4] * a[1] * a[14] - a[4] * a[2] * a[13] - a[12] * a[1] * a[6] + a[12] * a[2] * a[5];
-        inv[3] = -a[1] * a[6] * a[11] + a[1] * a[7] * a[10] + a[5] * a[2] * a[11] - a[5] * a[3] * a[10] - a[9] * a[2] * a[7] + a[9] * a[3] * a[6];
-        inv[7] = a[0] * a[6] * a[11] - a[0] * a[7] * a[10] - a[4] * a[2] * a[11] + a[4] * a[3] * a[10] + a[8] * a[2] * a[7] - a[8] * a[3] * a[6];
-        inv[11] = -a[0] * a[5] * a[11] + a[0] * a[7] * a[9] + a[4] * a[1] * a[11] - a[4] * a[3] * a[9] - a[8] * a[1] * a[7] + a[8] * a[3] * a[5];
-        inv[15] = a[0] * a[5] * a[10] - a[0] * a[6] * a[9] - a[4] * a[1] * a[10] + a[4] * a[2] * a[9] + a[8] * a[1] * a[6] - a[8] * a[2] * a[5];
-        float det = a[0] * inv[0] + a[1] * inv[4] + a[2] * inv[8] + a[3] * inv[12];
-        for (float& x : inv) x /= det;
-        glUniformMatrix4fv(U(progSky_, "uInvVP"), 1, GL_FALSE, inv);
-    }
-    glUniform1i(U(progSky_, "uEnv"), rs.env);
-    glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_CUBE_MAP, envSpec_);
-    glUniform1i(U(progSky_, "uSpec"), 0);
-    glBindVertexArray(quadVAO_); glDrawArrays(GL_TRIANGLES, 0, 3);
-    glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE);
-
-    auto setupPBR = [&]() {
-        glUseProgram(progPBR_);
-        glUniformMatrix4fv(U(progPBR_, "uVP"), 1, GL_FALSE, vp.m);
-        glUniformMatrix4fv(U(progPBR_, "uLightVP"), 1, GL_FALSE, lvp.m);
-        glUniform3f(U(progPBR_, "uCam"), eye[0], eye[1], eye[2]);
-        glUniform3f(U(progPBR_, "uSunDir"), sun[0], sun[1], sun[2]);
-        glUniform3f(U(progPBR_, "uSunCol"), sunCol[0], sunCol[1], sunCol[2]);
-        glUniform1f(U(progPBR_, "uMaxLod"), float(kEnvMips - 1));
-        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_CUBE_MAP, envSpec_); glUniform1i(U(progPBR_, "uSpec"), 0);
-        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, brdfLUT_); glUniform1i(U(progPBR_, "uLUT"), 1);
-        glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, shadowTex_); glUniform1i(U(progPBR_, "uShadow"), 2);
-    };
-    // reflection of the car in the floor
-    if (rs.floorReflection) {
-        setupPBR();
-        glUniform1i(U(progPBR_, "uMirrorY"), 1);
-        glDisable(GL_CULL_FACE);   // authored parts are double sided
-        drawParts(progPBR_, false, rs, true, false);
-        glUniform1i(U(progPBR_, "uMirrorY"), 0);
-    }
-    // ground
-    glDisable(GL_CULL_FACE);
-    glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-    glUseProgram(progGround_);
-    glUniformMatrix4fv(U(progGround_, "uVP"), 1, GL_FALSE, vp.m);
-    glUniformMatrix4fv(U(progGround_, "uLightVP"), 1, GL_FALSE, lvp.m);
-    glUniform3f(U(progGround_, "uCam"), eye[0], eye[1], eye[2]);
-    glUniform3f(U(progGround_, "uSunDir"), sun[0], sun[1], sun[2]);
-    glUniform3f(U(progGround_, "uSunCol"), sunCol[0], sunCol[1], sunCol[2]);
-    glUniform1f(U(progGround_, "uMaxLod"), float(kEnvMips - 1));
-    glUniform1i(U(progGround_, "uEnv"), rs.env);
-    glUniform1i(U(progGround_, "uReflect"), rs.floorReflection ? 1 : 0);
-    glUniform4f(U(progGround_, "uCarBox"), bmin_[0], bmin_[2], bmax_[0], bmax_[2]);
-    glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_CUBE_MAP, envSpec_); glUniform1i(U(progGround_, "uSpec"), 0);
-    glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, shadowTex_); glUniform1i(U(progGround_, "uShadow"), 2);
-    glBindVertexArray(groundVAO_); glDrawArrays(GL_TRIANGLE_FAN, 0, 98);
-    glDisable(GL_BLEND);
-    // car
-    setupPBR();
+    setup(progPBR_, eye[1]);
     glUniform1i(U(progPBR_, "uMirrorY"), 0);
-    glDisable(GL_CULL_FACE);   // authored parts are double sided
-    drawParts(progPBR_, false, rs, false, false);
-    // transparent
-    glDisable(GL_CULL_FACE);
+    glUniform4f(U(progPBR_, "uAOScale"), 0.5f, 0.5f, float(hw - 1), float(hh - 1));
+    drawParts(progPBR_, P_OPAQUE, rs);
+    setup(progGround_, eye[1]);
+    glUniform3f(U(progGround_, "uView"), -dir[0], 0.f, -dir[2]); glUniform1f(U(progGround_, "uFloorRough"), pl.floorRough);
+    glUniform1f(U(progGround_, "uMirror"), rs.floorReflection ? pl.mirror : 0.f); glUniform2f(U(progGround_, "uRes"), float(w), float(h));
+    glBindVertexArray(groundVAO_); glDrawArrays(GL_TRIANGLE_FAN, 0, 98);
+    // backdrop: rays from the camera axes
+    glUseProgram(progSky_); glDepthFunc(GL_LEQUAL);
+    float rx[3], ry[3], rz[3];
+    for (int i = 0; i < 3; ++i) {
+        rx[i] = view.m[i * 4] / proj.m[0]; ry[i] = view.m[i * 4 + 1] / proj.m[5];
+        rz[i] = -view.m[i * 4 + 2] + rx[i] * proj.m[8] + ry[i] * proj.m[9];
+    }
+    glUniform3fv(U(progSky_, "uRayX"), 1, rx); glUniform3fv(U(progSky_, "uRayY"), 1, ry); glUniform3fv(U(progSky_, "uRayZ"), 1, rz);
+    glUniform3f(U(progSky_, "uView"), -dir[0], 0.f, -dir[2]); glUniform1i(U(progSky_, "uEnv"), rs.env); glUniform1i(U(progSky_, "uFrame"), frame);
+    tex(0, GL_TEXTURE_CUBE_MAP, envCube_);
+    glBindVertexArray(quadVAO_); glDrawArrays(GL_TRIANGLES, 0, 3);
     // Glass is drawn as its nearest layer only: a depth-only pass first, then colour where the
     // depth matches. Blending every pane in index order made overlapping panes (door glass under
     // a pillar, the two faces of a thick pane) flicker between layers triangle by triangle, which
-    // showed as teeth along the pillars.
-    glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-    drawParts(progPBR_, true, rs, false, false);
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-    glDepthFunc(GL_LEQUAL);
-    glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE);
-    drawParts(progPBR_, true, rs, false, false);
-    glDepthMask(GL_TRUE); glDisable(GL_BLEND);
-    glDepthFunc(GL_LESS);
-
-    // ---- resolve + bloom + post
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, msFBO_); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resFBO_);
-    glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-    glDisable(GL_DEPTH_TEST);
-    glBindVertexArray(quadVAO_);
-    int bw = std::max(1, w / 4), bh = std::max(1, h / 4);
-    glBindFramebuffer(GL_FRAMEBUFFER, bloomFBO_[0]); glViewport(0, 0, bw, bh);
-    glUseProgram(progBright_); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, resTex_); glUniform1i(U(progBright_, "uTex"), 0);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
-    glUseProgram(progBlur_); glUniform1i(U(progBlur_, "uTex"), 0);
-    for (int it = 0; it < 2; ++it) {
-        glBindFramebuffer(GL_FRAMEBUFFER, bloomFBO_[1]); glBindTexture(GL_TEXTURE_2D, bloomTex_[0]);
-        glUniform2f(U(progBlur_, "uDir"), 1.f / bw, 0); glDrawArrays(GL_TRIANGLES, 0, 3);
-        glBindFramebuffer(GL_FRAMEBUFFER, bloomFBO_[0]); glBindTexture(GL_TEXTURE_2D, bloomTex_[1]);
-        glUniform2f(U(progBlur_, "uDir"), 0, 1.f / bh); glDrawArrays(GL_TRIANGLES, 0, 3);
+    // showed as teeth along the pillars. Lamp optics go first, so they are seen through the cover.
+    // Each pane adds its reflection and multiplies what lies behind by its own colour (dual source).
+    setup(progPBR_, eye[1]);
+    glUniform4f(U(progPBR_, "uAOScale"), 0.f, 0.f, 0.f, 0.f);
+    for (Pass ps : {P_OPTICS, P_GLASS}) {
+        glDepthFunc(GL_LESS); glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+        drawParts(progPBR_, ps, rs);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        glDepthFunc(GL_LEQUAL); glDepthMask(GL_FALSE);
+        glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_SRC1_COLOR);
+        drawParts(progPBR_, ps, rs);
+        glDisable(GL_BLEND); glDepthMask(GL_TRUE);
     }
-    glBindFramebuffer(GL_FRAMEBUFFER, targetFbo);
-    glViewport(0, 0, w, h);
-    glUseProgram(progPost_);
-    glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, resTex_); glUniform1i(U(progPost_, "uTex"), 0);
-    glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, bloomTex_[0]); glUniform1i(U(progPost_, "uBloom"), 1);
-    glUniform1f(U(progPost_, "uExposure"), rs.exposure);
-    glUniform2f(U(progPost_, "uRes"), float(w), float(h));
+    glDepthFunc(GL_LESS); glDisable(GL_DEPTH_TEST);
+
+    // ---- resolve, bloom, tone curve
+    glBindVertexArray(quadVAO_);
+    auto full = [&](unsigned fbo, int ww, int hh2, unsigned prog, unsigned src, unsigned type = GL_TEXTURE_2D) {
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, std::max(1, ww), std::max(1, hh2)); glUseProgram(prog); tex(0, type, src);
+    };
+    full(resFBO_, w, h, progResolve_, msColor_, GL_TEXTURE_2D_MULTISAMPLE);
+    glUniform1i(U(progResolve_, "uSamples"), samples_); glUniform1f(U(progResolve_, "uExposure"), expo);
     glDrawArrays(GL_TRIANGLES, 0, 3);
-    glActiveTexture(GL_TEXTURE0);
-    glBindVertexArray(0);
+    full(bloomFBO_[0], w >> 2, h >> 2, progBright_, resTex_);
+    glUniform2f(U(progBright_, "uPx"), 1.f / w, 1.f / h); glUniform1f(U(progBright_, "uExposure"), expo);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    auto blur = [&](int to, int from, float dx, float dy) {
+        int sh = to < 2 ? 2 : 4; full(bloomFBO_[to], w >> sh, h >> sh, progBlur_, bloomTex_[from]);
+        glUniform2f(U(progBlur_, "uDir"), dx / std::max(1, w >> sh), dy / std::max(1, h >> sh)); glDrawArrays(GL_TRIANGLES, 0, 3);
+    };
+    blur(1, 0, 1, 0); blur(0, 1, 0, 1);
+    blur(2, 0, 0.5f, 0.5f); blur(3, 2, 1, 0); blur(2, 3, 0, 1); blur(3, 2, 2, 0); blur(2, 3, 0, 2);
+    full(accFBO_, w, h, progPost_, resTex_);
+    tex(1, GL_TEXTURE_2D, bloomTex_[0]); tex(2, GL_TEXTURE_2D, bloomTex_[2]);
+    glUniform1f(U(progPost_, "uExposure"), expo); glUniform1f(U(progPost_, "uBlend"), 1.f / (frame + 1));
+    glUniform1f(U(progPost_, "uVignette"), rs.photo ? 0.55f : 0.f);
+    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glDisable(GL_BLEND);
 }
 
 bool Renderer::renderToPixels(int w, int h, const Camera& cam, const RenderSettings& rs, std::vector<unsigned char>& rgba) {
@@ -898,7 +1207,8 @@ bool Renderer::renderToPixels(int w, int h, const Camera& cam, const RenderSetti
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     glGenFramebuffers(1, &fbo); glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
-    render(w, h, cam, rs, fbo);
+    RenderSettings ph = rs; ph.photo = true;
+    for (int i = 0, n = frames_; i < n; ++i) render(w, h, cam, ph, fbo);
     rgba.resize(size_t(w) * h * 4);
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -920,7 +1230,7 @@ unsigned Renderer::renderThumbnail(const VehicleMesh& m, int w, int h, const Cam
     glGenFramebuffers(1, &fbo); glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
     RenderSettings rs; rs.env = env; rs.floorReflection = true;
-    render(w, h, cam, rs, fbo);
+    for (int i = 0, n = low_ ? 1 : 8; i < n; ++i) render(w, h, cam, rs, fbo);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glDeleteFramebuffers(1, &fbo);
     return tex;

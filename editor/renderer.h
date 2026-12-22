@@ -1,5 +1,5 @@
 // renderer.h - OpenGL 3.3 preview renderer for the studio (PBR, studio/outdoor IBL,
-// clear-coat paint, floor reflection, soft shadows, bloom, ACES)
+// clear-coat paint, glossy floor, contact shadow and ambient occlusion, bloom, filmic tone curve)
 #pragma once
 #include "../core/vehgen.h"
 #include <vector>
@@ -22,6 +22,7 @@ struct RenderSettings {
     bool floorReflection = true;
     float wheelSteer = 0;
     bool wire = false;
+    bool photo = false;     // vignette
     float highlight = 0;    // 0..1 tint on vertices marked with uv.x = 1 (the picked region)
 };
 
@@ -41,10 +42,15 @@ public:
     // small render into a texture (for UI preset cards); returns GL texture id
     unsigned renderThumbnail(const vg::VehicleMesh& m, int w, int h, const Camera& cam, int env);
     void setEnv(int env);
+    double gpuMs() const { return gpuN_ ? gpuSum_ / gpuN_ : 0; }   // mean GPU time of the frames really drawn since the last reset
+    void resetGpuMs() { gpuSum_ = 0; gpuN_ = 0; }
     float vehicleLength() const { return bmax_[2] - bmin_[2]; }
     float vehicleHeight() const { return bmax_[1]; }
 
 private:
+    // GPU timer queries, read back a few frames later so they never stall
+    unsigned query_[4] = {}; bool queryDrew_[4] = {}; int queryAt_ = 0; double gpuSum_ = 0; int gpuN_ = 0;
+    void gpuTimer(bool begin);
     struct GPUPart {
         unsigned vao = 0, vbo = 0, ibo = 0;
         std::vector<vg::Submesh> subs;
@@ -59,19 +65,25 @@ private:
     vg::WheelInstance wheels_[4];
     std::vector<vg::Material> mats_;
     float bmin_[3] = {-1, 0, -2}, bmax_[3] = {1, 1.4f, 2};
-    unsigned progPBR_ = 0, progGround_ = 0, progShadow_ = 0, progEnvBake_ = 0, progPrefilter_ = 0, progLUT_ = 0,
-             progPost_ = 0, progBright_ = 0, progBlur_ = 0, progSky_ = 0;
+    unsigned progPBR_ = 0, progMirror_ = 0, progGround_ = 0, progShadow_ = 0, progContact_ = 0, progAO_ = 0, progAOBlur_ = 0, progEnvBake_ = 0,
+             progPrefilter_ = 0, progSky_ = 0, progResolve_ = 0, progBright_ = 0, progBlur_ = 0, progPost_ = 0, progOut_ = 0;
     unsigned envCube_ = 0, envSpec_ = 0, brdfLUT_ = 0, quadVAO_ = 0, groundVAO_ = 0, groundVBO_ = 0;
-    unsigned shadowFBO_ = 0, shadowTex_ = 0;
-    int envBaked_ = -1;
-    // HDR targets
-    unsigned msFBO_ = 0, msColor_ = 0, msDepth_ = 0, resFBO_ = 0, resTex_ = 0, bloomFBO_[2] = {0, 0}, bloomTex_[2] = {0, 0};
+    unsigned shadowFBO_ = 0, shadowTex_ = 0, heightFBO_ = 0, heightTex_ = 0, contactFBO_ = 0, contactTex_ = 0;
+    int envBaked_ = -1, envRes_ = 512, shadowRes_ = 2048, samples_ = 4;
+    int frames_ = 32;       // a still picture is refined over this many frames
+    bool low_ = false;      // software OpenGL
+    // targets that follow the picture size (owned by fbos_ and texs_)
+    std::vector<unsigned> fbos_, texs_;
+    unsigned msFBO_ = 0, msColor_ = 0, resFBO_ = 0, resTex_ = 0, accFBO_ = 0, accTex_ = 0, aoDepthFBO_ = 0, aoDepth_ = 0, aoFBO_[2] = {}, aoTex_[2] = {},
+             reflFBO_ = 0, reflTex_ = 0, reflH_ = 0, bloomFBO_[4] = {}, bloomTex_[4] = {};
     int tw_ = 0, th_ = 0;
+    int still_ = 0;                          // frames averaged since something last changed
+    std::vector<float> viewKey_, geomKey_;   // what the averaged picture and the shadow maps were made for
+    enum Pass { P_DEPTH, P_OPAQUE, P_OPTICS, P_GLASS };   // P_DEPTH: opaque parts, depth only
     void ensureTargets(int w, int h);
     void bakeEnv(int env);
-    void drawScene(const float* view, const float* proj, const float* camPos, const RenderSettings& rs, const float* lightVP,
-                   bool reflection);
-    void drawParts(unsigned prog, bool transparentPass, const RenderSettings& rs, bool mirrorY, bool shadowPass);
+    void drawFrame(int w, int h, const Camera& cam, const RenderSettings& rs, int frame);
+    void drawParts(unsigned prog, Pass pass, const RenderSettings& rs);
     void partMatrix(const GPUPart& p, const RenderSettings& rs, float* m) const;
     void uploadPart(GPUPart& g, const vg::Part& p);
     void freeParts();
