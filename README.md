@@ -6,6 +6,8 @@ Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkl
 
 ![Aynı 12 sınıf arkadan: her birinin kendi stopu ve kuyruğu](docs/img/siniflar_arka.png)
 
+![Aynı 12 sınıfın motor bölmeleri: sıralı 4 ve 6, V6, V8, V12, boksör](docs/img/motorlar.png)
+
 ![9 fabrika gövdesi](docs/img/yeni_govdeler.png)
 
 ![9 fabrika gövdesi arkadan: hatchback ve SUV'larda tek parça bagaj kapağı](docs/img/govdeler_arka.png)
@@ -47,6 +49,9 @@ Gövde artık hazır bir modeli bükerek değil, C++ üreticisiyle (`core/vk_bsu
 - **Stoplar araca göre üretiliyor** (`core/vk_taillamp.*`, 12 tasarım): kuyruğun yüzeyine oturur, bagaj aralığında ikiye bölünür, kapakla birlikte açılır ve kopar.
 - **Bagaj kapağı** sedan, fastback ve GT'de kuyruk kenarını aşıp tampona iner.
 - **Ölçüyle kur:** Oranlar sekmesine uzunluk, genişlik, yükseklik, dingil ve lastik çapını santimle yaz; sürgüler o ölçüye oturur (`vg::fitDimensions`).
+- **Motor bölmesi** (`core/vk_engine.*`): sıralı 4 / 6, V6, V8, V12 ve boksör motor; sınıfa göre kendiliğinden seçilir ya da elle değişir. Ortadan ve arkadan motorluda arkada durur.
+- **Küçük dış parçalar** (`core/vk_trim.*`): cam çıtaları (siyah, krom, gövde rengi), silecekler, depo kapağı, armalar, model yazısı, tavan şeritleri, anten. Üstünde durdukları panele bağlıdır; panel açılınca ya da kopunca onunla gider.
+- **Aynı tarif, aynı araç:** Oyun arabayı değil tarifini taşır, bu yüzden üretim her çalıştırmada bit bit aynı sonucu verir. `tools/reptest` aynı tarifleri karışık sırada, aynı anda ve önbellekli / önbelleksiz kurup karşılaştırır.
 - **İki renk boya:** cam altı çizgisinin üstü ikinci renk.
 
 `tools/classtest.cpp` 12 araç sınıfını yalnızca dış ölçülerinden kurar ve sonucu ölçer: hepsinde sapma 1 cm ya da daha az. Ölçüler genel bilgiden yazıldı, üretici kataloğundan doğrulanmadı; hiçbir gerçek aracın geometrisi kullanılmadı. `classtest valtorre.vkit klasör` bu 12 tarifi `.vveh` olarak yazar, editörde açılır.
@@ -363,8 +368,9 @@ Henüz AAA seviyesinde olmayanlar:
 - 12 araç sınıfı ölçüleri 1 cm içinde tutuyor (`classtest`) ve her sınıfın kendi ön ve arka yüzü var. Bunlar sınıf, belirli bir markanın kopyası değil; ölçüler bir kaynaktan doğrulanmadı.
 - 12 sınıf dört detay seviyesinde parçalanma testinden hatasız geçiyor (`damagetest valtorre.vkit 0 araç.vveh`); far, ızgara ve tamponlar 9 gövdede 2502 araçta 0 takılmayan, 0 kesişen (`fittest`).
 - Ön ve arka tamponlar ile ön çamurluklar ayrı parça: parçalanmada kopuyor, altından çarpışma traversi, radyatör ve motor bölmesi görünüyor. Rüzgârlıklar araca göre üretiliyor (`core/vk_spoiler.*`).
-- Hız (12 sınıf, 6 çekirdek, `--bench 60`): sürüklerken 60 kare/sn, değişiklik ekrana ortalama 0,06–0,11 sn sonra geliyor, sürgü bırakılınca tam detay 0,67–1,2 sn sonra (hedef 0,15 sn idi, tutmadı). GPU kare süresi 1,2–1,5 ms. 12 sınıfta LOD0 577–804 bin, LOD1 278–378 bin, LOD2 142–214 bin, LOD3 60–85 bin üçgen.
-- İç mekân sade: koltuklar, torpido, gösterge, orta ekran, konsol, direksiyon ve tavan döşemesi var ama basit formlarda. Motor bölmesi motorsuz, koyu bir havuz.
+- Hız (6 çekirdek, `--bench 60`; premium kupe, minibüs, hiper spor): sürüklerken 59 kare/sn, en uzun kare 22 ms; değişiklik ekrana ortalama 0,06–0,10 sn sonra geliyor; sürgü bırakılınca tam detay 0,67–1,15 sn sonra (hedef 0,15 sn idi, **tutmadı**). GPU kare süresi 1,3–1,5 ms. 12 sınıfta LOD0 601–885 bin, LOD1 296–421 bin, LOD2 144–209 bin, LOD3 65–94 bin üçgen.
+- İç mekânda koltuklar, torpido, gösterge, orta ekran, konsol, direksiyon, kapı döşemesi ve tavan var; ama bütün sınıflar aynı düzeni paylaşıyor. Minibüsün bagaj kapağının içi gövde renginde.
+- Yumuşak hatlı modern sınıfların (premium kupe, üst orta sedan, hatchback) burun yüzeyi birbirine yakın; ayıran far, ızgara ve tampon.
 - Kir ve çıkartma yok. Lastik yanağında yazı yok. Hasarın kendisi (bükülme, kopma kararı) motorun işi; kütüphane yalnızca verisini üretir.
 - Modern far şablonlarının ölçüleri tahmini. Stop, tampon, ayna ve rüzgârlıklar hazır tasarımlardan araca göre üretiliyor; far gibi serbest çizilemiyor.
 - Çok uçta birleşen iki kıvrımda (ör. Corteo'da arka cam dibi) yakın planda tek tek iğne üçgenler var (gövde başına birkaç tane, çoğu 1 mm'den dar).

@@ -169,7 +169,7 @@ void tile(Mesher& M, int mat, const std::vector<P2>& cell, const std::vector<P2>
 }
 
 void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
-    float in = GAP + d.frameW + (d.pattern == PT_FINS || d.pattern == PT_BLADES ? 0.0004f : 0.0010f);
+    float in = GAP + d.frameW + (d.pattern == PT_FINS ? 0.0004f : d.pattern == PT_BLADES ? 0.0013f : 0.0010f);
     std::vector<P2> L, Lh; R.at(in, L); R.at(in + 0.004f, Lh);
     float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
     for (auto& q : L) { x0 = std::min(x0, q[0]); x1 = std::max(x1, q[0]); y0 = std::min(y0, q[1]); y1 = std::max(y1, q[1]); }
