@@ -3,6 +3,8 @@
 #include "vk_spoiler.h"
 #include "vk_taillamp.h"
 #include "vk_mirror.h"
+#include "vk_wheel.h"
+#include "vk_trim.h"
 #include "vk_bodymesh.h"
 #include "vk_lampfit.h"
 #include "vk_fascia.h"
@@ -120,6 +122,7 @@ std::shared_ptr<Kit> loadKit(const uint8_t* d, size_t n, std::string* err) {
         if (np < 1 || !readPart(r, W.rim) || r.bad) return fail("Jant verisi bozuk");
         kit->wheels.push_back(std::move(W));
     }
+    for (int i = 0; i < rimCount(); ++i) { KWheel W; W.name = rimName(i); W.radius = RIM_R; W.x0 = RIM_X0; W.x1 = RIM_X1; W.mats = rimMaterials(i); W.design = i; kit->wheels.push_back(std::move(W)); }
     uint32_t blobIdx = nb + nw;
     for (int s = 0; s < fileSlots; ++s) {
         for (uint32_t m = 0; m < modCounts[s]; ++m, ++blobIdx) {
@@ -818,8 +821,8 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 // smaller lamp meets other triangles
                 std::string why;
                 int lampTries = 0;
-                for (; !cutBodyForLamp(p, lamp, &why) && lampTries < 6; ++lampTries) {
-                    ll.shrink *= 0.983f;
+                for (; !cutBodyForLamp(p, lamp, &why) && lampTries < 9; ++lampTries) {
+                    ll.shrink *= 0.983f; if (lampTries > 0) ll.drop += 0.003f;
                     lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll);
                 }
                 vgMark(lampTries ? "lampcut (retried)" : "lampcut");
@@ -888,6 +891,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 vgMark("bumpers");
             }
             if (opt.lampError && !errs.empty()) *opt.lampError = errs;
+            if (std::getenv("DBG_LAMP") && !errs.empty()) std::fprintf(stderr, "CUT %s\n", errs.c_str());
             e.lamp = lamp; e.grille = grille; e.lampShrink = ll.shrink; e.grilleShrink = grilleShrink; e.err = errs;
             CutCacheEntry copy = e;
             cutCachePut(key, std::move(copy));
@@ -1150,7 +1154,8 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         }
         if (W) {
             Part rp;
-            if (decodeMesh(W->rim.mesh, opt.lod, rp)) {
+            if (W->design >= 0) rp = buildRim(W->design, opt.lod);
+            if (W->design >= 0 || decodeMesh(W->rim.mesh, opt.lod, rp)) {
                 rp.name = "Rim"; rp.kind = PK_WHEEL_ROT;
                 for (auto& sm : rp.submeshes) sm.material += int(wheelMatBase);
                 float rs = rimR * k / W->radius;
@@ -1233,6 +1238,43 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         field.apply(s2.pos, nullptr); bend.apply(s2.pos, nullptr); out.sockets.push_back(s2); }
     for (auto* wp : {&out.wheel, &out.wheelRear})
         for (auto& p : *wp) for (auto& v : p.verts) { v.uv[0] = 0; v.uv[1] = float(RG_WHEELS); }
+    // the spare wheel stands on the tailgate and opens with it
+    if (s.geti(P_SPARE) == 1) for (size_t t = 0; t < out.parts.size(); ++t) if (out.parts[t].name == "Tailgate" && out.parts[t].kind == PK_TRUNK) {
+        const Part& g = out.parts[t];
+        float R = B.tyreR[1], yLo = 1e9f, yHi = -1e9f, w = 0;
+        for (auto& v : g.verts) if (std::fabs(v.pos[0]) < 0.15f) { yLo = std::min(yLo, v.pos[1]); yHi = std::max(yHi, v.pos[1]); }
+        if (yHi - yLo < 0.7f) break;      // a boot lid
+        const float yc = std::max(yLo + 0.80f * R, std::min(yHi - 1.02f * R, yLo + 0.98f * R));
+        float zs = 1e9f;                  // the outermost skin behind the wheel, bumper included
+        for (auto& p : out.parts) if (p.name == "Tailgate" || p.name.rfind("Bumper", 0) == 0) for (auto& v : p.verts) if (std::hypot(v.pos[0], v.pos[1] - yc) < R + 0.02f) zs = std::min(zs, v.pos[2]);
+        float in = -1e9f; for (auto& p : out.wheelRear) if (p.kind == PK_WHEEL_ROT) for (auto& v : p.verts) in = std::max(in, v.pos[0]), w = std::max(w, std::hypot(v.pos[1], v.pos[2]));
+        const float zc = zs - 0.012f - in;
+        Part sp; sp.name = "Spare_Wheel"; sp.kind = PK_TRUNK; std::memcpy(sp.pivot, g.pivot, 12); std::memcpy(sp.axis, g.axis, 12); sp.openAngle = g.openAngle;
+        for (auto& p : out.wheelRear) if (p.kind == PK_WHEEL_ROT) {      // its outer side looks back
+            Part q = p; for (auto& v : q.verts) for (float* a : {v.pos, v.nrm}) { const float x = a[0], z = a[2]; a[0] = -z; a[2] = x; }
+            for (auto& v : q.verts) { v.pos[1] += yc; v.pos[2] += zc; }
+            gen::appendPart(sp, q);
+        }
+        int dark = -1; for (size_t i = 0; i < out.materials.size(); ++i) if (out.materials[i].name == "Plastic_Black_Satin") { dark = int(i); break; }
+        if (dark >= 0) {                  // carrier between tailgate and hub
+            Part c; const float x = 0.11f, y = 0.11f, z0 = zs + 0.05f, z1 = zc + 0.02f;
+            const float P[8][3] = {{-x, yc - y, z0}, {x, yc - y, z0}, {x, yc + y, z0}, {-x, yc + y, z0}, {-x * 0.7f, yc - y * 0.7f, z1}, {x * 0.7f, yc - y * 0.7f, z1}, {x * 0.7f, yc + y * 0.7f, z1}, {-x * 0.7f, yc + y * 0.7f, z1}};
+            const int F[5][4] = {{0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7}, {4, 5, 6, 7}};
+            const float N[5][3] = {{0, -1, 0}, {1, 0, 0}, {0, 1, 0}, {-1, 0, 0}, {0, 0, -1}};
+            for (int f = 0; f < 5; ++f) {
+                const uint32_t b = uint32_t(c.verts.size());
+                for (int k : F[f]) { Vertex v{}; std::memcpy(v.pos, P[k], 12); std::memcpy(v.nrm, N[f], 12); c.verts.push_back(v); }
+                const float *a = P[F[f][0]], *q = P[F[f][1]], *r = P[F[f][2]]; const float u[3] = {q[0] - a[0], q[1] - a[1], q[2] - a[2]}, w2[3] = {r[0] - a[0], r[1] - a[1], r[2] - a[2]};
+                const float d = (u[1] * w2[2] - u[2] * w2[1]) * N[f][0] + (u[2] * w2[0] - u[0] * w2[2]) * N[f][1] + (u[0] * w2[1] - u[1] * w2[0]) * N[f][2];
+                for (uint32_t k : {0u, 1u, 2u, 0u, 2u, 3u}) c.indices.push_back(b + k);
+                if (d < 0) for (size_t k = c.indices.size() - 6; k < c.indices.size(); k += 3) std::swap(c.indices[k + 1], c.indices[k + 2]);
+            }
+            c.submeshes.push_back({dark, 0, uint32_t(c.indices.size())});
+            gen::appendPart(sp, c);
+        }
+        out.parts.push_back(std::move(sp));
+        break;
+    }
     if (opt.runtimeBody && !opt.keepRest && !opt.recipeBase && opt.lod > 0) {      // not during a slider drag: there speed counts
         std::vector<Part*> ps;
         for (auto* l : {&out.parts, &out.wheel, &out.wheelRear}) for (auto& p : *l) {

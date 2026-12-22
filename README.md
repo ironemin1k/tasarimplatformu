@@ -2,17 +2,25 @@
 
 Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 100 bayt** olur (kendi çizdiği far varsa 100–250 bayt daha). Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 14,6 MB) kurar.
 
-![Aynı üreticiden 12 araç sınıfı: hiper spor, kupe, sedan, GT, hatchback, muscle, pikap, minibüs...](docs/img/siniflar.png)
+![Aynı üreticiden 24 araç sınıfı, ilk 12: hiper spor, kupe, sedan, GT, hatchback, muscle, pikap, minibüs...](docs/img/siniflar.png)
 
-![Aynı 12 sınıf arkadan: her birinin kendi stopu ve kuyruğu](docs/img/siniflar_arka.png)
+![Diğer 12: kama hiper spor, büyük GT, spor sedan, uzun burunlu klasik, klasik muscle, ralli sedanı, wagon, arazi...](docs/img/siniflar2.png)
 
-![Aynı 12 sınıf önden: kaput kenarının altına oturan far ve ızgaralar](docs/img/siniflar_on.png)
+![İlk 12 sınıf önden](docs/img/siniflar_on.png)
+
+![Diğer 12 sınıf önden](docs/img/siniflar2_on.png)
+
+![İlk 12 sınıf arkadan](docs/img/siniflar_arka.png)
+
+![Diğer 12 sınıf arkadan](docs/img/siniflar2_arka.png)
+
+![12 yeni jant: çelik, telli, klasik beş kol, örgü, türbin, dövme, arazi...](docs/img/jantlar.png)
 
 ![Açık hava, stüdyo ve gece ışığında yakın plan](docs/img/ortamlar.png)
 
 ![Parçalanma: tampon, çamurluk, kapı, far ve camlar ayrı parça](docs/img/parcalar.png)
 
-![Aynı 12 sınıfın motor bölmeleri: sıralı 4 ve 6, V6, V8, V12, boksör](docs/img/motorlar.png)
+![İlk 12 sınıfın motor bölmeleri: sıralı 4 ve 6, V6, V8, V12, boksör](docs/img/motorlar.png)
 
 ![9 fabrika gövdesi](docs/img/yeni_govdeler.png)
 
@@ -57,10 +65,15 @@ Gövde artık hazır bir modeli bükerek değil, C++ üreticisiyle (`core/vk_bsu
 - **Ölçüyle kur:** Oranlar sekmesine uzunluk, genişlik, yükseklik, dingil ve lastik çapını santimle yaz; sürgüler o ölçüye oturur (`vg::fitDimensions`).
 - **Motor bölmesi** (`core/vk_engine.*`): sıralı 4 / 6, V6, V8, V12 ve boksör motor; sınıfa göre kendiliğinden seçilir ya da elle değişir. Ortadan ve arkadan motorluda arkada durur.
 - **Küçük dış parçalar** (`core/vk_trim.*`): cam çıtaları (siyah, krom, gövde rengi), silecekler, depo kapağı, armalar, model yazısı, tavan şeritleri, anten. Üstünde durdukları panele bağlıdır; panel açılınca ya da kopunca onunla gider.
+- **Tampon işçiliği ve kaput çizgisi:** iki sürgü, tamponun raf ve köşe ceplerini, kaputun iki yanındaki keskin çizgiyi düzden belirgine götürür.
+- **Eklentiler:** marşpiyel (5 tür), çamurluk ağzı kaplaması (3), yan çıta (3), çamurluk ızgarası (3), tavan rayı / sepeti, bagaj kapağında stepne. Hepsi oturduğu panelle birlikte kopar.
+- **12 yeni jant** (`core/vk_wheel.*`) koddan üretiliyor; kütüphanedeki 12 jantla birlikte 24.
+- **Düz burunlu araçlarda çamurluk derzi** farın altından dik iner; önceden saca eğik girip çatlak gibi açılıyordu.
+- **Ezik sac denetimi** (`tools/dent.h`): `classtest` ve `gensweep` her araçta boyalı sacın çökük bir yeri olup olmadığına bakar.
 - **Aynı tarif, aynı araç:** Oyun arabayı değil tarifini taşır, bu yüzden üretim her çalıştırmada bit bit aynı sonucu verir. `tools/reptest` aynı tarifleri karışık sırada, aynı anda ve önbellekli / önbelleksiz kurup karşılaştırır.
 - **İki renk boya:** cam altı çizgisinin üstü ikinci renk.
 
-`tools/classtest.cpp` 12 araç sınıfını yalnızca dış ölçülerinden kurar ve sonucu ölçer: hepsinde sapma 1 cm ya da daha az. Ölçüler genel bilgiden yazıldı, üretici kataloğundan doğrulanmadı; hiçbir gerçek aracın geometrisi kullanılmadı. `classtest valtorre.vkit klasör` bu 12 tarifi `.vveh` olarak yazar, editörde açılır.
+`tools/classtest.cpp` 24 araç sınıfını yalnızca dış ölçülerinden kurar ve sonucu ölçer: hepsinde sapma 1,5 cm ya da daha az. Ölçüler genel bilgiden yazıldı, üretici kataloğundan doğrulanmadı; hiçbir gerçek aracın geometrisi kullanılmadı. `classtest valtorre.vkit klasör` bu 24 tarifi `.vveh` olarak yazar, editörde açılır.
 
 ## Sürüm 3: bölge bölge düzenleme
 
@@ -216,7 +229,7 @@ Araca takmak: Far sekmesinde **"Araca tak"**. Farın tarifi araç dosyasının i
 
 ![18 ızgara tasarımı, her biri burun sacına kesilmiş](docs/img/izgaralar.png)
 
-`tools/fittest.cpp` bir gövdeye 13 şablonu, rastgele farları ve 18 ızgarayı 5 farklı sürgü ayarında takar; takılamayan ve sacla kesişen her araç hatadır. Son kütüphanede 9 gövdede LOD0 ve LOD1, toplam 2826 araç: 0 takılamayan, 0 kesişen. Kurulum far ve ızgara kesimiyle birlikte ortalama 0,3–0,6 sn. Ayrıntı: [docs/olcum.md](docs/olcum.md).
+`tools/fittest.cpp` bir gövdeye 13 şablonu, rastgele farları ve 18 ızgarayı 5 farklı sürgü ayarında takar; takılamayan ve sacla kesişen her araç hatadır. Her tampon tasarımı da aynı testten geçer. Bu sürümde 9 gövdede LOD1'de 2511 araç: 0 takılamayan, 0 kesişen; LOD2'de 540 ön tamponlu araçta 2 araçta 3'er üçgen (sis farı çanağı ile çerçevesi) değiyor. Kurulum far ve ızgara kesimiyle birlikte ortalama 0,3–0,6 sn. Ayrıntı: [docs/olcum.md](docs/olcum.md).
 
 Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerekmiyor.
 
@@ -227,7 +240,7 @@ Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerek
 | | Boyut |
 |---|---|
 | `.vveh` araç tarifi | **yaklaşık 100 bayt** (kendi çizilmiş far varsa +100–250 bayt) |
-| `valtorre.vkit` ortak kütüphane | **14,6 MB** (9 gövde + 12 jant + 30 modül, her biri 4 LOD; 13 far şablonu ve 18 ızgara kodda; oyunla bir kez gelir) |
+| `valtorre.vkit` ortak kütüphane | **14,6 MB** (9 gövde + 12 jant (12 jant daha kodda) + 30 modül, her biri 4 LOD; 13 far şablonu ve 18 ızgara kodda; oyunla bir kez gelir) |
 | `.vmesh` pişmiş araç (Lucerna, LOD0) | 2,2 MB (kütüphaneyi kullanmak istemeyen motorlar için) |
 
 | Gövde | LOD0 | LOD1 | LOD2 | LOD3 |
@@ -344,7 +357,7 @@ build/sweep valtorre.vkit [rastgele ayar sayısı] [lod] [tohum] [--csv sonuc.cs
 build/audit valtorre.vkit [gövde#] [--lod n] [--csv sonuc.csv]
 build/fittest valtorre.vkit [rastgele far] [gövde#]        # FIT_LOD=1 ile LOD1
 build/gensweep valtorre.vkit [araç] [lod] [tohum] [gövde#]  # rastgele tarifler, bütün tarzlar
-build/classtest valtorre.vkit [tarif klasörü]              # ölçüsünden 12 araç sınıfı
+build/classtest valtorre.vkit [tarif klasörü]              # ölçüsünden 24 araç sınıfı
 build/damagetest valtorre.vkit [lod] [gövde#]              # parçalar, çarpışma gövdeleri, cam kırıkları
 ```
 
@@ -364,19 +377,19 @@ Kökteki `AracStudyosu.exe`, MSVC ile statik çalışma zamanıyla derlenmiş s�
 
 Hazır olanlar:
 - Prosedürel üretilen 9 gövde (sedan, fastback, GT, süper spor, hatchback, SUV, arazi), tek parça analitik yüzeyden; kapılar, kaput ve bagaj kapağı menteşe ekseniyle açılıyor, altında kapalı motor bölmesi ve bagaj havuzu var. Hatchback ve SUV'larda bagaj kapağı camla birlikte tampona kadar iner.
-- 13 far şablonu, atölyede çizilen farlar ve 18 ızgara araç kurulurken burun sacına kesilerek takılıyor; ölçümde 2826 araçta 0 hata.
+- 13 far şablonu, atölyede çizilen farlar ve 18 ızgara araç kurulurken burun sacına kesilerek takılıyor; ölçümde 2511 araçta 0 hata.
 - 12 bölge, 22 bölge sürgüsü; araca tıklayınca bölge seçimi. Tarama testi (`build/sweep valtorre.vkit 6`): LOD1'de 675 durumda 0 hata, LOD2'de 639 durumda 0 hata.
 - Oran değişikliği parçaları birbirine sokmuyor; jant değişimi kaliperle çakışmıyor.
 - 4 LOD, her biri hazır.
 - Far atölyesi stüdyonun içinde: gerçek ölçülü şablonlar, şekil sürgüleri, serbest çizim, iç parça grupları.
 
 Henüz AAA seviyesinde olmayanlar:
-- 12 araç sınıfı ölçüleri 1 cm içinde tutuyor (`classtest`) ve her sınıfın kendi ön ve arka yüzü var. Bunlar sınıf, belirli bir markanın kopyası değil; ölçüler bir kaynaktan doğrulanmadı.
-- 12 sınıf dört detay seviyesinde parçalanma testinden hatasız geçiyor (`damagetest valtorre.vkit 0 araç.vveh`); far, ızgara ve tamponlar 9 gövdede 2502 araçta 0 takılmayan, 0 kesişen (`fittest`).
+- 24 araç sınıfı ölçüleri 1,5 cm içinde tutuyor (`classtest`) ve her sınıfın kendi ön ve arka yüzü var. Bunlar sınıf, belirli bir markanın kopyası değil; ölçüler bir kaynaktan doğrulanmadı.
+- 24 sınıf dört detay seviyesinde parçalanma testinden hatasız geçiyor (`damagetest valtorre.vkit 0 araç.vveh`); far, ızgara ve tamponlar 9 gövdede 2511 araçta (LOD1) 0 takılmayan, 0 kesişen (`fittest`).
 - Ön ve arka tamponlar ile ön çamurluklar ayrı parça: parçalanmada kopuyor, altından çarpışma traversi, radyatör ve motor bölmesi görünüyor. Rüzgârlıklar araca göre üretiliyor (`core/vk_spoiler.*`).
-- Hız (6 çekirdek, `--bench 60`; premium kupe, minibüs, hiper spor): sürüklerken 59 kare/sn, en uzun kare 22 ms; değişiklik ekrana ortalama 0,07–0,10 sn sonra geliyor; sürgü bırakılınca tam detay 0,67–1,09 sn sonra (hedef 0,15 sn idi, **tutmadı**). GPU kare süresi 1,3–1,5 ms. 12 sınıfta LOD0 603–930 bin, LOD1 298–417 bin, LOD2 143–213 bin, LOD3 61–86 bin üçgen.
+- Hız (6 çekirdek, `--bench 60`; premium kupe, minibüs, hiper spor, köşeli arazi, klasik muscle, köşeli wagon): sürüklerken 58–60 kare/sn, en uzun kare 24 ms; değişiklik ekrana ortalama 0,07–0,11 sn sonra geliyor; sürgü bırakılınca tam detay 0,8–1,25 sn sonra (hedef 0,15 sn idi, **tutmadı**). GPU kare süresi 1,3–1,5 ms. 24 sınıfta LOD0 603–952 bin, LOD1 288–425 bin, LOD2 129–214 bin, LOD3 52–80 bin üçgen.
 - İç mekânda koltuklar, torpido, gösterge, orta ekran, konsol, direksiyon, kapı döşemesi ve tavan var; ama bütün sınıflar aynı düzeni paylaşıyor. Minibüsün bagaj kapağının içi gövde renginde.
-- Yumuşak hatlı modern sınıfların (premium kupe, üst orta sedan, hatchback) burun yüzeyi birbirine yakın; ayıran far, ızgara ve tampon. Tamponların kendi yüzeyi sade: gerçek araçlardaki kadar çok katmanı ve keskin kırımı yok.
+- Yumuşak hatlı modern sınıfların (premium kupe, üst orta sedan, hatchback) burun yüzeyi birbirine yakın; ayıran far, ızgara ve tampon. Tamponlarda raf ve köşe cebi var, ama gerçek araçlardaki kadar çok katman yok; yakın planda bazı köşelerde yansıma hafifçe kırılıyor.
 - Kir ve çıkartma yok. Lastik yanağında yazı yok. Hasarın kendisi (bükülme, kopma kararı) motorun işi; kütüphane yalnızca verisini üretir.
 - Modern far şablonlarının ölçüleri tahmini. Stop, tampon, ayna ve rüzgârlıklar hazır tasarımlardan araca göre üretiliyor; far gibi serbest çizilemiyor.
 - Çok uçta birleşen iki kıvrımda (ör. Corteo'da arka cam dibi) yakın planda tek tek iğne üçgenler var (gövde başına birkaç tane, çoğu 1 mm'den dar).

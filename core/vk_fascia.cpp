@@ -230,7 +230,7 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
     float a[3], n[3];
     // ---- the usable face: as far out as the skin still looks forward
     float xMax = 0.3f, yTopC = fit.yTopCentre, yTopS = fit.yTopSide;
-    for (float phi = 1; phi > 0.02f; phi -= 0.01f) { float tau = S.tauAt(phi, 0.5f * (yTopC + g.P[size_t(g.np - 1)][1])); g.at(phi, tau, a, n); if (n[2] < 0.50f) break; xMax = std::max(xMax, a[0]); }
+    for (float phi = 1; phi > 0.02f; phi -= 0.01f) { float tau = S.tauAt(phi, 0.5f * (yTopC + g.P[size_t(g.np - 1)][1])); g.at(phi, tau, a, n); if (n[2] >= 0.50f) xMax = std::max(xMax, a[0]); }      // (the wall of a recessed corner looks sideways for a moment)
     auto bottom = [&](float x) { float best = 0; for (float phi = 1; phi >= 0; phi -= 0.02f) { g.at(phi, 0, a, n); best = a[1]; if (a[0] >= x) break; } return best + (D.lip == L_SKID ? 0.030f : 0.026f); };
     const float yb0 = bottom(0);
     // ---- openings
@@ -272,7 +272,10 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
         for (auto& o : m.open) {                 // the pocket ends in front of the floor and the crash beam
             float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f, z = 1e9f;
             for (auto& q : o.c) { x0 = std::min(x0, q[0]); x1 = std::max(x1, q[0]); y0 = std::min(y0, q[1]); y1 = std::max(y1, q[1]); z = std::min(z, m.skinGrid.skin(q[0], q[1])); }
-            for (auto& b : fit.behind) if (b[1] > x0 - 0.004f && b[0] < x1 + 0.004f && b[3] > y0 - 0.004f && b[2] < y1 + 0.004f) o.depth = std::max(0.014f, std::min(o.depth, z - b[4] - 0.006f));
+            // the recessed corner can lie deeper in the middle of an opening than at its corners
+            float mx = 0, my = 0; for (auto& q : o.c) { mx += q[0] / float(o.c.size()); my += q[1] / float(o.c.size()); }
+            for (size_t i = 0; i < o.c.size(); ++i) { const P2 &u = o.c[i], &w = o.c[(i + 1) % o.c.size()]; for (int e = 0; e < 8; ++e) for (int r = 1; r <= 4; ++r) { float t = e / 8.f, X = u[0] + (w[0] - u[0]) * t, Y = u[1] + (w[1] - u[1]) * t; z = std::min(z, m.skinGrid.skin(mx + (X - mx) * 0.25f * r, my + (Y - my) * 0.25f * r)); } }
+            for (auto& b : fit.behind) if (b[1] > x0 - 0.004f && b[0] < x1 + 0.004f && b[3] > y0 - 0.004f && b[2] < y1 + 0.004f) { o.depth = std::max(0.014f, std::min(o.depth, z - b[4] - 0.006f)); o.behind.push_back(b); }
         }
         auto shrink = [](Opening& o, float k) { float cx = 0, cy = 0; for (auto& q : o.c) { cx += q[0] / float(o.c.size()); cy += q[1] / float(o.c.size()); } for (auto& q : o.c) { q[0] = cx + (q[0] - cx) * k; q[1] = cy + (q[1] - cy) * k; } };
         for (int tries = 0; tries < 6 && !m.ok; ++tries) {      // a slightly smaller set meets other triangles
@@ -288,7 +291,7 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
                 const size_t n = i + 1 < all.size() && std::fabs(midX(all[i])) > 0.02f && std::fabs(midX(all[i]) + midX(all[i + 1])) < 1e-3f ? 2 : 1;     // left and right stay a pair
                 GrilleMount t = m; t.open = best.open; t.open.insert(t.open.end(), all.begin() + long(i), all.begin() + long(i + n)); i += n;
                 bool fits = false; Part copy;
-                for (int k = 0; k < 8 && !fits; ++k) { if (k) for (size_t j = 0; j < n; ++j) shrink(t.open[t.open.size() - 1 - j], 0.965f); openingCuts(t); t.ok = true; copy = cover; fits = cutBodyForGrille(copy, t); }
+                for (int k = 0; k < 8 && !fits; ++k) { if (k) for (size_t j = 0; j < n; ++j) shrink(t.open[t.open.size() - 1 - j], 0.965f); openingCuts(t); t.ok = true; copy = cover; std::string w; fits = cutBodyForGrille(copy, t, &w); if (!fits && std::getenv("DBG_LAMP")) std::fprintf(stderr, "CUT hole %zu try %d: %s\n", i, k, w.c_str()); if (k == 7 && !fits && std::getenv("DBG_LAMP")) std::fprintf(stderr, "CUT lost\n"); }
                 if (fits) { best = std::move(t); done = std::move(copy); }
             }
             if (!best.open.empty()) { m = std::move(best); m.ok = true; cover = std::move(done); }

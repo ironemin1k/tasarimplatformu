@@ -439,7 +439,7 @@ void structure(const Bay& B, Msh& m) {
         double lo = std::max(d.y_sill + 0.03, arch(z) + 0.006), hi = std::max(B.t.ytop - 0.004, std::min(B.top(xw, z), B.top(0.9 * skin(z, B.t.ytop), z)) - 0.055); int n = B.n(8, 3);
         if (hi - lo > 0.05) for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 2; ++k) {
             size_t f0 = m.F.size();
-            sheet(m, n + 1, 2, [&](int i, int j) { double y = mix(lo, hi, double(i) / n), xo = std::max(xw, skin(z, std::min(y, B.t.ytop - 0.004)) - 0.058); return V{s * (j ? xo : xw - 0.004), y, z + (k ? 0.003 : -0.003)}; }, [&](int, int) { return B.m.paint; });
+            sheet(m, n + 1, 2, [&](int i, int j) { double y = mix(lo, hi, double(i) / n), xo = std::max(xw, skin(z, std::min(y, B.t.ytop - 0.004)) - 0.058); return V{s * (j ? xo : xw - 0.004), y, z + (k ? 0.003 : -0.003)}; }, [&](int, int) { return B.m.plastic; });
             m.towards(f0, {0, 0, k ? 1.0 : -1.0});
         }
     }

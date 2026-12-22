@@ -243,13 +243,14 @@ void pattern(Mesher& M, const Opening& d, const Ring& R, int lod) {
         break;
     }
     case PT_FOG: {           // bowl, lamp in the middle and a clear cover
-        double rin = 0.5 * std::min(w, h), k0 = GAP + d.frameW + 0.0005;      // clear of the frame's wall
+        double rin = 0.5 * std::min(w, h), k0 = GAP + d.frameW + 0.0012;      // clear of the frame's wall
         std::vector<Prof> bowl; for (int i = 0; i <= 6; ++i) { double t = i / 6.0; bowl.push_back({k0 + t * 0.62 * rin, 0.004 + 0.030 * std::sin(1.5707963 * t), G_CHROME}); }
         sweepRing(M, R, bowl, -1);
         sweepRing(M, R, {{k0 + 0.62 * rin, 0.034, G_FOG}, {k0 + 0.66 * rin, 0.024, G_FOG}, {k0 + 0.90 * rin, 0.021, G_FOG}}, -1);
         std::vector<P2> c; for (double off : {k0 + 0.90 * rin, k0}) {
             R.at(off, c); std::vector<int> oi; for (size_t i = 0; i < c.size(); ++i) oi.push_back(int(i));
             std::vector<std::array<int, 3>> T; if (!triangulateLoops(c, oi, {}, T)) continue;
+            splitLongEdges(c, T, 0.012f);      // glass and reflector bend alike where the skin steps
             uint32_t base = uint32_t(M.p.verts.size()); bool lens = off == k0; for (auto& q : c) M.v(q[0], q[1], lens ? 0.0015f : 0.021f, 0, 0, 1);
             for (auto& t : T) M.tri(lens ? G_LENS : G_FOG, base + t[0], base + t[1], base + t[2]);
         }
@@ -280,6 +281,9 @@ std::vector<Material> grilleMaterials(int design) {
     M[G_LIGHT].emissive[0] = 0.86f; M[G_LIGHT].emissive[1] = 0.92f; M[G_LIGHT].emissive[2] = 1.0f; M[G_LIGHT].emissiveStrength = 1;
     return M;
 }
+
+// how fine an opening's rings are; the cut in the sheet uses the same steps. A fog lamp needs fine ones, its glass is close to the bowl
+static float ringStep(const Opening& o, int lod) { return lod >= 2 && o.pattern != PT_FOG ? 0.04f : 0.012f; }
 
 GrilleMount mountGrille(int design, const BayPatch& bay, float gw, float gh, float gy, float shrink, int lod, float snug) {
     GrilleMount m;
@@ -329,7 +333,7 @@ void op::openingCuts(GrilleMount& m) {
     double wide = std::max(0.002, std::min(0.0085, 0.5 * gap - 0.003));
     m.cut.clear(); m.cutInner.clear();
     for (auto& o : m.open) {
-        Ring R; R.init(o, lod >= 2 ? 0.04f : 0.012f, lod >= 2 ? 4 : 10);
+        Ring R; R.init(o, ringStep(o, lod), lod >= 2 ? 4 : 10);
         std::vector<P2> c, w; R.at(0, c); R.at(-wide, w);
         for (auto* L : {&c, &w}) for (auto& q : *L) q[1] += m.oy;
         m.cut.push_back(c); m.cutInner.push_back(w);
@@ -356,10 +360,13 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
     if (!m.ok) return;
     Mesher bay, frame, pat;
     std::vector<size_t> rimAt;
+    struct Deep { size_t from, to; float depth, low; const Opening* o; };      // the back of each pocket
+    std::vector<Deep> deeps;
+    const float floorEdge = m.exactGrid ? 0.020f : (m.lod >= 2 ? 0.09f : 0.05f);      // bumpers have steps in the skin
     for (size_t l = 0; l < m.open.size(); ++l) {
         const Opening& d = m.open[l];
         const int lip = d.dark ? G_TRIM : G_PAINT, base0 = d.frameMat;
-        Ring R; R.init(d, m.lod >= 2 ? 0.04f : 0.012f, m.lod >= 2 ? 4 : 10);
+        Ring R; R.init(d, ringStep(d, m.lod), m.lod >= 2 ? 4 : 10);
         // pocket: the painted lip turns in, then a dark wall and floor
         rimAt.push_back(bay.p.verts.size());
         sweepRing(bay, R, {{0, 0, lip}, {0.0006, 0.0014, lip}, {0.0008, 0.011, G_LINER}, {0.0004, d.depth, G_LINER}}, -1);
@@ -367,11 +374,13 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
         std::vector<int> oi; for (size_t i = 0; i < c.size(); ++i) oi.push_back(int(i));
         std::vector<std::array<int, 3>> T;
         if (triangulateLoops(c, oi, {}, T)) {
-            splitLongEdges(c, T, m.lod >= 2 ? 0.09f : 0.05f);
+            splitLongEdges(c, T, floorEdge);
             uint32_t base = uint32_t(bay.p.verts.size());
             for (auto& q : c) bay.v(q[0], q[1], d.depth, 0, 0, 1);
             for (auto& t : T) bay.tri(G_LINER, base + t[0], base + t[1], base + t[2]);
         }
+        float low = 1e9f; for (auto& q : c) low = std::min(low, m.skinGrid.skin(q[0], q[1] + m.oy));
+        deeps.push_back({rimAt.back(), bay.p.verts.size(), float(d.depth), low, &d});
         // frame: a rounded bead that stands a little proud of the sheet and runs back into the pocket
         double fw = d.frameW, g = GAP, up = d.frame == FR_LIGHT ? 0.0005 : (d.frame == FR_GLOSS ? 0.0015 : 0.0045);
         int fm = d.frame == FR_LIGHT ? G_LIGHT : (d.frame == FR_PAINT ? G_PAINT : d.frameMat);
@@ -397,6 +406,15 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
         if (M.p.verts.empty()) continue;
         Part p = M.finish(names[k]);
         for (auto& sm : p.submeshes) sm.material += matBase;
+        // the floor has long edges: over a step in the skin (the recessed corner of a bumper) they would cut through the
+        // mesh and the frame in front, so the back of the pocket hangs from the lowest skin within an edge's length
+        if (k == 0 && m.exactGrid) for (auto& q : deeps) for (size_t i = q.from; i < q.to; ++i) {
+            auto& v = p.verts[i]; if (v.pos[2] > -q.depth + 1e-5f) continue;
+            const float X = v.pos[0], Y = v.pos[1] + m.oy, z = m.skinGrid.skin(X, Y), reach = floorEdge;
+            float lo = z; for (int a = 0; a < 8; ++a) for (int r = 1; r <= 4; ++r) lo = std::min(lo, m.skinGrid.skin(X + 0.25f * r * reach * std::cos(0.7853982f * a), Y + 0.25f * r * reach * std::sin(0.7853982f * a)));
+            float back = -1e9f; for (auto& b : q.o->behind) if (b[1] > X - reach && b[0] < X + reach && b[3] > Y - reach && b[2] < Y + reach) back = std::max(back, b[4] + 0.006f);
+            v.pos[2] -= z - std::min(z, std::max({lo, q.low, back + q.depth}));
+        }
         for (auto& v : p.verts) {
             float sx, sy, X = v.pos[0], Y = v.pos[1] + m.oy, z = m.skinGrid.skin(X, Y, &sx, &sy);
             float n[3] = {v.nrm[0] - sx * v.nrm[2], v.nrm[1] - sy * v.nrm[2], v.nrm[2]};

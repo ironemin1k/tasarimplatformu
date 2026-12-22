@@ -544,7 +544,7 @@ static void tabParts() {
     paramSlider(P_GRILLE_Y);
     ImGui::Separator();
     kitModChips(P_BUMPER_F);
-    if (gRuntimeBody) { paramChips(P_BUMPER_KIND); paramSlider(P_INTAKE); paramChips(P_PLATE); paramChips(P_WINDOW_TRIM); paramChips(P_ENGINE); }
+    if (gRuntimeBody) { paramChips(P_BUMPER_KIND); paramSlider(P_INTAKE); paramChips(P_PLATE); paramChips(P_WINDOW_TRIM); for (int p : {P_SKIRT, P_ARCH_TRIM, P_SIDE_STRIP, P_FENDER_VENT, P_ROOF_RACK, P_SPARE}) paramChips(p); paramChips(P_ENGINE); }
 
     sectionTitle("Kaput ve Yan Aynalar");
     kitModChips(P_HOOD_MOD);
@@ -646,7 +646,7 @@ static void tabShape() {
     for (int p : {P_DASH_AXLE, P_ROOFLINE, P_RAKE, P_PLAN_TAPER}) paramSlider(p);
     if (gRuntimeBody) {
         sectionTitle("Karakter", "Köşeli seksenlerden yuvarlak hatlara: kesitler, çamurluk sırtları ve bel çizgisi.");
-        for (int p : {P_BOX, P_FENDER_F, P_FENDER_R, P_BELT, P_DECK_LEN, P_NOSE_CURVE, P_TAIL_CURVE, P_CREASE, P_SWAGE, P_ARCH_SPREAD, P_ARCH_LIP, P_CPILLAR, P_DLO_KICK, P_NOSE_EDGE, P_NOSE_DROP, P_CHIN, P_SIDE_INTAKE}) paramSlider(p);
+        for (int p : {P_BOX, P_FENDER_F, P_FENDER_R, P_BELT, P_DECK_LEN, P_NOSE_CURVE, P_TAIL_CURVE, P_CREASE, P_SWAGE, P_ARCH_SPREAD, P_ARCH_LIP, P_CPILLAR, P_DLO_KICK, P_NOSE_EDGE, P_FACE, P_HOOD_LINE, P_NOSE_DROP, P_CHIN, P_SIDE_INTAKE}) paramSlider(p);
         dimensionPanel();
     }
 }

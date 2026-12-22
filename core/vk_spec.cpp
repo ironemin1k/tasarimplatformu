@@ -25,6 +25,12 @@ static const char* E_BUMPER[] = {"Tasarıma göre", "Tek parça", "Ayrı bant"};
 static const char* E_PLATE[] = {"Yalnız arka", "Ön ve arka", "Yok"};
 static const char* E_TWOTONE[] = {"Tek renk", "Üst gövde ikinci renk"};
 static const char* E_WTRIM[] = {"Siyah", "Krom", "Gövde rengi"};
+static const char* E_SKIRT[] = {"Stile göre", "Yok", "İnce", "Spor bıçak", "Arazi kaplaması", "Boru basamak"};
+static const char* E_ARCH[] = {"Stile göre", "Yok", "Dar plastik", "Geniş düz", "Perçinli"};
+static const char* E_STRIP[] = {"Yok", "Lastik çıta", "Krom çıta", "Geniş kaplama"};
+static const char* E_VENT[] = {"Yok", "Panjur", "Krom çerçeveli", "Dikey yarık"};
+static const char* E_RACK[] = {"Yok", "Tavan rayı", "Tavan sepeti"};
+static const char* E_SPARE[] = {"Yok", "Arka kapıda"};
 static const char* E_ENGINE[] = {"Otomatik", "Sıralı 4", "Sıralı 6", "V6", "V8", "V12", "Boksör 6"};
 
 #define C(id, lab, grp, mn, mx, df, unit, tip) {id, lab, grp, mn, mx, df, 0, nullptr, unit, tip}
@@ -131,6 +137,14 @@ static const ParamInfo kParams[P_COUNT] = {
     E("window_trim", "Cam çıtası", "Parçalar", 0, E_WTRIM, "Yan camların çevresindeki çıta"),
     E("engine", "Motor", "Parçalar", 0, E_ENGINE, "Motor bölmesindeki motor; Otomatik, araç tipine uyanı seçer"),
     R("nose_edge", "Kaput ucu keskinliği", "Karakter", "-1 kaput yumuşakça buruna döner, +1 net kenar; far ve ızgara hemen altına oturur"),
+    R("face", "Tampon işlemesi", "Karakter", "-1 düz tampon yüzeyi, +1 keskin raf ve ortanın yanında içeri çekilmiş köşeler"),
+    R("hood_line", "Kaput çizgileri", "Karakter", "Kaputun iki yanından ızgaraya inen keskin çizgi; -1 düz kaput"),
+    E("skirt", "Marşpiyel", "Parçalar", 0, E_SKIRT, "Kapıların altındaki eşik parçası"),
+    E("arch_trim", "Davlumbaz kaplaması", "Parçalar", 0, E_ARCH, "Tekerlek yuvasının çevresindeki plastik çerçeve"),
+    E("side_strip", "Yan çıta", "Parçalar", 0, E_STRIP, "Kapıların ortasından geçen koruma çıtası"),
+    E("fender_vent", "Çamurluk çıkışı", "Parçalar", 0, E_VENT, "Ön tekerin arkasındaki hava çıkışı"),
+    E("roof_rack", "Tavan taşıyıcı", "Parçalar", 0, E_RACK, ""),
+    E("spare", "Yedek lastik", "Parçalar", 0, E_SPARE, "Bagaj kapağının dışında taşınan yedek lastik"),
 };
 #undef C
 #undef E

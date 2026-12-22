@@ -27,7 +27,8 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
 bool triangulateLoops(const std::vector<P2>& P, std::vector<int> outer, std::vector<std::vector<int>> holes, std::vector<std::array<int, 3>>& out);
 void splitLongEdges(std::vector<P2>& P, std::vector<std::array<int, 3>>& T, float maxLen);   // inner edges only; adds points
 
-struct LampLayout2 { float size = 0, x = 0, y = 0, slant = 0; float grilleEdge = 0, shrink = 1, snug = 0; };   // snug 0..1: tilt with the bonnet's edge and move up to it
+struct LampLayout2 { float size = 0, x = 0, y = 0, slant = 0; float grilleEdge = 0, shrink = 1, snug = 0;     float drop = 0;      // m lower than it would sit: the way out when the cut meets the bonnet's edge
+};   // snug 0..1: tilt with the bonnet's edge and move up to it
    // sliders -1..1, grille outer edge (m)
 
 struct LampMount : SkinGrid {
@@ -54,6 +55,7 @@ struct Opening {                 // one opening at final size (vk_openings.h)
     int pattern = 0, frame = 0, frameMat = 0; float frameW = 0, pitch = 0.03f, bar = 0.005f; bool patBright = false;
     float depth = 0.05f;                             // pocket (m)
     bool dark = false;                               // the sheet around it is trim, not paint
+    std::vector<std::array<float, 5>> behind;        // what stands behind it (x0, x1, y0, y1, z): the pocket's floor stays in front
 };
 struct GrilleMount {
     bool ok = false; int design = 0, lod = 0;

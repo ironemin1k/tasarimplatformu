@@ -644,7 +644,8 @@ struct Mesher {
                 double xlast = (1 - t) * s0.x[s0.x.size() - 2] + t * s1.x[s1.x.size() - 2];
                 if (x < xlast) y = b.top_y(x, z);
                 else {   // the last step belongs to the shoulder: on the chord from the last surface sample to the shoulder
-                    double y2 = b.top_y(xlast, z), ye = b.y_e(z);
+                    // past the corners the section ends at the edge of nose or tail, which lies on the bonnet, not at the shoulder
+                    double y2 = b.top_y(xlast, z), ye = b.d.soft && (z > b.z_fc || z < b.z_rc) ? b.H(xe, z) : b.y_e(z);
                     double w = xe > xlast ? clampd((x - xlast) / (xe - xlast), 0.0, 1.0) : 1.0;
                     y = y2 + (ye - y2) * w;
                 }
@@ -690,9 +691,11 @@ struct Mesher {
                 vector<Vec3> P(sec->x.size());
                 for (size_t i = 0; i < P.size(); ++i) P[i] = {sec->x[i], sec->y[i], 0};
                 vector<double> spu = cs(P, sec->u, dn.hMax), pos, ps;
+                const double ul = b.hood_k(z) > 0.10 ? interp(b.hood_x(z), sec->x, sec->u) : -1.0;      // the bonnet's sharp line has rows of its own
+                if (ul >= 0) for (size_t i = 0; i < spu.size(); ++i) if (std::fabs(sec->u[i] - ul) < 0.034) spu[i] = dn.rowMax;
                 double anc = sec->uB;
                 adaptivePositions(sec->u, spu, 0.5, sec->has_gh ? &anc : nullptr, pos, ps);
-                for (size_t i = 0; i < pos.size(); ++i) { rp[size_t(r)].push_back({l, pos[i]}); rs[size_t(r)].push_back(std::min(ps[i], q)); }
+                for (size_t i = 0; i < pos.size(); ++i) { if (ul >= 0 && std::fabs(pos[i] - ul) < 0.020) continue; rp[size_t(r)].push_back({l, pos[i]}); rs[size_t(r)].push_back(std::min(ps[i], q)); }
             });
             for (size_t r = 0; r < rp.size(); ++r) { pts.insert(pts.end(), rp[r].begin(), rp[r].end()); spc.insert(spc.end(), rs[r].begin(), rs[r].end()); }
         };
@@ -748,7 +751,17 @@ struct Mesher {
         auto topPhis = std::make_shared<vector<double>>(phis);
         // the round of the shoulder starts at the same height all along the end: one row runs along that edge
         const double edge = b.d.line > 0.0 ? (b.line_y(0, colP.front().z) + roundEdge(b) - ec.yl_end) / (ec.ye_end - ec.yl_end) : -1.0;
-        ch.pointsFn = [this, e, S, topPhis, edge](vector<V2>& pts, vector<double>& spc) {
+        struct Work { vector<double> rows, cols; double t0, t1, tb; };
+        std::shared_ptr<Work> work;
+        if (ec.pk_d > 0.0) {
+            work = std::make_shared<Work>(); const double hh = ec.pk_h, a = ec.t_step[0], c = ec.t_step[1];
+            const int up = int(clampd(std::lround((c - a) * hh / (0.22 * dn.hc)), 3, 8)), dn1 = int(clampd(std::lround(0.026 / (0.30 * dn.hc)), 2, 6));
+            for (int k = 0; k <= up; ++k) work->rows.push_back(a + (c - a) * k / up);
+            for (int k = 1; k <= dn1; ++k) work->rows.push_back(a - 0.0275 / hh * k / dn1);
+            for (int k = 0; k <= dn1; ++k) work->cols.push_back(0.0310 * k / dn1 - 0.0005);
+            work->tb = a - 0.0345 / hh; work->t0 = a; work->t1 = c;
+        }
+        ch.pointsFn = [this, e, S, topPhis, edge, work](vector<V2>& pts, vector<double>& spc) {
             for (size_t k = 1; k + 1 < topPhis->size(); ++k) {
                 double sg = (*topPhis)[k] * S;
                 auto pr = e->profile(sg / S);
@@ -760,6 +773,15 @@ struct Mesher {
                 }
                 adaptivePositions(pr->v, sp, 0.5, edge > 0.0 ? &at : nullptr, pos, ps);
                 for (size_t i = 0; i < pos.size(); ++i) {
+                    if (work && (*topPhis)[k] >= 0.115) {
+                        const double t = interp(pos[i], pr->v, pr->tau), hh = e->pk_h, clear = 0.30 * dn.hc;
+                        if (t > work->t0 - clear / hh && t < work->t1 + clear / hh) continue;
+                        if (t <= work->t0) {
+                            const double x = e->points((*topPhis)[k], t).x - e->pocket_x(t);
+                            if (x > 0.030 && t > work->t0 - 0.0275 / hh - clear / hh) continue;
+                            if (x > -clear && x < 0.031 + clear) continue;
+                        }
+                    }
                     if (edge > 0.0 && std::fabs(pos[i] - at) < 0.0040 && (*topPhis)[k] <= 0.85 * e->phi_c) continue;      // on the line below
                     pts.push_back({sg, pos[i]}); spc.push_back(std::min(ps[i], dn.rowMax)); }
             }
@@ -770,7 +792,16 @@ struct Mesher {
         for (int k = 0; k < n; ++k) { bnd.push_back({S * k / n, 0.0}); ex.push_back(std::nullopt); }
         auto p1 = ec.profile(1.0);
         n = std::max(4, int(p1->v.back() / dn.hc));
-        for (int k = 0; k < n; ++k) { bnd.push_back({S, p1->v.back() * k / n}); ex.push_back(std::nullopt); }
+        {
+            vector<double> vs; for (int k = 0; k < n; ++k) vs.push_back(p1->v.back() * k / n);
+            if (work) {      // the middle takes up the rows
+                const double lo = ec.v_of_tau(1.0, work->t0), hi = ec.v_of_tau(1.0, work->t1);
+                vs.erase(std::remove_if(vs.begin(), vs.end(), [&](double v) { return v > lo - 0.35 * dn.hc && v < hi + 0.35 * dn.hc; }), vs.end());
+                for (double t : work->rows) if (t >= work->t0 - 1e-9) vs.push_back(ec.v_of_tau(1.0, t));
+                std::sort(vs.begin(), vs.end());
+            }
+            for (double v : vs) { bnd.push_back({S, v}); ex.push_back(std::nullopt); }
+        }
         for (size_t k = phis.size() - 1; k >= 1; --k) { bnd.push_back({phis[k] * S, ec.profile(phis[k])->v.back()}); ex.push_back(toV3(tp[k])); }
         double yl = ec.yl_end, ye = ec.ye_end;
         for (size_t k = colV.size() - 1; k >= 1; --k) {
@@ -782,6 +813,20 @@ struct Mesher {
             vector<V2> ln;
             for (size_t k = 1; k + 1 < phis.size() && phis[k] <= 0.85 * ec.phi_c; ++k) { auto pr = ec.profile(phis[k]); ln.push_back({phis[k] * S, interp(edge, pr->tau, pr->v)}); }
             if (ln.size() > 2) ch.addLine(ln, false, {}, false);
+        }
+        // The shelf and the edges of the recessed corners: rows with their points one above the other, close together
+        // where the skin bends; the loose points keep out of there (pointsFn above).
+        if (work) {
+            for (double t : work->rows) {
+                const bool low = t < ec.t_step[0] - 1e-9; vector<V2> ln;
+                for (size_t k = phis.size() - 2; k >= 1; --k) { const double ph = phis[k]; if (ph < 0.12) break; if (low && ec.points(ph, t).x < ec.pocket_x(t) + 0.036) continue; ln.push_back({ph * S, ec.v_of_tau(ph, t)}); }
+                if (ln.size() > 3) ch.addLine(ln, false, {}, false);
+            }
+            for (double o : work->cols) {
+                vector<V2> ln; const double ta = 0.030 / ec.pk_h, tb = work->tb; const int m = std::max(4, int((tb - ta) * ec.pk_h / dn.hc));
+                for (int k = 0; k <= m; ++k) { const double t = ta + (tb - ta) * k / m, ph = ec.eval_xt(ec.pocket_x(t) + o, t).second; ln.push_back({ph * S, ec.v_of_tau(ph, t)}); }
+                ch.addLine(ln, false, {}, false);
+            }
         }
     }
 
@@ -854,6 +899,16 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     auto diff = [&](const Field& a, const Field& c) { return fmap(N, [&](size_t i) { return a[i] - c[i]; }); };
     Field sW = sd(diff(Rf, W)), sWy = sd(diff(yw, W)), sWH = sd(diff(W, Hh));
     Field sB = sd(diff(Rf, Bk)), sBy = sd(diff(yw, Bk)), sBH = sd(diff(Bk, Hh));
+    // An upright tailgate is squeezed to a narrow strip in this chart where the tail bows forward at its sides, and the estimate
+    // above loses its scale: take the length along the tailgate itself, and along the roof ahead of its edge.
+    const double upright = D.soft && isHatch && !D.open_bed ? clampd((1.0 / std::tan(std::max(1.0, D.bl_rake) * 3.14159265358979 / 180.0) - 1.0) / 0.8, 0.0, 1.0) : 0.0;
+    auto Edge = std::make_shared<Field>(N, 0.0);
+    if (upright > 0) {
+        const double s = 1.0 / std::tan(std::max(1.0, D.bl_rake) * 3.14159265358979 / 180.0), k = std::sqrt(1.0 + 1.0 / (s * s));
+        for (size_t i = 0; i < N; ++i) { const double v = Rf[i] - Bk[i]; (*Edge)[i] = v > 0 ? v * k : v / s; }
+        const double across = std::sin(std::max(3.0, D.tumble) * 3.14159265358979 / 180.0);      // how far beside a point the side wall is
+        for (size_t i = 0; i < N; ++i) { sB[i] += upright * ((*Edge)[i] - sB[i]); if (sBy[i] > 0) sBy[i] += upright * ((yw[i] - Bk[i]) * across - sBy[i]); }
+    }
     Field sR = sd(diff(Gt, yw)), sBelt = sd(diff(yw, Hh));
     const double big = 10.0;
     // beyond the corner of the nose its edge runs on level: a jump there would leave a false zero line, a slit in the bonnet
@@ -974,6 +1029,12 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     auto Gdz = std::make_shared<Field>(F1([&](size_t i) { return a_belt - sBelt[i]; }));
 
     mark("openings");
+    if (D.hood_line > 0.0)      // the bonnet's sharp lines: edges on either side keep them crisp
+        for (double off : {-0.0130, -0.0045, 0.0045, 0.0130}) {
+            vector<V2> cur;
+            for (double z : linspace(D.z_cowl, D.z_nose, 220)) if (b.hood_k(z) > 0.12) cur.push_back({b.ell(z), b.top_u_at_x(z, b.hood_x(z) + off)});
+            if (cur.size() > 6) chart.addLine(resample(cur, false, chart.hc), false, {}, false);
+        }
     // ---- constraint lines
     vector<std::pair<vector<V2>, bool>> lines;
     auto addAll = [&](std::initializer_list<std::pair<const Field*, double>> q) {
@@ -1121,6 +1182,8 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         auto footW = std::make_shared<Field>(sWH), footB = std::make_shared<Field>(sBH);
         const double FOOT_LO = -0.036, FOOT_HI = 0.012 + FRIT, IN = wide ? 0.060 : 0.050;
         for (auto& f : {footW, footB}) for (double lvl : {-0.030, -0.018, -0.006, 0.004, 0.012 + 0.5 * FRIT}) rows(*f, lvl, *inward, IN);
+        const bool top = upright > 0.5; const double ROUND = std::min(0.070, 0.85 * D.k_rhdr);      // the edge between roof and tailgate
+        if (top) for (double lvl : {-0.0270, -0.0180, -0.0100, -0.0040, 0.0020, 0.18 * ROUND, 0.42 * ROUND, 0.70 * ROUND, ROUND}) rows(*Edge, lvl, *inward, IN);
         vector<std::decay_t<decltype(lines)>> traced(jobs.size());
         parallelFor(int(jobs.size()), [&](int i) { trace(jobs[size_t(i)], traced[size_t(i)]); }, 0);
         for (auto& t : traced) for (auto& l : t) lines.push_back(std::move(l));
@@ -1134,7 +1197,9 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
                 const bool rail = e > -LO - 0.016 && e < HI + 0.012 && a > -0.020, foot = (a > -0.020 && a < FOOT && e > -LO - 0.016) || (sweep && a > -0.034 && a < WIDE && G->sample(*bare, p[i]) > 0);
                 const bool screen = e < -IN && ((G->sample(*footW, p[i]) > FOOT_LO && G->sample(*footW, p[i]) < FOOT_HI) || (G->sample(*footB, p[i]) > FOOT_LO && G->sample(*footB, p[i]) < FOOT_HI));
                 const bool gap = alongPillar && G->sample(*pillar, p[i]) > 0 && std::fabs(G->sample(*Gtr, p[i])) < 0.019;
-                if (((!rail && !foot && !screen) || atGap(p[i])) && !gap) { p[k] = p[i]; sp[k++] = sp[i]; }
+                const double t = top ? G->sample(*Edge, p[i]) : 1.0;
+                const bool brow = top && e < -IN && t > -0.0320 && t < ROUND + 0.006;
+                if (((!rail && !foot && !screen && !brow) || atGap(p[i])) && !gap) { p[k] = p[i]; sp[k++] = sp[i]; }
             }
             p.resize(k); sp.resize(k);
             for (size_t i = 0; i < nA; ++i) for (size_t j = 0; j < nB; ++j) {      // the corners

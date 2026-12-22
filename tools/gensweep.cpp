@@ -3,6 +3,7 @@
 // puts body metal inside a tyre or drags on the ground. Prints the worst cars so they can be looked at.
 //   gensweep <kit.vkit> [cars per body = 12] [lod = 2] [seed = 1] [body]
 #include "../core/vehgen.h"
+#include "dent.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -135,7 +136,12 @@ int main(int argc, char** argv) {
             }
             if (!hasBody || !hasHood || !hasDoor) why.push_back(std::string("eksik panel:") + (hasBody ? "" : " govde") + (hasHood ? "" : " kaput") + (hasDoor ? "" : " kapi"));
             if (nan) why.push_back("NaN");
-            if (groundY < 0.05f) { char t[64]; std::snprintf(t, sizeof(t), "yere cok yakin %.3f", double(groundY)); why.push_back(t); }
+            if (groundY < 0.05f) {
+                char t[160]; std::snprintf(t, sizeof(t), "yere cok yakin %.3f", double(groundY));
+                for (auto& p : m.parts) if (p.name == "Body") for (auto& sm : p.submeshes) for (uint32_t i = 0; i < sm.indexCount; ++i) {
+                    const float* q = p.verts[p.indices[sm.firstIndex + i]].pos;
+                    if (q[1] == groundY) { std::snprintf(t, sizeof(t), "yere cok yakin %.3f: %s (%.2f %.2f)", double(groundY), m.materials[size_t(sm.material)].name.c_str(), double(q[0]), double(q[2])); i = sm.indexCount; }
+                } why.push_back(t); }
             // body metal inside a tyre
             int inside = 0;
             for (int w = 0; w < 4; ++w) {
@@ -159,6 +165,7 @@ int main(int argc, char** argv) {
             }
             if (inside) { char t[64]; std::snprintf(t, sizeof(t), "lastik icinde %d nokta", inside); why.push_back(t); }
             if (int k = pokesOut(m, std::getenv("GS_VERBOSE") != nullptr)) { char t[64]; std::snprintf(t, sizeof(t), "ic parca sacin ustunde %d nokta", k); why.push_back(t); }
+            if (int k = countDents(m, std::getenv("SWEEP_DEBUG") != nullptr)) why.push_back("ezik sac " + std::to_string(k));
             if (!lampErr.empty()) { ++lampMiss; why.push_back("farsiz: " + lampErr); }
             if (!why.empty()) {
                 ++fails; ++bodyFails;

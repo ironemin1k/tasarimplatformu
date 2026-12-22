@@ -264,6 +264,19 @@ SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array
         for (auto& L : lamp) for (auto& q : L) P.xLamp = std::min(P.xLamp, std::fabs(q[0]));      // between the lamps it stays: the nose may lean back there
     }
     P.y3 = std::max(yc, P.y2 + 0.02f); P.z3 = std::max(P.z2 - (P.y3 - P.y2) * 1.6f, std::min(P.z2 + (P.y3 - P.y2) * 1.6f, zc));
+    // on a flat nose the plane of that line would meet the sheet at a glancing angle under the lamp and gape like a crack
+    if (!lamp.empty()) {
+        const std::vector<std::array<float, 3>>* outer = nullptr; float x0 = 0, x1 = 0, far = 0;
+        for (auto& L : lamp) { float a = 1e9f, b = 0; for (auto& q : L) { a = std::min(a, std::fabs(q[0])); b = std::max(b, std::fabs(q[0])); } if (b > far) { far = b; outer = &L; x0 = a; x1 = b; } }
+        float zIn = 0, zOut = 0; int nIn = 0, nOut = 0;
+        if (outer) for (auto& q : *outer) { const float t = (std::fabs(q[0]) - x0) / std::max(0.01f, x1 - x0); if (t < 0.25f) { zIn += q[2]; ++nIn; } if (t > 0.75f) { zOut += q[2]; ++nOut; } }
+        if (nIn && nOut && std::fabs(zIn / nIn - zOut / nOut) < 0.60f * (x1 - x0)) {
+            std::vector<float> xs;      // where the opening really is at the height the two runs meet: a lamp may be L-shaped
+            for (size_t i = 0; i < outer->size(); ++i) { auto &a = (*outer)[i], &b = (*outer)[(i + 1) % outer->size()]; if ((a[1] > P.y1) != (b[1] > P.y1)) xs.push_back(std::fabs(a[0] + (b[0] - a[0]) * (P.y1 - a[1]) / (b[1] - a[1]))); }
+            std::sort(xs.begin(), xs.end());
+            if (xs.size() >= 2 && xs[xs.size() - 1] - xs[xs.size() - 2] > 0.040f) P.xFlat = 0.5f * (xs[xs.size() - 1] + xs[xs.size() - 2]);
+        }
+    }
     P.yBand = std::min(yLow - 0.030f, s.yChin + 0.62f * (s.yNose - s.yChin));
     if (P.yBand < s.yChin + 0.15f) P.band = false;      // no room below the grille for a bar of its own
     // ---- rear: from the arch up to just below the lamps and the boot opening, then straight across the tail
@@ -304,9 +317,13 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
     bool foot = hz > zd + 0.012;
     const double hk = (hx - 0.08 - 0.30) / 0.90;      // a line under the bonnet: the cowl behind it is not fender
     Field fender = [=, &P](D3 p) {
-        double x = std::fabs(p.x), f = std::min(p.z - zd, -front(p));
+        double x = std::fabs(p.x), f = std::min(p.z - zd, -front(p) + (P.xFlat > 0 && P.band ? 3 * kGap : 0.0));      // the bumper is off already: its edge is not trimmed twice
         if (foot) f = std::min(f, -right(hx, hz + 0.004, xs, zd, x, p.z));
-        if (P.band) f = std::min(f, -ahead(p));
+        if (P.band) {
+            double a = -ahead(p);
+            if (P.xFlat > 0) { const double t = std::max(0.0, std::min(1.0, (P.y1 + 0.005 - p.y) / 0.010)); a += (x - P.xFlat - a) * t; }      // the two meet inside the lamp's opening
+            f = std::min(f, a);
+        }
         return std::min(f, x - std::max(0.25, hx - 0.08 - hk * (p.z - hz)));
     };
     Part both;

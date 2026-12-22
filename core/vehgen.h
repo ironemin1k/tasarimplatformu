@@ -145,6 +145,9 @@ enum ParamId : int {
     P_WINDOW_TRIM,                                  // moulding around the side windows: black, bright, body colour
     P_ENGINE,                                       // what stands in the engine bay (0 = what suits the car)
     P_NOSE_EDGE,                                    // edge between bonnet and front face: soft roll .. tight fold with lamps and grille right under it
+    P_FACE, P_HOOD_LINE,                            // worked bumper faces; sharp lines over the bonnet
+    P_SKIRT, P_ARCH_TRIM, P_SIDE_STRIP,             // add-on trim of the flank: skirts, wheel arch covers, strips
+    P_FENDER_VENT, P_ROOF_RACK, P_SPARE,            // outlet behind the front wheel, roof rails, spare wheel on the tailgate
     P_COUNT,
     P_REGION_FIRST = P_NOSE_H, P_REGION_END = P_STYLE, P_REGION_COUNT = P_REGION_END - P_NOSE_H
 };

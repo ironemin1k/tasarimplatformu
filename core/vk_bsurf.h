@@ -109,6 +109,8 @@ struct Design {
     std::string desc;
     double tuck_f = 0, tuck_r = 0;
     // runtime shape vocabulary (the defaults leave the Blender generator's surface untouched)
+    double face = 0;                     // worked bumper faces: a crisp shelf and recessed corners beside the middle (0..1)
+    double hood_line = 0;                // pair of sharp lines that run over the bonnet to the grille (0..1.5)
     double nose_edge = 0;                // 0: the nose rolls over from the bonnet .. 1: a tight edge, with the shut line, lamps and grille right at it
     double fender_f = 0, fender_r = 0;   // separate fenders: height of the ridge over the wheels above the hood / deck
     double k_hdr = 0.11, k_rail = 0.065; // roof edge radii: windscreen header and side rail
@@ -265,6 +267,9 @@ public:
     int sgn;
     double z_end, z_tip, y_bot_c, r_top, r_bot, rake, bow, face, prow;
     double tau_bump, step, chin, t_step[2];
+    double pk_d = 0, pk_h = 0.5;                                                // recessed corners: depth, height of the face
+    double pocket_x(double tau) const;                                          // their inner edge
+    double pocket(double x, double phi, double tau) const;
     double yl_end, ye_end, y_top_c, top_slope;
     double phi_c, S_ref;
     bool has_top_phi = false;
@@ -301,6 +306,8 @@ public:
     Scoop scoop;
     void scoop_span(double z, double& lo, double& hi) const;     // lower and upper edge (y) at z
     double scoop_depth(double z, double y) const;
+    double hood_k(double z) const;       // the lines on the bonnet: strength and x at z
+    double hood_x(double z) const;
     double fender_bump(double z) const;  // height the separate fenders add to the shoulder
     void y_e(const double* z, double* out, std::size_t n) const;
     double arch_y(int axle, double z) const;
@@ -371,7 +378,7 @@ public:
 
     // Everything top_y needs that depends on z only (exposed for the mesher's own batching).
     struct ZCtx {
-        double z, wh, wd, wc, xsh, ye, crown, ledge, dome, qd, xb, Pw, rf_y, valley;
+        double z, wh, wd, wc, xsh, ye, crown, ledge, dome, qd, xb, Pw, rf_y, valley, hk = 0, hx = 0;
     };
     ZCtx zctx(double z, bool scalar_call = true) const;
     void zctx_h(double z, bool scalar_call, ZCtx& c) const;  // only the fields H needs

@@ -184,12 +184,55 @@ struct PartBuilder {
         for (size_t i = 0; i < m.P.size(); ++i) addVert(m.P[i], m.N[i]);
         for (size_t k = 0; k < m.F.size(); ++k) tri(faceMat[k], base + uint32_t(m.F[k][0]), base + uint32_t(m.F[k][1]), base + uint32_t(m.F[k][2]));
     }
+    bool relax = false;      // recipes only: sort out where the inner skin runs over itself
+    // The inner skin folds where the outer one is hollow with a radius below the sheet's thickness (under a sharp shelf):
+    // there its points are drawn to the middle of their neighbours until every triangle looks the right way again.
+    vector<Vec3> innerSkin(const Mesh& m, double t) const {
+        vector<Vec3> q(m.P.size());
+        for (size_t i = 0; i < q.size(); ++i) q[i] = vsub(m.P[i], vmul(m.N[i], t));
+        if (!relax) return q;
+        auto folded = [&](const std::array<int, 3>& f) {
+            const Vec3 a = vcross(vsub(m.P[size_t(f[1])], m.P[size_t(f[0])]), vsub(m.P[size_t(f[2])], m.P[size_t(f[0])])), c = vcross(vsub(q[size_t(f[1])], q[size_t(f[0])]), vsub(q[size_t(f[2])], q[size_t(f[0])]));
+            const double d = a.x * c.x + a.y * c.y + a.z * c.z, l = std::sqrt((a.x * a.x + a.y * a.y + a.z * a.z) * (c.x * c.x + c.y * c.y + c.z * c.z));
+            if (l > 1e-18 && d < 0.35 * l) return true;
+            // nose and tail are cut from the front: seen from there no triangle may turn over either
+            return a.z * a.z > 0.01 * (a.x * a.x + a.y * a.y + a.z * a.z) && a.z * c.z < 0.12 * a.z * a.z;
+        };
+        vector<int> bad;
+        for (size_t k = 0; k < m.F.size(); ++k) if (folded({m.F[k][0], m.F[k][1], m.F[k][2]})) bad.push_back(int(k));
+        if (bad.empty()) return q;
+        vector<vector<int>> nb(q.size()); vector<int> uses(q.size(), 0);
+        EdgeSet E(3 * m.F.size()); auto key = [](int a, int b) { return (uint64_t(uint32_t(a)) << 32) | uint32_t(b); };
+        for (auto& f : m.F) for (int k = 0; k < 3; ++k) { nb[size_t(f[size_t(k)])].push_back(f[size_t((k + 1) % 3)]); E.insert(key(f[size_t(k)], f[size_t((k + 1) % 3)])); }
+        vector<char> rim(q.size(), 0);
+        for (auto& f : m.F) for (int k = 0; k < 3; ++k) { int a = f[size_t(k)], b = f[size_t((k + 1) % 3)]; if (!E.count(key(b, a))) rim[size_t(a)] = rim[size_t(b)] = 1; }
+        const auto check = [&] { bad.clear(); for (size_t k = 0; k < m.F.size(); ++k) if (folded({m.F[k][0], m.F[k][1], m.F[k][2]})) bad.push_back(int(k)); };
+        {   // first keep the height: a skin that is only moved inwards cannot run over itself up and down
+            vector<double> w(q.size(), 0.0), v; for (int k : bad) for (int i : m.F[size_t(k)]) w[size_t(i)] = 1.0;
+            for (int r = 0; r < 12; ++r) { v = w; for (size_t i = 0; i < w.size(); ++i) for (int j : nb[i]) v[i] = std::max(v[i], w[size_t(j)] - 1.0 / 12); w.swap(v); }
+            for (size_t i = 0; i < q.size(); ++i) if (w[i] > 0 && !rim[i]) q[i].y = m.P[i].y - m.N[i].y * t * (1.0 - w[i]);
+            check();
+        }
+        for (int round = 0; round < 24 && !bad.empty(); ++round) {
+            vector<int> pts;
+            for (int k : bad) for (int v : m.F[size_t(k)]) { pts.push_back(v); if (round > 3) for (int w : nb[size_t(v)]) pts.push_back(w); }
+            std::sort(pts.begin(), pts.end()); pts.erase(std::unique(pts.begin(), pts.end()), pts.end());
+            vector<Vec3> to(pts.size());
+            for (size_t i = 0; i < pts.size(); ++i) { Vec3 s{0, 0, 0}; auto& L = nb[size_t(pts[i])]; for (int w : L) s = vadd(s, q[size_t(w)]); to[i] = L.empty() ? q[size_t(pts[i])] : vmul(s, 1.0 / double(L.size())); }
+            for (size_t i = 0; i < pts.size(); ++i) if (!rim[size_t(pts[i])]) q[size_t(pts[i])] = vadd(vmul(q[size_t(pts[i])], 0.3), vmul(to[i], 0.7));
+            check();
+        }
+        static const bool prof = std::getenv("VG_PROF") != nullptr;
+        if (prof && !bad.empty()) std::fprintf(stderr, "  [shell] %zu folded triangles left\n", bad.size());
+        return q;
+    }
     // body_builder.shell: outer skin (mat 0), inner skin along the exact normals (mat 1), rim (mat 2)
     void addShell(const Mesh& m, int matOuter, int matInner, int matRim, double t = SHEET, const vector<int>* outer = nullptr) {
         uint32_t bo = uint32_t(part.verts.size());
         for (size_t i = 0; i < m.P.size(); ++i) addVert(m.P[i], m.N[i]);
         uint32_t bi = uint32_t(part.verts.size());
-        for (size_t i = 0; i < m.P.size(); ++i) addVert(vsub(m.P[i], vmul(m.N[i], t)), vmul(m.N[i], -1.0));
+        const vector<Vec3> in = innerSkin(m, t);
+        for (size_t i = 0; i < m.P.size(); ++i) addVert(in[i], vmul(m.N[i], -1.0));
         EdgeSet E(3 * m.F.size());
         auto key = [](int a, int b) { return (uint64_t(uint32_t(a)) << 32) | uint32_t(b); };
         for (auto& f : m.F) for (int k = 0; k < 3; ++k) E.insert(key(f[size_t(k)], f[size_t((k + 1) % 3)]));
@@ -345,6 +388,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
     const auto cabin = cards ? planCabin(b, hm, mat, lodScale) : nullptr;
     auto skinNow = [&](PartBuilder& pb, const vector<char>& m, char mode, int inner) {
         Mesh mm = halfToMesh(P, N, T, m, mode);
+        pb.relax = b.d.soft;
         if (hm.upper.empty() && d.scoop <= 0.0) { dropSlivers(mm); pb.addShell(mm, mPaint, inner, mGap); return; }
         vector<int> fm;   // two-tone: one paint per face, in the order halfToMesh keeps them
         for (size_t k = 0; k < T.size(); ++k) if (m[k]) fm.push_back(L[k] == LB_VENT ? mat("Plastic_Black_Satin") : !hm.upper.empty() && hm.upper[k] ? mPaint2 : mPaint);
@@ -794,8 +838,10 @@ Archetype recipeArchetype(const Archetype& base, const Spec& s) {
     c.WB = base.WB * (1.0 + g(P_WHEELBASE));
     c.FOH = base.FOH * (1.0 + g(P_FRONT_OH));
     c.L = c.WB + c.FOH + roh * (1.0 + g(P_REAR_OH));
-    c.W = base.W * (1.0 + g(P_WIDTH));
-    c.H = base.belt_f_y + (base.H - base.belt_f_y) * (1.0 + g(P_ROOF));
+    // towards their ends these two sliders reach further: small old cars are narrow, roadsters low, off-roaders tall
+    auto far = [](double v, double k) { const double o = std::fabs(v) - k; return o > 0 ? std::copysign(k + 1.75 * o, v) : v; };
+    c.W = base.W * (1.0 + far(g(P_WIDTH), 0.025));
+    c.H = base.belt_f_y + (base.H - base.belt_f_y) * (1.0 + far(g(P_ROOF), 0.06));
     c.hood_front_y += 0.10 * g(P_NOSE_H) + 0.06 * g(P_HOOD_H) - 0.04 * g(P_RAKE);
     c.hood_front_y -= 0.17 * std::max(0.0, g(P_NOSE_DROP));
     c.nose_tip_y += 0.10 * g(P_NOSE_H);
@@ -840,9 +886,12 @@ void recipeDesign(Design& d, const Spec& s) {
     d.crease = std::max(0.0, d.crease * (1.0 + 0.8 * g(P_SCULPT)));
     apply_box(d, g(P_BOX));
     d.soft = true;
-    d.line = std::max(0.0, std::min(1.0, 0.5 + 0.5 * g(P_CREASE)));
-    d.swage = std::max(0.0, std::min(1.0, 0.4 + (g(P_SWAGE) > 0 ? 0.6 : 0.4) * g(P_SWAGE)));
-    d.r_top_f *= 1.0 - 0.25 * d.line; d.r_top_r *= 1.0 - 0.40 * d.line;   // crisper edges of bonnet and tail with it
+    d.line = std::max(0.0, 0.5 + (g(P_CREASE) > 0 ? 1.0 : 0.5) * g(P_CREASE));
+    d.swage = std::max(0.0, 0.4 + (g(P_SWAGE) > 0 ? 1.1 : 0.4) * g(P_SWAGE));
+    d.face = std::max(0.0, 0.5 + 0.5 * g(P_FACE));
+    d.hood_line = std::max(0.0, 0.4 + (g(P_HOOD_LINE) > 0 ? 0.9 : 0.4) * g(P_HOOD_LINE));
+    d.waist = std::max(0.0, d.waist + 0.018 * g(P_SCULPT));
+    d.r_top_f *= 1.0 - 0.25 * std::min(1.0, d.line); d.r_top_r *= 1.0 - 0.40 * std::min(1.0, d.line);   // crisper edges of bonnet and tail with it
     // ridges over the wheels; the ledge under the side glass keeps clear of them
     d.fender_f = std::max(0.0, std::min(0.075, d.fender_f + 0.060 * g(P_FENDER_F)));
     d.fender_r = std::max(0.0, std::min(0.060, d.fender_r + 0.050 * g(P_FENDER_R)));
@@ -911,7 +960,7 @@ bool recipeSlider(int p) {
     return (p >= P_NOSE_H && p <= P_PLAN_TAPER) || recipeOnly(p);
 }
 bool recipeOnly(int p) {
-    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || (p >= P_CREASE && p <= P_NOSE_EDGE);
+    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || (p >= P_CREASE && p < P_COUNT);
 }
 bool recipeSlidersEnabled() {
     static const bool on = [] { const char* e = std::getenv("VG_RECIPE"); return !e || std::strcmp(e, "0") != 0; }();
@@ -1004,7 +1053,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     std::vector<GenPart> skin; std::vector<std::pair<std::string, Part>> trim;
     parallelTasks(recipe ? 2 : 1, [&](int job) {
         if (job == 0) skin = buildExterior(body, hm, B->mats, kLodScale[lod], recipe);
-        else trim = buildTrim(body, hm, s.geti(P_WINDOW_TRIM), matAt, kLodScale[lod]);
+        else trim = buildTrim(body, hm, TrimChoice{s.geti(P_WINDOW_TRIM), s.geti(P_SKIRT), s.geti(P_ARCH_TRIM), s.geti(P_SIDE_STRIP), s.geti(P_FENDER_VENT), s.geti(P_ROOF_RACK)}, matAt, kLodScale[lod]);
     });
     for (auto& t : trim) for (auto& g : skin)
         if (g.name == t.first || (t.first == "Trunk" && (g.name == "Trunk_Lid" || g.name == "Tailgate" || g.name == "Engine_Cover"))) { appendPart(g.mesh, t.second); break; }
@@ -1104,7 +1153,11 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         measureAnchors(*B, lod);
         mark("anchors");
         const KBody& rd = kit.bodies[size_t(std::min<int>(donor, int(kit.bodies.size()) - 1))];
-        B->anchors[A_RIDE_DOWN] = rd.anchors[A_RIDE_DOWN];
+        {   // never lower than what hangs under this very car leaves room for
+            float lowest = 1e9f;
+            for (auto& kp : B->parts) if (kp.category == KC_EXTERIOR && kp.decoded) for (auto& v : kp.decoded->verts) lowest = std::min(lowest, v.pos[1]);
+            B->anchors[A_RIDE_DOWN] = std::max(0.f, std::min(rd.anchors[A_RIDE_DOWN], lowest - 0.052f));
+        }
         B->anchors[A_RIDE_UP] = rd.anchors[A_RIDE_UP];
     } else {
         for (const KPart& p : base.parts) if (!isGeneratedExterior(p)) B->parts.push_back(p);
@@ -1154,7 +1207,7 @@ Dimensions fitDimensions(const Kit& kit, Spec& s, const Dimensions& want) {
         s.set(p, s.get(p) + (target - have) / unit);
     };
     Dimensions m = measureDimensions(kit, s);
-    for (int it = 0; it < 12; ++it) {
+    for (int it = 0; it < 16; ++it) {
         int a = std::min<int>(s.geti(P_BODY), int(kit.bodies.size()) - 1), donor = 0;
         if (a < 0 || a >= ARCHETYPE_COUNT) break;
         const Archetype& base = baseArchetype(a, s, &donor);
@@ -1167,8 +1220,8 @@ Dimensions fitDimensions(const Kit& kit, Spec& s, const Dimensions& want) {
         }
         nudge(P_WHEELBASE, m.wheelbase, want.wheelbase, float(base.WB));
         nudge(P_FRONT_OH, m.frontOverhang, want.frontOverhang, float(base.FOH));
-        nudge(P_WIDTH, m.width, want.width, float(base.W));
-        nudge(P_ROOF, m.height, want.height, float(base.H - base.belt_f_y));
+        nudge(P_WIDTH, m.width, want.width, 1.35f * float(base.W));
+        nudge(P_ROOF, m.height, want.height, 1.35f * float(base.H - base.belt_f_y));
         m = measureDimensions(kit, s);
         nudge(P_REAR_OH, m.length, want.length, float(base.L - base.WB - base.FOH));
         m = measureDimensions(kit, s);

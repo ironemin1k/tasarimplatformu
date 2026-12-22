@@ -49,6 +49,7 @@ struct KWheel {
     float radius, x0, x1;
     std::vector<Material> mats;
     KPart rim;
+    int design = -1;                       // >= 0: built at run time (vk_wheel)
 };
 struct KMod {
     std::string name;

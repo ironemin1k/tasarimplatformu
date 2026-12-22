@@ -376,6 +376,8 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
         if (st == BS::sedan) { S.roof_L[1] += 0.03; S.bl[0] -= 8.0; }
         if (van) { S.bl[0] = 4.0; S.tumble[0] = 4.0; S.roof_L[1] = 0.80; }
         if (pick) { S.bl[0] = 3.0; S.roof_L[1] = 0.36; }
+        if (st == BS::fastback_gt) { S.WB_D[0] = 3.55; S.W_D[0] = 2.42; S.H_D[0] = 1.72; S.L_D[0] = 6.1; S.L_D[1] = 7.9; }
+        if (st == BS::offroad) { S.WB_D[0] = 2.85; S.L_D[0] = 4.45; S.W_D[0] = 2.12; S.H_D[1] = 2.72; S.ws[0] = 11.0; S.bl[0] = 2.0; S.tumble[0] = 5.0; S.FOH_L[0] = 0.135; S.ROH_L[0] = 0.15; S.roof_L[1] = 0.62; }
     }
     const bool gate_style = st == BS::hatch || suv || st == BS::offroad || st == BS::wagon || van;
     if (sweep > 0 && !pick) {   // towards a fastback: a flatter rear screen under a shorter roof
@@ -888,7 +890,23 @@ std::array<double, 2> Body::gate_phis(double gap) const {
     return r;
 }
 
+// the skin breaks at a line and dives behind it, then comes back slowly: light catches the edge
+static double dive(double t, double L) {
+    const double e = 0.0035, u = (0.5 * (t + std::sqrt(t * t + e * e)) - 0.5 * e * std::exp(-std::fabs(t) / e)) / L;
+    return u * std::exp(1.0 - u);
+}
+static double softer(double x) { x = npclip(x, 0.0, 1.0); return x * x * x * (x * (6.0 * x - 15.0) + 10.0); }
+
 // ------------------------------------------------------------------ side chart
+double Body::hood_k(double z) const {
+    if (d.hood_line <= 0.0) return 0.0;
+    const double ze = d.z_nose - d.r_top_f - d.front_rake - 0.03;
+    return d.hood_line * sstep((z - d.z_cowl - 0.03) / 0.22) * sstep((ze - z) / 0.16);
+}
+double Body::hood_x(double z) const {        // in towards the grille
+    const double t = npclip((z - d.z_cowl) / (d.z_nose - d.z_cowl), 0.0, 1.0);
+    return x_sh(z) * (0.70 - 0.24 * t * (0.55 + 0.45 * t));
+}
 double Body::fender_bump(double z) const {
     double y = 0.0;
     if (d.fender_f != 0.0) {
@@ -1009,7 +1027,6 @@ Body::FlankCtx Body::flank(double z) const {
     return c;
 }
 
-static double softer(double x) { x = npclip(x, 0.0, 1.0); return x * x * x * (x * (6.0 * x - 15.0) + 10.0); }
 
 double Body::X_at(const FlankCtx& c, double y) const {
     static const double k009sq = std::pow(0.009, 2.0);  // Python constant 0.009 ** 2
@@ -1037,11 +1054,6 @@ double Body::X_at(const FlankCtx& c, double y) const {
     const double waist = c.waist * (sn * sn);
     const double x = c.w_plan + fl * wy + barrel - waist - ins_b - ins_t - (D.scoop > 0.0 ? scoop_depth(c.z, y) : 0.0);
     if (c.k0 <= 0.0 && c.k1 <= 0.0) return x;
-    // the skin breaks at the line and dives behind it, then comes back slowly: light catches the edge
-    const auto dive = [](double t, double L) {
-        const double e = 0.0035, u = (0.5 * (t + std::sqrt(t * t + e * e)) - 0.5 * e * std::exp(-std::fabs(t) / e)) / L;
-        return u * std::exp(1.0 - u);
-    };
     double cut = 0.0;
     if (c.k0 > 0.0) cut += 0.0125 * c.k0 * dive(ye - crease_off - y, 0.060) * (0.25 + 0.75 * softer(dist / 0.22));
     if (c.k1 > 0.0) cut += 0.0145 * c.k1 * dive(y - c.y1, 0.080) * sstep((ye - crease_off - 0.05 - y) / 0.10);
@@ -1151,6 +1163,7 @@ void Body::zctx_h(double z, bool scalar_call, ZCtx& c) const {
     c.dome = D.hood_dome * (1.0 - 0.90 * sstep(t)) * sstep((z - z_A + 0.10) / 0.30);
     // between separate fenders the hood and the deck stay where they were
     c.valley = (D.fender_f != 0.0 || D.fender_r != 0.0) ? fender_bump(z) * (wh + wd) : 0.0;
+    c.hk = hood_k(z); c.hx = c.hk > 0.0 ? hood_x(z) : 0.0;
     c.xb = c.Pw = c.rf_y = std::numeric_limits<double>::quiet_NaN();
 }
 
@@ -1173,7 +1186,9 @@ double Body::H_at(const ZCtx& c, double x) const {
     double y = c.ye + c.crown * (1.0 - q * q);
     y = y + c.ledge * sstep((c.xsh - x) / 0.036);
     if (c.valley != 0.0) y = y - c.valley * sstep((0.90 - q) / 0.42);
-    return y + c.dome * sstep((c.qd + 0.08 - q) / 0.16);
+    y = y + c.dome * sstep((c.qd + 0.08 - q) / 0.16);
+    if (c.hk > 0.0) y -= 0.0130 * c.hk * dive(x - c.hx, 0.075);
+    return y;
 }
 
 double Body::H(double x, double z) const {
@@ -1538,6 +1553,11 @@ EndChart::EndChart(const Body& body, int sgn_) : b(&body), sgn(sgn_) {
         t_step[0] = D.gate_rear ? 0.31 : 0.37;
         t_step[1] = D.gate_rear ? 0.40 : 0.47;
     }
+    if (D.face > 0.0) {      // a crisp shelf instead of a soft one
+        t_step[1] = t_step[0] + (t_step[1] - t_step[0]) * (1.0 - 0.62 * D.face);
+        step *= 1.0 + 0.55 * D.face;
+        pk_d = (sgn > 0 ? 0.032 : 0.022) * D.face;
+    }
     // the face must stay ahead of the corner start: scale the insets down if the overhang is short
     const double room = std::fabs(z_tip - z_end) - 0.10;
     const double need = r_top + rake + bow + step;
@@ -1555,6 +1575,7 @@ EndChart::EndChart(const Body& body, int sgn_) : b(&body), sgn(sgn_) {
     const double y2 = body.H(0.0, z1 - sgn * 0.02);
     top_slope = std::max(0.0, (y2 - y_top_c) / 0.02);
     has_top_phi = false;
+    pk_h = std::max(0.2, y_top_c - y_bot_c);
     // corner share of the parameter from the geometry at mid height
     const Plan P = plan(0.5);
     const double d0 = P.Pf[0] - P.Ps[0], d1 = P.Pf[1] - P.Ps[1];
@@ -1577,6 +1598,13 @@ EndChart::EndChart(const Body& body, int sgn_) : b(&body), sgn(sgn_) {
     has_top_phi = true;
 }
 
+double EndChart::pocket_x(double tau) const { return b->sh_x.back() * (sgn > 0 ? 0.585 + 0.090 * tau / t_step[0] : 0.60 + 0.05 * tau / t_step[0]); }
+double EndChart::pocket(double x, double phi, double tau) const {
+    if (tau >= t_step[0]) return 0.0;
+    const double xi = pocket_x(tau);
+    if (x <= xi) return 0.0;
+    return pk_d * softer((x - xi) / 0.030) * sstep(phi / (0.80 * phi_c)) * softer((t_step[0] - tau) * pk_h / 0.026) * sstep((tau - 0.02) * pk_h / 0.060);
+}
 double EndChart::y_side(double tau) const { return yl_end + (ye_end - yl_end) * tau; }
 
 double EndChart::zc(double tau) const {
@@ -1650,6 +1678,7 @@ Vec3 EndChart::point_from_plan(double phi, double tau, const Plan& P) const {
         const double w = sstep((tau - t_step[0]) / (t_step[1] - t_step[0]));
         z = z + sgn * prow * w * sstep((0.84 - q) / 0.84);
     }
+    if (pk_d > 0.0) z -= sgn * pocket(x, phi, tau);
     const double bl = sstep(phi / std::max(phi_c, 1e-3));
     const double yb = yl_end * (1.0 - bl) + y_bot_c * bl;
     const double yt = has_top_phi ? np_interp(phi, top_phi_ph, top_phi_y) : ye_end * (1.0 - bl) + y_top_c * bl;

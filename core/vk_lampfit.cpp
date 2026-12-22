@@ -440,6 +440,7 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
     float bx0, bx1, by0, by1;
     if (!SkinGrid::box(bay, bx0, bx1, by0, by1)) return m;
     bx0 = std::max(bx0, lay.grilleEdge + 0.022f);
+    if (std::getenv("DBG_LAMP")) std::fprintf(stderr, "LAMP bay x %.3f..%.3f y %.3f..%.3f grille %.3f\n", bx0, bx1, by0, by1, lay.grilleEdge);
     if (bx1 - bx0 < 0.08f || by1 - by0 < 0.05f) return m;
     // ---- rotation, scale and position
     // the bonnet's edge over the lamp: the upper border of the bay
@@ -488,6 +489,7 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
         }
         if (room < 0.25f) { const float up = room * (room < 0 ? 1.f : lay.snug * std::max(0.f, std::min(1.f, 1.f + std::min(0.f, lay.y)))); m.oy += up; by1 += std::max(0.f, up); }
     }
+    m.oy -= lay.drop;
     m.SkinGrid::build(bay, bx0, bx1, by0, by1, 45, 33);
     auto put = [&](const std::vector<P2>& in) {
         std::vector<P2> o;
@@ -504,7 +506,7 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
 // Cuts the prism over `loops` (car x/y, any orientation) out of the triangles that face `face` (+1 front,
 // -1 back) ahead of zMin. The triangles that the lines touch are replaced by a new band between their
 // outline and the cut. loopZ: height of the old surface at every loop point.
-bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, float zMin, std::vector<std::vector<float>>* loopZ, std::string* err) {
+static bool cutLayer(Part& p, const std::vector<std::vector<P2>>& loops, int face, float zMin, std::vector<std::vector<float>>* loopZ, std::string* err, bool frontOnly) {
     auto fail = [&](const char* m) { if (err) *err = m; return false; };
     static const bool prof = std::getenv("VG_PROF") != nullptr;
     auto tp = std::chrono::high_resolution_clock::now();
@@ -519,7 +521,7 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
     const float eps = 0.0015f;
     bx0 -= eps; bx1 += eps; by0 -= eps; by1 += eps;
     size_t nt = p.indices.size() / 3;
-    std::vector<int> cand, matOf(nt);
+    std::vector<int> cand, behind, matOf(nt);
     for (auto& sm : p.submeshes) for (uint32_t i = 0; i < sm.indexCount; i += 3) matOf[(sm.firstIndex + i) / 3] = sm.material;
     auto V = [&](size_t t, int k) -> const float* { return p.verts[p.indices[3 * t + k]].pos; };
     for (size_t t = 0; t < nt; ++t) {
@@ -534,6 +536,42 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
             if (nz < 0.9f || A2 < -0.0015 * std::sqrt(double(l2))) continue;
         }
         cand.push_back(int(t));
+    }
+    if (frontOnly) {      // the turned-in edge of a panel hangs behind the skin and covers it in this view: only what is seen is cut
+        const int G = 48;
+        const float gx = (bx1 - bx0 + 0.2f) / G, gy = (by1 - by0 + 0.2f) / G;
+        std::vector<std::vector<int>> cells(size_t(G * G));
+        auto cx = [&](float x) { return std::max(0, std::min(G - 1, int((x - bx0 + 0.1f) / gx))); };
+        auto cy = [&](float y) { return std::max(0, std::min(G - 1, int((y - by0 + 0.1f) / gy))); };
+        for (int t : cand) {
+            float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
+            for (int k = 0; k < 3; ++k) { const float* q = V(size_t(t), k); x0 = std::min(x0, q[0]); x1 = std::max(x1, q[0]); y0 = std::min(y0, q[1]); y1 = std::max(y1, q[1]); }
+            for (int i = cx(x0); i <= cx(x1); ++i) for (int j = cy(y0); j <= cy(y1); ++j) cells[size_t(i * G + j)].push_back(t);
+        }
+        auto covered = [&](int t) {
+            const float *a = V(size_t(t), 0), *b = V(size_t(t), 1), *c = V(size_t(t), 2);
+            const P2 m{(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3}; const float z = (a[2] + b[2] + c[2]) / 3;
+            for (int o : cells[size_t(cx(m[0]) * G + cy(m[1]))]) {
+                if (o == t) continue;
+                const float* q[3] = {V(size_t(o), 0), V(size_t(o), 1), V(size_t(o), 2)};
+                const double A = orient({q[0][0], q[0][1]}, {q[1][0], q[1][1]}, {q[2][0], q[2][1]});
+                if (std::fabs(A) < 1e-10) continue;
+                const double u = orient({q[1][0], q[1][1]}, {q[2][0], q[2][1]}, m) / A, v = orient({q[2][0], q[2][1]}, {q[0][0], q[0][1]}, m) / A, w = 1 - u - v;
+                if (u < 0 || v < 0 || w < 0) continue;
+                if (u * q[0][2] + v * q[1][2] + w * q[2][2] - z > 0.0015) return true;      // of the inner faces, too, the one right behind the skin
+            }
+            return false;
+        };
+        std::vector<int> seen;
+        for (int t : cand) {
+            if (!covered(t)) { seen.push_back(t); continue; }
+            for (auto& L : loops) {      // what hangs down behind the opening would show through the lens
+                bool in = false;
+                for (int k = 0; k < 3; ++k) in = in || inside(L, V(size_t(t), k)[0], V(size_t(t), k)[1]);
+                if (in) { behind.push_back(t); break; }
+            }
+        }
+        cand.swap(seen);
     }
     mark("cand");
     if (cand.empty()) return fail("sac bulunamadı");
@@ -597,7 +635,7 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
         std::vector<char> pinch(P.size(), 0); bool any = false;
         for (auto& kv : E) if (!E.count({kv.first.second, kv.first.first})) { auto& v = next[kv.first.first]; v.push_back(kv.first.second); if (v.size() > 1) { pinch[kv.first.first] = 1; any = true; } }
         if (any) {
-            if (round == 8) return fail("kesim çevresi bozuk");
+            if (round == 8) return frontOnly ? fail("kesim çevresi bozuk") : cutLayer(p, loops, face, zMin, loopZ, err, true);
             for (size_t i = 0; i < T.size(); ++i) if (!hit[i]) for (int v : T[i]) if (pinch[v]) hit[i] = 1;
             continue;
         }
@@ -749,6 +787,7 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
     if (placed != rings.size()) return fail("kesim sacla örtüşmüyor");
     // write back
     std::vector<char> gone(nt, 0); int mat = -1;
+    for (int t : behind) gone[size_t(t)] = 1;
     for (size_t i = 0; i < T.size(); ++i) if (hit[i]) { gone[cand[i]] = 1; if (mat < 0) mat = matOf[cand[i]]; }
     uint32_t base = uint32_t(p.verts.size());
     p.verts.insert(p.verts.end(), fresh.begin(), fresh.end());
@@ -775,6 +814,10 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
     mark("write");
     if (prof) std::fprintf(stderr, "        sheet: %zu candidates, %zu loop points\n", T.size(), [&] { size_t n = 0; for (auto& L : loops) n += L.size(); return n; }());
     return true;
+}
+
+bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, float zMin, std::vector<std::vector<float>>* loopZ, std::string* err) {
+    return cutLayer(p, loops, face, zMin, loopZ, err, false);
 }
 
 bool cutBodyForLamp(Part& body, LampMount& m, std::string* err) {

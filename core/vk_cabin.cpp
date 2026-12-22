@@ -1270,7 +1270,7 @@ static void headliner(const CabinPlan& p, Msh& m) {
     auto width = [&](double z) { return np_interp(z, wz, wx); };
     {   // a header that bows forwards at its ends: the cloth ends where the roof does
         double xr = width(z0);
-        for (int j = -nx; j <= nx; ++j) { double x = std::fabs(xr * j / nx), &z = zst[size_t(j + nx)]; while (z < z0 + 0.45 && p.top(x, z) < p.top(x, z + 0.12) - 0.055) z += 0.01; }
+        for (int j = -nx; j <= nx; ++j) { double x = std::fabs(xr * j / nx), &z = zst[size_t(j + nx)]; while (z < z0 + 0.45 && p.top(x, z) < p.top(x, z + 0.12) - (D.soft && D.is_hatch ? 0.020 : 0.055)) z += 0.005; }
     }
     size_t f0 = m.F.size();
     std::vector<double> xr(size_t(nz + 1)); for (int i = 0; i <= nz; ++i) xr[size_t(i)] = width(z0 + (z1 - z0) * i / nz);

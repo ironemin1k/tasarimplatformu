@@ -42,7 +42,8 @@ struct Msh {
     void tri(int a, int b, int c, int m) { if (m >= 0 && a != b && b != c && a != c) { F.push_back({a, b, c}); M.push_back(m); } }
     void quad(int a, int b, int c, int d, int m) {   // split along the shorter diagonal
         V e = P[size_t(a)] - P[size_t(c)], g = P[size_t(b)] - P[size_t(d)];
-        if (dot(e, e) <= dot(g, g)) { tri(a, b, c, m); tri(a, c, d, m); } else { tri(a, b, d, m); tri(b, c, d, m); }
+        if (dot(e, e) <= dot(g, g) * (1 + 1e-7)) {   // equal ones always the same way: no streaks on turned parts
+            tri(a, b, c, m); tri(a, c, d, m); } else { tri(a, b, d, m); tri(b, c, d, m); }
     }
     void add(const Msh& o) {
         int b = int(P.size());

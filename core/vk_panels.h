@@ -40,6 +40,7 @@ struct SeamPlan {
     float inZ = 0, inY = 0, xLamp = 0;    // how far the lower lamp corner is moved into the opening, from its inner end xLamp outwards
     float ry0 = 0, rz0 = 0, ry1 = 0, rz1 = 0;   // rear: arch, corner of the tail
     PanelSeams s;
+    float xFlat = -1;                        // flat nose: under the lamp the fender's seam runs straight down at this |x| (-1: follows the line)
 };
 // `lampLoops`: opening of the left headlamp (car x/y/z points), may be empty; yLow: lowest point of lamps and grille
 SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array<float, 3>>>& lampLoops, float yLow, bool band);
