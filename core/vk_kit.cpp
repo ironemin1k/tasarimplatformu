@@ -837,6 +837,12 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 vgMark(lampTries ? "lampcut (retried)" : "lampcut");
                 if (!lamp.ok) errs = why;
             }
+            if (grille.ok && B.seams.ok) {      // the fenders' inner seam (vk_panels) may not run through the grille: a wide one gets narrower
+                const PanelSeams& S = B.seams; const float hx = S.hoodRear[0], hk = (hx - 0.38f) / 0.90f;
+                const float lim = std::max(0.25f, hx - 0.08f - hk * (S.hoodFront[2] - S.hoodRear[2])) - 0.016f;
+                auto wide = [&] { float w = 0; for (auto& L : grille.cut) for (auto& q : L) w = std::max(w, std::fabs(q[0])); return w; };
+                for (int tries = 0; grille.ok && wide() > lim && tries < 24; ++tries) { grilleShrink *= std::max(0.90f, lim / wide()); remountGrille(); }
+            }
             if (grille.ok) {
                 std::string why;
                 for (int tries = 0; !cutBodyForGrille(p, grille, &why) && tries < 6; ++tries) { grilleShrink *= 0.987f; remountGrille(); }
@@ -879,7 +885,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 FasciaFit fr;
                 fr.guide = &B.endR; fr.lod = opt.lod; fr.size = s.get(P_DIFFUSER); fr.work = ff.work; fr.plate = s.geti(P_PLATE) <= 1;
                 fr.yTopCentre = fr.yTopSide = plan.ry1 - 0.028f; fr.yCover = plan.ry1;
-                for (const KPart& kp : B.parts) if (kp.category == KC_UNDERBODY) {
+                for (const KPart& kp : B.parts) if (kp.category == KC_UNDERBODY || kp.category == KC_INTERIOR) {      // the load bed and the boot floor stand behind a cover too
                     Part u; if (!meshOf(kp, u)) continue;
                     for (size_t i = 0; i + 2 < u.indices.size(); i += 3) {
                         float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};

@@ -522,6 +522,7 @@ void covers(const Bay& B, const Lid& lid, Msh& m) {
     auto on = [&](double x, double z, double h) { return V{x, B.top(x, z) - depth(x, z) + h, z}; };
     for (int i = -2; i <= 2; ++i) for (int r = 0; r < 2; ++r) {      // push clips
         double x = 0.17 * i, z = r ? lid.zf(x) - (B.d.form ? std::max(front, 0.10 * ramp(B.t.lx - 0.10, B.t.lx - 0.02, std::fabs(x))) + 0.022 : 0.035) : zr + 0.022; if (z < zr + 0.01) continue;
+        if (std::fabs(x) > std::max(B.t.lx, 0.26) && z > B.t.lz - 0.06) continue;      // none over the headlamps' pockets
         plate(m, [=](double a, double c, double h) { return on(x + a, z + c, h); }, circle(0.0085, 14), -0.001, 0.0030, 0.0015, 1, B.m.rubber, B.m.rubber);
     }
     const double zc = 0.5 * (zr + zEnd - 0.01);

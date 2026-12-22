@@ -1470,6 +1470,7 @@ static void lining(const CabinPlan& p, Msh& m) {
         if (l == LB_BODY) {
             V c = (h.P[size_t(q[0])] + h.P[size_t(q[1])] + h.P[size_t(q[2])]) * (1.0 / 3);
             if (c.z < zr || c.z > p.zCowl + 0.06 || c.y < (p.van ? D.y_sill + 0.02 : p.yFloor - 0.06)) continue;
+            if (c.z < p.zFloorR - 0.04 && c.z < D.z_tail + 0.32 && c.y < p.yFloor + 0.16) continue;      // low by the tail it would only meet the rear bumper's pockets
             bool up = c.y > p.b.y_e(c.z) - 0.01;
             if (c.z > p.zCowl + (up ? 0.02 : 0.10) && (!up || c.y < D.y_cowl + 0.03)) continue;
             if (up && c.x < 0.42 && c.z < D.z_hdr - 0.05 && c.z > D.z_rhdr + 0.05) continue;                 // behind the headliner

@@ -5,6 +5,7 @@
 // patterns are clipped to the inside of the frame. Built at final size, then laid on the skin like the lamps.
 #include "vk_openings.h"
 #include <algorithm>
+#include <map>
 #include <cmath>
 #include <cstring>
 #include <functional>
@@ -372,6 +373,7 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
     std::vector<size_t> rimAt;
     struct Deep { size_t from, to; float depth, low; const Opening* o; };      // the back of each pocket
     std::vector<Deep> deeps;
+    std::vector<std::pair<size_t, size_t>> slats;      // pattern vertices that are bars, mesh or fins (no lamp, no lens)
     const float floorEdge = m.exactGrid ? 0.020f : (m.lod >= 2 ? 0.09f : 0.05f);      // bumpers have steps in the skin
     for (size_t l = 0; l < m.open.size(); ++l) {
         const Opening& d = m.open[l];
@@ -405,6 +407,7 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
                              {g + 0.86 * fw, 0.0020 - 0.62 * (up + 0.002), fm}, {g + fw, 0.0026, base0}, {g + fw, bk2, base0}}, -1);
         const size_t from = pat.p.verts.size();
         pattern(pat, d, R, m.lod);
+        if (d.pattern != PT_FOG && d.pattern != PT_REFLECTOR) slats.push_back({from, pat.p.verts.size()});
         float deep = 0; for (size_t i = from; i < pat.p.verts.size(); ++i) deep = std::max(deep, -pat.p.verts[i].pos[2]);
         if (deep > d.depth - 0.003f) {       // a shallow pocket: the whole pattern gets flatter and stays in front of the floor
             const float k = (d.depth - 0.003f) / deep;
@@ -421,6 +424,7 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
             for (uint32_t i = 0; i < uint32_t(N); ++i) { const uint32_t b = base + 2 * i; M.tri(mat, b, b + 1, b + 2); if (k < 3) M.tri(mat, b + 1, b + 3, b + 2); }
         }
     }
+    std::map<std::pair<int, int>, std::vector<float>> floorAt;      // how far forward the pockets' floors come, per 2 cm cell
     for (int k = 0; k < 5; ++k) {
         Mesher& M = k == 0 ? bay : k == 1 ? frame : k == 2 ? pat : hidden[k - 3];
         if (M.p.verts.empty()) continue;
@@ -442,6 +446,14 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
             v.pos[1] = Y; v.pos[2] += z; for (int c = 0; c < 3; ++c) v.nrm[c] = n[c] / l;
         }
         if (k == 0) for (size_t l = 0; l < rimAt.size(); ++l) for (size_t i = 0; i < m.rimZ[l].size(); ++i) p.verts[rimAt[l] + i].pos[2] = m.rimZ[l][i];   // exactly on the cut edge
+        if (k == 0 && m.exactGrid) for (auto& q : deeps) for (size_t i = q.from; i < q.to; ++i) if (q.o->pattern != PT_PIPE) {      // the floors, for the pattern below
+            const auto& v = p.verts[i]; floorAt[{int(std::floor(v.pos[0] / 0.02f)), int(std::floor(v.pos[1] / 0.02f))}].push_back(v.pos[2]);
+        }
+        if (k == 2 && !floorAt.empty()) for (auto& r : slats) for (size_t i = r.first; i < r.second; ++i) {      // over a curved corner the floor's straight edges can come up to the slats: they stay in front
+            auto& v = p.verts[i]; const int cx = int(std::floor(v.pos[0] / 0.02f)), cy = int(std::floor(v.pos[1] / 0.02f)); float top = -1e9f;
+            for (int a = -1; a <= 1; ++a) for (int b = -1; b <= 1; ++b) { auto it = floorAt.find({cx + a, cy + b}); if (it != floorAt.end()) for (float z : it->second) top = std::max(top, z); }
+            if (top > -1e8f) v.pos[2] = std::max(v.pos[2], top + 0.003f);
+        }
         out.push_back(std::move(p));
     }
 }

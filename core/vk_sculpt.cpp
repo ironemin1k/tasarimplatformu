@@ -172,7 +172,8 @@ static void pressPart(Part& sheet, const std::vector<Pressing>& P, int lod, floa
                 const uint64_t key = ek(a, b); if (const uint32_t* it = half.find(key)) return *it;
                 uint32_t id = whole; const float *A = V[a].pos, *C = V[b].pos, dx = A[ax] - C[ax], dy = A[1] - C[1], dz = A[out_] - C[out_], l = std::sqrt(dx * dx + dy * dy);
                 const float hi = std::max(s[a], s[b]), lo = std::min(s[a], s[b]);
-                if (l > 0.0020f && l * l > 0.09f * (l * l + dz * dz) && !off(V[a]) && !off(V[b]) && lo - 0.5f * l < e && hi + 0.5f * l > -w - eb) {      // reaches the wall
+                const float bend = V[a].nrm[0] * V[b].nrm[0] + V[a].nrm[1] * V[b].nrm[1] + V[a].nrm[2] * V[b].nrm[2];      // across a fold a straight midpoint leaves the sheet
+                if (bend > 0.5f && l > 0.0020f && l * l > 0.09f * (l * l + dz * dz) && !off(V[a]) && !off(V[b]) && lo - 0.5f * l < e && hi + 0.5f * l > -w - eb) {      // reaches the wall
                     const float x = ax ? 0.5f * (A[2] + C[2]) : std::fabs(0.5f * (A[0] + C[0])), y = 0.5f * (A[1] + C[1]), m = z.dist(x, y, far);
                     if (deep ? std::fabs(z.depthAt(m, x, y) - 0.5f * (q[a] + q[b])) > kDepth[lv] : (l > std::max(kLong[lv], 0.34f * w) || std::fabs(m - 0.5f * (s[a] + s[b])) > kLine[lv])) {
                         id = between(a, b, 0.5f); s.push_back(m); if (deep) q.push_back(z.depthAt(m, x, y));
