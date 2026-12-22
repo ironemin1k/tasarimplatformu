@@ -778,7 +778,7 @@ TubDims engineTub(const Ctx& c) {
         }
     double lamp[2] = {lx - 0.03, lz - 0.30};
     // the bonnet's rear corners run back beside the windscreen: the bay itself starts at the scuttle, ahead of the cabin
-    double za = c.d.soft ? std::max(qmin + 0.02, std::min(c.d.z_cowl + 0.015, qmax - 0.45)) : qmin + 0.02;
+    double za = c.d.soft ? std::max(qmin + 0.02, std::min(c.d.z_cowl + 0.015, qmax - 0.16)) : qmin + 0.02;
     return tubDims(c, za, qmax - 0.04, c.d.y_sill + 0.10, lamp);
 }
 

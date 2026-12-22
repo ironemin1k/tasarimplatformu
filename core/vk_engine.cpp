@@ -306,9 +306,9 @@ void covers(const Bay& B, const Lid& lid, Msh& m) {
         sheet(m, 2 * k + 1, 2, [&](int i, int j) { double x = xw * (double(i) / k - 1), z = B.t.za - 0.004; return V{x, j ? std::max(B.t.ytop - 0.012, B.top(x, std::max(z, lid.zb(x) + 0.01)) - 0.038) : B.t.ytop - 0.016, z}; }, [&](int, int) { return P; });
         m.towards(f0, {0, 0, 1});
     }
-    const double zr = B.z(B.len) - 0.012, ze = std::min(B.t.zb - 0.01, B.t.lz - 0.01) - 0.012, zEnd = lid.zf(0) - 0.012;
+    const double zr = std::max(B.z(B.len) - 0.012, B.t.za + 0.10), ze = std::min(B.t.zb - 0.01, B.t.lz - 0.01) - 0.012, zEnd = lid.zf(0) - 0.012;
     if (zEnd - zr < 0.03) return;
-    const double zs = std::min(ze, zr - 0.03);
+    const double zs = std::max(B.t.za + 0.076, std::min(ze, zr - 0.03));
     std::vector<double> rows; { int a = B.n(9, 3), b = B.n(9, 3); for (int i = 0; i < a; ++i) rows.push_back(mix(zs, zr, double(i) / a)); for (int i = 0; i <= b; ++i) rows.push_back(mix(zr, zEnd, double(i) / b)); }
     const int nA = B.n(9, 3), nB = B.n(20, 6), nz = int(rows.size());
     auto inner = [&](double z) { double x = z < B.t.lz - 0.006 ? xw : std::min(xw, B.t.lx); return std::min(x - 0.006, side(z) - 0.02); };
