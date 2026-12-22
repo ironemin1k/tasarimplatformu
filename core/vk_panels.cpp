@@ -430,7 +430,7 @@ Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, i
         if (end) continue;
         // ---- radiator pack behind the beam, held by a frame
         g.at(1, 0.5f, a, n);
-        double zr = a[2] - 0.224, y0 = yb + 0.05, y1 = std::min(double(s.hoodFront[1]), yt) - 0.10, xr = 0.335;      // clear of a large lamp pushed all the way in
+        double zr = a[2] - 0.224, y0 = yb + 0.05, y1 = std::min(double(s.hoodFront[1]), yt) - 0.10, xr = std::min(0.335, std::max(0.24, 0.42 * double(F.P[size_t(F.np / 2)][0])));      // clear of a large lamp pushed all the way in
         for (float phi = 1; phi >= 0; phi -= 0.02f) for (double yy : {y0 - 0.01, y0 + 0.03, y1 + 0.01}) {
             float c[3], d[3]; g.at(phi, float(std::max(0.0, std::min(1.0, (yy - yb) / (yt - yb)))), c, d);
             if (c[0] < xr + 0.025) zr = std::min(zr, double(c[2]) - 0.060);
@@ -441,7 +441,7 @@ Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, i
             for (int i = 0; i < fins; ++i) { double yy = y0 + 0.02 + (y1 - y0 - 0.04) * (i + 0.5) / fins; box(alu, {-xr + 0.045, yy - 0.0022, zr - 0.002}, {xr - 0.045, yy + 0.0022, zr + 0.004}); }
             for (double sx : {-1.0, 1.0}) box(alu, {sx * (xr - 0.022) - 0.020, y0 + 0.004, zr - 0.050}, {sx * (xr - 0.022) + 0.020, y1 - 0.004, zr + 0.010});
         }
-        beam(g, 1, 0.66f, y1 + 0.02, 0.150, {{0, -0.016}, {0, 0.012}, {0.050, 0.016}, {0.050, -0.016}}, black);
+        beam(g, 1, 0.80f, y1 + 0.02, 0.150, {{0, -0.016}, {0, 0.012}, {0.050, 0.016}, {0.050, -0.016}}, black);
     }
     Part p; p.name = "Crash_Structure"; p.kind = PK_STATIC; B.finish(p);
     return p;

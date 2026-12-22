@@ -573,8 +573,13 @@ static void tabStart() {
                [](int i) { return std::string(kitBodyName(*A.kit, i)); }, [](int i) { return std::string(kitBodyDesc(*A.kit, i)); },
                [](int i) { A.design = -1; chooseDesign(factorySpec(*A.kit,i)); });
     if (gRuntimeBody) {
+        sectionTitle("Gövde kalıbı", "Yandan görünüşü, planı, burnu, kuyruğu ve camlarıyla çizilmiş gövde. İkinci kalıbı karıştırarak kendi hattını bul; oran sürgüleri ikisinin üstünde çalışır.");
+        paramChips(P_FORM);
+        if (A.spec.geti(P_FORM)) { paramChips(P_FORM_B); if (A.spec.geti(P_FORM_B)) paramSlider(P_FORM_MIX); }
         sectionTitle("Gövde Tipi", "Seçtiğin arketipin malzemesi ve parçaları kalır; oranlar, kapılar, bagaj ve kabin bu araç sınıfına göre yeniden kurulur.");
+        const int styleWas = A.spec.geti(P_STYLE);
         paramChips(P_STYLE);
+        if (A.spec.geti(P_STYLE) != styleWas && A.spec.geti(P_FORM)) { A.spec.seti(P_FORM, 0); changed(); }      // a form brings its own style: choosing one by hand leaves the form
         paramChips(P_DOORS);
     }
 }

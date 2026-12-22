@@ -85,7 +85,7 @@ vec3 envStudio(vec3 d) {
         float ax = abs(p.x), az = abs(p.z);
         float m = smoothstep(1.95, 1.35, ax) * smoothstep(4.8, 3.2, az);
         float tube = smoothstep(0.16, 0.05, abs(ax - 1.15)) * smoothstep(4.6, 4.0, az);   // two light tubes: the thin lines on hood and roof
-        vec3 c = vec3(1.0, 0.985, 0.965) * (m * mix(0.75, 1.30, smoothstep(0.0, 1.4, ax)) + 7.0 * tube);
+        vec3 c = vec3(1.0, 0.985, 0.965) * (m * mix(0.60, 0.90, smoothstep(0.0, 1.4, ax)) + 5.0 * tube);
         return c + vec3(0.10, 0.10, 0.105) * exp(-max(ax - 1.6, 0.0) * 0.9) + 0.015;
     }
     // Side walls: dark at the floor, a wash that grows with height and ends in a long bright strip with a
@@ -94,8 +94,8 @@ vec3 envStudio(vec3 d) {
     float wash = smoothstep(0.15, 1.9, y); wash *= wash;
     float strip = smoothstep(1.55, 2.15, y) * smoothstep(2.50, 2.34, y), above = smoothstep(2.3, 2.5, y) * smoothstep(5.2, 2.4, y);
     vec3 tint = k == t.x ? vec3(0.95, 0.975, 1.0) : (p.z > 0.0 ? vec3(1.0, 0.965, 0.92) : vec3(0.88, 0.94, 1.0));
-    float amp = k == t.x ? 1.0 : 0.62;
-    return 0.022 + tint * amp * side * (0.70 * wash * (1.0 - above) + 8.0 * strip + 0.16 * above);
+    float amp = k == t.x ? 1.0 : 0.30;   // no light strip on the end walls: a bonnet seen from the front mirrors them at a flat angle and turned white
+    return 0.022 + tint * amp * side * (0.70 * wash * (1.0 - above) + (k == t.x ? 7.5 : 0.0) * strip + 0.16 * above);
 }
 // what the camera sees behind the car: a dark cove with a glow that stays behind the subject
 vec3 studioBackdrop(vec3 d, vec3 view) {

@@ -493,7 +493,7 @@ void covers(const Bay& B, const Lid& lid, Msh& m) {
         sheet(m, 2 * k + 1, 2, [&](int i, int j) { double x = xw * (double(i) / k - 1), z = B.t.za - 0.004; return V{x, j ? std::max(B.t.ytop - 0.012, B.top(x, std::max(z, lid.zb(x) + 0.01)) - 0.038) : B.t.ytop - 0.016, z}; }, [&](int, int) { return P; });
         m.towards(f0, {0, 0, 1});
     }
-    const double zr = std::max(B.z(B.len) - 0.012, B.t.za + 0.10), ze = std::min(B.t.zb - 0.01, B.t.lz - 0.01) - 0.012, zEnd = lid.zf(0) - 0.012;
+    const double zr = std::max(B.z(B.len) - 0.012, B.t.za + 0.10), ze = std::min(B.t.zb - 0.01, B.t.lz - 0.01) - 0.012, front = B.d.form ? 0.012 + 0.105 * ramp(0.6, 0.9, B.d.nose_edge) : 0.012, zEnd = lid.zf(0) - front;      // behind a grille that reaches up to the bonnet
     if (zEnd - zr < 0.03) return;
     const double zs = std::max(B.t.za + 0.076, std::min(ze, zr - 0.03));
     std::vector<double> rows; { int a = B.n(9, 3), b = B.n(9, 3); for (int i = 0; i < a; ++i) rows.push_back(mix(zs, zr, double(i) / a)); for (int i = 0; i <= b; ++i) rows.push_back(mix(zr, zEnd, double(i) / b)); }
@@ -507,7 +507,7 @@ void covers(const Bay& B, const Lid& lid, Msh& m) {
     };
     auto at = [&](int i, double z) {
         double xi = inner(z), xo = side(z), x = i < nA ? mix(-xo, -xi, double(i) / nA) : i <= nA + nB ? mix(-xi, xi, double(i - nA) / nB) : mix(xi, xo, double(i - nA - nB) / nA);
-        z = std::min(z, lid.zf(x) - 0.010); return V{x, B.top(x, z) - depth(x, z), z};
+        z = std::min(z, lid.zf(x) - (B.d.form ? std::max(front, 0.10 * ramp(B.t.lx - 0.10, B.t.lx - 0.02, std::fabs(x))) : front) + 0.002); return V{x, B.top(x, z) - depth(x, z), z};
     };
     const int nx = 2 * nA + nB + 1;
     for (int k = 0; k < 2; ++k) {
@@ -521,7 +521,7 @@ void covers(const Bay& B, const Lid& lid, Msh& m) {
     if (!B.fine) return;
     auto on = [&](double x, double z, double h) { return V{x, B.top(x, z) - depth(x, z) + h, z}; };
     for (int i = -2; i <= 2; ++i) for (int r = 0; r < 2; ++r) {      // push clips
-        double x = 0.17 * i, z = r ? lid.zf(x) - 0.035 : zr + 0.022; if (z < zr + 0.01) continue;
+        double x = 0.17 * i, z = r ? lid.zf(x) - (B.d.form ? std::max(front, 0.10 * ramp(B.t.lx - 0.10, B.t.lx - 0.02, std::fabs(x))) + 0.022 : 0.035) : zr + 0.022; if (z < zr + 0.01) continue;
         plate(m, [=](double a, double c, double h) { return on(x + a, z + c, h); }, circle(0.0085, 14), -0.001, 0.0030, 0.0015, 1, B.m.rubber, B.m.rubber);
     }
     const double zc = 0.5 * (zr + zEnd - 0.01);
