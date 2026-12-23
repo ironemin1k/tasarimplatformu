@@ -1,8 +1,10 @@
 // isect_kit - counts parts passing through each other in assembled cars:
 // factory look, extreme proportions and every rim design on every body.
 //   isect_kit <kit.vkit> [body] [--visible]
+//   isect_kit <kit.vkit> --lamps [lamp.vfar]    mounted lamps on baked and generated bodies
 //   isect_kit <kit.vkit> <car.vveh> [...]     the generated body of saved cars: every pair that can be seen crossing
 #include "../core/vehgen.h"
+#include "../core/vk_lampfit.h"
 #include "isect.h"
 #include <cstdio>
 #include <cstring>
@@ -14,7 +16,7 @@
 #include <cstdlib>
 using namespace vg;
 
-static isect::Soup soupOf(const VehicleMesh& m) {
+static isect::Soup soupOf(const VehicleMesh& m, float minZ = -1.e9f) {
     isect::Soup soup;
     auto add = [&](const Part& p, bool mir, const float* off, const std::string& tag) {
         for (auto& sm : p.submeshes) {
@@ -26,7 +28,7 @@ static isect::Soup soupOf(const VehicleMesh& m) {
                     t.v[k] = {mir ? -v.pos[0] : v.pos[0], v.pos[1], v.pos[2]};
                     if (off) { t.v[k].x += off[0]; t.v[k].y += off[1]; t.v[k].z += off[2]; }
                 }
-                soup.tris.push_back(t);
+                if (std::max({t.v[0].z,t.v[1].z,t.v[2].z})>=minZ) soup.tris.push_back(t);
             }
         }
     };
@@ -77,11 +79,149 @@ static Count measure(const Kit& kit, const Spec& s, bool vis, bool runtime = fal
     return c;
 }
 
+// Check actual installed LOD0 meshes. Unlike the visibility diagnostic this
+// must also catch missing optics, missed cuts and hidden penetrations.
+static bool checkMount(const Kit& kit, const Spec& spec, bool generated, const LampBuild& src) {
+    GenOptions opt;
+    opt.runtimeBody = generated;
+    opt.lod = 0;
+    std::string error;
+    opt.lampError = &error;
+    VehicleMesh m = assemble(kit, spec, opt);
+    if (!error.empty()) { std::printf("  mount error: %s\n",error.c_str()); return false; }
+    std::map<std::string,const Part*> parts;
+    for (const auto& p:m.parts) parts.emplace(p.name,&p);
+
+    // Every workshop part must occur on both sides. Compare actual indices
+    // and winding too: a reflected position with the old winding disappears
+    // with back-face culling. LOD0 keeps the workshop's original vertex order.
+    const Part *pocket=nullptr, *left=nullptr, *right=nullptr;
+    std::set<std::string> lampNames;
+    float mirror=0, gap=0, minZ=1.e9f;
+    size_t rimPoints=0;
+    for (const Part& p:src.mesh.parts) {
+        std::string other=p.name;
+        if (other.size()<2 || other.substr(other.size()-2)!="_L") return false;
+        other.back()='R';
+        lampNames.insert(p.name); lampNames.insert(other);
+        const auto *a=parts[p.name], *b=parts[other];
+        if (!a || !b || a->indices.empty() || a->indices.size()!=b->indices.size() ||
+            a->verts.size()!=b->verts.size() || a->verts.size()!=p.verts.size()) {
+            std::printf("  missing or changed geometry: %s\n",p.name.c_str());
+            return false;
+        }
+        for (size_t i=0; i<a->verts.size(); ++i) {
+            const auto &u=a->verts[i], &v=b->verts[i];
+            minZ=std::min({minZ,u.pos[2],v.pos[2]});
+            if (!(u.pos[0]>0 && v.pos[0]<0)) return false;
+            mirror=std::max(mirror,std::hypot(u.pos[0]+v.pos[0],u.pos[1]-v.pos[1],u.pos[2]-v.pos[2]));
+        }
+        for (size_t i=0; i<a->indices.size(); i+=3) {
+            if (a->indices[i]!=b->indices[i] || a->indices[i+1]!=b->indices[i+2] || a->indices[i+2]!=b->indices[i+1]) {
+                std::printf("  winding: %s\n",p.name.c_str()); return false;
+            }
+        }
+        if (p.name=="Bay_Headlamp_L") { pocket=&p; left=a; right=b; }
+    }
+    if (!pocket || src.cutLines.empty()) return false;
+
+    // Locate the workshop rim vertices by their original cut-line positions.
+    // Check both installed copies against referenced vertices of the painted
+    // exterior, including panels split off after the cut.
+    std::vector<const float*> skin;
+    for (const auto& p:m.parts) if (!lampNames.count(p.name)) {
+        for (auto& sm:p.submeshes) if (m.materials[sm.material].flags & MF_PAINT)
+            for (uint32_t j=0; j<sm.indexCount; ++j)
+                skin.push_back(p.verts[p.indices[sm.firstIndex+j]].pos);
+    }
+    std::sort(skin.begin(),skin.end(),[](auto a,auto b){return a[0]<b[0];});
+    for (auto& loop:src.cutLines) for (auto& q:loop) {
+        size_t i=0;
+        while (i<pocket->verts.size()) {
+            const float* v=pocket->verts[i].pos;
+            if (std::hypot(v[0]-q[0],v[1]-q[1],v[2]-q[2])<1e-5f) break;
+            ++i;
+        }
+        if (i==pocket->verts.size()) { std::puts("  missing cut vertex"); return false; }
+        for (auto p:{left,right}) {
+            const float* v=p->verts[i].pos;
+            float best=1.f;
+            auto it=std::lower_bound(skin.begin(),skin.end(),v[0]-0.001f,
+                [](const float* pos,float x){return pos[0]<x;});
+            for (; it!=skin.end() && (*it)[0]<=v[0]+0.001f; ++it) {
+                const auto u=*it;
+                best=std::min(best,std::hypot(v[0]-u[0],v[1]-u[1],v[2]-u[2]));
+            }
+            // If the aperture is broken, the closest point may be
+            // outside the 1 mm search slab. Report a true 3D distance.
+            if (best>0.001f) for (auto u:skin)
+                best=std::min(best,std::hypot(v[0]-u[0],v[1]-u[1],v[2]-u[2]));
+            gap=std::max(gap,best);
+            ++rimPoints;
+        }
+    }
+    // Include hidden hardware. Only triangles wholly behind both lights
+    // can be discarded. Coalesce materials per part as lamptest does.
+    auto soup=soupOf(m,minZ-0.001f);
+    std::vector<int> ids;
+    std::map<std::string,int> unique;
+    for (auto& name:soup.names) {
+        auto part=name.substr(0,name.find('/'));
+        ids.push_back(unique.emplace(part,int(ids.size())).first->second);
+        name=part;
+    }
+    for (auto& t:soup.tris) t.obj=ids[t.obj];
+    auto result=isect::count(soup,0.009f,0.0002f,false);
+    size_t crosses=0;
+    for (auto& hit:result.byPair) {
+        auto& a=soup.names[hit.first.first]; auto& b=soup.names[hit.first.second];
+        if (lampNames.count(a) || lampNames.count(b)) {
+            std::printf("  %s x %s: %zu\n",a.c_str(),b.c_str(),hit.second);
+            crosses+=hit.second;
+        }
+    }
+    std::printf("  pairs=%zu rim_points=%zu max_gap_mm=%.5f max_mirror_mm=%.5f crossings=%zu\n",
+                src.mesh.parts.size(),rimPoints,gap*1000,mirror*1000,crosses);
+    return rimPoints>0 && gap<=0.0001f && mirror<=0.0001f && crosses==0;
+}
+
+static int checkLamps(const Kit& kit, const char* path) {
+    LampSpec lamp=lampTemplate(6);
+    std::string err;
+    if (path && !loadLampFile(path,lamp,&err)) { std::fprintf(stderr,"%s\n",err.c_str()); return 2; }
+    const auto bytes=saveLamp(lamp);
+    // Use precisely the quantised input that a saved car will load.
+    if (!loadLamp(bytes.data(),bytes.size(),lamp,&err)) return 2;
+    LampBuild source;
+    if (!buildLamp(lamp,source,&err)) { std::fprintf(stderr,"%s\n",err.c_str()); return 2; }
+    int total=0, failed=0;
+    auto test=[&](Spec s,bool generated) {
+        s.lamp=bytes;
+        const bool swapped=selectHeadlamp(s,lampTemplateCount());
+        std::printf("%s %s%s\n",generated?"generated":"kit",s.name,swapped?" (separate grille)":"");
+        ++total;
+        if (!checkMount(kit,s,generated,source)) { ++failed; std::puts("  FAILED"); }
+        std::fflush(stdout);
+    };
+    for (int b=0;b<kitBodyCount(kit);++b) {
+        test(factorySpec(kit,b),false);
+        test(factorySpec(kit,b),true);
+    }
+    for (int i=0;i<designCount();++i) {
+        auto s=designSpec(kit,i);
+        if (grilleHidesLamps(s.geti(P_GRILLE))) test(s,true);
+    }
+    std::printf("lamp mounts: %d cars, %d failed\n",total,failed);
+    return total && !failed ? 0 : 1;
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return 1;
     std::string err;
     auto kit = loadKitFile(argv[1], &err);
     if (!kit) { std::printf("%s\n", err.c_str()); return 1; }
+    if (argc>2 && !std::strcmp(argv[2],"--lamps"))
+        return checkLamps(*kit,argc>3 ? argv[3] : nullptr);
     bool vis = false; int only = -1;
     if (argc > 2 && std::strstr(argv[2], ".vveh")) {
         for (int i = 2; i < argc; ++i) {

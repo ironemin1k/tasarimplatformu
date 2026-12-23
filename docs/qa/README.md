@@ -257,7 +257,7 @@ Windows, MSVC, CMake ve Vulkan geliştirme dosyalarıyla proje kökünde çalı�
 
 ```powershell
 cmake -S . -B build -DVG_BUILD_VULKAN_SAMPLE=ON -DVG_BUILD_KIT_TOOLS=ON -DBUILD_TESTING=ON
-cmake --build build --config Release --target AracStudyosu roadtest classtest damagetest lamptest vulkan_sample
+cmake --build build --config Release --target AracStudyosu roadtest classtest damagetest lamptest isect_kit vulkan_sample
 ./tools/validate_designs.ps1
 ```
 

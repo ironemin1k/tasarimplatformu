@@ -91,6 +91,9 @@ int lampTemplateCount();
 const char* lampTemplateName(int i);
 const char* lampTemplateDesc(int i);
 LampSpec lampTemplate(int i);
+// Explicit editor action only. Returns true if the full-width grille with
+// built-in lights had to give way to a grille with separate lamp openings.
+bool selectHeadlamp(Spec& car, int choice);
 
 // .vfar: "VFAR" ver, family, shape, overall settings, points, groups, name, crc16
 std::vector<uint8_t> saveLamp(const LampSpec& s);

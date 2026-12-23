@@ -174,7 +174,7 @@ Sütun, ön cam ve kapı üstü birleşimlerinde görülen tırtıkların iki ne
 | Sekme | Ne yapar |
 |---|---|
 | **Gövde** | 9 Valtorre: Sferza, Gemma, Ondina, Lucerna, Solenne, Sovrana, Rocca, Corteo, Strale; gövde tarzı, kapı sayısı; rastgele araç |
-| **Parçalar** | Far (13 şablon ya da atölyede çizilen far), 18 ızgara, ön ve arka tampon, stop, kaput, spoyler, ayna; far ve ızgaranın boyu, yüksekliği, açıklığı, eğimi |
+| **Parçalar** | Far (17 şablon ya da atölyede çizilen far), 26 ızgara, ön ve arka tampon, stop, kaput, spoyler, ayna; far ve ızgaranın boyu, yüksekliği, açıklığı, eğimi |
 | **Bölgeler** | Araca tıkla: o bölge turuncu yanar, sürgüleri açılır. 12 bölge, her birinin kendi sürgüleri; "bu bölgeyi fabrika hâline döndür" |
 | **Oranlar** | "Hızlı oran" düğmeleri (Sportiflik, Boy, Arazi duruşu, Kabin) ve ön çıkıntı, dingil, arka çıkıntı, genişlik, tavan, yerden yükseklik sürgüleri; karakter sürgüleri; santimle "Ölçüyle kur" |
 | **Tekerlek** | 12 jant (görselli), jant çapı (lastik dış çapı aynı kalır), dışa açıklık, jant ve kaliper rengi |
@@ -190,7 +190,7 @@ Alt çubuk: Stüdyo / Açık hava / Gece ışığı, farlar, fren lambası, kap�
 
 Stüdyonun **Far** sekmesi. Far Blender'da değil, platformun kendi C++ çekirdeğinde (`core/vk_lamp.*`) kuruluyor; oyun da aynı kodu kullanıyor. Oyuna giden şey farın tarifi: **`.vfar`, 100–250 bayt**. Oyun yüklerken bu tariften camı, kasayı, iç parçaları ve kaportaya açılacak yuvayı kendisi kurar (bir far 40–500 ms).
 
-**Gerçek ölçüden başla.** 13 hazır şablon:
+**Gerçek ölçüden başla.** Atölyede 17 hazır şablon var.
 
 | Şablon | Ön yüz | Kaynak |
 |---|---|---|
@@ -198,6 +198,7 @@ Stüdyonun **Far** sekmesi. Far Blender'da değil, platformun kendi C++ çekirde
 | Dörtlü yuvarlak 5¾ inç | 146 mm çap, iki far | SAE standart sealed-beam |
 | Dikdörtgen | 200 × 142 mm | SAE J1132 (1976) |
 | Dörtlü dikdörtgen | 165 × 100 mm, iki far | SAE standart sealed-beam |
+| Hiper kama, Uzun GT, Cam kapaklı klasik, C çerçeveli | Şekil sürgüleriyle ayarlanır | Tasarım örnekleri |
 | 90'lar sedan, 2000'ler badem projektör, 2010'lar LED sedan, 2020'ler ince şerit + alt far, SUV kare, Spor çapraz, Bumerang, Pikap dikey, Ok (V) | 360–680 mm boy, 140–270 mm yükseklik | **tahmini**: modern farların ön yüz ölçüsü için güvenilir bir kaynak bulamadım, satış ilanlarında yalnızca kutu ölçüsü var |
 
 Projektör merceği 40–80 mm (HELLA), çanak, LED, şerit ölçüleri de gerçek aralıklarda tutuluyor. Eski standart farların ölçüleri: [headlightsdepot](https://www.headlightsdepot.com/headlights-101), [SAE J1132](https://saemobilus.sae.org/standards/j1132_197601-142-mm-200-mm-sealed-beam-headlamp-unit); mercek ve far yüksekliği: [HELLA](https://www.hella.com/techworld/us/technical/automotive-lighting/headlights/).
@@ -212,7 +213,7 @@ Projektör merceği 40–80 mm (HELLA), çanak, LED, şerit ölçüleri de gerç
 
 ![Spor çapraz](docs/img/far_capraz.png)
 
-**Ölçüm.** `tools/lamptest` 13 şablonu, rastgele ve karışık farları kurup her parçayı her parçayla kesişme için tarar (0,2 mm), cam, kasa ve iç parçaların kapalı olduğuna, her farda kısa far olduğuna ve `.vfar` dosyasının geri okunduğuna bakar. 546 farda: 0 kesişme, 0 açık kenar, 0 kurulamayan far; 16–100 bin üçgen, ortalama 50 bin; kurulum ortalama 170 ms, en uzun ~500 ms. CI her push'ta 173 far ile çalıştırır.
+**Ölçüm.** `tools/lamptest` parçalar arasında 0,2 mm eşiğiyle kesişme arar, camın, kasanın ve iç parçaların kapalı olduğunu ve kısa farın bulunduğunu denetler. `lamptest 50 1 lamps` ile 17 şablon, 50 rastgele far ve 16 karışım kuruldu. 83 farda kesişme, açık kenar ve eksik kısa far çıkmadı. `.vfar` dosyası kayıpsız geri okundu. [Ölçümler ve editör görüntüleri](docs/qa/far-montaj/README.md)
 
 **Oyunda:**
 
@@ -236,15 +237,17 @@ Koordinatlar araçla aynı (metre, +Y yukarı, far +Z'ye bakar, dış ucu +X); o
 
 1. Far, burundaki yuva yamasına (`BAY_HEADLAMP`) göre yerleştirilir ve yüzeyin eğimine göre bükülür. Önden bakınca çizimi korunur; yuvaya sığmıyorsa küçülür (en-boy oranı en çok %12 değişir).
 2. Farın kesim çizgisi (`b.cutLines`) dış sacdan, biraz genişi iç sacdan **gerçekten kesilir**. Kesiğin çevresi yeniden üçgenlenir ve eski yüzeyin üstünde kalana kadar bölünür; sacda kırıklık kalmaz.
-3. Yuva (`Bay_Headlamp_L`), kasa, iç parçalar ve cam yerine konur. Sağ taraf aynadır.
+3. `Bay_Headlamp_L` dış sacın kesildiği noktalara oturur. Tampon ile çamurluk arasındaki derz, yuvaya son 12 mm kala daralır. Sağ far için X koordinatı aynalanır ve üçgenlerin köşe sırası ters çevrilir.
 
-Araca takmak: Far sekmesinde **"Araca tak"**. Farın tarifi araç dosyasının içine yazılır (`.vveh` v5), ayrıca `.vfar` göndermek gerekmez. Fabrika farları da aynı yolla gelir: 13 şablonun hepsi her gövdeye takılabilir.
+**Far → Araca tak** ile seçtiğiniz farın tarifi `.vveh` içine yazılır. Izgaranın kendi gizli farları varsa editör ayrı yuvalara yer açmak için **Gömülü Muscle** ızgarasına geçer. `Ctrl+Z` farı ve ızgarayı birlikte geri alır. Bu işlem yapılmadıkça gizli farlı tasarım korunur.
 
-**Izgaralar** da aynı yöntemle kesilir (`core/vk_grille.cpp`). 18 tasarım: yatay prestij çıtalar, spor petek, dikey şelale, gömülü muscle, çift bölmeli, arazi koruması, ince aero yarık, büyük altıgen, kalkan, klasik oval, baklava örgü, üç yatay yarık, geniş ağız, tam genişlik şerit, nokta desen, ışıklı çerçeve, çift kanat, V çıtalar. Genişlik, yükseklik ve yer sürgüleri farla çakışmayacak aralıkta kendiliğinden sınırlanır.
+`isect_kit valtorre.vkit --lamps [dosya.vfar]` iki tarafta da kesim çizgisinin boyalı sacla birleşimini, parçaların X simetrisini, üçgen yönlerini ve far parçalarının diğer parçalarla kesişmesini denetler. Dosya verilmezse 2010'lar LED sedan şablonu kullanılır. Aynı kontrol CTest içinde `lamp_mounts` adıyla çalışır.
+
+**Izgaralar** da aynı yöntemle kesilir (`core/vk_grille.cpp`). 26 seçenek arasında spor petek, dikey şelale, gömülü muscle, çift bölmeli, arazi koruması, yedi yarık, kapalı burun ve gizli farlı boydan ızgara bulunur. Genişlik, yükseklik ve yer sürgüleri farla çakışmayacak aralıkta kendiliğinden sınırlanır.
 
 ![18 ızgara tasarımı, her biri burun sacına kesilmiş](docs/img/izgaralar.png)
 
-`tools/fittest.cpp` bir gövdeye 13 şablonu, rastgele farları ve 18 ızgarayı 5 farklı sürgü ayarında takar; takılamayan ve sacla kesişen her araç hatadır. Her tampon tasarımı da aynı testten geçer. Bu sürümde 9 gövdede LOD1'de 2511 araç: 0 takılamayan, 0 kesişen; LOD2'de 540 ön tamponlu araç: yine 0 ve 0. Kurulum far ve ızgara kesimiyle birlikte ortalama 0,3–0,6 sn. Ayrıntı: [docs/olcum.md](docs/olcum.md).
+`tools/fittest.cpp` bir gövdeye hazır şablonları, rastgele farları ve ızgaraları 5 farklı sürgü ayarında takar; takılamayan ve sacla kesişen her araç hatadır. Her tampon tasarımı da aynı testten geçer. Önceki 13 şablon ve 18 ızgarayla 9 gövdede yapılan ölçümde LOD1'de 2511 araç ve LOD2'de 540 ön tamponlu araçta montaj hatası ve kesişme çıkmadı. Kurulum far ve ızgara kesimiyle birlikte ortalama 0,3–0,6 sn. Ayrıntı: [docs/olcum.md](docs/olcum.md).
 
 Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerekmiyor.
 
@@ -255,7 +258,7 @@ Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerek
 | | Boyut |
 |---|---|
 | `.vveh` araç tarifi | **yaklaşık 100 bayt** (kendi çizilmiş far varsa +100–250 bayt) |
-| `valtorre.vkit` ortak kütüphane | **14,6 MB** (9 gövde + 12 jant (12 jant daha kodda) + 30 modül, her biri 4 LOD; 13 far şablonu ve 18 ızgara kodda; oyunla bir kez gelir) |
+| `valtorre.vkit` ortak kütüphane | **14,6 MB** (9 gövde + 12 jant (12 jant daha kodda) + 30 modül, her biri 4 LOD, 17 far şablonu ve 26 ızgara kodda, oyunla bir kez gelir) |
 | `.vmesh` pişmiş araç (Lucerna, LOD0) | 2,2 MB (kütüphaneyi kullanmak istemeyen motorlar için) |
 
 | Gövde | LOD0 | LOD1 | LOD2 | LOD3 |
@@ -371,6 +374,7 @@ Kütüphaneyi değiştirdikten sonra bütün ölçümler: `JOBS=5 sh tools/kontr
 ```
 build/kitbuild <araba_tasarim klasörü> valtorre.vkit
 build/isect_kit valtorre.vkit [gövde#] [--visible]
+build/isect_kit valtorre.vkit --lamps [dosya.vfar]
 build/normcheck valtorre.vkit [gövde#]
 build/sweep valtorre.vkit [rastgele ayar sayısı] [lod] [tohum] [--csv sonuc.csv]
 build/audit valtorre.vkit [gövde#] [--lod n] [--csv sonuc.csv]
@@ -399,7 +403,7 @@ Aşağıdaki taramalar ve altı çekirdekli bilgisayardaki hız tablosu geçmiş
 
 Hazır olanlar:
 - Prosedürel üretilen 9 gövde (sedan, fastback, GT, süper spor, hatchback, SUV, arazi), tek parça analitik yüzeyden; kapılar, kaput ve bagaj kapağı menteşe ekseniyle açılıyor, altında kapalı motor bölmesi ve bagaj havuzu var. Hatchback ve SUV'larda bagaj kapağı camla birlikte tampona kadar iner.
-- 13 far şablonu, atölyede çizilen farlar ve 18 ızgara araç kurulurken burun sacına kesilerek takılıyor; ölçümde 2511 araçta 0 hata.
+- 17 far şablonu ve atölyede çizilen farlar gövdenin kendi yuvasına oturuyor. [Far montajı ölçümleri](docs/qa/far-montaj/README.md)
 - 12 bölge, 22 bölge sürgüsü; araca tıklayınca bölge seçimi. Tarama testi (`build/sweep valtorre.vkit 6`): LOD1'de 675 durumda 0 hata, LOD2'de 639 durumda 0 hata.
 - Oran değişikliği parçaları birbirine sokmuyor; jant değişimi kaliperle çakışmıyor.
 - 4 LOD, her biri hazır.

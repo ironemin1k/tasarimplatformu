@@ -249,6 +249,13 @@ void splitLongEdges(std::vector<P2>& P, std::vector<std::array<int, 3>>& T, floa
 }
 
 // ------------------------------------------------------------------ building, with a small cache
+bool selectHeadlamp(Spec& car, int choice) {
+    car.seti(P_HEADLAMP, choice);
+    if (!grilleHidesLamps(car.geti(P_GRILLE))) return false;
+    car.seti(P_GRILLE, 3);  // Gömülü Muscle, separate pockets on both sides
+    return true;
+}
+
 std::shared_ptr<const LampBuild> lampForCar(int choice, const std::vector<uint8_t>& own, int lod, std::string* err) {
     int nt = lampTemplateCount();
     LampSpec s;

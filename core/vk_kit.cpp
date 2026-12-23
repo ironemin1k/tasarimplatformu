@@ -854,7 +854,13 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 float yLow = B.seams.yNose;
                 if (lamp.ok) for (size_t l = 0; l < lamp.cut.size(); ++l) {
                     loops.emplace_back();
-                    for (size_t i = 0; i < lamp.cut[l].size(); ++i) { auto& q = lamp.cut[l][i]; loops.back().push_back({q[0], q[1], lamp.skin(q[0], q[1])}); yLow = std::min(yLow, q[1]); }
+                    // Use the same measured rim as Bay_Headlamp_L, not the
+                    // interpolated nose grid. The latter can miss a crease.
+                    for (size_t i = 0; i < lamp.cut[l].size(); ++i) {
+                        const auto& q = lamp.cut[l][i];
+                        loops.back().push_back({q[0], q[1], lamp.skinZ[0][l][i]});
+                        yLow = std::min(yLow, q[1]);
+                    }
                 }
                 if (grille.ok) for (auto& L : grille.cut) for (auto& q : L) yLow = std::min(yLow, q[1]);
                 PanelMats pm;

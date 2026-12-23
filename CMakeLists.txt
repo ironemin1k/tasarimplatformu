@@ -84,6 +84,7 @@ if(VG_BUILD_KIT_TOOLS)
     add_test(NAME class_export COMMAND classtest "${TEST_KIT}")
     add_test(NAME damage COMMAND damagetest "${TEST_KIT}" 1)
     add_test(NAME lamps COMMAND lamptest 42)
+    add_test(NAME lamp_mounts COMMAND isect_kit "${TEST_KIT}" --lamps)
   endif()
 endif()
 

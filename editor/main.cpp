@@ -299,8 +299,10 @@ static bool kitModChips(int pid) {
     int v = std::max(0, std::min(A.spec.geti(pid), n - 1));
     if (chips(pi.id, names.data(), n, &v)) {
         pushUndo();
-        A.spec.seti(pid, v);
-        if (pid == P_HEADLAMP) syncDesignLamp();
+        if (pid == P_HEADLAMP) {
+            if (selectHeadlamp(A.spec, v)) say("Seçilen fara yer açmak için ızgara değişti.");
+            syncDesignLamp();
+        } else A.spec.seti(pid, v);
         changed();
         return true;
     }
@@ -1321,7 +1323,7 @@ int main(int argc, char** argv) {
     else if (shotLampSeed >= 0) L.spec = randomLamp(uint32_t(shotLampSeed));
     else if (!A.spec.lamp.empty() && loadLamp(A.spec.lamp.data(),A.spec.lamp.size(),L.spec)) L.tmpl=-1;
     else { L.tmpl=std::min(A.spec.geti(P_HEADLAMP), lampTemplateCount()-1); L.spec=lampTemplate(L.tmpl); }
-    if (shotLampFit) { A.spec.lamp = saveLamp(L.spec); A.spec.seti(P_HEADLAMP, kitModCount(*A.kit, MS_HEADLAMP)); }
+    if (shotLampFit) { A.spec.lamp = saveLamp(L.spec); selectHeadlamp(A.spec, kitModCount(*A.kit, MS_HEADLAMP)); }
 
     if (selfTest) {
         std::printf("klasör: %s\n", A.outDir.c_str());

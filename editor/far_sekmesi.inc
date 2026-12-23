@@ -523,10 +523,11 @@ static void rightPanelLamp() {
     if (ImGui::Button("Araca tak", ImVec2(-1, 36 * A.ui)) && L.err.empty()) {
         pushUndo();
         A.spec.lamp = saveLamp(L.spec);
-        A.spec.seti(P_HEADLAMP, kitModCount(*A.kit, MS_HEADLAMP));
+        const bool changedGrille = selectHeadlamp(A.spec, kitModCount(*A.kit, MS_HEADLAMP));
         changed();
         A.tab = 1;
-        say(std::string("Far takıldı: ") + L.spec.name);
+        say(changedGrille ? "Fara yer açmak için ızgara değişti. Geri almak için Ctrl+Z." :
+            std::string("Far takıldı: ") + L.spec.name);
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Farı bu arabaya takar: sac farın çizgisinden kesilir, far burna göre ölçeklenir ve tarifin içinde saklanır");
     if (ImGui::Button("Farı kaydet (.vfar)", ImVec2(-1, 0))) lampSave();

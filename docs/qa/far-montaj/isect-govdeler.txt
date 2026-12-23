@@ -1,0 +1,51 @@
+      new object pair: WRL:Rim/Chrome x WRL:Rim/Rim_Main
+      new object pair: WRR:Rim/Chrome x WRR:Rim/Rim_Main
+Sferza    factory body-body   2459  wheel-body    0  (visible from outside: body-body 338, wheel-body 0)
+          max     body-body   4399  wheel-body    0  (visible from outside: body-body 443, wheel-body 0)
+          min     body-body   4061  wheel-body    0  (visible from outside: body-body 460, wheel-body 0)
+         new touching part pairs vs factory: max body 0 wheel 2 | min body 0 wheel 0 | their hits visible from outside: 21
+         rim swap, wheel-body / rim-caliper pairs: Sferza GT5:0/0 Gemma Sport:0/0 Ondina Aero:0/0 Lucerna Multi:0/0 Solenne Luxury:0/0 Sovrana Dish:0/0 Rocca Twin6:0/0 Corteo Beadlock:0/0 Strale Torq:0/0 Forged Y-Spoke:0/0 Motorsport Mesh:0/0 Rally Monoblock:0/0 Çelik jant:0/0 Telli jant:0/0 Klasik beş kol:0/0 Çapraz örgü:0/0 Türbin:0/0 Dövme çift Y:0/0 Arazi kilitli:0/0 Delikli monoblok:0/0 Elmas kesim on kol:0/0 Yaprak:0/0 İnce yedi çift kol:0/0 Pervane bıçak:0/0
+Gemma     factory body-body   2126  wheel-body    0  (visible from outside: body-body 193, wheel-body 0)
+          max     body-body   3266  wheel-body    0  (visible from outside: body-body 285, wheel-body 0)
+          min     body-body   3045  wheel-body    0  (visible from outside: body-body 260, wheel-body 0)
+         new touching part pairs vs factory: max body 0 wheel 0 | min body 0 wheel 0 | their hits visible from outside: 0
+         rim swap, wheel-body / rim-caliper pairs: Sferza GT5:0/0 Gemma Sport:0/0 Ondina Aero:0/0 Lucerna Multi:0/0 Solenne Luxury:0/0 Sovrana Dish:0/0 Rocca Twin6:0/0 Corteo Beadlock:0/0 Strale Torq:0/0 Forged Y-Spoke:0/0 Motorsport Mesh:0/0 Rally Monoblock:0/0 Çelik jant:0/0 Telli jant:0/0 Klasik beş kol:0/0 Çapraz örgü:0/0 Türbin:0/0 Dövme çift Y:0/0 Arazi kilitli:0/0 Delikli monoblok:0/0 Elmas kesim on kol:0/0 Yaprak:0/0 İnce yedi çift kol:0/0 Pervane bıçak:0/0
+Ondina    factory body-body   2248  wheel-body    0  (visible from outside: body-body 313, wheel-body 0)
+          max     body-body   3467  wheel-body    0  (visible from outside: body-body 488, wheel-body 0)
+          min     body-body   3014  wheel-body    0  (visible from outside: body-body 290, wheel-body 0)
+         new touching part pairs vs factory: max body 0 wheel 0 | min body 0 wheel 0 | their hits visible from outside: 0
+         rim swap, wheel-body / rim-caliper pairs: Sferza GT5:0/0 Gemma Sport:0/0 Ondina Aero:0/0 Lucerna Multi:0/0 Solenne Luxury:0/0 Sovrana Dish:0/0 Rocca Twin6:0/0 Corteo Beadlock:0/0 Strale Torq:0/0 Forged Y-Spoke:0/0 Motorsport Mesh:0/0 Rally Monoblock:0/0 Çelik jant:0/0 Telli jant:0/0 Klasik beş kol:0/0 Çapraz örgü:0/0 Türbin:0/0 Dövme çift Y:0/0 Arazi kilitli:0/0 Delikli monoblok:0/0 Elmas kesim on kol:0/0 Yaprak:0/0 İnce yedi çift kol:0/0 Pervane bıçak:0/0
+Lucerna   factory body-body   2064  wheel-body    0  (visible from outside: body-body 300, wheel-body 0)
+          max     body-body   3466  wheel-body    0  (visible from outside: body-body 406, wheel-body 0)
+          min     body-body   3154  wheel-body    0  (visible from outside: body-body 366, wheel-body 0)
+         new touching part pairs vs factory: max body 0 wheel 0 | min body 0 wheel 0 | their hits visible from outside: 0
+         rim swap, wheel-body / rim-caliper pairs: Sferza GT5:0/0 Gemma Sport:0/0 Ondina Aero:0/0 Lucerna Multi:0/0 Solenne Luxury:0/0 Sovrana Dish:0/0 Rocca Twin6:0/0 Corteo Beadlock:0/0 Strale Torq:0/0 Forged Y-Spoke:0/0 Motorsport Mesh:0/0 Rally Monoblock:0/0 Çelik jant:0/0 Telli jant:0/0 Klasik beş kol:0/0 Çapraz örgü:0/0 Türbin:0/0 Dövme çift Y:0/0 Arazi kilitli:0/0 Delikli monoblok:0/0 Elmas kesim on kol:0/0 Yaprak:0/0 İnce yedi çift kol:0/0 Pervane bıçak:0/0
+      new object pair: WRL:Rim/Chrome x WRL:Rim/Rim_Main
+      new object pair: WRR:Rim/Chrome x WRR:Rim/Rim_Main
+Solenne   factory body-body   2000  wheel-body    0  (visible from outside: body-body 394, wheel-body 0)
+          max     body-body   3360  wheel-body    0  (visible from outside: body-body 563, wheel-body 0)
+          min     body-body   2863  wheel-body    0  (visible from outside: body-body 308, wheel-body 0)
+         new touching part pairs vs factory: max body 0 wheel 2 | min body 0 wheel 0 | their hits visible from outside: 23
+         rim swap, wheel-body / rim-caliper pairs: Sferza GT5:0/0 Gemma Sport:0/0 Ondina Aero:0/0 Lucerna Multi:0/0 Solenne Luxury:0/0 Sovrana Dish:0/0 Rocca Twin6:0/0 Corteo Beadlock:0/0 Strale Torq:0/0 Forged Y-Spoke:0/0 Motorsport Mesh:0/0 Rally Monoblock:0/0 Çelik jant:0/0 Telli jant:0/0 Klasik beş kol:0/0 Çapraz örgü:0/0 Türbin:0/0 Dövme çift Y:0/0 Arazi kilitli:0/0 Delikli monoblok:0/0 Elmas kesim on kol:0/0 Yaprak:0/0 İnce yedi çift kol:0/0 Pervane bıçak:0/0
+Sovrana   factory body-body   1999  wheel-body    0  (visible from outside: body-body 294, wheel-body 0)
+          max     body-body   3440  wheel-body    0  (visible from outside: body-body 573, wheel-body 0)
+          min     body-body   3186  wheel-body    0  (visible from outside: body-body 512, wheel-body 0)
+         new touching part pairs vs factory: max body 0 wheel 0 | min body 0 wheel 0 | their hits visible from outside: 0
+         rim swap, wheel-body / rim-caliper pairs: Sferza GT5:0/0 Gemma Sport:0/0 Ondina Aero:0/0 Lucerna Multi:0/0 Solenne Luxury:0/0 Sovrana Dish:0/0 Rocca Twin6:0/0 Corteo Beadlock:0/0 Strale Torq:0/0 Forged Y-Spoke:0/0 Motorsport Mesh:0/0 Rally Monoblock:0/0 Çelik jant:0/0 Telli jant:0/0 Klasik beş kol:0/0 Çapraz örgü:0/0 Türbin:0/0 Dövme çift Y:0/0 Arazi kilitli:0/0 Delikli monoblok:0/0 Elmas kesim on kol:0/0 Yaprak:0/0 İnce yedi çift kol:0/0 Pervane bıçak:0/0
+Rocca     factory body-body   1819  wheel-body    0  (visible from outside: body-body 211, wheel-body 0)
+          max     body-body   2761  wheel-body    0  (visible from outside: body-body 259, wheel-body 0)
+          min     body-body   2562  wheel-body    0  (visible from outside: body-body 302, wheel-body 0)
+         new touching part pairs vs factory: max body 0 wheel 0 | min body 0 wheel 0 | their hits visible from outside: 0
+         rim swap, wheel-body / rim-caliper pairs: Sferza GT5:0/0 Gemma Sport:0/0 Ondina Aero:0/0 Lucerna Multi:0/0 Solenne Luxury:0/0 Sovrana Dish:0/0 Rocca Twin6:0/0 Corteo Beadlock:0/0 Strale Torq:0/0 Forged Y-Spoke:0/0 Motorsport Mesh:0/0 Rally Monoblock:0/0 Çelik jant:0/0 Telli jant:0/0 Klasik beş kol:0/0 Çapraz örgü:0/0 Türbin:0/0 Dövme çift Y:0/0 Arazi kilitli:0/0 Delikli monoblok:0/0 Elmas kesim on kol:0/0 Yaprak:0/0 İnce yedi çift kol:0/0 Pervane bıçak:0/0
+Corteo    factory body-body   1167  wheel-body    0  (visible from outside: body-body 182, wheel-body 0)
+          max     body-body   1967  wheel-body    0  (visible from outside: body-body 238, wheel-body 0)
+          min     body-body   1830  wheel-body    0  (visible from outside: body-body 282, wheel-body 0)
+         new touching part pairs vs factory: max body 0 wheel 0 | min body 0 wheel 0 | their hits visible from outside: 0
+         rim swap, wheel-body / rim-caliper pairs: Sferza GT5:0/0 Gemma Sport:0/0 Ondina Aero:0/0 Lucerna Multi:0/0 Solenne Luxury:0/0 Sovrana Dish:0/0 Rocca Twin6:0/0 Corteo Beadlock:0/0 Strale Torq:0/0 Forged Y-Spoke:0/0 Motorsport Mesh:0/0 Rally Monoblock:0/0 Çelik jant:0/0 Telli jant:0/0 Klasik beş kol:0/0 Çapraz örgü:0/0 Türbin:0/0 Dövme çift Y:0/0 Arazi kilitli:0/0 Delikli monoblok:0/0 Elmas kesim on kol:0/0 Yaprak:0/0 İnce yedi çift kol:0/0 Pervane bıçak:0/0
+      new object pair: Taillamp_L/Lamp_Tail x Taillamp_L/Lens_Red
+      new object pair: Taillamp_R/Lamp_Tail x Taillamp_R/Lens_Red
+Strale    factory body-body   1687  wheel-body    0  (visible from outside: body-body 210, wheel-body 0)
+          max     body-body   2898  wheel-body    0  (visible from outside: body-body 308, wheel-body 0)
+          min     body-body   2581  wheel-body    0  (visible from outside: body-body 229, wheel-body 0)
+         new touching part pairs vs factory: max body 2 wheel 0 | min body 0 wheel 0 | their hits visible from outside: 4
+         rim swap, wheel-body / rim-caliper pairs: Sferza GT5:0/0 Gemma Sport:0/0 Ondina Aero:0/0 Lucerna Multi:0/0 Solenne Luxury:0/0 Sovrana Dish:0/0 Rocca Twin6:0/0 Corteo Beadlock:0/0 Strale Torq:0/0 Forged Y-Spoke:0/0 Motorsport Mesh:0/0 Rally Monoblock:0/0 Çelik jant:0/0 Telli jant:0/0 Klasik beş kol:0/0 Çapraz örgü:0/0 Türbin:0/0 Dövme çift Y:0/0 Arazi kilitli:0/0 Delikli monoblok:0/0 Elmas kesim on kol:0/0 Yaprak:0/0 İnce yedi çift kol:0/0 Pervane bıçak:0/0

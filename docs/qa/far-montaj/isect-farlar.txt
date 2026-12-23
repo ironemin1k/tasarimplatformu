@@ -1,0 +1,920 @@
+===== sablon_00.vfar =====
+kit Valtorre Sferza
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.01454 crossings=0
+generated Valtorre Sferza
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=6 rim_points=372 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_01.vfar =====
+kit Valtorre Sferza
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00906 crossings=0
+generated Valtorre Sferza
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.01144 crossings=0
+generated Valtorre Sovrana
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00405 crossings=0
+generated Valtorre Rocca
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=7 rim_points=612 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_02.vfar =====
+kit Valtorre Sferza
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00906 crossings=0
+generated Valtorre Sferza
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Gemma
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.01216 crossings=0
+generated Valtorre Sovrana
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00429 crossings=0
+generated Valtorre Rocca
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=6 rim_points=440 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_03.vfar =====
+kit Valtorre Sferza
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.01419 crossings=0
+generated Valtorre Sferza
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Gemma
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00954 crossings=0
+generated Valtorre Sovrana
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=7 rim_points=680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_04.vfar =====
+kit Valtorre Sferza
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00370 crossings=0
+generated Valtorre Sferza
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00191 crossings=0
+generated Valtorre Sovrana
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=9 rim_points=796 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_05.vfar =====
+kit Valtorre Sferza
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00143 crossings=0
+generated Valtorre Sferza
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00477 crossings=0
+generated Valtorre Sovrana
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=14 rim_points=868 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_06.vfar =====
+kit Valtorre Sferza
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00823 crossings=0
+generated Valtorre Sferza
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Gemma
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00286 crossings=0
+generated Valtorre Corteo
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=14 rim_points=948 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_07.vfar =====
+kit Valtorre Sferza
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.01001 crossings=0
+generated Valtorre Sferza
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00501 crossings=0
+generated Valtorre Gemma
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=9 rim_points=1820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_08.vfar =====
+kit Valtorre Sferza
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.01502 crossings=0
+generated Valtorre Sferza
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Gemma
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00429 crossings=0
+generated Valtorre Rocca
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=11 rim_points=1010 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_09.vfar =====
+kit Valtorre Sferza
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00966 crossings=0
+generated Valtorre Sferza
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00656 crossings=0
+generated Valtorre Gemma
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=8 rim_points=918 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_10.vfar =====
+kit Valtorre Sferza
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.01037 crossings=0
+generated Valtorre Sferza
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00644 crossings=0
+generated Valtorre Gemma
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00048 crossings=0
+generated Valtorre Sovrana
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=9 rim_points=1098 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_11.vfar =====
+kit Valtorre Sferza
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sferza
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=8 rim_points=610 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_12.vfar =====
+kit Valtorre Sferza
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00918 crossings=0
+generated Valtorre Sferza
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00298 crossings=0
+generated Valtorre Gemma
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00310 crossings=0
+generated Valtorre Sovrana
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00358 crossings=0
+generated Valtorre Corteo
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=12 rim_points=882 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_13.vfar =====
+kit Valtorre Sferza
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.01192 crossings=0
+generated Valtorre Sferza
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00262 crossings=0
+generated Valtorre Gemma
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00381 crossings=0
+generated Valtorre Rocca
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=11 rim_points=820 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_14.vfar =====
+kit Valtorre Sferza
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.01657 crossings=0
+generated Valtorre Sferza
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00334 crossings=0
+generated Valtorre Corteo
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=14 rim_points=924 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_15.vfar =====
+kit Valtorre Sferza
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00703 crossings=0
+generated Valtorre Sferza
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.01931 crossings=0
+generated Valtorre Sovrana
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00310 crossings=0
+generated Valtorre Rocca
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=6 rim_points=576 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== sablon_16.vfar =====
+kit Valtorre Sferza
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.01216 crossings=0
+generated Valtorre Sferza
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.01097 crossings=0
+generated Valtorre Sovrana
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=14 rim_points=786 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== tohum_0001.vfar =====
+kit Valtorre Sferza
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sferza
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=10 rim_points=566 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== tohum_0002.vfar =====
+kit Valtorre Sferza
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.01025 crossings=0
+generated Valtorre Sferza
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00978 crossings=0
+generated Valtorre Sovrana
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00477 crossings=0
+generated Valtorre Rocca
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=10 rim_points=584 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== tohum_0003.vfar =====
+kit Valtorre Sferza
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.01109 crossings=0
+generated Valtorre Sferza
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00012 crossings=0
+generated Valtorre Gemma
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.01907 crossings=0
+generated Valtorre Sovrana
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=13 rim_points=564 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== tohum_0004.vfar =====
+kit Valtorre Sferza
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.01383 crossings=0
+generated Valtorre Sferza
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00060 crossings=0
+generated Valtorre Gemma
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00358 crossings=0
+generated Valtorre Rocca
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=9 rim_points=1508 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== tohum_0005.vfar =====
+kit Valtorre Sferza
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.01717 crossings=0
+generated Valtorre Sferza
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00179 crossings=0
+generated Valtorre Gemma
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Sovrana
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00072 crossings=0
+generated Valtorre Rocca
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=9 rim_points=1680 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed
+===== tohum_0006.vfar =====
+kit Valtorre Sferza
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.01252 crossings=0
+generated Valtorre Sferza
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Gemma
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00250 crossings=0
+generated Valtorre Gemma
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Ondina
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Ondina
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Lucerna
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Lucerna
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Solenne
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Solenne
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Sovrana
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.01955 crossings=0
+generated Valtorre Sovrana
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Rocca
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Rocca
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Corteo
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Corteo
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+kit Valtorre Strale
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00024 crossings=0
+generated Valtorre Strale
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+generated Klasik muscle (separate grille)
+  pairs=12 rim_points=1162 max_gap_mm=0.00000 max_mirror_mm=0.00000 crossings=0
+lamp mounts: 19 cars, 0 failed

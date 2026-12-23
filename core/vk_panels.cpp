@@ -223,6 +223,13 @@ bool split(Part& p, const Field& field, const PanelMats& M, const Loops& lamp, P
         const double e = 5e-4; const D3 n = unit(nrmOf(p.verts[i]));
         D3 G{(field(q + D3{e, 0, 0}) - field(q - D3{e, 0, 0})) / (2 * e), (field(q + D3{0, e, 0}) - field(q - D3{0, e, 0})) / (2 * e), (field(q + D3{0, 0, e}) - field(q - D3{0, 0, e})) / (2 * e)};
         G = G - n * dot(G, n); w[i] = std::max(kSlope, std::sqrt(dot(G, G))); along[i] /= w[i];
+        // End the bumper/fender seam at the aperture. Cutting a full
+        // 4.2 mm slot through its rim would delete the sheet vertices
+        // already matched to the lamp pocket. Keep independent panels.
+        if (!lamp.empty() && std::fabs(along[i]) < 0.025) {
+            const double t = std::clamp((loopDist(lamp, q, 0.014f) - 0.0001) / 0.012, 0.0, 1.0);
+            w[i] *= t*t*(3.0-2.0*t);
+        }
     }
     if (!pos) return false;
     int nm = 0; for (auto& s : p.submeshes) nm = std::max(nm, s.material);

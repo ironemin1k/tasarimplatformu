@@ -1,0 +1,1 @@
+fittest: 27 araç, 0 takılmayan, 0 kesişen, kurma ort. 1522 ms, en çok 2117 ms

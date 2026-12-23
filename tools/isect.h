@@ -83,6 +83,10 @@ static inline Result count(const Soup& s, float cell = 0.03f, float eps = 0.0005
     std::unordered_map<Key, std::vector<uint32_t>, KH> grid;
     auto lo = [&](float v) { return (int)std::floor(v / cell); };
     std::vector<int> bb(s.tris.size() * 6);
+    // A grid cell can contain hundreds of adjacent optical surfaces. Reject
+    // disjoint triangle bounds before running six segment/triangle tests.
+    struct Bounds { float lo[3], hi[3]; };
+    std::vector<Bounds> bounds(s.tris.size());
     for (size_t i = 0; i < s.tris.size(); i++) {
         const Tri& t = s.tris[i];
         float mn[3] = {1e9f, 1e9f, 1e9f}, mx[3] = {-1e9f, -1e9f, -1e9f};
@@ -91,6 +95,10 @@ static inline Result count(const Soup& s, float cell = 0.03f, float eps = 0.0005
             for (int a = 0; a < 3; a++) { mn[a] = std::min(mn[a], c[a]); mx[a] = std::max(mx[a], c[a]); }
         }
         int* B = &bb[i * 6];
+        for (int a=0; a<3; ++a) {
+            bounds[i].lo[a]=mn[a]-1e-6f;
+            bounds[i].hi[a]=mx[a]+1e-6f;
+        }
         for (int a = 0; a < 3; a++) { B[a] = lo(mn[a]); B[3 + a] = lo(mx[a]); }
         if ((B[3] - B[0] + 1) * (B[4] - B[1] + 1) * (B[5] - B[2] + 1) > (1 << 20)) continue;  // broken triangle (kilometres long)
         for (int x = B[0]; x <= B[3]; x++)
@@ -111,6 +119,9 @@ static inline Result count(const Soup& s, float cell = 0.03f, float eps = 0.0005
                 const int *BA = &bb[a * 6], *BB = &bb[b * 6];
                 Key k{std::max(BA[0], BB[0]), std::max(BA[1], BB[1]), std::max(BA[2], BB[2])};
                 if (!(k == kv.first)) continue;
+                const auto &p=bounds[a], &q=bounds[b];
+                if (p.hi[2]<q.lo[2] || q.hi[2]<p.lo[2] || p.hi[1]<q.lo[1] ||
+                    q.hi[1]<p.lo[1] || p.hi[0]<q.lo[0] || q.hi[0]<p.lo[0]) continue;
                 if (sharesVertex(A, B, e2)) continue;
                 P3 hp;
                 if (!triHit(A, B, eps, &hp)) continue;
