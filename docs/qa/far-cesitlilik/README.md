@@ -110,7 +110,7 @@ Sonuç: görüş başına 0,08 mm² (60 araç, 408 far ve stop parçası). Ön f
 | Kontrol | Kapsam | Sonuç |
 |---|---|---|
 | `lampz` | 60 araç, 408 far/stop parçası, 40 görüş | titreşen alan görüş başına 0,08 mm² (0,3 mm altı), 0,15 mm² (0,5 mm altı); önce 44,4 mm² |
-| `tailtest` LOD0 | 2651 | 47 hatalı, eksik ışık 0 |
+| `tailtest` LOD0 / LOD1 | 2651 | 47 / 70 hatalı (önce 52 / 87), eksik ışık 0 |
 | `lamptest 40 1` | 190 far | kesişme 0, açık kenar 0, ort. 170 ms |
 | `roadtest 150` LOD1 | 150 araç | sorunlu araç 0, p50 806 ms, p95 1086 ms |
 | `roadtest --recipes`, `reptest`, CTest | | 6656 tarif 0 hata, tekrar farkı 0, 8/8 |
