@@ -53,18 +53,37 @@ Aynı 3 gövdede sabit stoplarda kesişen deneme 51'de 41'den 11'e indi.
 
 | Kontrol | Kapsam | Sonuç |
 |---|---|---|
-| `lamptest 40 1` | 17 şablon, 40 rastgele, 120 tasarlanmış far (4 dönem × 3 gövde × 10), 13 karışım | 190 farda kesişme 0, açık ya da manifold dışı kenar 0, kısa farsız far 0. Tasarlanmış farlarda 122 iç parça sığmadığı için kondu (46 far). Far kurulumu ort. 295 ms (iç maskeyle; önce 185 ms) |
-| `tailtest` LOD0 | 241 stop × 11 tasarım = 2651 | 2495'i temiz. Kalan 156 denemede (43 sabit, 113 üretilen) kesişen çiftler azar azar: çoğu tepsi–çerçeve ve tepsi–krom; büyük kısmı tasarım 3 ve 7'de, kaportanın kendi yüzey kılavuzunun kıvrıldığı yerde (aynı noktada 4 mm derinlik sıçraması ölçüldü). Eksik ışık 0 |
+| `lamptest 40 1` | 17 şablon, 40 rastgele, 120 tasarlanmış far (4 dönem × 3 gövde × 10), 13 karışım | 190 farda kesişme 0, açık ya da manifold dışı kenar 0, kısa farsız far 0. Far kurulumu ort. 227 ms (aşağıda: iç maske hızlandı) |
+| `tailtest` LOD0 | 241 stop × 11 tasarım = 2651 | 2599'u temiz, 52 denemede küçük kesişme (ayrıntı aşağıda). Eksik ışık 0 |
+| `tailtest` LOD1 | aynı 2651 | 2564'ü temiz, 87'sinde küçük kesişme (önceki sürüm 209) |
 | `roadtest --recipes` | 26 tasarım × 256 tohum | 0 hata; tasarım başına ayrı ön/arka paket sayısı 95–159 |
-| `roadtest 150` LOD1 | 150 rastgele araç | sorunlu araç 0 (montaj, ışıklar, sac ezikleri), kurma p50 847 ms, p95 1257 ms |
+| `roadtest 150` LOD1 | 150 rastgele araç | sorunlu araç 0 (montaj, ışıklar, sac ezikleri), kurma p50 750 ms, p95 1064 ms (önce 847 / 1257) |
 | `reptest` | 24 araç × 2 tur | aynı tarif aynı araç, fark 0 |
-| `fittest` LOD1 | 29 araç, gövde 0 | takılamayan 0, kesişen 0 |
+| `fittest` LOD1 | 335 araç (gövde 3) | takılamayan 0, kesişen 0 |
 | CTest | 8 test | 8'i geçti |
 
 Windows exe bu bulut makinede mingw ile çapraz derlendi; gerçek bir Windows bilgisayarda ve ekran kartında açılarak denenmedi. Görüntüler Linux'ta yazılımla çizildi (llvmpipe).
 
+## İkinci tur: kalan işler (2026-12-23)
+
+**Stop kesişmeleri 156'dan 52'ye.** İlk turda kalanların kaportanın yüzey kılavuzundan geldiğini yazmıştım; bu yanlıştı. Asıl neden stopun kaportaya yükseklik (y) ile çizilmesiydi. Arka yüz geriye yattığı ya da üstte bir dudak çıkıntısı olduğu yerde, kolonda y yukarı çıkarken geri dönüyor; aynı y iki farklı yere düşünce katmanlar birbirine katlanıyordu (ölçülen "4 mm derinlik sıçraması" buydu). Şimdi:
+
+- Stop, her kolonda kaportanın üstünden ölçülen mesafeyle çiziliyor. Bu değer hiç geri dönmüyor ve stop paneldeki gerçek boyuyla çıkıyor. Ölçünün başlangıcı tamponun 2 cm üstü, böylece tampon üstündeki düz çıkıntı yükseklik sayılmıyor.
+- Stopun üst kenarı, kapladığı her kolonda kaportanın yukarı (bagaj kapağına) ya da aşağı (arka dudağın altına) dönmeye başladığı yerin 6 mm altında kalıyor. 7 numaralı gövdede hatalı deneme 40'tan 1'e indi.
+- Kesişen ışık şeritleri: şeritlerin köşeleri, iç kenarı katlanmayacak yarıçapla yuvarlanıyor. Daha önce çizilmiş bir şeride değen şerit ondan önce bitiyor; tek kalan bir ışık işlevi asla silinmiyor. "Köşeli ikizler"deki halkalar artık gerçekten kapalı halka. "C formu" 11 tasarımın hepsinde, "Yatık Y" ve "Tek camda dörtlü" 10'unda temiz.
+- Yuvarlak stoplar: halkanın ortasındaki lamba artık halkanın iç kenarından 1 mm içeride. Yan yana halkalar birbirine 1,5 mm'den fazla yaklaşmıyor. Bagaj boşluğunda kaydırılan bir halka, ortasındaki lambayla birlikte kayıyor (eskiden ayrı ayrı kayıp üst üste biniyordu). "Tek camda dörtlü"de hatalı deneme 9'dan 1'e indi (kalan: çerçeve kenarında 2 üçgen).
+
+Kalan 52 denemenin hepsi küçük: 1–24 kesişen üçgen çifti. Türleri: aynı saydam camın kendi içinde ince üçgen binmesi (krom klasik ailesinde, gözle görülmez), çerçeve kenarının kromla 2–4 üçgende değmesi, ve tampon olmayan gövdelerde (0, 21) dikey ailenin köşeye sarılan ucunda ışıkla tepsinin birkaç üçgende değmesi.
+
+![Stop yakın plan: 7 numaralı gövdede stoplar dudağın altında (üst), Yatık Y ve Köşeli ikizler (alt)](stop_yakin_2.png)
+
+**İç maske artık stüdyo ışığında görünüyor.** Gerçek farlarda iç panel vakumla metal kaplanmış plastiktir: açık renkli ve saten. Gri ve titanyum maske açıldı, metalikliği azaldı. Böylece maske, karanlık stüdyoyu yansıtıp delik gibi görünmüyor, ışığı kendisi tutuyor. Parlak siyah ve koyu krom aynı kaldı.
+
+![İç maske: önce (koyu gri) ve şimdi](ic_maske_renk.png)
+
+**Far kurulumu 364 ms'den 227 ms'ye.** İç maskenin süresinin neredeyse tamamı, her ızgara noktasında maske kenarının bütün noktalarına uzaklık ölçmekti (maske başına ort. 122 ms). Şimdi kenara yakın noktalar kesin, uzak noktalar tarama satırıyla hesaplanıyor; maske başına yaklaşık 6 ms. 190 farda sonuç aynı: kesişme 0, açık kenar 0. Araç kurma süresi de düştü: p50 847'den 750 ms'ye.
+
 ## Bilinen eksikler
 
-- Kalan stop kesişmelerinin çoğu kaportanın arka yüzey kılavuzundan geliyor; düzeltmek için gövde üreticisinin o kılavuzu düzgün vermesi gerekiyor.
-- "Yatık Y", "C formu" ve "Köşeli ikizler" sabit stoplarında ışık şeritleri tasarım gereği birbirine birleşiyor; test bunu kendi içinde kesişme olarak sayıyor.
-- İç maske, stüdyo ışığında koyu metalik görünüyor; gece ve açık hava ışığında daha belirgin.
+- Yukarıdaki küçük 52 stop kesişmesi (LOD1'de 87).
+- Windows exe gerçek bir PC'de ve ekran kartında denenmedi; görüntüler Linux'ta yazılımla çizildi.

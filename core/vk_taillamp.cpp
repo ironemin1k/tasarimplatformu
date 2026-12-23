@@ -28,6 +28,7 @@ struct Lamp {
 };
 std::vector<P3> box(double x0, double x1, double y0, double y1, double r) { return {{x0, y0, r}, {x1, y0, r}, {x1, y1, r}, {x0, y1, r}}; }
 El bar(std::vector<P2> p, double w, int m = T_LIGHT) { return {E_BAR, std::move(p), w, 0, m}; }
+El loop(El e) { e.closed = true; return e; }     // a bar that runs round and meets itself
 El block(double x0, double x1, double y0, double y1, int m) { return {E_BLOCK, {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}}, 0.006, 0, m}; }
 El dot(double x, double y, double r, int m) { return {E_ROUND, {{x, y}}, r, 0, m}; }
 El ring(double x, double y, double r, double w, int m) { return {E_RING, {{x, y}}, r, w, m}; }
@@ -70,21 +71,44 @@ const std::vector<Lamp>& lamps() {
             {{{0.00, 0.72, 0.008}, {0.985, 0.62, 0.006}, {1.00, 1.00, 0.012}, {0.02, 0.98, 0.010}}, T_RED, T_TRAY, {bar({{0.04, 0.85}, {0.95, 0.81}}, 0.012), bar({{0.10, 0.76}, {0.44, 0.735}}, 0.0045, T_BRAKE), bar({{0.50, 0.73}, {0.76, 0.71}}, 0.0045, T_WHITE)}},
             {{{0.86, 0.00, 0.012}, {0.985, 0.03, 0.010}, {0.985, 0.585, 0.006}, {0.80, 0.605, 0.008}}, T_RED, T_TRAY, {bar({{0.91, 0.10}, {0.905, 0.54}}, 0.011, T_BRAKE), block(0.93, 0.965, 0.12, 0.50, T_AMBER)}}}},
         {"Köşeli ikizler", 0.40, 0.35, 0.138, 0.84, {
-            {{{0.02, 0.06, 0.016}, {0.42, 0.00, 0.016}, {0.47, 0.94, 0.016}, {0.00, 0.98, 0.016}}, T_SMOKE, T_FRAME, {bar({{0.08, 0.22}, {0.37, 0.18}, {0.405, 0.78}, {0.065, 0.81}, {0.079, 0.24}}, 0.0095), block(0.15, 0.32, 0.36, 0.62, T_BRAKE)}},
-            {{{0.52, 0.00, 0.016}, {0.94, 0.06, 0.020}, {1.00, 0.90, 0.018}, {0.55, 0.96, 0.016}}, T_SMOKE, T_FRAME, {bar({{0.585, 0.18}, {0.885, 0.22}, {0.93, 0.76}, {0.61, 0.79}, {0.586, 0.20}}, 0.0095), block(0.66, 0.84, 0.50, 0.64, T_AMBER), block(0.66, 0.84, 0.34, 0.47, T_WHITE)}}}},
+            {{{0.02, 0.06, 0.016}, {0.42, 0.00, 0.016}, {0.47, 0.94, 0.016}, {0.00, 0.98, 0.016}}, T_SMOKE, T_FRAME, {loop(bar({{0.08, 0.22}, {0.37, 0.18}, {0.405, 0.78}, {0.065, 0.81}}, 0.0095)), block(0.15, 0.32, 0.36, 0.62, T_BRAKE)}},
+            {{{0.52, 0.00, 0.016}, {0.94, 0.06, 0.020}, {1.00, 0.90, 0.018}, {0.55, 0.96, 0.016}}, T_SMOKE, T_FRAME, {loop(bar({{0.585, 0.18}, {0.885, 0.22}, {0.93, 0.76}, {0.61, 0.79}}, 0.0095)), block(0.66, 0.84, 0.50, 0.64, T_AMBER), block(0.66, 0.84, 0.34, 0.47, T_WHITE)}}}},
         {"Üçgen GT", 0.50, 0.80, 0.165, 0.84, {{{{0.00, 0.66, 0.014}, {0.86, 0.00, 0.030}, {1.00, 0.10, 0.026}, {1.00, 0.92, 0.024}, {0.70, 1.00, 0.040}, {0.04, 0.92, 0.014}}, T_RED, T_TRAY,
             {bar({{0.07, 0.80}, {0.66, 0.88}, {0.93, 0.80}}, 0.009), bar({{0.18, 0.67}, {0.70, 0.70}, {0.93, 0.61}}, 0.009), bar({{0.42, 0.50}, {0.74, 0.51}, {0.93, 0.42}}, 0.009, T_BRAKE), block(0.66, 0.78, 0.22, 0.36, T_WHITE), block(0.80, 0.93, 0.16, 0.33, T_AMBER)}}}},
     };
     return L;
 }
 
+// The guide with its normals eased over the neighbouring grid points: the layers of a lamp stand off the skin along them,
+// and where the skin turns sharply (a crease, the edge of a tucked-in tail) normals that swing within one cell fold the
+// higher layers into the lower ones.
+EndGuide easedNormals(const EndGuide& e) {
+    EndGuide g = e; if (g.np < 3 || g.nt < 3) return g;
+    for (int pass = 0; pass < 3; ++pass) {
+        auto N = g.N;
+        for (int j = 0; j < g.nt; ++j) for (int i = 0; i < g.np; ++i) {
+            double s[3] = {0, 0, 0};
+            for (int dj = -1; dj <= 1; ++dj) for (int di = -1; di <= 1; ++di) {
+                const int a = std::clamp(i + di, 0, g.np - 1), b = std::clamp(j + dj, 0, g.nt - 1); const double w = (di ? 1 : 2) * (dj ? 1 : 2);
+                for (int k = 0; k < 3; ++k) s[k] += w * N[size_t(b * g.np + a)][size_t(k)];
+            }
+            const double l = std::sqrt(s[0] * s[0] + s[1] * s[1] + s[2] * s[2]) + 1e-12;
+            for (int k = 0; k < 3; ++k) g.N[size_t(j * g.np + i)][size_t(k)] = float(s[k] / l);
+        }
+    }
+    return g;
+}
 struct Skin {        // the tail in metres: a along the skin from the centre line outwards, b up from the lower edge of the row
-    const EndGuide& g; std::vector<double> a, x; std::vector<double> y;     // per column along the middle row
+    EndGuide eased; const EndGuide& g; std::vector<double> a, x; std::vector<double> y;     // per column along the middle row
     double top, tauMid;
     // where each point came from (skin coordinates and height), so that long edges can be split on the skin later
     mutable std::map<std::array<long long, 3>, std::array<double, 3>> rec;
     static std::array<long long, 3> key(const V& p) { return {std::llround(p.x * 1e7), std::llround(p.y * 1e7), std::llround(p.z * 1e7)}; }
-    Skin(const EndGuide& e, double tm) : g(e), tauMid(tm) {
+    // Heights on the skin: v climbs each column by the distance along the skin itself, measured from where the column
+    // meets the lamps' lowest line (v = y there). Where a tail leans back or tucks under, y alone runs backwards up a column and a lamp drawn
+    // by y would fold; v never does, and a lamp keeps its real size measured along the panel.
+    std::vector<double> vv;
+    Skin(const EndGuide& e, double tm, double yLow = 0) : eased(easedNormals(e)), g(eased), tauMid(tm) {
         const int n = 160; double s = 0; V q{};
         for (int i = 0; i <= n; ++i) {
             V p = at(1.0 - double(i) / n, tm, 0);
@@ -92,6 +116,34 @@ struct Skin {        // the tail in metres: a along the skin from the centre lin
             a.push_back(s); x.push_back(p.x); q = p;
         }
         top = at(0.6, 1.0, 0).y;
+        vv.assign(size_t(g.np * g.nt), 0);
+        for (int i = 0; i < g.np; ++i) {
+            std::vector<double> c(size_t(g.nt), 0);
+            auto P = [&](int j) { const auto& r = g.P[size_t(j * g.np + i)]; return V{r[0], r[1], r[2]}; };
+            for (int j = 1; j < g.nt; ++j) c[size_t(j)] = c[size_t(j - 1)] + len(P(j) - P(j - 1));
+            // anchored where the column first reaches the lamps' lowest line, 2 cm over the bumper, so that a ledge on
+            // top of the bumper (flat, its y standing still) never counts as height
+            const double yA = yLow + 0.020;
+            double c0 = c[0], y0 = P(0).y;
+            if (P(0).y < yA) for (int j = 1; j < g.nt; ++j) if (P(j).y >= yA) {
+                const double t = (yA - P(j - 1).y) / std::max(1e-9, P(j).y - P(j - 1).y);
+                c0 = mix(c[size_t(j - 1)], c[size_t(j)], t); y0 = yA; break;
+            }
+            for (int j = 0; j < g.nt; ++j) vv[size_t(j * g.np + i)] = y0 + c[size_t(j)] - c0;
+        }
+    }
+    // the highest skin height a lamp may reach in a column: below tau 0.955, below where the skin turns to face up (onto
+    // the boot lid or a deck) and below an overhanging lip, where it faces down; a lamp drawn there would fold its layers
+    double vTop(double phi) const {
+        double best = vAt(phi, 0.955);
+        for (double t = 0.30; t <= 0.955; t += 0.005) { float p[3], n[3]; g.at(float(phi), float(t), p, n); if (n[1] > 0.62f || (n[1] < -0.30f && t > 0.6)) { best = std::min(best, vAt(phi, t)); break; } }
+        return best;
+    }
+    double vAt(double phi, double tau) const {      // the skin height v at a point of the guide
+        const double fp = std::clamp(phi, 0.0, 1.0) * (g.np - 1), ft = std::clamp(tau, 0.0, 1.0) * (g.nt - 1);
+        const int i = std::min(g.np - 2, int(fp)), j = std::min(g.nt - 2, int(ft)); const double u = fp - i, w = ft - j;
+        auto q = [&](int a, int b) { return vv[size_t(b * g.np + a)]; };
+        return mix(mix(q(i, j), q(i + 1, j), u), mix(q(i, j + 1), q(i + 1, j + 1), u), w);
     }
     V at(double phi, double tau, double h) const {
         float p[3], n[3]; g.at(float(std::min(1.0, std::max(0.0, phi))), float(std::min(1.0, std::max(0.0, tau))), p, n);
@@ -122,12 +174,12 @@ struct Skin {        // the tail in metres: a along the skin from the centre lin
     }
     V point(double s, double yy, double h, V* normal=nullptr) const {
         // Each row of an EndGuide column is linear in tau. Search its
-        // measured heights, then evaluate the bilinear surface only once.
+        // skin heights v, then evaluate the bilinear surface only once.
         const double ph=phiOf(s), col=ph*(g.np-1);
         const int i=std::clamp(int(col),0,g.np-2);
-        auto yAt=[&](int j) {
+        auto yAt=[&](int j) {      // the skin height v, which only climbs up a column
             const size_t k=size_t(j)*g.np+i;
-            return mix(double(g.P[k][1]),double(g.P[k+1][1]),col-i);
+            return mix(vv[k],vv[k+1],col-i);
         };
         int lo=0,hi=g.nt-1;
         while(hi-lo>1) {
@@ -724,12 +776,15 @@ struct Builder {
         std::vector<std::vector<P2>> r{o, inset(o, lip*0.14), inset(o, lip*0.47), rim}; std::vector<double> h{0.0060, 0.0074, 0.0094, 0.0104};
         stack(r, h, std::vector<int>(r.size(), lens), true, 0.0136);
     }
-    void strip(const std::vector<P2>& path, double w, int mat) {     // a light bar: half round, on the tray
-        auto q = finer(path, 0.012 * f, false); const int n = int(q.size()), nk = f < 2 ? 5 : 3; if (n < 2) return;
+    void strip(const std::vector<P2>& path, double w, int mat, bool closed = false) {     // a light bar: half round, on the tray
+        auto q = finer(path, 0.012 * f, closed); const int n = int(q.size()), nk = f < 2 ? 5 : 3; if (n < 2) return;
         std::vector<P2> nr(q.size());
-        for (int i = 0; i < n; ++i) { P2 d = q[size_t(std::min(n - 1, i + 1))] - q[size_t(std::max(0, i - 1))]; double l = std::max(1e-9, len(d)); nr[size_t(i)] = {-d.y / l, d.x / l}; }
+        for (int i = 0; i < n; ++i) {
+            P2 d = closed ? q[size_t((i + 1) % n)] - q[size_t((i + n - 1) % n)] : q[size_t(std::min(n - 1, i + 1))] - q[size_t(std::max(0, i - 1))];
+            double l = std::max(1e-9, len(d)); nr[size_t(i)] = {-d.y / l, d.x / l};
+        }
         const size_t f0 = m.F.size();
-        sheet(m, n, nk, [&](int i, int k) { const double t = 2.0 * k / (nk - 1) - 1; P2 p = q[size_t(i)] + nr[size_t(i)] * (0.5 * w * t); return S.point(p.x, p.y, 0.0028 + 0.0044 * std::sqrt(std::max(0.0, 1 - t * t))); }, [&](int, int) { return mat; });
+        sheet(m, n, nk, [&](int i, int k) { const double t = 2.0 * k / (nk - 1) - 1; P2 p = q[size_t(i)] + nr[size_t(i)] * (0.5 * w * t); return S.point(p.x, p.y, 0.0028 + 0.0044 * std::sqrt(std::max(0.0, 1 - t * t))); }, [&](int, int) { return mat; }, closed, false);
         orient(f0);
     }
     // a light guide: a round acrylic rod held over the tray, the way modern lamps draw their signature
@@ -804,6 +859,42 @@ double frameReach(const Lamp& L, size_t i, const Frame& F, double fine) {
     }
     return std::max(0.0012, std::min(0.0048, 0.5 * gap - 0.0004));
 }
+// Rounds a bar's corners so that its inner edge never folds over itself: each corner becomes an arc of radius R, or as
+// much of one as the two sides leave room for.
+std::vector<P2> roundCorners(const std::vector<P2>& p, double R, bool closed) {
+    const int n = int(p.size()); if (n < 3) return p;
+    std::vector<P2> o;
+    for (int i = 0; i < n; ++i) {
+        const bool end = !closed && (i == 0 || i == n - 1);
+        if (end) { o.push_back(p[size_t(i)]); continue; }
+        const P2 c = p[size_t(i)], a = p[size_t((i + n - 1) % n)], b = p[size_t((i + 1) % n)];
+        const double la = len(a - c), lb = len(b - c); if (la < 1e-9 || lb < 1e-9) { o.push_back(c); continue; }
+        const P2 u = (a - c) * (1 / la), v = (b - c) * (1 / lb);
+        const double th = std::acos(std::max(-1.0, std::min(1.0, u.x * v.x + u.y * v.y)));     // the inside angle
+        if (th > PI - 0.12) { o.push_back(c); continue; }
+        double d = R / std::tan(0.5 * th); d = std::min(d, std::min(0.45 * la, 0.45 * lb));
+        const double r = d * std::tan(0.5 * th);
+        P2 bis = u + v; const double lbis = std::max(1e-9, len(bis)); bis = bis * (1 / lbis);
+        const P2 ctr = c + bis * (r / std::sin(0.5 * th)), s0 = c + u * d, s1 = c + v * d;
+        const double a0 = std::atan2(s0.y - ctr.y, s0.x - ctr.x); double a1 = std::atan2(s1.y - ctr.y, s1.x - ctr.x);
+        double da = a1 - a0; while (da > PI) da -= 2 * PI; while (da < -PI) da += 2 * PI;
+        const int k = std::max(2, int(std::ceil(std::fabs(da) / 0.22)));
+        for (int j = 0; j <= k; ++j) { const double t = a0 + da * j / k; o.push_back({ctr.x + r * std::cos(t), ctr.y + r * std::sin(t)}); }
+    }
+    return o;
+}
+// the shortest distance from a cross-section of a bar to a path
+double segToPath(P2 a, P2 b, const std::vector<P2>& q) {
+    auto sd = [](P2 p, P2 s0, P2 s1) { const P2 d = s1 - s0; const double l2 = d.x * d.x + d.y * d.y; double t = l2 > 0 ? ((p.x - s0.x) * d.x + (p.y - s0.y) * d.y) / l2 : 0; t = std::max(0.0, std::min(1.0, t)); return len(p - (s0 + d * t)); };
+    double best = 1e9;
+    for (size_t i = 0; i + 1 < q.size(); ++i) {
+        best = std::min({best, sd(a, q[i], q[i + 1]), sd(b, q[i], q[i + 1]), sd(q[i], a, b), sd(q[i + 1], a, b)});
+        // the two segments crossing
+        const P2 r = b - a, t = q[i + 1] - q[i]; const double den = r.x * t.y - r.y * t.x;
+        if (std::fabs(den) > 1e-15) { const P2 w = q[i] - a; const double u1 = (w.x * t.y - w.y * t.x) / den, u2 = (w.x * r.y - w.y * r.x) / den; if (u1 >= 0 && u1 <= 1 && u2 >= 0 && u2 <= 1) return 0; }
+    }
+    return best;
+}
 void putUnit(Builder& B, const Unit& u, const Frame& F, double lim, bool below, bool cut, double reach = 0.0048) {
     std::vector<P2> o = unitOutline(u, F, B.f);
     B.reach = reach;
@@ -811,11 +902,59 @@ void putUnit(Builder& B, const Unit& u, const Frame& F, double lim, bool below, 
     B.housing(o, u.lens, u.tray, false);
     const double edge = 0.0045, gapMid = lim + (below ? 0.0068 : -0.0068);
     auto inside = [&](double x) { return !cut || (below ? x <= lim - edge : x >= lim + edge); };
+    std::vector<std::pair<std::vector<P2>, double>> bars;      // bars already drawn in this unit: path and width
+    std::vector<int> barMat;
+    // round lamps side by side never overlap: each concentric set shrinks until it clears its neighbours by 1.5 mm
+    std::vector<std::pair<P2, double>> rounds;      // centre (unit coordinates) and outer radius (m)
+    for (auto& e : u.el) if (e.kind == E_ROUND || e.kind == E_RING) {
+        bool found = false;
+        for (auto& g : rounds) if (std::fabs(g.first.x - e.p[0].x) < 1e-6 && std::fabs(g.first.y - e.p[0].y) < 1e-6) { g.second = std::max(g.second, e.w * F.h); found = true; }
+        if (!found) rounds.push_back({e.p[0], e.w * F.h});
+    }
+    auto roundScale = [&](P2 c0) {
+        double k = 1, R = 0; P2 cm = F(c0);
+        for (auto& g : rounds) if (std::fabs(g.first.x - c0.x) < 1e-6 && std::fabs(g.first.y - c0.y) < 1e-6) R = g.second;
+        for (auto& g : rounds) {
+            if (std::fabs(g.first.x - c0.x) < 1e-6 && std::fabs(g.first.y - c0.y) < 1e-6) continue;
+            const double d = len(F(g.first) - cm);
+            if (R + g.second + 0.0015 > d) k = std::min(k, std::max(0.3, (d - 0.0015) / (R + g.second)));
+        }
+        return k;
+    };
     for (auto& e : u.el) {
         std::vector<P2> p; for (auto& k : e.p) p.push_back(F(k));
         if (e.kind == E_BAR) {
-            std::vector<P2> run; for (auto& k : finer(p, 0.006, false)) { if (inside(k.x)) run.push_back(k); else { B.strip(run, e.w, e.mat); run.clear(); } }
-            if (run.size() > 1) B.strip(run, e.w, e.mat);
+            // corners rounded so the inner edge never folds; where a bar meets one drawn before it, it stops short of it
+            // (two lit bars joining read as one under the lens, and their surfaces don't run through each other)
+            const auto path = finer(roundCorners(p, 0.75 * e.w, e.closed), 0.004, e.closed);
+            const int n = int(path.size());
+            std::vector<char> ok(size_t(n), 1);
+            for (int i = 0; i < n; ++i) {
+                if (!inside(path[size_t(i)].x)) { ok[size_t(i)] = 0; continue; }
+                const P2 d = e.closed ? path[size_t((i + 1) % n)] - path[size_t((i + n - 1) % n)] : path[size_t(std::min(n - 1, i + 1))] - path[size_t(std::max(0, i - 1))];
+                const double l = std::max(1e-9, len(d)); const P2 nr{-d.y / l, d.x / l};
+                const P2 a = path[size_t(i)] + nr * (0.5 * e.w + 0.0002), b = path[size_t(i)] - nr * (0.5 * e.w + 0.0002);
+                for (auto& pb : bars) if (segToPath(a, b, pb.first) < 0.5 * pb.second + 0.0005) { ok[size_t(i)] = 0; break; }
+            }
+            {   // a light is never lost to this: a bar that would keep under a fifth of itself is drawn whole, unless a bar already drawn gives the same light
+                int kept = 0, in = 0; for (int i = 0; i < n; ++i) { if (inside(path[size_t(i)].x)) ++in; if (ok[size_t(i)]) ++kept; }
+                bool sameLight = false; for (int mm : barMat) sameLight = sameLight || mm == e.mat;
+                if (in && kept * 5 < in && !sameLight) for (int i = 0; i < n; ++i) ok[size_t(i)] = inside(path[size_t(i)].x) ? 1 : 0;
+            }
+            bool all = true; for (char c : ok) all = all && c;
+            if (e.closed && all) B.strip(path, e.w, e.mat, true);
+            else {
+                int s0 = 0; if (e.closed) { while (s0 < n && ok[size_t(s0)]) ++s0; if (s0 == n) s0 = 0; }     // a loop starts at a break
+                std::vector<P2> run;
+                for (int j = 0; j <= n; ++j) {
+                    const int i = e.closed ? (s0 + j) % n : j;
+                    if (j == n && !e.closed) break;
+                    if (ok[size_t(i)] && j < n) run.push_back(path[size_t(i)]);
+                    else { if (run.size() > 1) B.strip(run, e.w, e.mat); run.clear(); }
+                }
+                if (run.size() > 1) B.strip(run, e.w, e.mat);
+            }
+            bars.push_back({path, e.w}); barMat.push_back(e.mat);
         } else if (e.kind == E_PIPE) {
             if (e.closed && !cut) { B.pipe(p, e.w, e.mat, true); continue; }
             auto path = e.closed ? finer(p, 0.006, true) : finer(p, 0.006, false);
@@ -834,12 +973,18 @@ void putUnit(Builder& B, const Unit& u, const Frame& F, double lim, bool below, 
             if (cut) for (auto& k : p) k.x = below ? std::min(k.x, lim - edge) : std::max(k.x, lim + edge);
             B.tile(p, 0.009, e.mat);
         } else {
-            const double r = e.w * F.h, r0 = e.kind == E_RING ? r - e.w2 * F.h : 0;
+            const double ks = roundScale(e.p[0]);
+            double r = e.w * F.h * ks; const double r0 = e.kind == E_RING ? r - e.w2 * F.h * ks : 0;
+            if (e.kind == E_ROUND)      // a lamp in the middle of a ring stops a millimetre inside the ring's inner edge
+                for (auto& g : u.el) if (g.kind == E_RING && std::fabs(g.p[0].x - e.p[0].x) < 1e-6 && std::fabs(g.p[0].y - e.p[0].y) < 1e-6) {
+                    const double gi = (g.w - g.w2) * F.h * ks; if (gi > r - 1e-9 && gi < r + 0.0012) r = std::max(0.002, gi - 0.0010); }
             const int n = std::max(12, std::min(int(40 / B.f), int(2 * PI * r / (0.0016 * B.f))));     // small LEDs need fewer sides
             if (cut) {      // a round element never lies across the gap: it moves to the side its centre is on
                 if ((p[0].x <= gapMid) != below) continue;
-                if (r < 0.0065 && (below ? p[0].x > lim - edge - r : p[0].x < lim + edge + r)) continue;     // a small LED there is left out: moving it would land on its neighbour
-                p[0].x = below ? std::min(p[0].x, lim - edge - r) : std::max(p[0].x, lim + edge + r);
+                // a concentric set moves as one, by its outer radius, so a lamp stays in the middle of its ring
+                double Rg = r; for (auto& g : rounds) if (std::fabs(g.first.x - e.p[0].x) < 1e-6 && std::fabs(g.first.y - e.p[0].y) < 1e-6) Rg = g.second * ks;
+                if (Rg < 0.0065 && (below ? p[0].x > lim - edge - Rg : p[0].x < lim + edge + Rg)) continue;     // a small LED there is left out: moving it would land on its neighbour
+                p[0].x = below ? std::min(p[0].x, lim - edge - Rg) : std::max(p[0].x, lim + edge + Rg);
             }
             const Chart c = B.c(); const size_t f0 = B.m.F.size(); const int nk = B.f < 2 ? 5 : 3;
             sheet(B.m, n, nk, [&](int i, int k) { const double t = double(k) / (nk - 1), q = e.kind == E_RING ? mix(r0, r, t) : std::max(1e-4, r * t), a = 2 * PI * i / n, d = 2 * t - 1;
@@ -941,8 +1086,8 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
     const std::shared_ptr<const Lamp> made = lampFor(kind);
     const Lamp& L = made ? *made : lamps()[size_t(std::max(0, std::min(tailLampCount() - 1, kind)))];
     static const double fine[4] = {1.0, 1.6, 2.4, 3.6}; const double f = fine[std::max(0, std::min(3, fit.lod))];
-    Skin S(*fit.tail, 0.66);
-    const double half = S.x.back(), yTop = S.at(0.25, 0.955, 0).y, room = yTop - (fit.yLow + 0.020);
+    Skin S(*fit.tail, 0.66, fit.yLow);
+    const double half = S.x.back(), yTop = S.vAt(0.25, 0.955), room = yTop - (fit.yLow + 0.020);
     if (room < 0.020) return out;
     Frame F; F.h = std::min(L.h * (1 + 0.30 * fit.size), 0.98 * room);
     const double yc = fit.yLow + 0.020 + 0.5 * F.h + std::min(1.0, std::max(0.0, L.at + 0.45 * fit.y)) * (room - F.h);
@@ -953,6 +1098,11 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
     { const double mid = F.a1 - 0.5 * (F.a1 - F.a0), w = (F.a1 - F.a0) * (1 + 0.22 * fit.size); F.a1 = std::min(last, mid + 0.5 * w); F.a0 = std::max(0.05, F.a1 - w); }
     if (fit.x < 0) { F.a0 += 0.09 * fit.x; F.a1 += 0.09 * fit.x; F.a0 = std::max(0.05, F.a0); }
     else { const double d = std::min(0.09 * fit.x, last - F.a1); F.a0 += d; F.a1 += d; }
+    {   // the lamp stays under where the skin turns to face up, in every column it covers
+        double vt = 1e9; for (int k = 0; k <= 16; ++k) vt = std::min(vt, S.vTop(S.phiOf(mix(F.a0, F.a1, k / 16.0))));
+        const double top = vt - 0.006, bot = fit.yLow + 0.020;
+        if (F.y0 + F.h > top) { F.y0 = std::max(bot, top - F.h); F.h = std::min(F.h, std::max(0.04, top - F.y0)); }
+    }
     bool round = true; for (auto& u : L.u) round &= u.round;
     double lim = fit.gateX > 0 ? S.arcOfX(fit.gateX) : 0;
     const bool tall = L.tall && lim > 0 && !fit.bed;      // the upright lamp stands beside the tailgate

@@ -967,8 +967,9 @@ std::vector<Material> lampMaterials(const LampSpec& s) {
     M[M_PAINT] = mk("Body_Paint", 0.010f, 0.032f, 0.029f, 0.55f, 0.30f, 1.0f, 1, MF_PAINT, R_PAINT);
     M[M_LINER] = mk("Bay_Liner", 0.018f, 0.018f, 0.020f, 0, 0.75f);
     // the inner mask: metallised grey, gloss black, dark chrome or brushed titanium, as real lamps are finished inside
-    static const float bez[4][5] = {{0.30f, 0.31f, 0.33f, 0.35f, 0.40f}, {0.012f, 0.012f, 0.013f, 0, 0.08f},
-                                     {0.62f, 0.62f, 0.64f, 0.85f, 0.14f}, {0.46f, 0.43f, 0.38f, 0.40f, 0.34f}};
+    // (vacuum-metallised plastic is bright and satin, so it catches the studio's light behind the lens instead of reading as a hole)
+    static const float bez[4][5] = {{0.52f, 0.53f, 0.55f, 0.55f, 0.28f}, {0.012f, 0.012f, 0.013f, 0, 0.08f},
+                                     {0.66f, 0.66f, 0.68f, 0.92f, 0.12f}, {0.62f, 0.58f, 0.51f, 0.45f, 0.30f}};
     int fi = std::max(0, std::min(3, s.finish));
     M[M_BEZEL] = mk("Lamp_Bezel", bez[fi][0], bez[fi][1], bez[fi][2], bez[fi][3], bez[fi][4], fi == LFI_SIYAH ? 1.0f : 0.3f);
     return M;
@@ -1271,18 +1272,33 @@ struct Builder {
             };
             for (int i = 0; i < nx; ++i) { for (int j = 0; j < ny; ++j) col[j] = obs[size_t(j) * nx + i] ? 0 : INF; dt1(ny); for (int j = 0; j < ny; ++j) d2[size_t(j) * nx + i] = out[j]; }
             for (int j = 0; j < ny; ++j) { for (int i = 0; i < nx; ++i) col[i] = d2[size_t(j) * nx + i]; dt1(nx); for (int i = 0; i < nx; ++i) d2[size_t(j) * nx + i] = out[i]; }
-            // field: inside the outline and clear of the parts
+            // field: inside the outline and clear of the parts. The distance to the outline is exact within two grid steps of
+            // it (segments raster their own neighbourhood); further in, any value over two steps gives the same contour.
+            std::vector<double> dOut(size_t(nx) * ny, 1e9);
+            std::vector<char> inO(size_t(nx) * ny, 0);
+            for (size_t k = 0, n = outer.size(); k < n; ++k) {
+                const D2 a = outer[k], b = outer[(k + 1) % n];
+                const int i0 = std::max(0, int((std::min(a.a, b.a) - y0) / h) - 2), i1 = std::min(nx - 1, int((std::max(a.a, b.a) - y0) / h) + 3);
+                const int j0 = std::max(0, int((std::min(a.b, b.b) - z0) / h) - 2), j1 = std::min(ny - 1, int((std::max(a.b, b.b) - z0) / h) + 3);
+                for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) { double& d = dOut[size_t(j) * nx + i]; d = std::min(d, ptSeg(D2{y0 + i * h, z0 + j * h}, a, b)); }
+            }
+            {   // inside: one scanline per grid row
+                std::vector<double> xs;
+                for (int j = 0; j < ny; ++j) {
+                    const double pz = z0 + j * h; xs.clear();
+                    for (size_t k = 0, n = outer.size(); k < n; ++k) { const D2 a = outer[k], b = outer[(k + 1) % n]; if ((a.b > pz) != (b.b > pz)) xs.push_back((b.a - a.a) * (pz - a.b) / (b.b - a.b) + a.a); }
+                    std::sort(xs.begin(), xs.end());
+                    for (size_t q = 0; q + 1 < xs.size(); q += 2) {
+                        const int i0 = std::max(0, int(std::ceil((xs[q] - y0) / h))), i1 = std::min(nx - 1, int(std::floor((xs[q + 1] - y0) / h)));
+                        for (int i = i0; i <= i1; ++i) inO[size_t(j) * nx + i] = 1;
+                    }
+                }
+            }
             std::vector<double> F(size_t(nx) * ny);
             for (int j = 0; j < ny; ++j) for (int i = 0; i < nx; ++i) {
-                const D2 p{y0 + i * h, z0 + j * h};
-                double dmin = 1e9; bool in = false;
-                for (size_t k = 0, n = outer.size(); k < n; ++k) {
-                    const D2 a = outer[k], b = outer[(k + 1) % n];
-                    dmin = std::min(dmin, ptSeg(p, a, b));
-                    if ((a.b > p.b) != (b.b > p.b) && p.a < (b.a - a.a) * (p.b - a.b) / (b.b - a.b) + a.a) in = !in;
-                }
-                const double dObs = d2[size_t(j) * nx + i] >= INF * 0.5 ? 1e9 : std::sqrt(d2[size_t(j) * nx + i]) * h;
-                F[size_t(j) * nx + i] = std::min(in ? dmin : -dmin, dObs - margin - h);
+                const size_t q = size_t(j) * nx + i;
+                const double dmin = std::min(dOut[q], 1e9), dObs = d2[q] >= INF * 0.5 ? 1e9 : std::sqrt(d2[q]) * h;
+                F[q] = std::min(inO[q] ? dmin : -dmin, dObs - margin - h);
             }
             auto Fat = [&](double y, double z) {
                 const double fx = std::max(0.0, std::min(nx - 1.001, (y - y0) / h)), fy = std::max(0.0, std::min(ny - 1.001, (z - z0) / h));
