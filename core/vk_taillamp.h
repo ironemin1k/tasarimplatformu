@@ -9,6 +9,14 @@ namespace vg {
 
 int tailLampCount();
 const char* tailLampName(int i);
+// Generated lamps: kinds from tailLampGenFirst() on, tailLampGenStyles() families of tailLampGenPerStyle() each, drawn
+// from the kind alone (the recipe still stores one byte). tailLampName() names them too.
+int tailLampGenFirst();
+int tailLampGenStyles();
+int tailLampGenPerStyle();
+const char* tailLampGenStyleName(int style);
+int tailLampGenKind(int style, int variant);
+bool tailLampIsGenerated(int kind);
 std::vector<Material> tailLampMaterials();      // appended to the car's materials, the parts count from matBase
 
 struct TailLampFit {

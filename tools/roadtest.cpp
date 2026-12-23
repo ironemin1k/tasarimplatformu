@@ -2,6 +2,7 @@
 // Usage: roadtest valtorre.vkit count output.csv [replay|new] [lod] [firstSeed] [recipe directory]
 // Compile with VG_BASELINE against the original core to use the old mode.
 #include "../core/vehgen.h"
+#include "../core/vk_taillamp.h"
 #include "../core/vk_lamp.h"
 #include "dent.h"
 #include <chrono>
@@ -35,7 +36,8 @@ static int checkRecipes(const Kit& kit) {
                 s.geti(P_WHEEL)>=kitWheelCount(kit) || saveSpec(s)!=saveSpec(randomSpec(kit,seed,i))) ++failures;
             for (int slot=0; slot<MS_COUNT; ++slot) {
                 int n=kitModCount(kit,slot), id=s.geti(modSlotParam(slot));
-                if (id<0 || (id>=n && !(slot==MS_HEADLAMP && id==n && !s.lamp.empty()))) ++failures;
+                const bool genTail=slot==MS_TAILLAMP && id>=tailLampGenFirst() && id<tailLampGenFirst()+tailLampGenStyles()*tailLampGenPerStyle();
+                if (id<0 || (id>=n && !genTail && !(slot==MS_HEADLAMP && id==n && !s.lamp.empty()))) ++failures;
             }
             fronts.insert({s.geti(P_HEADLAMP),s.geti(P_GRILLE),s.geti(P_BUMPER_F),s.geti(P_BUMPER_R),s.geti(P_TAILLAMP)});
             wheels.insert(s.geti(P_WHEEL)); mirrors.insert(mi);

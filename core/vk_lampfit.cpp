@@ -481,8 +481,11 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
     m.ky = std::min(std::min(1.45f, 0.92f * Hh / h), m.kx * asp);
     m.kx = std::min(m.kx, m.ky * 1.12f);
     m.kx = std::min(m.kx * f, W / w);
-    m.ky = std::min(std::min(m.ky * f, Hh / h), m.kx * 1.75f);
+    // On the skin a wrapped lamp is as long as it was drawn when ky / kx = asp (arc / front-view width). Stretching it
+    // taller than that (the old limit was 1.75) turned round projectors into ovals and broke the drawn proportions.
+    m.ky = std::min(std::min(m.ky * f, Hh / h), m.kx * asp);
     m.kz = std::min(m.kx, m.ky);
+    if (std::getenv("DBG_LAMPK")) std::fprintf(stderr, "LAMPK kx %.3f ky %.3f ratio %.3f asp %.3f\n", m.kx, m.ky, m.ky / m.kx, asp);
     float slackX = std::max(0.f, W - m.kx * w), slackY = std::max(0.f, Hh - m.ky * h);
     // small lamps sit a little outboard and high, where the eye expects them
     float fx = std::max(0.f, std::min(1.f, 0.58f + 0.50f * lay.x)), fy = std::max(0.f, std::min(1.f, 0.62f + 0.50f * lay.y));

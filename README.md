@@ -4,6 +4,10 @@
 
 [Güncel test raporu, önceki sürümle görsel karşılaştırma, 12 örnek araç ve Vulkan ölçümleri](docs/qa/README.md)
 
+**Farlar:** rastgele araçlar ön farını dönemine ve gövdesine göre altın oranla tasarlanan bir fardan, stopunu 8 ailede 224 üretilen tasarımdan alıyor; farların içinde gerçek farlardaki gibi şekilli bir iç maske var. [Görseller ve ölçümler](docs/qa/far-cesitlilik/README.md)
+
+![Altı rastgele aracın ön farı](docs/qa/far-cesitlilik/on_farlar.png)
+
 Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 100 bayt** olur (kendi çizdiği far varsa 100–250 bayt daha). Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 14,6 MB) kurar.
 
 ![Aynı üreticiden 24 araç sınıfı, ilk 12: hiper spor, kupe, sedan, GT, hatchback, muscle, pikap, minibüs...](docs/img/siniflar.png)

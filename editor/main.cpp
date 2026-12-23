@@ -7,6 +7,7 @@
 #include "backends/imgui_impl_opengl3.h"
 #include "renderer.h"
 #include "../core/vk_lamp.h"
+#include "../core/vk_taillamp.h"
 #include "platform.h"
 #include "fonts_embedded.h"
 #include <memory>
@@ -297,6 +298,7 @@ static bool kitModChips(int pid) {
     for (int i = 0; i < n; ++i) names[i] = kitModName(*A.kit, slot, i);
     if (slot == MS_HEADLAMP && !A.spec.lamp.empty()) { names.push_back("Kendi farım (atölye)"); ++n; }
     int v = std::max(0, std::min(A.spec.geti(pid), n - 1));
+    if (pid == P_TAILLAMP && tailLampIsGenerated(A.spec.geti(pid))) v = -1;      // a generated one is picked below
     if (chips(pi.id, names.data(), n, &v)) {
         pushUndo();
         if (pid == P_HEADLAMP) {
@@ -619,6 +621,21 @@ static void tabParts() {
     ImGui::SameLine();
     ImGui::Checkbox("Geri vites", &A.rs.reverse);
     kitModChips(P_TAILLAMP);
+    {   // generated tail lamps: a family and one of its variants (the recipe keeps one byte)
+        const int k = A.spec.geti(P_TAILLAMP), first = tailLampGenFirst(), per = tailLampGenPerStyle(), ns = tailLampGenStyles();
+        const bool gen = tailLampIsGenerated(k);
+        int style = gen ? (k - first) / per : -1, var = gen ? (k - first) % per : 0;
+        ImGui::TextUnformatted(gen ? tailLampName(k) : "Üretilen stoplar");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Altın oranla çizilen %d aile x %d çeşit: ışık kılavuzu, 3B kanat, piksel matris...", ns, per);
+        std::vector<const char*> names(static_cast<size_t>(ns), nullptr); for (int i = 0; i < ns; ++i) names[size_t(i)] = tailLampGenStyleName(i);
+        int sel = style;
+        if (chips("tail_gen", names.data(), ns, &sel)) { pushUndo(); A.spec.seti(P_TAILLAMP, tailLampGenKind(sel, var)); changed(); }
+        if (gen) {
+            int vv = var + 1;
+            if (ImGui::SliderInt("Çeşit##tailvar", &vv, 1, per)) { A.spec.seti(P_TAILLAMP, tailLampGenKind(style, vv - 1)); changed(); }
+            if (ImGui::IsItemActivated()) pushUndo();
+        }
+    }
     paramSlider(P_TAILL_SIZE);
     paramSlider(P_TAILL_Y);
     paramSlider(P_TAILL_X);
@@ -1407,13 +1424,22 @@ int main(int argc, char** argv) {
         float ka = 1 - std::exp(-dt * 4.f);
         A.rs.doors += (A.doorGoal - A.rs.doors) * ka; A.rs.hood += (A.hoodGoal - A.rs.hood) * ka; A.rs.trunk += (A.trunkGoal - A.rs.trunk) * ka;
         if (!shotPath.empty() && shotView < shotViews.size()) {
-            struct View { char id; float yaw, pitch, dist, y, z; };
-            static const View views[] = {{'f', 0.72f, 0.12f, 7.6f, 0.55f, 0}, {'r', 3.86f, 0.16f, 7.6f, 0.55f, 0}, {'s', 1.5708f, 0.02f, 8.8f, 0.6f, 0},
-                                         {'n', 0.f, 0.06f, 7.4f, 0.6f, 0}, {'b', 3.1416f, 0.06f, 7.4f, 0.6f, 0}, {'t', 0.9f, 0.75f, 8.6f, 0.4f, 0},
-                                         {'h', 0.45f, 0.08f, 3.6f, 0.6f, 1.5f}, {'l', 3.6f, 0.10f, 3.6f, 0.7f, -1.5f}, {'q', 1.15f, 0.05f, 7.6f, 0.55f, 0}};
+            struct View { char id; float yaw, pitch, dist, y, z, x; };
+            static const View views[] = {{'f', 0.72f, 0.12f, 7.6f, 0.55f, 0, 0}, {'r', 3.86f, 0.16f, 7.6f, 0.55f, 0, 0}, {'s', 1.5708f, 0.02f, 8.8f, 0.6f, 0, 0},
+                                         {'n', 0.f, 0.06f, 7.4f, 0.6f, 0, 0}, {'b', 3.1416f, 0.06f, 7.4f, 0.6f, 0, 0}, {'t', 0.9f, 0.75f, 8.6f, 0.4f, 0, 0},
+                                         {'h', 0.45f, 0.08f, 3.6f, 0.6f, 1.5f, 0}, {'l', 3.6f, 0.10f, 3.6f, 0.7f, -1.5f, 0}, {'q', 1.15f, 0.05f, 7.6f, 0.55f, 0, 0},
+                                         // close-ups of the left headlamp and the left tail lamp
+                                         {'H', 0.38f, 0.05f, 2.3f, 0.66f, 0.92f, 0.40f}, {'L', 2.78f, 0.07f, 1.55f, 0.86f, -0.92f, 0.62f}};
             for (const View& v : views) if (v.id == shotViews[shotView]) {
                 A.camGoal.yaw = v.yaw; A.camGoal.pitch = v.pitch; A.camGoal.dist = v.dist;
-                A.camGoal.target[0] = 0; A.camGoal.target[1] = v.y; A.camGoal.target[2] = v.z; A.cam = A.camGoal;
+                A.camGoal.target[0] = v.x; A.camGoal.target[1] = v.y; A.camGoal.target[2] = v.z;
+                // close-ups go by the car's own length: the lamps sit near its ends
+                if (v.id == 'H' || v.id == 'L') {
+                    float zmin = 1e9f, zmax = -1e9f;
+                    for (auto& p : A.mesh.parts) if (p.name == "Body") for (auto& q : p.verts) { zmin = std::min(zmin, q.pos[2]); zmax = std::max(zmax, q.pos[2]); }
+                    if (zmax > zmin) A.camGoal.target[2] = v.z > 0 ? zmax - 0.42f : zmin + 0.42f;
+                }
+                A.cam = A.camGoal;
             }
             shotFrames = 1; frame = 0;
         }

@@ -1,5 +1,7 @@
 # Araç Stüdyosu doğrulama raporu
 
+[Ön ve arka farlarda çeşitlilik ve gerçekçilik: tasarlanan farlar, iç maske, 224 üretilen stop ve ölçümleri](far-cesitlilik/README.md)
+
 ## Gövde işçiliği: arka yüz, kanat ağzı, iz genişliği (son sürüm)
 
 Bu sürüm çizilmiş kalıpların arka yüzüne, kanat ağzına ve iz genişliğine dokunur. Aşağıdaki ölçümler aynı makinede, bir önceki sürümle (8780e3a) yan yana alındı.

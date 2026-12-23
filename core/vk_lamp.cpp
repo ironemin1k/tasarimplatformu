@@ -8,6 +8,7 @@
 #pragma GCC diagnostic ignored "-Wnonnull"
 #endif
 #include "vk_lamp.h"
+#include "vk_cdt.h"
 #include "vk_format.h"
 #include <cstdlib>
 #include <algorithm>
@@ -16,6 +17,7 @@
 #include <cstring>
 #include <functional>
 #include <map>
+#include <set>
 #include <queue>
 #include <random>
 #include <unordered_map>
@@ -964,10 +966,11 @@ std::vector<Material> lampMaterials(const LampSpec& s) {
     M[M_TURN].base[0] = 0.55f; M[M_TURN].base[1] = 0.42f; M[M_TURN].base[2] = 0.25f;
     M[M_PAINT] = mk("Body_Paint", 0.010f, 0.032f, 0.029f, 0.55f, 0.30f, 1.0f, 1, MF_PAINT, R_PAINT);
     M[M_LINER] = mk("Bay_Liner", 0.018f, 0.018f, 0.020f, 0, 0.75f);
-    static const float bez[4][5] = {{0.035f, 0.037f, 0.042f, 1, 0.34f}, {0.006f, 0.006f, 0.007f, 0, 0.20f},
-                                     {0.09f, 0.09f, 0.10f, 1, 0.12f}, {0.13f, 0.125f, 0.12f, 1, 0.40f}};
+    // the inner mask: metallised grey, gloss black, dark chrome or brushed titanium, as real lamps are finished inside
+    static const float bez[4][5] = {{0.30f, 0.31f, 0.33f, 0.35f, 0.40f}, {0.012f, 0.012f, 0.013f, 0, 0.08f},
+                                     {0.62f, 0.62f, 0.64f, 0.85f, 0.14f}, {0.46f, 0.43f, 0.38f, 0.40f, 0.34f}};
     int fi = std::max(0, std::min(3, s.finish));
-    M[M_BEZEL] = mk("Lamp_Bezel", bez[fi][0], bez[fi][1], bez[fi][2], bez[fi][3], bez[fi][4]);
+    M[M_BEZEL] = mk("Lamp_Bezel", bez[fi][0], bez[fi][1], bez[fi][2], bez[fi][3], bez[fi][4], fi == LFI_SIYAH ? 1.0f : 0.3f);
     return M;
 }
 int funcMat(int fn) {
@@ -1145,12 +1148,13 @@ struct Builder {
         }
         ringMesh(H, rings, mats, nullptr);
         size_t n = rings[0].size();
-        capFill(H, rings.back(), int(K * n), [&](double y, double z) { return backX(y, z); }, M_BEZEL, 0.02);
+        const size_t cap0 = H.t.size();
+        capFill(H, rings.back(), int(K * n), [&](double y, double z) { return backX(y, z); }, M_HOUSING, 0.02);
         fixOrientation(H, false);
         // turn it so the inside of the cup faces the lens (+x on the back)
         {
             double sx = 0;
-            for (size_t i = 0; i < H.t.size(); ++i) if (H.mat[i] == M_BEZEL) {
+            for (size_t i = cap0; i < H.t.size(); ++i) {
                 D3 a = H.v[H.t[i][0]], b = H.v[H.t[i][1]], c = H.v[H.t[i][2]];
                 sx += cross3(b - a, c - a).x;
             }
@@ -1208,6 +1212,182 @@ struct Builder {
         if (sx < 0) for (auto& t : Bm.t) std::swap(t[1], t[2]);
         M.append(Bm);
         for (auto& p : c3) cutOut.push_back({float(p.y), float(p.z), float(p.x)});
+    }
+
+    // ---------------------------------------------------------- inner mask
+    // The styled panel between the lens and the back of a real lamp: a sheet a few centimetres behind the lens, cut
+    // open round every optic that reaches back through it, with a short satin reveal round each opening. Lights that
+    // stand in front of it sit on it. The openings follow the parts themselves (every triangle that reaches within
+    // 1.2 mm of the sheet or behind it is kept 3 mm clear), so the sheet cannot touch any of them.
+    void mask(Mesh& M) {
+        const double h = 0.0018, margin = 0.0030, wall = 0.005;
+        const double dB = std::max(0.030, std::min(0.052, 0.22 * depth));
+        for (const Pod& pod : pods) {
+            Loop outer = offsetLoop(pod.loop, -0.0090);
+            if (outer.size() < 8 || !simpleLoop(outer) || area(outer) <= 0) continue;
+            double y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+            for (auto& p : outer) { y0 = std::min(y0, p.a); y1 = std::max(y1, p.a); z0 = std::min(z0, p.b); z1 = std::max(z1, p.b); }
+            bool deepEnough = true;
+            for (auto& p : outer) if (faceX(p.a, p.b) - dB - wall < backX(p.a, p.b) + 0.006) { deepEnough = false; break; }
+            if (!deepEnough) continue;
+            y0 -= 2 * h; z0 -= 2 * h; y1 += 2 * h; z1 += 2 * h;
+            const int nx = int(std::ceil((y1 - y0) / h)) + 1, ny = int(std::ceil((z1 - z0) / h)) + 1;
+            if (size_t(nx) * size_t(ny) > 600000) continue;
+            auto plane = [&](double y, double z) { return faceX(y, z) - dB; };
+            // obstacles: grid nodes under any part triangle that reaches the sheet
+            std::vector<char> obs(size_t(nx) * ny, 0);
+            for (auto& pc : pieces) for (auto& t : pc.mesh.t) {
+                const D3 a = pc.mesh.v[t[0]], b = pc.mesh.v[t[1]], c = pc.mesh.v[t[2]];
+                if (a.x > plane(a.y, a.z) + 0.0012 && b.x > plane(b.y, b.z) + 0.0012 && c.x > plane(c.y, c.z) + 0.0012) continue;
+                const double ty0 = std::min({a.y, b.y, c.y}) - h, ty1 = std::max({a.y, b.y, c.y}) + h, tz0 = std::min({a.z, b.z, c.z}) - h, tz1 = std::max({a.z, b.z, c.z}) + h;
+                const int i0 = std::max(0, int((ty0 - y0) / h)), i1 = std::min(nx - 1, int((ty1 - y0) / h) + 1), j0 = std::max(0, int((tz0 - z0) / h)), j1 = std::min(ny - 1, int((tz1 - z0) / h) + 1);
+                const D2 A{a.y, a.z}, B2{b.y, b.z}, C{c.y, c.z};
+                const double ar = orient(A, B2, C);
+                for (int j = j0; j <= j1; ++j) for (int i = i0; i <= i1; ++i) {
+                    const D2 p{y0 + i * h, z0 + j * h};
+                    bool in;
+                    if (std::fabs(ar) < 1e-14) in = ptSeg(p, A, B2) < h || ptSeg(p, B2, C) < h || ptSeg(p, C, A) < h;
+                    else {
+                        const double s0 = orient(A, B2, p) / ar, s1 = orient(B2, C, p) / ar, s2 = orient(C, A, p) / ar;
+                        in = (s0 >= 0 && s1 >= 0 && s2 >= 0) || ptSeg(p, A, B2) < 0.75 * h || ptSeg(p, B2, C) < 0.75 * h || ptSeg(p, C, A) < 0.75 * h;
+                    }
+                    if (in) obs[size_t(j) * nx + i] = 1;
+                }
+            }
+            // distance to the nearest obstacle (exact Euclidean distance transform, two passes of 1D parabolas)
+            const double INF = 1e18;
+            std::vector<double> d2(size_t(nx) * ny), col(std::max(nx, ny)), out(std::max(nx, ny));
+            std::vector<int> vv(std::max(nx, ny)); std::vector<double> zz(std::max(nx, ny) + 1);
+            auto dt1 = [&](int n) {
+                int k = 0; vv[0] = 0; zz[0] = -INF; zz[1] = INF;
+                for (int q = 1; q < n; ++q) {
+                    double s;
+                    for (;;) { const int p = vv[k]; s = ((col[q] + double(q) * q) - (col[p] + double(p) * p)) / (2.0 * q - 2.0 * p); if (s <= zz[k] && k > 0) --k; else break; }
+                    if (s <= zz[k]) { vv[0] = q; zz[0] = -INF; zz[1] = INF; k = 0; continue; }
+                    ++k; vv[k] = q; zz[k] = s; zz[k + 1] = INF;
+                }
+                k = 0;
+                for (int q = 0; q < n; ++q) { while (zz[k + 1] < q) ++k; out[q] = double(q - vv[k]) * (q - vv[k]) + col[vv[k]]; }
+            };
+            for (int i = 0; i < nx; ++i) { for (int j = 0; j < ny; ++j) col[j] = obs[size_t(j) * nx + i] ? 0 : INF; dt1(ny); for (int j = 0; j < ny; ++j) d2[size_t(j) * nx + i] = out[j]; }
+            for (int j = 0; j < ny; ++j) { for (int i = 0; i < nx; ++i) col[i] = d2[size_t(j) * nx + i]; dt1(nx); for (int i = 0; i < nx; ++i) d2[size_t(j) * nx + i] = out[i]; }
+            // field: inside the outline and clear of the parts
+            std::vector<double> F(size_t(nx) * ny);
+            for (int j = 0; j < ny; ++j) for (int i = 0; i < nx; ++i) {
+                const D2 p{y0 + i * h, z0 + j * h};
+                double dmin = 1e9; bool in = false;
+                for (size_t k = 0, n = outer.size(); k < n; ++k) {
+                    const D2 a = outer[k], b = outer[(k + 1) % n];
+                    dmin = std::min(dmin, ptSeg(p, a, b));
+                    if ((a.b > p.b) != (b.b > p.b) && p.a < (b.a - a.a) * (p.b - a.b) / (b.b - a.b) + a.a) in = !in;
+                }
+                const double dObs = d2[size_t(j) * nx + i] >= INF * 0.5 ? 1e9 : std::sqrt(d2[size_t(j) * nx + i]) * h;
+                F[size_t(j) * nx + i] = std::min(in ? dmin : -dmin, dObs - margin - h);
+            }
+            auto Fat = [&](double y, double z) {
+                const double fx = std::max(0.0, std::min(nx - 1.001, (y - y0) / h)), fy = std::max(0.0, std::min(ny - 1.001, (z - z0) / h));
+                const int i = int(fx), j = int(fy); const double u = fx - i, v = fy - j;
+                return (1 - u) * (1 - v) * F[size_t(j) * nx + i] + u * (1 - v) * F[size_t(j) * nx + i + 1] + u * v * F[size_t(j + 1) * nx + i + 1] + (1 - u) * v * F[size_t(j + 1) * nx + i];
+            };
+            // marching squares: segments with the sheet on their left, joined into loops through the grid edges they cross
+            auto eid = [&](int i, int j, int dir) { return (int64_t(j) * nx + i) * 2 + dir; };
+            std::unordered_map<int64_t, D2> ept;
+            auto cross = [&](int i, int j, int dir) {
+                const int64_t k = eid(i, j, dir);
+                auto it = ept.find(k); if (it != ept.end()) return k;
+                const double fa = F[size_t(j) * nx + i], fb = dir == 0 ? F[size_t(j) * nx + i + 1] : F[size_t(j + 1) * nx + i];
+                const double t = std::max(0.02, std::min(0.98, fa / (fa - fb)));
+                ept[k] = dir == 0 ? D2{y0 + (i + t) * h, z0 + j * h} : D2{y0 + i * h, z0 + (j + t) * h};
+                return k;
+            };
+            std::unordered_map<int64_t, int64_t> nextOf;
+            for (int j = 0; j + 1 < ny; ++j) for (int i = 0; i + 1 < nx; ++i) {
+                const double f0 = F[size_t(j) * nx + i], f1 = F[size_t(j) * nx + i + 1], f2 = F[size_t(j + 1) * nx + i + 1], f3 = F[size_t(j + 1) * nx + i];
+                const int cs = (f0 > 0) | (f1 > 0) << 1 | (f2 > 0) << 2 | (f3 > 0) << 3;
+                if (cs == 0 || cs == 15) continue;
+                const int64_t E[4] = {eid(i, j, 0), eid(i + 1, j, 1), eid(i, j + 1, 0), eid(i, j, 1)};
+                const int eDir[4][3] = {{i, j, 0}, {i + 1, j, 1}, {i, j + 1, 0}, {i, j, 1}};
+                std::vector<std::array<int, 2>> segs;
+                const bool cen = (f0 + f1 + f2 + f3) > 0;
+                switch (cs) {
+                case 1: case 14: segs = {{3, 0}}; break;
+                case 2: case 13: segs = {{0, 1}}; break;
+                case 3: case 12: segs = {{3, 1}}; break;
+                case 4: case 11: segs = {{1, 2}}; break;
+                case 6: case 9: segs = {{0, 2}}; break;
+                case 7: case 8: segs = {{3, 2}}; break;
+                case 5: segs = cen ? std::vector<std::array<int, 2>>{{0, 1}, {2, 3}} : std::vector<std::array<int, 2>>{{3, 0}, {1, 2}}; break;
+                default: segs = cen ? std::vector<std::array<int, 2>>{{3, 0}, {1, 2}} : std::vector<std::array<int, 2>>{{0, 1}, {2, 3}}; break;
+                }
+                for (auto sg : segs) {
+                    for (int e : sg) cross(eDir[e][0], eDir[e][1], eDir[e][2]);
+                    D2 pa = ept[E[sg[0]]], pb = ept[E[sg[1]]];
+                    // the corner nearest the segment decides its direction: a positive corner lies on its left
+                    const D2 m = (pa + pb) * 0.5, cn[4] = {{y0 + i * h, z0 + j * h}, {y0 + (i + 1) * h, z0 + j * h}, {y0 + (i + 1) * h, z0 + (j + 1) * h}, {y0 + i * h, z0 + (j + 1) * h}};
+                    const double fv[4] = {f0, f1, f2, f3};
+                    int c = 0; for (int q = 1; q < 4; ++q) if (len(cn[q] - m) < len(cn[c] - m) - 1e-12) c = q;
+                    const bool left = orient(pa, pb, cn[c]) > 0;
+                    if (left != (fv[c] > 0)) std::swap(sg[0], sg[1]);
+                    nextOf[E[sg[0]]] = E[sg[1]];
+                }
+            }
+            std::vector<Loop> loops;
+            std::unordered_map<int64_t, char> used;
+            for (auto& kv : nextOf) {
+                if (used.count(kv.first)) continue;
+                Loop L; int64_t k = kv.first; int guard = 0;
+                while (!used.count(k) && guard++ < 200000) {
+                    used[k] = 1; L.push_back(ept[k]);
+                    auto it = nextOf.find(k); if (it == nextOf.end()) break;
+                    k = it->second;
+                }
+                if (k != kv.first || L.size() < 4) continue;      // open chains do not happen on a closed field; skip them if they do
+                // the grid leaves steps of up to a grid cell: smooth them (each pass moves a point well under the 3 mm clearance)
+                for (int it = 0; it < 3; ++it) { Loop q = L; for (size_t k = 0, n = L.size(); k < n; ++k) L[k] = q[k] * 0.5 + (q[(k + n - 1) % n] + q[(k + 1) % n]) * 0.25; }
+                // straight runs need no points along them; corners and curves keep theirs (an error of 0.1 mm stays far inside
+                // the 3 mm clearance and cannot reach a neighbouring loop, which is at least one grid step away)
+                { Loop q = rdp(L, 0.0001); if (q.size() >= 3 && simpleLoop(q)) L = q; }
+                if (L.size() >= 4 && std::fabs(area(L)) > 4e-6) loops.push_back(L);
+                else if (L.size() >= 3 && area(L) < 0) loops.push_back(L);     // every opening stays, however small
+            }
+            if (loops.empty()) continue;
+            // triangulate: all loops as constraints, plus an even lattice inside so the sheet follows the lens curve
+            std::vector<gen::V2> pts; std::vector<std::array<int, 2>> E;
+            for (auto& L : loops) { const int b = int(pts.size()); for (size_t k = 0; k < L.size(); ++k) { pts.push_back({L[k].a, L[k].b}); E.push_back({b + int(k), b + int((k + 1) % L.size())}); } }
+            const size_t nb = pts.size(); const double hs = 0.011;
+            int row = 0;
+            for (double z = z0 + hs * 0.5; z < z1; z += 0.866 * hs, ++row)
+                for (double y = y0 + (row % 2 ? 0.5 * hs : 0.0); y < y1; y += hs) if (Fat(y, z) > 0.45 * hs) pts.push_back({y, z});
+            const gen::CdtResult R = gen::cdt(pts, E, 1e-9);
+            auto insideAll = [&](D2 p) { int c = 0; for (auto& L : loops) { bool in = false; for (size_t k = 0, n = L.size(); k < n; ++k) { const D2 a = L[k], b = L[(k + 1) % n]; if ((a.b > p.b) != (b.b > p.b) && p.a < (b.a - a.a) * (p.b - a.b) / (b.b - a.b) + a.a) in = !in; } c += in; } return c % 2 == 1; };
+            Mesh S; std::vector<int> id(R.verts.size(), -1);
+            auto vid = [&](int v) { if (id[size_t(v)] < 0) id[size_t(v)] = S.addV({plane(R.verts[size_t(v)].x, R.verts[size_t(v)].y), R.verts[size_t(v)].x, R.verts[size_t(v)].y}); return id[size_t(v)]; };
+            // a triangle on a loop edge is inside exactly when it runs that edge the loop's way (the sheet is on each loop's
+            // left); only triangles away from every loop need the point-in-loops test
+            std::set<std::pair<int, int>> fwd;
+            for (auto& e : E) fwd.insert({R.outOf[size_t(e[0])], R.outOf[size_t(e[1])]});
+            for (auto& t : R.tris) {
+                int side = 0;
+                for (int k = 0; k < 3 && !side; ++k) { const int a = t[k], b = t[(k + 1) % 3]; if (fwd.count({a, b})) side = 1; else if (fwd.count({b, a})) side = -1; }
+                const D2 c{(R.verts[size_t(t[0])].x + R.verts[size_t(t[1])].x + R.verts[size_t(t[2])].x) / 3, (R.verts[size_t(t[0])].y + R.verts[size_t(t[1])].y + R.verts[size_t(t[2])].y) / 3};
+                if (side < 0 || (side == 0 && !insideAll(c))) continue;
+                S.tri(vid(t[0]), vid(t[1]), vid(t[2]), M_BEZEL);      // counter-clockwise in (y, z): faces the lens
+            }
+            (void)nb;
+            {   // its back, `wall` behind: the sheet is a closed solid
+                const size_t nv = S.v.size(), nt = S.t.size();
+                for (size_t i = 0; i < nv; ++i) S.v.push_back(S.v[i] + D3{-wall, 0, 0});
+                for (size_t i = 0; i < nt; ++i) S.tri(int(nv) + S.t[i][0], int(nv) + S.t[i][2], int(nv) + S.t[i][1], M_HOUSING);
+            }
+            // reveals: each loop turned back by `wall`, satin round the openings, dark at the outer edge
+            for (auto& L : loops) {
+                const bool hole = area(L) < 0; const int b = int(S.v.size()); const size_t n = L.size();
+                for (auto& p : L) S.addV({plane(p.a, p.b), p.a, p.b});
+                for (auto& p : L) S.addV({plane(p.a, p.b) - wall, p.a, p.b});
+                for (size_t k = 0; k < n; ++k) { const int a0 = b + int(k), a1 = b + int((k + 1) % n); S.quad(a0, a0 + int(n), a1 + int(n), a1, hole ? M_SHROUD : M_HOUSING); }
+            }
+            M.append(S);
+        }
     }
 
     // a piece of painted body around the opening, for the studio view only
@@ -1716,6 +1896,7 @@ bool buildLamp(const LampSpec& s, LampBuild& out, std::string* err, bool shellOn
             out.fallbackMain = true;
         }
     }
+    if (!shellOnly && !B.pieces.empty()) B.mask(housing);
     out.mesh.materials = lampMaterials(s);
     out.mesh.parts.push_back(toPart("Headlamp_Lens_L", lens, 60));
     out.mesh.parts.push_back(toPart("Headlamp_Housing_L", housing, 40));
@@ -1872,6 +2053,159 @@ LampSpec randomLamp(uint32_t seed, int family) {
     s.groups = randomGroups(r, pods, s.family);
     s.seed = seed;
     std::snprintf(s.name, sizeof(s.name), "%s %u", lampFamilyId(s.family), seed);
+    return s;
+}
+
+
+// ---------------------------------------------------------------- designed lamps for random cars
+// Each lamp follows one of the ways real headlamps are built in its era (complex-surface reflectors; a halo projector over
+// a reflector; a bi-LED projector with a light-guide signature; a row of projectors with crystal LEDs; matrix cells with
+// light blades; a slim signature over a separate main beam) and golden-ratio proportions: length to height phi^2 ... phi^4
+// by era, the outer end 1/phi of the inner end, the main optic centred at 1/phi^2 or 1/phi of the length, a second optic
+// 1/phi of the first's radius. Nothing is taken from a real car: the outline numbers and the layout come from the seed.
+namespace {
+constexpr double kPhi = 1.6180339887498949;
+float clampP(int p, double v) { const auto& i = kParams[p]; return float(std::max<double>(i.minV, std::min<double>(i.maxV, v))); }
+std::vector<LampGroup> designGroups(Rng& r, const std::vector<Pod>& pods, int fam, int era, int build) {
+    std::vector<LampGroup> G;
+    const bool two = pods.size() > 1;
+    const int mainPod = (two && fam == LF_IKI_KAT) ? 1 : 0, sigPod = 0;
+    double halfMain = 0, halfSig = 0;
+    for (auto& q : pods[mainPod].spine) halfMain = std::max(halfMain, pods[mainPod].clear(q.a, q.b));
+    for (auto& q : pods[sigPod].spine) halfSig = std::max(halfSig, pods[sigPod].clear(q.a, q.b));
+    auto fitR = [&](float lo, float hi, double frac) { return std::max(lo, std::min(hi, float((halfMain - WALL) * frac))); };
+    const float ip = float(1 / kPhi), ip2 = ip * ip;
+    const float at = r.chance(0.5f) ? ip2 : ip;          // the main optic on a golden division of the length
+    const float other = at < 0.5f ? ip : ip2;
+    double y0 = 1e9, y1 = -1e9; for (auto& q : pods[mainPod].spine) { y0 = std::min(y0, q.a); y1 = std::max(y1, q.a); }
+    // two optics on the golden divisions, the second 1/phi of the first: both fit between them with a 2 mm gap
+    const float pairMax = float(((ip - ip2) * (y1 - y0) - 0.006) / (1 + ip));
+    if (fam == LF_YUVARLAK) {      // modern round: one projector, a ring of LEDs round it
+        G.push_back(grp(LP_PROJEKTOR, LFN_KISA_UZUN, LL_TEK, 1, 0.5f, 0.5f, fitR(0.022f, 0.050f, ip), 0, 0, 0.013f, 0, r.pick({0, 2})));
+        G.push_back(grp(LP_LED_NOKTA, LFN_DRL, LL_KENAR, r.i(16, 26), 0, 0, r.uni(0.0024f, 0.0034f), 0, 0, 0.0125f, 0, r.i(0, 1)));
+        return G;
+    }
+    int arch;
+    switch (era) {
+    case 1: arch = 0; break;
+    case 2: arch = r.pick({1, 1, 0}); break;
+    case 3: arch = two ? 5 : r.pick({2, 2, 3, 4}); break;
+    default: arch = two ? 5 : r.pick({4, 4, 2}); break;
+    }
+    if (build == 2 && !two && era >= 3) arch = r.pick({2, 4});
+    const float z0 = two ? 0.10f : 0.06f, z1 = two ? 0.90f : 0.94f;
+    switch (arch) {
+    case 0: {     // complex-surface reflectors: a big low-beam bowl and a high beam 1/phi its size
+        const float R = std::max(0.016f, std::min(pairMax, fitR(0.024f, 0.075f, r.uni(0.70f, 0.82f))));
+        G.push_back(grp(LP_CANAK, LFN_KISA, LL_TEK, 1, at, at, R, 0, 0, 0.013f, mainPod, r.i(1, 2)));
+        G.push_back(grp(LP_CANAK, LFN_UZUN, LL_TEK, 1, other, other, std::max(0.016f, R * ip), 0, 0, 0.013f, mainPod, r.i(0, 1)));
+        G.push_back(grp(LP_HUCRE, LFN_SINYAL, LL_SIRA, r.i(1, 2), 0.90f, 0.96f, fitR(0.007f, 0.016f, 0.5), 0, 0, 0.013f, mainPod, 0));
+        break;
+    }
+    case 1: {     // halo projector over a reflector, LED eyebrow under or over it
+        const float R = std::max(0.020f, std::min(pairMax, fitR(0.022f, 0.040f, r.uni(0.62f, 0.75f))));
+        G.push_back(grp(LP_PROJEKTOR, LFN_KISA, LL_TEK, 1, at, at, R, 0, 0, 0.013f, mainPod, 3));
+        G.push_back(grp(LP_CANAK, LFN_UZUN, LL_TEK, 1, other, other, std::max(0.016f, R * ip), 0, 0, 0.013f, mainPod, 0));
+        if (halfSig > 0.040) G.push_back(grp(LP_LED_NOKTA, LFN_DRL, LL_KENAR, r.i(10, 18), r.uni(0.0f, 0.15f), r.uni(0.45f, 0.62f), r.uni(0.0022f, 0.0032f), 0, 0, 0.0135f, sigPod, 0));
+        G.push_back(grp(LP_CIP, LFN_SINYAL, LL_SIRA, r.i(4, 7), 0.86f, 0.97f, r.uni(0.007f, 0.010f), 0, 0, 0.013f, mainPod, 1));
+        break;
+    }
+    case 2: {     // bi-LED projector, light-guide signature round the lens edge, sequential amber chips
+        const int n = r.pick({1, 1, 2});
+        G.push_back(grp(LP_PROJEKTOR, LFN_KISA_UZUN, LL_SIRA, n, n == 1 ? at : z0 + 0.04f, n == 1 ? at : ip, fitR(0.020f, 0.036f, r.uni(0.58f, 0.70f)), 0, 0, 0.013f, mainPod, r.pick({0, 1, 2})));
+        const float a0 = r.uni(0.0f, 0.2f);
+        G.push_back(grp(LP_SERIT, LFN_DRL, LL_KENAR, 1, a0, r.chance(0.4f) ? a0 : a0 + float(1 / kPhi), r.uni(0.0050f, 0.0075f), 0, 0, r.uni(0.0135f, 0.0170f), sigPod, 0));
+        if (r.chance(0.5f)) G.push_back(grp(LP_KANAT, LFN_YOK, LL_SIRA, r.i(3, 5), ip + 0.04f, 0.84f, r.uni(0.007f, 0.011f), 0, 90, 0.013f, mainPod, r.i(0, 2)));
+        G.push_back(grp(LP_CIP, LFN_SINYAL, LL_SIRA, r.i(5, 9), 0.86f, 0.97f, r.uni(0.006f, 0.009f), 0, 0, 0.013f, mainPod, 1));
+        break;
+    }
+    case 3: {     // a row of small projectors, crystal LEDs along the upper edge
+        const int n = r.i(2, 3);
+        G.push_back(grp(LP_PROJEKTOR, LFN_KISA_UZUN, LL_SIRA, n, z0 + 0.04f, ip + 0.06f, fitR(0.020f, 0.028f, ip), 0, 0, 0.013f, mainPod, r.pick({0, 2})));
+        G.push_back(grp(LP_KRISTAL, LFN_DRL, LL_KENAR, r.i(6, 11), r.uni(0.05f, 0.2f), r.uni(0.55f, 0.75f), r.uni(0.005f, 0.0075f), 0, 0, 0.017f, sigPod, r.i(0, 1)));
+        G.push_back(grp(LP_LED_NOKTA, LFN_SINYAL, LL_SIRA, r.i(6, 10), 0.80f, 0.97f, r.uni(0.0024f, 0.0032f), 0, 0, 0.013f, mainPod, 0));
+        break;
+    }
+    case 4: {     // matrix: a row of reflector cells for the low beam, matrix cups for the high beam, light blades as signature
+        G.push_back(grp(LP_HUCRE, LFN_KISA, LL_SIRA, r.i(3, 6), z0, ip, fitR(0.007f, 0.016f, r.uni(0.42f, 0.55f)), 0, 0, 0.013f, mainPod, r.pick({0, 1}), build == 2 ? r.pick({1, 2}) : 1));
+        G.push_back(grp(LP_MATRIS, LFN_UZUN, LL_SIRA, r.i(3, 5), ip + 0.03f, 0.84f, r.uni(0.0055f, 0.0090f), 0, 0, 0.013f, mainPod, r.i(0, 1)));
+        G.push_back(grp(LP_BICAK, LFN_DRL, LL_SIRA, r.i(2, 4), 0.86f, 0.98f, r.uni(0.030f, 0.060f), 0, r.pick({60.f, 90.f, 120.f}), 0.013f, sigPod, r.i(0, 2)));
+        G.push_back(grp(LP_SERIT, LFN_SINYAL, LL_SIRA, 1, z0, ip, r.uni(0.0040f, 0.0060f), r.pick({-0.75f, 0.75f}), 0, 0.013f, mainPod, 0));
+        break;
+    }
+    default: {    // slim signature over a separate main beam
+        G.push_back(grp(LP_SERIT, LFN_DRL, LL_SIRA, 1, 0.04f, 0.96f, std::min(0.008f, float(halfSig * 0.55)), 0, 0, 0.013f, sigPod, 0));
+        if (r.chance(0.5f)) G.push_back(grp(LP_PROJEKTOR, LFN_KISA_UZUN, LL_SIRA, r.i(1, 2), 0.12f, ip, fitR(0.020f, 0.034f, ip), 0, 0, 0.013f, mainPod, r.pick({0, 2})));
+        else G.push_back(grp(LP_HUCRE, LFN_KISA, LL_SIRA, r.i(3, 5), 0.10f, ip, fitR(0.007f, 0.016f, 0.5), 0, 0, 0.013f, mainPod, r.pick({0, 1})));
+        G.push_back(grp(LP_LED_NOKTA, LFN_SINYAL, LL_SIRA, r.i(4, 8), 0.72f, 0.94f, r.uni(0.0024f, 0.0032f), 0, 0, 0.013f, mainPod, 0));
+        break;
+    }
+    }
+    // low beam first (it needs the most room), then edge strips, then the rest
+    std::vector<LampGroup> out;
+    for (auto& g : G) if (g.func == LFN_KISA || g.func == LFN_KISA_UZUN) out.push_back(g);
+    for (auto& g : G) if (g.type == LP_SERIT && g.layout == LL_KENAR) out.push_back(g);
+    for (auto& g : G) if (!(g.func == LFN_KISA || g.func == LFN_KISA_UZUN) && !(g.type == LP_SERIT && g.layout == LL_KENAR)) out.push_back(g);
+    return out;
+}
+}  // namespace
+
+LampSpec designLamp(uint32_t seed, int era, int build) {
+    Rng r(seed ^ 0xA511E9B3u);
+    era = std::max(1, std::min(4, era)); build = std::max(0, std::min(2, build));
+    const double P = kPhi;
+    LampSpec s; std::vector<Pod> pods;
+    for (int tries = 0; tries < 40; ++tries) {
+        int fam;
+        if (build == 2) fam = era <= 2 ? r.pick({LF_KOSELI, LF_KOSELI, LF_BANT}) : r.pick({LF_KOSELI, LF_DIKEY, LF_IKI_KAT, LF_BANT});
+        else switch (era) {
+            case 1: fam = r.pick({LF_KOSELI, LF_BANT, LF_DAMLA}); break;
+            case 2: fam = r.pick({LF_DAMLA, LF_BUMERANG, LF_KANCA, LF_BANT}); break;
+            case 3: fam = r.pick({LF_BANT, LF_CAPRAZ, LF_IC_L, LF_KANCA, LF_IKI_KAT, LF_BUMERANG, LF_YUVARLAK}); break;
+            default: fam = r.pick({LF_CAPRAZ, LF_OK, LF_IKI_KAT, LF_BANT}); break;
+        }
+        if (tries > 20) fam = LF_BANT;
+        lampDefaultShape(s, fam);
+        auto set = [&](int p, double v) { s.shape[p] = clampP(p, v); };
+        // slenderness: length / height = phi^k
+        const double k = era == 1 ? r.uni(1.9f, 2.4f) : era == 2 ? r.uni(2.3f, 2.9f) : era == 3 ? r.uni(2.9f, 3.6f) : r.uni(3.6f, 4.3f);
+        double L = build == 2 ? r.uni(0.34f, 0.55f) : r.uni(0.44f, 0.70f);
+        const double hIn = L / std::pow(P, k), hOut = hIn / (r.chance(0.7f) ? P : std::sqrt(P));
+        set(LS_UZUNLUK, L); set(LS_GEN_IC, hIn); set(LS_GEN_DIS, hOut);
+        set(LS_INCELME, r.uni(0.7f, 1.6f)); set(LS_EGIM, r.uni(-0.02f, 0.035f));
+        set(LS_UC_IC_EGIM, r.uni(-0.5f, 0.5f)); set(LS_UC_DIS_EGIM, r.uni(-0.6f, 0.6f)); set(LS_UC_YUVARLAK, r.uni(0.3f, 0.9f));
+        switch (fam) {
+        case LF_CAPRAZ: set(LS_ACI, (r.chance(0.5f) ? 1 : -1) * r.uni(12, 26)); break;
+        case LF_BUMERANG: case LF_KANCA: case LF_IC_L:
+            set(LS_GEN_BACAK, std::max(0.036, hOut * r.uni(0.9f, 1.2f))); set(LS_BACAK, L / std::pow(P, r.uni(2.2f, 3.0f)));
+            set(LS_BACAK_ACI, r.uni(-10, 25)); set(LS_BUKUM, std::max(0.02, s.shape[LS_GEN_BACAK] / P)); break;
+        case LF_DAMLA: set(LS_GEN_IC, L / P / P); set(LS_GEN_DIS, L / P / P / P); break;
+        case LF_IKI_KAT: {
+            const double main = std::max(0.07, hIn * P);
+            set(LS_GEN_IC, main); set(LS_GEN_DIS, main / P); set(LS_IKINCI_GEN, std::max(0.026, main / P / P)); set(LS_ARALIK, std::max(0.04, main / P / P / P * 2)); break;
+        }
+        case LF_KOSELI: {
+            L = r.uni(0.24f, 0.50f); set(LS_UZUNLUK, L);
+            const double h = L / std::pow(P, build == 2 ? r.uni(0.8f, 1.3f) : r.uni(1.0f, 1.8f));
+            set(LS_YUKSEKLIK, h); set(LS_GEN_DIS, h / (r.chance(0.6f) ? P : 1.0)); set(LS_KOSE, r.uni(0.010f, 0.022f));
+            s.shape[LS_KENAR_SAYISI] = float(r.pick({4, 4, 6})); set(LS_YATIK, r.uni(-0.12f, 0.12f)); break;
+        }
+        case LF_DIKEY: { const double h = r.uni(0.24f, 0.36f); set(LS_YUKSEKLIK, h); set(LS_GEN_IC, h / P / P); set(LS_GEN_DIS, h / P / P); set(LS_YATIK, r.uni(-0.1f, 0.1f)); break; }
+        case LF_OK: set(LS_UZUNLUK, r.uni(0.38f, 0.56f)); set(LS_YUKSEKLIK, s.shape[LS_UZUNLUK] / P / P); set(LS_GEN_IC, std::max(0.036, s.shape[LS_YUKSEKLIK] / P / P * 1.4)); set(LS_GEN_DIS, s.shape[LS_GEN_IC]); set(LS_BUKUM, 0.04f); break;
+        case LF_YUVARLAK: { const double d = r.uni(0.15f, 0.20f); set(LS_UZUNLUK, d * (r.chance(0.6f) ? 1.0 : P / 1.25)); set(LS_YUKSEKLIK, d); set(LS_YATIK, 0); break; }
+        default: break;
+        }
+        if (makePods(s, pods, nullptr)) break;
+        pods.clear();
+    }
+    if (pods.empty()) return randomLamp(seed);
+    s.sweep = build == 0 ? r.uni(0.10f, 0.20f) : build == 1 ? r.uni(0.06f, 0.14f) : r.uni(0.025f, 0.07f);
+    s.vcurv = r.uni(0.8f, 1.6f); s.depth = r.uni(0.18f, 0.30f); s.frit = r.uni(0.0035f, 0.0055f);
+    s.finish = era == 1 ? r.pick({LFI_KOYU_KROM, LFI_TITANYUM}) : era == 4 ? r.pick({LFI_SIYAH, LFI_SIYAH, LFI_GUNMETAL}) : r.i(0, LFI_COUNT - 1);
+    s.led = era <= 2 ? r.pick({LLED_SICAK, LLED_NOTR}) : r.pick({LLED_SOGUK, LLED_NOTR, LLED_NOTR});
+    s.groups = designGroups(r, pods, s.family, era, build);
+    s.seed = seed;
+    std::snprintf(s.name, sizeof(s.name), "tasarım %u", seed);
     return s;
 }
 

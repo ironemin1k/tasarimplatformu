@@ -86,6 +86,10 @@ const char* lampSizeMeaning(int t);
 void lampDefaultShape(LampSpec& s, int family);
 LampGroup lampDefaultGroup(int type);
 LampSpec randomLamp(uint32_t seed, int family = -1);
+// A lamp designed the way headlamps of an era are built, in golden-ratio proportions (random cars use these).
+// era 1 nineties reflectors, 2 two-thousands halo projectors, 3 LED era, 4 slim future lamps; build 0 sports car,
+// 1 saloon or tourer, 2 upright (SUV, van, truck).
+LampSpec designLamp(uint32_t seed, int era, int build);
 LampSpec mixLamps(const LampSpec& a, const LampSpec& b, float t, uint32_t seed = 0);
 int lampTemplateCount();
 const char* lampTemplateName(int i);

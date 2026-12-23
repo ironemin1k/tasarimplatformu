@@ -74,6 +74,7 @@ struct Result {
     std::map<std::pair<int, int>, size_t> byPair;  // object pair -> count
     struct Hit { P3 p; int a, b; uint32_t ta, tb; };
     std::vector<Hit> hits;                          // cross-object hit points
+    std::vector<Hit> selfHits;                      // hit points inside one object
 };
 
 // cell: grid cell size in metres; eps: penetration tolerance in metres
@@ -125,7 +126,7 @@ static inline Result count(const Soup& s, float cell = 0.03f, float eps = 0.0005
                 if (sharesVertex(A, B, e2)) continue;
                 P3 hp;
                 if (!triHit(A, B, eps, &hp)) continue;
-                if (same) r.selfPairs++;
+                if (same) { r.selfPairs++; r.selfHits.push_back({hp, A.obj, B.obj, std::min(a, b), std::max(a, b)}); }
                 else {
                     r.crossPairs++;
                     r.hits.push_back({hp, A.obj, B.obj, std::min(a, b), std::max(a, b)});

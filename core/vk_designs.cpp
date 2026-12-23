@@ -2,6 +2,7 @@
 // Each row starts with the body donor followed by physical slider values, not kit byte offsets.
 #include "vehgen.h"
 #include "vk_lamp.h"
+#include "vk_taillamp.h"
 #include <algorithm>
 #include <cstdio>
 #include <iterator>
@@ -238,9 +239,32 @@ Spec randomSpec(const Kit& kit, uint32_t seed, int index) {
     s.set(P_TAILL_SIZE,0.10f+rng.spread(0.40f)); vary(P_TAILL_Y,0.18f);
     s.set(P_GRILLE_W,rng.spread(0.40f)); s.set(P_GRILLE_H,rng.spread(0.35f)); s.set(P_GRILLE_Y,rng.spread(0.25f));
 
-    // Preserve the existing custom lamp slot (and older .vveh IDs). Vary real workshop
+    // Lamps: most cars get a headlamp designed for them the way lamps of their kind and era are built (golden-ratio
+    // proportions, real construction), and a generated tail lamp of a family that suits them. Sealed-beam classics
+    // keep their standard round and rectangular lamps.
+    struct LampStyle { int era, build, n, tails[4]; };
+    static const LampStyle lampStyle[THEMES]={
+        /* HYPER */ {4,0,4,{5,1,0,7}}, /* TOURING */ {3,0,3,{0,1,2}}, /* EXECUTIVE */ {3,1,3,{0,2,7}}, /* SQUARE */ {1,2,3,{3,6,0}},
+        /* REAR */ {2,0,3,{4,5,1}}, /* CITY */ {3,1,3,{0,7,3}}, /* MUSCLE */ {2,0,3,{3,2,4}}, /* TRUCK */ {2,2,1,{6}}, /* VAN */ {3,2,1,{6}},
+        /* ROUND */ {3,1,2,{4,0}}, /* VINTAGE */ {0,1,2,{4,3}}, /* ITALIAN */ {3,0,3,{4,1,5}}, /* CLASSIC_V8 */ {0,1,2,{3,4}},
+        /* RALLY */ {1,1,2,{3,0}}, /* WAGON */ {2,1,3,{6,0,2}}, /* TRAIL */ {3,2,2,{6,3}}, /* SHORT_TRAIL */ {2,2,2,{6,4}},
+        /* FRONT_SPORT */ {4,0,3,{1,5,0}}, /* CROSSOVER */ {3,2,4,{0,2,6,7}}, /* FASTSEDAN */ {3,1,4,{0,1,2,7}}};
+    const LampStyle& ls=lampStyle[theme];
+    const uint32_t lampSeed=rng.next();
+    const bool designed=pack.head>=4 && ls.era>0 && rng.unit()<0.85f;
+    if (designed) {
+        int era=ls.era; const float u=rng.unit();
+        if (u<0.15f) era=std::max(1,era-1); else if (u>0.88f) era=std::min(4,era+1);
+        s.lamp=saveLamp(designLamp(lampSeed,era,ls.build));
+        s.seti(P_HEADLAMP,kitModCount(kit,MS_HEADLAMP));
+    }
+    if (rng.unit()<0.75f) {
+        const int style=ls.tails[rng.next()%uint32_t(ls.n)];
+        s.seti(P_TAILLAMP,tailLampGenKind(style,int(rng.next()%uint32_t(tailLampGenPerStyle()))));
+    }
+    // Otherwise preserve the existing custom lamp slot (and older .vveh IDs). Vary real workshop
     // geometry and optics within the selected family, with the same fit solver as manual edits.
-    if (pack.head>=4 && rng.unit()<0.64f) {
+    if (!designed && pack.head>=4 && rng.unit()<0.64f) {
         LampSpec l=lampTemplate(pack.head);
         l.sweep+=rng.spread(0.028f);
         l.vcurv+=rng.spread(0.28f);
