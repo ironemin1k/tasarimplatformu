@@ -83,6 +83,7 @@ std::shared_ptr<Kit> loadKit(const uint8_t* d, size_t n, std::string* err) {
         ByteReader r(b.data(), b.size());
         KBody B;
         B.name = r.str(); B.desc = r.str();
+        if (B.name == "Strale") B.name = "Ruvera";      // kits packed before the rename: the old name was a real car's
         std::memset(B.anchors, 0, sizeof(B.anchors));
         int na = kver >= 2 ? r.u8() : int(A_RIDE_UP) + 1;
         for (int i = 0; i < na; ++i) { float a = r.f32(); if (i < A_COUNT) B.anchors[i] = a; }

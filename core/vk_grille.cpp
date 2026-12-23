@@ -32,14 +32,14 @@ const std::vector<Design>& designs() {
     static const std::vector<Design> D = {
         {"Yatay Prestij Çıtalar", 0.86f, 0.62f, 0.80f, {{trap(1.0f, 0.90f), 0.22f}}, PT_HORIZ, FR_BRIGHT, 0.013f, 0.026f, 0.0075f, true, 0.055f},
         {"Spor Petek", 0.92f, 0.70f, 0.70f, {{hexa(0.88f, 0.70f, 0.30f), 0.12f}}, PT_HEX, FR_GLOSS, 0.011f, 0.030f, 0.0045f, false, 0.060f},
-        {"Dikey Şelale", 0.74f, 0.86f, 0.80f, {{trap(1.0f, 0.93f), 0.14f}}, PT_VERT, FR_BRIGHT, 0.017f, 0.034f, 0.0085f, true, 0.060f},
+        {"Dikey Şelale", 0.86f, 0.62f, 0.80f, {{trap(1.0f, 0.93f), 0.14f}}, PT_VERT, FR_BRIGHT, 0.017f, 0.034f, 0.0085f, true, 0.060f},
         {"Gömülü Muscle", 1.00f, 0.50f, 0.78f, {{trap(1.0f, 0.95f), 0.16f}}, PT_CROSS, FR_GLOSS, 0.009f, 0.040f, 0.0055f, true, 0.075f},
-        {"Çift Bölmeli", 0.72f, 0.72f, 0.74f, {{{{-0.98f, -0.8f}, {-0.86f, -1}, {-0.05f, -1}, {-0.05f, 1}, {-0.90f, 1}, {-1.0f, 0.75f}}, 0.12f}, {{{0.05f, -1}, {0.86f, -1}, {0.98f, -0.8f}, {1.0f, 0.75f}, {0.90f, 1}, {0.05f, 1}}, 0.12f}},
+        {"Üst-Alt Bölmeli", 0.84f, 0.66f, 0.74f, {{{{-0.86f, -1}, {0.86f, -1}, {0.97f, -0.62f}, {0.96f, -0.10f}, {-0.96f, -0.10f}, {-0.97f, -0.62f}}, 0.12f}, {{{-1.0f, 0.10f}, {1.0f, 0.10f}, {1.0f, 0.80f}, {0.92f, 1}, {-0.92f, 1}, {-1.0f, 0.80f}}, 0.12f}},
          PT_VERT, FR_BRIGHT, 0.012f, 0.026f, 0.0065f, false, 0.055f},
         {"Arazi Koruması", 0.96f, 0.72f, 0.75f, {{trap(1.0f, 1.0f), 0.10f}}, PT_WINGS, FR_SATIN, 0.018f, 0.060f, 0.022f, false, 0.065f},
         {"İnce Aero Yarık (EV)", 0.94f, 0.20f, 0.92f, {{trap(1.0f, 0.97f), 0.48f}}, PT_HORIZ, FR_LIGHT, 0.006f, 0.016f, 0.0045f, false, 0.045f},
         {"Büyük Altıgen", 0.78f, 1.00f, 0.60f, {{hexa(0.90f, 0.62f, 0.25f), 0.08f}}, PT_HORIZ, FR_BRIGHT, 0.010f, 0.030f, 0.0060f, false, 0.065f},
-        {"Kalkan", 0.56f, 1.00f, 0.60f, {{{{-0.34f, -1}, {0.34f, -1}, {0.94f, -0.05f}, {1.0f, 1}, {-1.0f, 1}, {-0.94f, -0.05f}}, 0.16f}}, PT_DIAMOND, FR_BRIGHT, 0.012f, 0.030f, 0.0040f, false, 0.060f},
+        {"Geniş Arma", 0.94f, 0.72f, 0.62f, {{{{-0.58f, -1}, {0.58f, -1}, {0.97f, -0.22f}, {1.0f, 1}, {-1.0f, 1}, {-0.97f, -0.22f}}, 0.18f}}, PT_DIAMOND, FR_BRIGHT, 0.012f, 0.030f, 0.0040f, false, 0.060f},
         {"Klasik Oval", 0.62f, 0.72f, 0.75f, {{oval(20), 3.0f}}, PT_DIAMOND, FR_BRIGHT, 0.014f, 0.024f, 0.0032f, true, 0.055f},
         {"Baklava Örgü", 0.88f, 0.66f, 0.72f, {{trap(0.90f, 1.0f), 0.18f}}, PT_DIAMOND, FR_GLOSS, 0.010f, 0.040f, 0.0050f, true, 0.060f},
         {"Üç Yatay Yarık", 0.84f, 0.74f, 0.75f, {{box(-0.92f, 0.92f, -1.0f, -0.52f), 0.20f}, {box(-0.96f, 0.96f, -0.24f, 0.24f), 0.20f}, {box(-1.0f, 1.0f, 0.52f, 1.0f), 0.20f}},
@@ -55,10 +55,10 @@ const std::vector<Design>& designs() {
         {"Boydan Kara, gizli farlı", 1.00f, 0.72f, 0.62f, {{trap(1.0f, 0.985f), 0.12f}}, PT_VERT, FR_BRIGHT, 0.008f, 0.017f, 0.0042f, false, 0.075f},
         {"Alçak Oval Ağız", 0.52f, 0.40f, 0.16f, {{oval(20), 3.0f}}, PT_CROSS, FR_BRIGHT, 0.006f, 0.040f, 0.0055f, true, 0.090f},
         {"Kasa Izgara", 0.90f, 0.40f, 0.86f, {{box(-1.0f, 1.0f, -1.0f, 1.0f), 0.08f}}, PT_GRID, FR_BRIGHT, 0.010f, 0.026f, 0.0040f, false, 0.060f},
-        {"Oval, Dikey Çıtalı", 0.66f, 0.66f, 0.40f, {{oval(20), 3.0f}}, PT_VERT, FR_BRIGHT, 0.007f, 0.040f, 0.0060f, false, 0.085f},
-        {"Yedi Yarık", 0.74f, 0.74f, 0.66f, {{box(-1.0f, -0.80f, -0.88f, 0.88f), 0.10f}, {box(-0.70f, -0.50f, -0.96f, 0.96f), 0.10f}, {box(-0.40f, -0.20f, -1.0f, 1.0f), 0.10f}, {box(-0.10f, 0.10f, -1.0f, 1.0f), 0.10f},
-                                              {box(0.20f, 0.40f, -1.0f, 1.0f), 0.10f}, {box(0.50f, 0.70f, -0.96f, 0.96f), 0.10f}, {box(0.80f, 1.0f, -0.88f, 0.88f), 0.10f}}, PT_NONE, FR_GLOSS, 0.003f, 0.030f, 0.006f, false, 0.060f},
-        {"Geniş GT Ağzı", 1.00f, 0.60f, 0.30f, {{{{-0.90f, -1}, {0.90f, -1}, {1.0f, -0.35f}, {0.72f, 1}, {-0.72f, 1}, {-1.0f, -0.35f}}, 0.20f}}, PT_HORIZ, FR_BRIGHT, 0.005f, 0.024f, 0.0040f, true, 0.085f},
+        {"Oval, Yatay Çıtalı", 0.70f, 0.58f, 0.40f, {{oval(20), 3.0f}}, PT_HORIZ, FR_BRIGHT, 0.007f, 0.040f, 0.0060f, false, 0.085f},
+        {"Kademeli Yarıklar", 0.82f, 0.68f, 0.66f, {{box(-1.0f, 1.0f, 0.56f, 1.0f), 0.24f}, {box(-0.92f, 0.92f, 0.06f, 0.44f), 0.24f}, {box(-0.82f, 0.82f, -0.44f, -0.06f), 0.24f}, {box(-0.70f, 0.70f, -1.0f, -0.56f), 0.24f}},
+                                              PT_NONE, FR_GLOSS, 0.003f, 0.030f, 0.006f, false, 0.060f},
+        {"Geniş GT Ağzı", 1.00f, 0.60f, 0.30f, {{{{-0.80f, -1}, {0.80f, -1}, {1.0f, 0.15f}, {0.94f, 1}, {-0.94f, 1}, {-1.0f, 0.15f}}, 0.22f}}, PT_HEX, FR_BRIGHT, 0.005f, 0.024f, 0.0040f, false, 0.085f},
     };
     return D;
 }

@@ -1,6 +1,6 @@
 # tools/blender_gen/archetypes.py
 # Dimensionless golden automotive proportions derived from the 5 reference .blend analyses
-# (Audi Sedan, Generic SUV ZYX0, 1968 Mustang Fastback, 1970 Challenger Muscle, 4x4 Overland SUV)
+# (executive sedan, generic SUV, sixties fastback, seventies muscle coupe, 4x4 overland SUV - proportions only, no maker's shapes)
 # applied to 9 distinct, 100% original, copyright-free vehicle archetypes.
 #
 # Output engine coordinates (vehgen):
@@ -116,7 +116,7 @@ ARCHETYPES = [
         "default_mods": {"headlamp": 7, "grille": 0, "bumper_f": 0, "bumper_r": 0, "taillamp": 1, "hood_mod": 0, "spoiler": 4, "mirror": 0},
     },
 
-    # 3: Lucerna - E-Segment Modern Executive Sport Sedan (Audi.blend golden proportions!)
+    # 3: Lucerna - E-Segment Modern Executive Sport Sedan (golden proportions)
     # Ratios: L/DW = 7.09, WB/DW = 4.20, H/DW = 2.06, L/W = 2.60, Belt/H = 0.65, Tumblehome = 0.70, Taper = 0.82
     {
         "slug": "lucerna",
@@ -279,12 +279,12 @@ ARCHETYPES = [
         "default_mods": {"headlamp": 0, "grille": 5, "bumper_f": 4, "bumper_r": 4, "taillamp": 5, "hood_mod": 4, "spoiler": 0, "mirror": 3},
     },
 
-    # 8: Strale - Front-Engine Fastback / Muscle GT Coupe (Mustang 1968 & Challenger 1970 golden proportions!)
+    # 8: Ruvera - Front-Engine Fastback / Muscle GT Coupe (sixties fastback golden proportions)
     # Long muscular hood (0.54m dash-to-axle), sweeping fastback glasshouse, powerful Coke-bottle rear haunches!
     # Ratios: L/DW = 6.90, WB/DW = 4.09, H/DW = 1.98, L/W = 2.48, Belt/H = 0.66, Tumblehome = 0.73
     {
         "slug": "strale",
-        "name": "Strale",
+        "name": "Ruvera",
         "desc": "Önden motorlu Fastback / Muscle GT",
         "doors": 2,
         "body_style": "fastback_gt",

@@ -138,16 +138,16 @@ Toplam 299 büyük, 2.365 orta ve 315 küçük kayıt var. Işık maskesinde 1 s
 
 ## 12 referans sınıfı
 
-Aşağıdaki eşlemeler kullanıcının belirttiği tasarım kıyaslarıdır. Sınıf hedefleri depodaki ölçü tablosundan gelir. Uzunluk, genişlik, yükseklik, dingil mesafesi ve ortalama lastik çapı için analitik tolerans 1,5 cm. Bu kontrol gövde üzerindeki her noktanın gerçek araca uzaklığını ölçmez. Marka modellerinin taramalarıyla veya kalibre edilmiş silüetleriyle eşleştirme yapılmadı. Örnekler markasızdır. Küçük görseller editörün OpenGL görünümünü gösterir.
+Her sınıf yalnız boyut olarak (uzunluk, en, yükseklik, dingil mesafesi, lastik çapı) yayımlanmış ölçülere oturtulur; biçim, ızgara, far ve stop hiçbir markadan alınmaz. Sınıf hedefleri depodaki ölçü tablosundan gelir. Uzunluk, genişlik, yükseklik, dingil mesafesi ve ortalama lastik çapı için analitik tolerans 1,5 cm. Bu kontrol gövde üzerindeki her noktanın gerçek araca uzaklığını ölçmez. Marka modellerinin taramalarıyla veya kalibre edilmiş silüetleriyle eşleştirme yapılmadı. Örnekler markasızdır. Küçük görseller editörün OpenGL görünümünü gösterir.
 
 | Örnek | Örnek |
 |---|---|
-| **12 · Lamborghini Huracán**<br>[Kama hiper spor](recipes/kama_spor.vveh)<br>![Kama hiper spor](kama_spor.png) | **13 · Aston Martin DB11**<br>[Büyük GT](recipes/buyuk_gt.vveh)<br>![Büyük GT](buyuk_gt.png) |
-| **14 · Alfa Romeo Giulia**<br>[Spor sedan](recipes/spor_sedan.vveh)<br>![Spor sedan](spor_sedan.png) | **15 · Jaguar E-Type**<br>[Uzun burunlu klasik](recipes/uzun_burun_klasik.vveh)<br>![Uzun burunlu klasik](uzun_burun_klasik.png) |
-| **16 · Maserati GranTurismo**<br>[İtalyan GT](recipes/italyan_gt.vveh)<br>![İtalyan GT](italyan_gt.png) | **17 · Dodge Charger**<br>[Klasik muscle](recipes/klasik_muscle.vveh)<br>![Klasik muscle](klasik_muscle.png) |
-| **18 · Subaru WRX STI**<br>[Ralli sedanı](recipes/ralli_sedan.vveh)<br>![Ralli sedanı](ralli_sedan.png) | **19 · Mazda RX-7**<br>[Hafif rotor motorlu coupé](recipes/hafif_kupe.vveh)<br>![Hafif rotor motorlu coupé](hafif_kupe.png) |
-| **20 · Volvo 240**<br>[80'ler köşeli wagon](recipes/koseli_wagon.vveh)<br>![80'ler köşeli wagon](koseli_wagon.png) | **21 · Land Rover Defender**<br>[Köşeli arazi](recipes/koseli_arazi.vveh)<br>![Köşeli arazi](koseli_arazi.png) |
-| **22 · Jeep Wrangler**<br>[Kısa arazi](recipes/kisa_arazi.vveh)<br>![Kısa arazi](kisa_arazi.png) | **23 · Chevrolet Corvette**<br>[Önden motorlu modern spor](recipes/modern_spor.vveh)<br>![Önden motorlu modern spor](modern_spor.png) |
+| **12**<br>[Kama hiper spor](recipes/kama_spor.vveh)<br>![Kama hiper spor](kama_spor.png) | **13**<br>[Büyük GT](recipes/buyuk_gt.vveh)<br>![Büyük GT](buyuk_gt.png) |
+| **14**<br>[Spor sedan](recipes/spor_sedan.vveh)<br>![Spor sedan](spor_sedan.png) | **15**<br>[Uzun burunlu klasik](recipes/uzun_burun_klasik.vveh)<br>![Uzun burunlu klasik](uzun_burun_klasik.png) |
+| **16**<br>[İtalyan GT](recipes/italyan_gt.vveh)<br>![İtalyan GT](italyan_gt.png) | **17**<br>[Klasik muscle](recipes/klasik_muscle.vveh)<br>![Klasik muscle](klasik_muscle.png) |
+| **18**<br>[Ralli sedanı](recipes/ralli_sedan.vveh)<br>![Ralli sedanı](ralli_sedan.png) | **19**<br>[Hafif rotor motorlu coupé](recipes/hafif_kupe.vveh)<br>![Hafif rotor motorlu coupé](hafif_kupe.png) |
+| **20**<br>[80'ler köşeli wagon](recipes/koseli_wagon.vveh)<br>![80'ler köşeli wagon](koseli_wagon.png) | **21**<br>[Köşeli arazi](recipes/koseli_arazi.vveh)<br>![Köşeli arazi](koseli_arazi.png) |
+| **22**<br>[Kısa arazi](recipes/kisa_arazi.vveh)<br>![Kısa arazi](kisa_arazi.png) | **23**<br>[Önden motorlu modern spor](recipes/modern_spor.vveh)<br>![Önden motorlu modern spor](modern_spor.png) |
 
 ## Vulkan ölçümleri
 

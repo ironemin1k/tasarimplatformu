@@ -146,7 +146,7 @@ RIM_DESIGNS = [
     ("Sovrana Dish",   12, "dish",    0.020),
     ("Rocca Twin6",     6, "split",   0.016),
     ("Corteo Beadlock", 6, "offroad", 0.028),
-    ("Strale Torq",     5, "muscle",  0.032),
+    ("Ruvera Torq",     5, "muscle",  0.032),
     ("Forged Y-Spoke",  5, "yspoke",  0.020),
     ("Motorsport Mesh", 8, "yspoke",  0.022),
     ("Rally Monoblock",12, "rally",   0.006),
@@ -518,7 +518,7 @@ def generate_all_modules(out_dir):
     taillamps = [
         ("Modern Yatay LED", "tl_00_horiz.glb", "horiz", MODF_MIRRORED),
         ("Tam Boy Işık Şeridi (Lightbar)", "tl_01_bar.glb", "lightbar", MODF_FULL_WIDTH),
-        ("Muscle Üçlü Dikey Bar", "tl_02_muscle.glb", "muscle3", MODF_MIRRORED),
+        ("Muscle Kademeli Yatay Bar", "tl_02_muscle.glb", "muscle3", MODF_MIRRORED),
         ("GT Çift Yuvarlak Halka", "tl_03_rings.glb", "rings", MODF_MIRRORED),
         ("İnce Bıçak OLED Spor", "tl_04_blade.glb", "blade", MODF_MIRRORED),
         ("Off-Road Dikey Blok", "tl_05_offroad.glb", "offroad", MODF_MIRRORED),
@@ -543,11 +543,11 @@ def generate_all_modules(out_dir):
                     add_bar_3d(bm, sgn * 0.38, -0.22, sgn * 0.54, -0.22, 0.10, w0 + 0.008, w0 + 0.021, mrev)
                 add_curved_cover_lens(bm, 0.0, 0.0, 0.95, 0.55, w0 + 0.015, w0 + 0.027, mred, corner=0.16)
             elif st == "muscle3":
-                # Iconic Mustang/Muscle triple vertical glowing red bars!
+                # muscle tail: three glowing red bars stacked across
                 build_housing_tray(bm, 0.0, 0.0, 0.86, 0.78, w0, w0 + 0.016, mh, corner=0.14)
-                for ux in (-0.52, 0.0, 0.52):
-                    add_bar_3d(bm, ux, -0.56, ux, 0.56, 0.22, w0 + 0.006, w0 + 0.026, mtail)
-                    add_bar_3d(bm, ux, -0.44, ux, 0.44, 0.12, w0 + 0.014, w0 + 0.028, mbrk)
+                for uy, hw in ((0.46, 0.70), (0.0, 0.62), (-0.46, 0.52)):     # stacked across, each shorter: not three upright bars
+                    add_bar_3d(bm, -hw, uy, hw, uy, 0.20, w0 + 0.006, w0 + 0.026, mtail)
+                    add_bar_3d(bm, -hw + 0.10, uy, hw - 0.10, uy, 0.11, w0 + 0.014, w0 + 0.028, mbrk)
                 add_curved_cover_lens(bm, 0.0, 0.0, 0.85, 0.77, w0 + 0.016, w0 + 0.030, mred, corner=0.14)
             elif st == "rings":
                 build_housing_tray(bm, 0.0, 0.0, 0.88, 0.68, w0, w0 + 0.016, mh, corner=0.22)

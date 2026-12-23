@@ -44,7 +44,7 @@ Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkl
 
 ![Lucerna: fabrika, bölge sürgüleriyle alçak ve yatık, dik ve yüksek](docs/img/bolge_ornek.png)
 
-![Oranlar: aynı Strale kısa, fabrika ve uzun](docs/img/oranlar.png)
+![Oranlar: aynı Ruvera kısa, fabrika ve uzun](docs/img/oranlar.png)
 
 ![Yakın plan: far, ayna, ön cam, çamurluk (Solenne)](docs/img/yakin_plan.png)
 
@@ -141,7 +141,7 @@ Sonuç (LOD1, 6 rastgele ayarla gövde başına 75 durum):
 | Sovrana | 75 | 0 | 2,15x | 0,068 mm | 0 cm² |
 | Rocca | 75 | 0 | 2,23x | 0,069 mm | 0 cm² |
 | Corteo | 75 | 0 | 2,26x | 0,069 mm | 0 cm² |
-| Strale | 75 | 0 | 2,10x | 0,073 mm | 0 cm² |
+| Ruvera | 75 | 0 | 2,10x | 0,073 mm | 0 cm² |
 
 En kötü kenar oranı, bir kenarın fabrikadaki boyuna göre en çok ne kadar uzadığı ya da kısaldığı; sınır 3x ve 0,3x. CI aynı testi LOD2'de 2 rastgele ayarla her gönderimde koşuyor (639 durum, 0 hata).
 
@@ -156,7 +156,7 @@ Bu sonuca giden düzeltmeler:
 
 - **Kesişme çizgileri:** 160 yönden dışarıdan görünen kesişme kümesi gövde başına 7–38. Hepsi bir parçanın ötekine bilerek gömüldüğü yerler (koltuk dikişi, stop camının içindeki şerit ve LED'ler, ayna kapağındaki sinyal, tampon kromu ile ızgara tabanı). Gövde sacının başka bir parçaya girdiği küme yok.
 - **Titreyen katmanlar** (`--zfight`): iki malzemenin yarım milimetreden yakın üst üste durduğu görünen alan, görünüm başına 59–73 cm². Yarısına yakını panel boşluğunun kenarı (boşluğun duvarı ile boya, çizgi kalınlığında), kalanın çoğu koltuk dikişleri. Plaka bandı ve çıtalar gibi ayrı duran ince parçaları `kitbuild` 1 mm kaydırıyor.
-- **İç içe geçme:** lastik ile gövde ve jant ile kaliper arasında hiçbir ayarda kesişme yok (9 gövde × 12 jant). Oranları en uca çekmek 8 gövdede hiçbir yeni parça çiftini değdirmiyor; Strale'de oranlar en üstteyken stop lambasının içindeki şerit kırmızı camına değiyor (4 nokta, camın arkasında).
+- **İç içe geçme:** lastik ile gövde ve jant ile kaliper arasında hiçbir ayarda kesişme yok (9 gövde × 12 jant). Oranları en uca çekmek 8 gövdede hiçbir yeni parça çiftini değdirmiyor; Ruvera'de oranlar en üstteyken stop lambasının içindeki şerit kırmızı camına değiyor (4 nokta, camın arkasında).
 
 Önceki sürümün belgelerinde yazan "dışarıdan görünen gövde–gövde kesişme 0" ölçülmemişti; `kontrol.sh` o zaman `isect_kit`'i `--visible` ile çalıştırmıyordu. Şimdiki sayılar gerçek ölçümdür.
 
@@ -177,7 +177,7 @@ Sütun, ön cam ve kapı üstü birleşimlerinde görülen tırtıkların iki ne
 
 | Sekme | Ne yapar |
 |---|---|
-| **Gövde** | 9 Valtorre: Sferza, Gemma, Ondina, Lucerna, Solenne, Sovrana, Rocca, Corteo, Strale; gövde tarzı, kapı sayısı; rastgele araç |
+| **Gövde** | 9 Valtorre: Sferza, Gemma, Ondina, Lucerna, Solenne, Sovrana, Rocca, Corteo, Ruvera; gövde tarzı, kapı sayısı; rastgele araç |
 | **Parçalar** | Far (17 şablon ya da atölyede çizilen far), 26 ızgara, ön ve arka tampon, stop, kaput, spoyler, ayna; far ve ızgaranın boyu, yüksekliği, açıklığı, eğimi |
 | **Bölgeler** | Araca tıkla: o bölge turuncu yanar, sürgüleri açılır. 12 bölge, her birinin kendi sürgüleri; "bu bölgeyi fabrika hâline döndür" |
 | **Oranlar** | "Hızlı oran" düğmeleri (Sportiflik, Boy, Arazi duruşu, Kabin) ve ön çıkıntı, dingil, arka çıkıntı, genişlik, tavan, yerden yükseklik sürgüleri; karakter sürgüleri; santimle "Ölçüyle kur" |
@@ -272,7 +272,7 @@ Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerek
 | Lucerna | 512 bin, 326 ms | 259 bin, 284 ms | 169 bin, 281 ms | 98 bin, 147 ms |
 | Solenne | 517 bin, 374 ms | 262 bin, 303 ms | 176 bin, 363 ms | 105 bin, 238 ms |
 | Rocca | 566 bin, 384 ms | 288 bin, 301 ms | 189 bin, 379 ms | 115 bin, 202 ms |
-| Strale | 471 bin, 234 ms | 243 bin, 179 ms | 165 bin, 191 ms | 81 bin, 92 ms |
+| Ruvera | 471 bin, 234 ms | 243 bin, 179 ms | 165 bin, 191 ms | 81 bin, 92 ms |
 
 Bu tablo hazır gövde yolu içindir (`runtimeBody = false`). Tariften üretimde aynı bilgisayarda LOD0 0,46–0,6 sn, LOD2 0,18–0,25 sn. Süre, kütüphane belleğe açıldıktan sonra aracın kurulması (çözme, far ve ızgaranın sacta kesilmesi, bükme, boyama), fabrika hâlinde. Bölge sürgüleri kullanılınca alanın hesabı ve üçgen bölme eklenir. Kütüphanenin açılması bir kez, ~35 ms. LOD2'den itibaren iç mekân, LOD3'te alt takım düşer.
 

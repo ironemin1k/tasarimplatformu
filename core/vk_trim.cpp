@@ -155,7 +155,9 @@ struct Trim {
             std::vector<P2> p{{x0 * r - q.x * w0 * r, y0 * r - q.y * w0 * r}, {x1 * r - q.x * w1 * r, y1 * r - q.y * w1 * r}, {x1 * r + q.x * w1 * r, y1 * r + q.y * w1 * r}, {x0 * r + q.x * w0 * r, y0 * r + q.y * w0 * r}};
             plate(m, c, p, 0.0025, 0.0046, 0.0006, 1, chrome, chrome);
         };
-        bar(0, -0.56, -0.44, 0.46, 0.07, 0.13); bar(0, -0.56, 0.44, 0.46, 0.07, 0.13);
+        // the maker's own mark: a V under the level top of a tower (val + torre), not a letter alone in a ring
+        bar(0, -0.60, -0.40, 0.30, 0.07, 0.12); bar(0, -0.60, 0.40, 0.30, 0.07, 0.12);
+        bar(-0.48, 0.54, 0.48, 0.54, 0.06, 0.06);
     }
 
     void badges() {

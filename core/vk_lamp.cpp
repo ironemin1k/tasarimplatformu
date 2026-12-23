@@ -970,11 +970,11 @@ std::vector<Material> lampMaterials(const LampSpec& s) {
     M[M_LINER] = mk("Bay_Liner", 0.018f, 0.018f, 0.020f, 0, 0.75f);
     // the inner mask: metallised grey, gloss black, dark chrome or brushed titanium, as real lamps are finished inside
     // (vacuum-metallised plastic is bright and satin, so it catches the studio's light behind the lens instead of reading as a hole)
-    // carbon wears the woven pattern (vk_detail), body colour takes the car's paint, bronze is anodised, pearl is a white
+    // carbon wears the woven pattern (vk_detail), body colour takes the car's paint, bronze is dark anodised (a light copper reads as bare card in a lamp), pearl is a white
     // ceramic-like coat as some lamps have round the projector
     static const float bez[LFI_COUNT][5] = {{0.52f, 0.53f, 0.55f, 0.55f, 0.28f}, {0.012f, 0.012f, 0.013f, 0, 0.08f},
                                             {0.66f, 0.66f, 0.68f, 0.92f, 0.12f}, {0.62f, 0.58f, 0.51f, 0.45f, 0.30f},
-                                            {0.030f, 0.031f, 0.034f, 0.25f, 0.30f}, {0.42f, 0.26f, 0.13f, 0.85f, 0.24f},
+                                            {0.030f, 0.031f, 0.034f, 0.25f, 0.30f}, {0.20f, 0.135f, 0.080f, 0.82f, 0.30f},
                                             {0.80f, 0.79f, 0.76f, 0.10f, 0.18f}, {0.3f, 0.3f, 0.3f, 0.5f, 0.3f}};
     int fi = std::max(0, std::min(LFI_COUNT - 1, s.finish));
     const bool coat = fi == LFI_SIYAH || fi == LFI_KARBON || fi == LFI_SEDEF || fi == LFI_GOVDE;

@@ -30,13 +30,13 @@ Yöntem ve hata tanımları README'nin "Tarama testi" bölümünde. Her gövde, 
 | Sovrana | 75 | 0 | 2,15x | 0,068 mm | 0 cm² | 71 | 0 |
 | Rocca | 75 | 0 | 2,23x | 0,069 mm | 0 cm² | 71 | 0 |
 | Corteo | 75 | 0 | 2,26x | 0,069 mm | 0 cm² | 71 | 0 |
-| Strale | 75 | 0 | 2,10x | 0,073 mm | 0 cm² | 71 | 0 |
+| Ruvera | 75 | 0 | 2,10x | 0,073 mm | 0 cm² | 71 | 0 |
 
 Toplam: LOD1'de 675 durumda 0 hata, LOD2'de 639 durumda 0 hata.
 
 Bu sonuca giden son düzeltmeler:
 
-- Far ve ızgara yuvasının çevresi LOD1 ve LOD2'de sadeleştirilmiyor. Sadeleştirilmiş sac kesilince iğne üçgenler kalıyor, far sacın içine giriyordu (önceki kütüphanede Gemma, Lucerna, Corteo ve Strale'de LOD1'de 1–133 takılamayan far).
+- Far ve ızgara yuvasının çevresi LOD1 ve LOD2'de sadeleştirilmiyor. Sadeleştirilmiş sac kesilince iğne üçgenler kalıyor, far sacın içine giriyordu (önceki kütüphanede Gemma, Lucerna, Corteo ve Ruvera'de LOD1'de 1–133 takılamayan far).
 - Stop, spoyler ve diğer modüller LOD2'de de sadeleştirilmiyor. Sürgüler gövdeyi bükünce kaba üçgenleri 2–10 mm katlanıyor, spoyler bagaj kapağına giriyordu (LOD2'de 7 gövdede 8–12 hata).
 - Taban halısı lastiğe yanda 6,5 cm, önde ve arkada 7,5 cm pay bırakıyor (Solenne'de bütün sürgüler en alttayken arka lastiğe 4 cm² değiyordu).
 
@@ -54,7 +54,7 @@ Araç LOD0'da kurulur; her "parça/malzeme" ayrı nesne sayılır. İki üçgen 
 | Sovrana | 1997 / 3418 / 3204 | 271 / 535 / 538 | 0 | 0 | 0 |
 | Rocca | 1909 / 2847 / 2668 | 132 / 186 / 255 | 0 | 0 | 0 |
 | Corteo | 1257 / 2053 / 1942 | 130 / 168 / 252 | 0 | 0 | 0 |
-| Strale | 1687 / 2898 / 2581 | 211 / 310 / 230 | 2 (stop içi şerit ve kırmızı cam) | 0 | 0 |
+| Ruvera | 1687 / 2898 / 2581 | 211 / 310 / 230 | 2 (stop içi şerit ve kırmızı cam) | 0 | 0 |
 
 Görünen kesişmelerin hemen hepsi bilerek gömülmüş parçalardır (aşağıda `audit`). Lastik ile gövde arasında ve jant ile kaliper arasında hiçbir ayarda kesişme yok.
 
@@ -74,7 +74,7 @@ Görünen kesişmelerin hemen hepsi bilerek gömülmüş parçalardır (aşağı
 | Sovrana | 512.045 | 15 | 745 | 0 |
 | Rocca | 492.147 | 12 | 508 | 2 |
 | Corteo | 413.942 | 7 | 319 | 0 |
-| Strale | 405.109 | 22 | 361 | 0 |
+| Ruvera | 405.109 | 22 | 361 | 0 |
 
 Kümelerin kaynağı: koltuk dikişleri (deri ve ikinci deri), stop lambasının içindeki şerit ve LED'lerin kırmızı cama değmesi, ayna kapağındaki sinyal şeridi, tampon kromu ile ızgara tabanı, karbon difüzör ile egzoz ucu. Hepsi bir parçanın ötekine bilerek gömüldüğü yerler; görüntüde temiz birleşim çizgisi olarak çıkıyorlar. Gövde sacının başka bir parçaya girdiği küme yok. İnce üçgenler 0,05 mm'den dar, çoğu far ve ızgara kesiğinin çevresinde; ekranda görünmüyorlar.
 
@@ -92,7 +92,7 @@ Kümelerin kaynağı: koltuk dikişleri (deri ve ikinci deri), stop lambasının
 | Sovrana | 70,6 cm² |
 | Rocca | 67,6 cm² |
 | Corteo | 61,2 cm² |
-| Strale | 65,2 cm² |
+| Ruvera | 65,2 cm² |
 
 Bunun yarısına yakını panel boşluklarının kenarı: boşluğun duvarı ile boya, çizgi kalınlığında bir şeritte aynı derinliğe düşüyor. Kalanın çoğu koltuk dikişleri. Plaka bandı ve çıtalar gibi ayrı duran ince parçalar `kitbuild` tarafından 1 mm kaydırılıyor.
 
@@ -110,7 +110,7 @@ Boya, cam ve süs yüzeylerinde normali kendi üçgeninden 25 dereceden fazla sa
 | Sovrana | %0,19 / %0,22 / %0,26 / %4,25 | %0,25 |
 | Rocca | %0,13 / %0,15 / %0,21 / %2,67 | %0,16 |
 | Corteo | %0,05 / %0,08 / %0,18 / %1,59 | %0,06 |
-| Strale | %0,09 / %0,11 / %0,17 / %2,84 | %0,11 |
+| Ruvera | %0,09 / %0,11 / %0,17 / %2,84 | %0,11 |
 
 ## Yeniden ölçmek
 

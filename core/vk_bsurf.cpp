@@ -204,8 +204,8 @@ const Archetype ARCHETYPES[ARCHETYPE_COUNT] = {
      true,
      {0.28f, 0.32f, 0.25f}, {0.34f, 0.20f, 0.11f}, {0.14f, 0.15f, 0.16f},
      7, {0, 5, 4, 4, 5, 4, 0, 3}},
-    // 8: Strale - front-engine fastback / muscle GT coupe
-    {"strale", "Strale", "\xC3\x96nden motorlu Fastback / Muscle GT", 2, "fastback_gt",
+    // 8: Ruvera (id "strale" kept for old files) - front-engine fastback / muscle GT coupe
+    {"strale", "Ruvera", "\xC3\x96nden motorlu Fastback / Muscle GT", 2, "fastback_gt",
      4.76, 1.92, 1.368, 2.82, 0.94,
      0.345, 0.350, 0.255, 0.285, 0.250, 0.254,
      0.030, 0.032, 0.013, 0.013,

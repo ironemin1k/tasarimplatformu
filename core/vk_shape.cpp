@@ -156,7 +156,7 @@ static void buildTerms(const ShapeBody& b, std::vector<ShapeTerm>& T) {
     // 3. Rake (Wedge stance): lowers front nose/hood slightly while lifting rear haunch/deck
     add(P_RAKE, K_MOVE, 1, -0.028f, all, rise(gr + 0.08f, belt - 0.10f), rise(cabMidZ, zF + aF));
     add(P_RAKE, K_MOVE, 1,  0.032f, all, rise(gr + 0.08f, belt - 0.10f), fall(zR - aR, cabMidZ));
-    // 4. Plan-View Taper: wraps front & rear corners inward in top view (+1 = sleek Audi taper, -1 = squared Muscle/4x4 corners)
+    // 4. Plan-View Taper: wraps front & rear corners inward in top view (+1 = sleek tapered corners, -1 = squared muscle/4x4 corners)
     add(P_PLAN_TAPER, K_SCALEX, 0, -0.065f, rise(hw * 0.30f, hw * 0.72f), all, rise(zF + 0.05f, zN - 0.05f));
     add(P_PLAN_TAPER, K_SCALEX, 0, -0.065f, rise(hw * 0.30f, hw * 0.72f), all, fall(zT + 0.05f, zR - 0.05f));
 

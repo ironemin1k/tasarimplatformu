@@ -526,7 +526,7 @@ static const BodyDef kBodies[] = {
     {"sovrana", "filo/g_sovrana/valtorre_sovrana.glb",   "Sovrana", "G segment amiral gemisi sedan"},
     {"rocca",   "filo/j_rocca/valtorre_rocca.glb",       "Rocca",   "Orta boy atletik SUV"},
     {"corteo",  "filo/m_corteo/valtorre_corteo.glb",     "Corteo",  "4x4 Overland arazi SUV"},
-    {"strale",  "filo/s_strale/valtorre_strale.glb",     "Strale",  "Önden motorlu Fastback / Muscle GT"},
+    {"strale",  "filo/s_strale/valtorre_strale.glb",     "Ruvera",  "Önden motorlu Fastback / Muscle GT"},
 };
 static const int kBodyCount = int(sizeof(kBodies) / sizeof(kBodies[0]));
 
