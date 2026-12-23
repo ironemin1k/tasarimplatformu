@@ -29,6 +29,8 @@ struct Form {
     double hoodCrown = 0.035, deckCrown = 0.024, bulge = 0.022, undercut = 0.055, shoulderR = 0.040, waist = 0.012;
     double flareF = 0.025, flareR = 0.035, archWf = 0.20, archWr = 0.24, trap = 0, lip = 0.004, blister = 0.18;
     double line = 0.4, swage = 0.3, crease = 0.15, cPillar = 0.16, dloLean = 0.3, ledge = 0.014;
+    double trackF = -1, trackR = -1;                      // published track of the real cars the form is drawn after (m); -1: the style's tuck
+    double tailShelf = -1, tailCove = -1;                 // the tail's lamp band set in under the deck's lip, its middle deeper still (m); -1: as the style has it
     bool cladding = false;
 };
 
@@ -38,6 +40,7 @@ std::vector<Form> makeForms() {
     auto def = [&](int i, const char* n, BodyStyle st, const std::function<void(Form&)>& fn) { F[size_t(i)].name = n; F[size_t(i)].style = st; fn(F[size_t(i)]); };
 
     def(1, "Kama süper spor", BodyStyle::supercar, [](Form& f) {
+        f.trackF = 1.668; f.trackR = 1.620;      // published
         f.L = 4.459; f.W = 1.8477; f.H = 1.2043; f.WB = 2.620; f.FOH = 1.000;
         f.rf = 0.336; f.rr = 0.350; f.wf = 0.245; f.wr = 0.305; f.rimf = 0.76; f.rimr = 0.75; f.gap = 0.026; f.sill = 0.115; f.chin = 0.13; f.tailBot = 0.30;
         f.shoulder = {{-1.00, 0.500}, {-0.72, 0.640}, {-0.40, 0.752}, {-0.05, 0.812}, {0.35, 0.818}, {0.95, 0.815}, {1.65, 0.850}, {2.25, 0.915}, {2.70, 0.935}, {3.10, 0.925}, {3.46, 0.905}};
@@ -66,6 +69,7 @@ std::vector<Form> makeForms() {
         f.line = 0.35; f.swage = 0.55; f.crease = 0.12; f.cPillar = 0.26; f.dloLean = 0.55;
     });
     def(3, "Spor sedan", BodyStyle::sedan, [](Form& f) {
+        f.trackF = 1.550; f.trackR = 1.589;      // published
         f.L = 4.643; f.W = 1.8122; f.H = 1.4186; f.WB = 2.820; f.FOH = 0.825;
         f.rf = 0.334; f.rr = 0.334; f.wf = 0.225; f.wr = 0.255; f.rimf = 0.725; f.rimr = 0.725; f.gap = 0.030; f.sill = 0.155; f.chin = 0.17; f.tailBot = 0.30;
         f.shoulder = {{-0.825, 0.690}, {-0.52, 0.808}, {-0.18, 0.892}, {0.20, 0.930}, {0.80, 0.940}, {1.50, 0.948}, {2.20, 0.978}, {2.80, 1.015}, {3.25, 1.022}, {3.60, 1.012}, {3.82, 1.000}};
@@ -80,6 +84,8 @@ std::vector<Form> makeForms() {
         f.line = 0.65; f.swage = 0.60; f.crease = 0.18; f.cPillar = 0.14; f.dloLean = 0.55;
     });
     def(4, "Uzun burunlu klasik", BodyStyle::fastback_gt, [](Form& f) {
+        f.trackF = 1.270; f.trackR = 1.270;      // published
+        f.tailShelf = 0.014; f.tailCove = 0.000;
         f.L = 4.453; f.W = 1.6575; f.H = 1.2426; f.WB = 2.438; f.FOH = 0.920;
         f.rf = 0.326; f.rr = 0.326; f.wf = 0.170; f.wr = 0.170; f.rimf = 0.62; f.rimr = 0.62; f.gap = 0.036; f.sill = 0.19; f.chin = 0.27; f.tailBot = 0.34;
         f.shoulder = {{-0.92, 0.560}, {-0.62, 0.690}, {-0.28, 0.785}, {0.05, 0.822}, {0.45, 0.820}, {1.00, 0.800}, {1.55, 0.808}, {2.05, 0.850}, {2.45, 0.868}, {2.85, 0.825}, {3.20, 0.740}, {3.53, 0.640}};
@@ -94,6 +100,7 @@ std::vector<Form> makeForms() {
         f.line = 0; f.swage = 0; f.crease = 0; f.cPillar = 0.16; f.dloLean = 0.65;
     });
     def(5, "İtalyan GT", BodyStyle::fastback_gt, [](Form& f) {
+        f.trackF = 1.585; f.trackR = 1.560;      // published
         f.L = 4.881; f.W = 1.8465; f.H = 1.3855; f.WB = 2.942; f.FOH = 0.905;
         f.rf = 0.352; f.rr = 0.357; f.wf = 0.245; f.wr = 0.285; f.rimf = 0.72; f.rimr = 0.72; f.gap = 0.028; f.sill = 0.135; f.chin = 0.15; f.tailBot = 0.28;
         f.shoulder = {{-0.905, 0.630}, {-0.60, 0.790}, {-0.25, 0.905}, {0.08, 0.945}, {0.60, 0.925}, {1.25, 0.905}, {2.00, 0.940}, {2.75, 1.030}, {3.15, 1.020}, {3.60, 0.965}, {3.976, 0.920}};
@@ -108,6 +115,8 @@ std::vector<Form> makeForms() {
         f.line = 0.15; f.swage = 0.35; f.crease = 0.08; f.cPillar = 0.18; f.dloLean = 0.75;
     });
     def(6, "Klasik muscle", BodyStyle::fastback_gt, [](Form& f) {
+        f.trackF = 1.516; f.trackR = 1.504;      // published
+        f.tailShelf = 0.042; f.tailCove = 0.000;
         f.L = 5.283; f.W = 1.9212; f.H = 1.3380; f.WB = 2.972; f.FOH = 0.980;
         f.rf = 0.340; f.rr = 0.350; f.wf = 0.215; f.wr = 0.245; f.rimf = 0.60; f.rimr = 0.60; f.gap = 0.040; f.sill = 0.20; f.chin = 0.27; f.tailBot = 0.34;
         f.shoulder = {{-0.98, 0.830}, {-0.55, 0.868}, {-0.10, 0.888}, {0.45, 0.898}, {1.10, 0.888}, {1.70, 0.888}, {2.25, 0.930}, {2.80, 0.985}, {3.30, 0.980}, {3.85, 0.945}, {4.303, 0.905}};
@@ -135,6 +144,7 @@ std::vector<Form> makeForms() {
         f.line = 0.80; f.swage = 0.55; f.crease = 0.20; f.cPillar = 0.10; f.dloLean = 0.40;
     });
     def(8, "Hafif coupé", BodyStyle::fastback_gt, [](Form& f) {
+        f.trackF = 1.460; f.trackR = 1.460;      // published
         f.L = 4.285; f.W = 1.7168; f.H = 1.2662; f.WB = 2.425; f.FOH = 0.905;
         f.rf = 0.316; f.rr = 0.320; f.wf = 0.225; f.wr = 0.245; f.rimf = 0.69; f.rimr = 0.69; f.gap = 0.028; f.sill = 0.15; f.chin = 0.16; f.tailBot = 0.29;
         f.shoulder = {{-0.905, 0.505}, {-0.62, 0.655}, {-0.30, 0.770}, {0.02, 0.812}, {0.45, 0.798}, {1.05, 0.795}, {1.70, 0.840}, {2.30, 0.918}, {2.65, 0.920}, {3.05, 0.895}, {3.38, 0.865}};
@@ -149,6 +159,7 @@ std::vector<Form> makeForms() {
         f.line = 0; f.swage = 0.12; f.crease = 0.03; f.cPillar = 0.22; f.dloLean = 0.55;
     });
     def(9, "Köşeli wagon", BodyStyle::wagon, [](Form& f) {
+        f.trackF = 1.430; f.trackR = 1.360;      // published
         f.L = 4.785; f.W = 1.6948; f.H = 1.4474; f.WB = 2.640; f.FOH = 0.930;
         f.rf = 0.318; f.rr = 0.318; f.wf = 0.190; f.wr = 0.190; f.rimf = 0.60; f.rimr = 0.60; f.gap = 0.040; f.sill = 0.20; f.chin = 0.27; f.tailBot = 0.33;
         f.shoulder = {{-0.93, 0.800}, {-0.50, 0.838}, {0.0, 0.866}, {0.55, 0.888}, {1.30, 0.900}, {2.20, 0.908}, {3.00, 0.912}, {3.86, 0.912}};
@@ -186,6 +197,8 @@ std::vector<Form> makeForms() {
         f.line = 0.15; f.swage = 0; f.crease = 0.06; f.cPillar = 0.03; f.dloLean = 0; f.ledge = 0.010; f.cladding = true;
     });
     def(12, "Modern spor coupé", BodyStyle::fastback_gt, [](Form& f) {
+        f.trackF = 1.600; f.trackR = 1.565;      // published
+        f.tailShelf = 0.042; f.tailCove = 0.024;
         f.L = 4.493; f.W = 1.7964; f.H = 1.2764; f.WB = 2.710; f.FOH = 0.930;
         f.rf = 0.334; f.rr = 0.347; f.wf = 0.245; f.wr = 0.285; f.rimf = 0.735; f.rimr = 0.745; f.gap = 0.027; f.sill = 0.125; f.chin = 0.13; f.tailBot = 0.30;
         f.shoulder = {{-0.93, 0.535}, {-0.64, 0.690}, {-0.30, 0.820}, {0.02, 0.872}, {0.50, 0.866}, {1.15, 0.858}, {1.90, 0.895}, {2.55, 0.972}, {2.95, 0.975}, {3.30, 0.955}, {3.563, 0.938}};
@@ -294,6 +307,7 @@ std::vector<Form> makeForms() {
         f.line = 0.70; f.swage = 0.10; f.crease = 0.20; f.cPillar = 0.10; f.dloLean = 0.45;
     });
     def(20, "Modern muscle", BodyStyle::fastback_gt, [](Form& f) {
+        f.tailShelf = 0.040; f.tailCove = 0.006;
         f.L = 4.788; f.W = 1.8551; f.H = 1.3964; f.WB = 2.720; f.FOH = 0.935;
         f.rf = 0.348; f.rr = 0.350; f.wf = 0.255; f.wr = 0.285; f.rimf = 0.70; f.rimr = 0.70; f.gap = 0.032; f.sill = 0.15; f.chin = 0.17; f.tailBot = 0.31;
         f.shoulder = {{-0.935, 0.770}, {-0.58, 0.872}, {-0.2, 0.935}, {0.2, 0.958}, {0.9, 0.955}, {1.6, 0.955}, {2.2, 0.995}, {2.72, 1.045}, {3.2, 1.040}, {3.853, 1.010}};
@@ -308,6 +322,7 @@ std::vector<Form> makeForms() {
         f.line = 0.90; f.swage = 0.60; f.crease = 0.22; f.cPillar = 0.40; f.dloLean = 0.40;
     });
     def(21, "Doksanlar spor coupé", BodyStyle::fastback_gt, [](Form& f) {
+        f.tailShelf = 0.030; f.tailCove = 0.016;
         f.L = 4.514; f.W = 1.7669; f.H = 1.3129; f.WB = 2.550; f.FOH = 0.955;
         f.rf = 0.322; f.rr = 0.326; f.wf = 0.235; f.wr = 0.255; f.rimf = 0.68; f.rimr = 0.68; f.gap = 0.028; f.sill = 0.15; f.chin = 0.17; f.tailBot = 0.30;
         f.shoulder = {{-0.955, 0.580}, {-0.65, 0.710}, {-0.3, 0.810}, {0.05, 0.850}, {0.55, 0.850}, {1.2, 0.850}, {1.85, 0.892}, {2.45, 0.955}, {2.85, 0.965}, {3.25, 0.950}, {3.559, 0.930}};
@@ -322,6 +337,7 @@ std::vector<Form> makeForms() {
         f.line = 0; f.swage = 0.25; f.crease = 0.04; f.cPillar = 0.24; f.dloLean = 0.50;
     });
     def(22, "Akışkan hiper spor", BodyStyle::supercar, [](Form& f) {
+        f.tailShelf = 0.044; f.tailCove = 0.024;
         f.L = 4.588; f.W = 1.9192; f.H = 1.2131; f.WB = 2.670; f.FOH = 1.060;
         f.rf = 0.340; f.rr = 0.356; f.wf = 0.245; f.wr = 0.325; f.rimf = 0.755; f.rimr = 0.755; f.gap = 0.026; f.sill = 0.115; f.chin = 0.12; f.tailBot = 0.31;
         f.shoulder = {{-1.06, 0.470}, {-0.78, 0.630}, {-0.42, 0.780}, {-0.02, 0.850}, {0.40, 0.820}, {0.95, 0.785}, {1.6, 0.830}, {2.25, 0.945}, {2.68, 0.975}, {3.10, 0.930}, {3.528, 0.865}};
@@ -362,8 +378,9 @@ Form mixed(const Form& a, const Form& b, double t) {
     static double Form::* const num[] = {&Form::L, &Form::W, &Form::H, &Form::WB, &Form::FOH, &Form::rf, &Form::rr, &Form::wf, &Form::wr, &Form::rimf, &Form::rimr, &Form::gap, &Form::sill, &Form::chin, &Form::tailBot,
         &Form::wsBow, &Form::bkBow, &Form::roofArc, &Form::peak, &Form::kHdr, &Form::kRhdr, &Form::kRail, &Form::rail, &Form::tumble, &Form::roofCrown, &Form::wallCurv, &Form::cowlInset, &Form::deckInset, &Form::taperF, &Form::taperR, &Form::wsWrap, &Form::bkWrap,
         &Form::noseTop, &Form::noseChin, &Form::noseFace, &Form::noseBow, &Form::prow, &Form::prowW, &Form::noseEdge, &Form::tailTop, &Form::tailChin, &Form::tailFace, &Form::tailBow, &Form::hoodCrown, &Form::deckCrown, &Form::bulge, &Form::undercut, &Form::shoulderR, &Form::waist,
-        &Form::flareF, &Form::flareR, &Form::archWf, &Form::archWr, &Form::trap, &Form::lip, &Form::blister, &Form::line, &Form::swage, &Form::crease, &Form::cPillar, &Form::dloLean, &Form::ledge};
+        &Form::flareF, &Form::flareR, &Form::archWf, &Form::archWr, &Form::trap, &Form::lip, &Form::blister, &Form::line, &Form::swage, &Form::crease, &Form::cPillar, &Form::dloLean, &Form::ledge, &Form::tailShelf, &Form::tailCove};
     for (auto m : num) f.*m = k(a.*m, b.*m);
+    for (auto m : {&Form::trackF, &Form::trackR}) f.*m = a.*m > 0 && b.*m > 0 ? k(a.*m, b.*m) : -1;      // a track only where both forms have one
     auto real = [](const Form& q, double u) { return u < 0 ? u * q.FOH : u < 1 ? u * q.WB : q.WB + (u - 1) * (q.L - q.WB - q.FOH); };      // -1 nose, 0 and 1 axles, 2 tail
     auto share = [](const Form& q, double s) { return s < 0 ? s / q.FOH : s < q.WB ? s / q.WB : 1 + (s - q.WB) / (q.L - q.WB - q.FOH); };
     for (auto m : {&Form::cowl, &Form::hdr, &Form::rhdr, &Form::blb}) f.*m = real(f, k(share(a, a.*m), share(b, b.*m)));
@@ -502,5 +519,24 @@ void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
     d.c_pillar = std::max(0.02, f.cPillar + 0.16 * g(P_CPILLAR)); d.dlo_lean = f.dloLean + 0.7 * g(P_DLO_KICK);
     d.fender_f = d.fender_r = 0;
     d.ledge_end = d.is_hatch && !d.gate_rear ? d.zR - 0.05 : -1e9;
+    d.track_f = f.trackF > 0 ? f.trackF * d.W / f.W : 0; d.track_r = f.trackR > 0 ? f.trackR * d.W / f.W : 0;
+    {   // the worked tail: what the style's own cars have, unless the form says otherwise; the bumper face slider works it harder or softer
+        double sh = 0.026, cv = 0.014;
+        switch (f.style) {
+            case BodyStyle::supercar: sh = 0.040; cv = 0.022; break;
+            case BodyStyle::fastback_gt: sh = 0.034; cv = 0.020; break;
+            case BodyStyle::fastback: sh = 0.030; cv = 0.016; break;
+            case BodyStyle::rear_engine: sh = 0.032; cv = 0.016; break;
+            case BodyStyle::hatch: sh = 0.020; cv = 0.010; break;
+            case BodyStyle::suv: sh = 0.018; cv = 0.008; break;
+            case BodyStyle::wagon: case BodyStyle::van: case BodyStyle::pickup: sh = 0.010; cv = 0.0; break;
+            case BodyStyle::offroad: sh = 0.006; cv = 0.0; break;
+            default: break;
+        }
+        if (f.tailShelf >= 0) sh = f.tailShelf;
+        if (f.tailCove >= 0) cv = f.tailCove;
+        const double k = 0.6 + 0.6 * std::max(0.0, std::min(1.0, d.face));
+        d.tail_shelf = sh * k; d.tail_cove = cv * k;
+    }
 }
 }  // namespace vg

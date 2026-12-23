@@ -1,6 +1,61 @@
 # Araç Stüdyosu doğrulama raporu
 
-## Çizilmiş gövde kalıpları (son sürüm)
+## Gövde işçiliği: arka yüz, kanat ağzı, iz genişliği (son sürüm)
+
+Bu sürüm çizilmiş kalıpların arka yüzüne, kanat ağzına ve iz genişliğine dokunur. Aşağıdaki ölçümler aynı makinede, bir önceki sürümle (8780e3a) yan yana alındı.
+
+| Kontrol | Önceki sürüm | Bu sürüm |
+|---|---:|---:|
+| Parça çakışması olan araç (26 tasarım + 74 rastgele, LOD1) | 6 | 0 |
+| Ayrı parça çifti çakışması | 14 | 0 |
+| CI çakışma testi (336 + 336 araç) | 0 | 0 |
+| 12 mm eşiğini aşan sac ezik izi, 90 araç LOD2 (tohum 1234) | 1 | 0 |
+| Aynı, 300 araç LOD1 (tohum 777) | 1 | 0 |
+| gensweep 40 × 9 gövde, LOD2: hatalı araç | 3 | 3 (aynı üç araç) |
+| Boyu, eni, yüksekliği, dingili ve lastiği 1,5 cm içinde olan sınıf | 24 / 24 | 24 / 24 |
+
+**Ne değişti**
+
+- **Arka yüz artık düz değil.** Arka panelde stop hattının altında bir omuz ve ortada çökük bir plaka yuvası var. Derinlik kalıp tipine göre 6 ile 44 mm arasında değişir; arazi aracı ve pikapta neredeyse yok, kama ve GT'de en derin. Amblem ve yazı bu yüzeyin düz kalan şeridine oturur.
+- **Kanat ağzı.** Çamurluk şişkinliği artık tekerleğin üstünde ve yanında farklı mesafede sönüyor. Eskiden şişkinlik her yönde aynı kısa mesafede bitiyor, ağız kenarında sert bir kırık bırakıyordu.
+- **Orta motorlu araçta arka çamurluk köşesi.** Pres hattının inceltilmesi kıvrımı keskin bir kenardan bölüyordu. 13 mm'lik ezik buradan geliyordu. Kıvrımı bölen kenarlar artık bölünmüyor.
+- **14 çakışma** giderildi: pikap kasasının iç parçaları tampon cebine, hatchback halısı tampon cebine, ızgara ızgara-yuvasının dışına, motor kapak klipsleri kaputa taşıyordu.
+- **Orta motorlu kuyruk.** Arka yüz içeri alındığında motorun arka hortumu amblem çevresinde görünüyordu. Motor bölmesi aynı derinlik kadar kısaltıldı.
+
+| Arka yüz, önce / sonra | |
+|---|---|
+| ![Büyük GT ve spor sedan](arka-once-sonra-1.jpg) | ![Kama ve modern spor](arka-once-sonra-2.jpg) |
+
+![Kanat ağzı, üst sıra önce, alt sıra sonra](kanat-once-sonra.jpg)
+
+**Gerçek araçlarla karşılaştırma**
+
+Gerçek araç taraması bulunamadı. TUM'un DrivAer verisi yalnız istekle veriliyor; Cranfield'in figshare'deki DrivAer paketi bu ortamdan indirilemedi. Bu yüzden kalıplar taramayla değil, yayımlanmış iz genişliğiyle karşılaştırıldı. Gövde eni değişmedi; tekerlekler gerçek araçtaki yerlerine kaydı ve çamurluk gerektiği kadar genişledi.
+
+| Kalıp | Ölçü kaynağı | Ön iz: önce → sonra (gerçek) | Arka iz: önce → sonra (gerçek) |
+|---|---|---|---|
+| Kama spor | Lamborghini Huracán | 1,532 → 1,602 (1,668) | 1,547 → 1,563 (1,620) |
+| Spor sedan | Alfa Romeo Giulia | 1,513 → 1,549 (1,550) | 1,527 → 1,547 (1,589) |
+| Uzun burun klasik | Jaguar E-Type | 1,361 → 1,270 (1,270) | 1,398 → 1,270 (1,270) |
+| İtalyan GT | Maserati GranTurismo | 1,528 → 1,583 (1,585) | 1,544 → 1,560 (1,560) |
+| Klasik muscle | Dodge Charger 1969 | 1,650 → 1,516 (1,516) | 1,642 → 1,504 (1,504) |
+| Hafif coupé | Mazda RX-7 | 1,417 → 1,459 (1,460) | 1,438 → 1,456 (1,460) |
+| Köşeli wagon | Volvo 240 | 1,463 → 1,430 (1,430) | 1,466 → 1,360 (1,360) |
+| Modern spor | Chevrolet Corvette C7 | 1,482 → 1,544 (1,600) | 1,508 → 1,526 (1,565) |
+
+Ölçüler metre. Kaynaklar: cars-data.com (Giulia, Corvette C7, Volvo 240), auto-data.net (Huracán, GranTurismo, RX-7, E-Type), ultimatespecs.com (Charger 1969). Kama ve modern sporda gerçek ize ulaşılamadı, çünkü daha geniş iz çamurluğu 5 cm'den fazla şişirmek demekti. Büyük GT, ralli sedan ve arazi kalıplarında iz verisi kullanılmadı. Kalıplar kurgusal Valtorre çizgisini korur; gerçek markaların biçimi kopyalanmadı, yalnızca iz genişliği alındı.
+
+![12 kıyas sınıfı, önden: üst üç sıra önce, alt üç sıra sonra](on-once-sonra.jpg)
+
+**Bilinen eksikler**
+
+- gensweep'teki üç hata önceki sürümde de vardı: Lucerna #21 ve Sovrana #26'da iç parça sacın 2-3 noktada üstüne çıkıyor, Rocca #27'de 12 nokta lastiğin içinde. Bu sürümde düzeltilmedi.
+- Taramayla karşılaştırma yapılmadı. Kanat ve arka yüz kıvrımları hâlâ elle çizilmiş eğrilerden geliyor.
+- GPU'da ve gerçek Windows makinede ölçülmedi. Exe CI'da çalıştırıldı.
+
+Yeniden üretmek için: `FIT_LOD=1 fittest valtorre.vkit 0 --cars 74 --detail`, `roadtest valtorre.vkit 90 out.csv new 2 1234`, `roadtest valtorre.vkit 300 out.csv new 1 777`
+
+## Çizilmiş gövde kalıpları (önceki sürüm)
 
 Gövde artık 22 çizilmiş kalıptan kuruluyor. Her kalıbın kendi omuz çizgisi, planı, burnu, kuyruğu ve cam hattı var. Rastgele üretim yakın bir kalıbı karıştırıyor ve parçaları yalnızca aracın sınıfından seçiyor. Kalıplar **Gövde → Gövde kalıbı** bölümünde. Bu bölümün altındaki ölçümler, aksi yazmıyorsa bir önceki sürüme aittir.
 

@@ -882,6 +882,12 @@ Body::Body(const Design& dd) : d(dd) {
     build_foot();  // Python builds _foot lazily on the first _bk_foot call (inside _build_centerline)
     build_centerline();
     build_gate();
+    // a drawn form stands on the track its real cars have: how far the tyres sit inside the body follows from it
+    if (d.form) for (int a = 0; a < 2; ++a) {
+        const double track = a ? d.track_r : d.track_f; if (track <= 0) continue;
+        const double inset = X(a ? zR : zF, a ? d.rr : d.rf) - 0.5 * (a ? d.twr : d.twf) - 0.5 * track;
+        (a ? d.tuck_r : d.tuck_f) = std::max(0.004, std::min(0.14, inset));
+    }
 }
 
 // ------------------------------------------------------------------ tailgate
@@ -926,6 +932,7 @@ static double dive(double t, double L) {
     const double e = 0.0035, u = (0.5 * (t + std::sqrt(t * t + e * e)) - 0.5 * e * std::exp(-std::fabs(t) / e)) / L;
     return u * std::exp(1.0 - u);
 }
+static constexpr double kFlareReach = 1.9;      // drawn forms: how much further the wing reaches along the car than over the tyre
 static double softer(double x) { x = npclip(x, 0.0, 1.0); return x * x * x * (x * (6.0 * x - 15.0) + 10.0); }
 
 // ------------------------------------------------------------------ side chart
@@ -1050,12 +1057,13 @@ Body::FlankCtx Body::flank(double z) const {
         c.yh[axle] = axle == 0 ? D.rf : D.rr;
         c.R[axle] = axle == 0 ? D.Raf : D.Rar;
         const double a = std::fabs(z - zh) / c.R[axle];
+        c.dzh[axle] = std::fabs(z - zh);
         c.wa[axle] = axle == 0 ? D.arch_wf : D.arch_wr;
         if (D.soft) {     // towards the bumper the flare runs out slowly: the corner of the car takes it over
             const double t = npclip((axle == 0 ? z - zh : zh - z) / c.R[axle], 0.0, 1.0);
             c.wa[axle] += std::max(0.0, 0.34 - c.wa[axle]) * t * t * (3.0 - 2.0 * t);
         }
-        c.nearArch[axle] = (a - 1.0) * c.R[axle] < c.wa[axle] + 1e-9;   // further away the flare is exactly nothing
+        c.nearArch[axle] = (a - 1.0) * c.R[axle] < c.wa[axle] * (D.form ? kFlareReach : 1.0) + 1e-9;   // further away the flare is exactly nothing
         c.ap[axle] = c.nearArch[axle] ? npow(a, c.p) : 0.0;
         c.hip[axle] = 0.0;
         if (D.form) { const double u = (z - zh) / (0.80 * c.R[axle] + 1.15 * (axle == 0 ? D.arch_wf : D.arch_wr)); c.hip[axle] = (axle == 0 ? D.flare_f : D.flare_r) * std::exp(-u * u); }
@@ -1084,6 +1092,11 @@ double Body::X_at(const FlankCtx& c, double y) const {
         if (!c.nearArch[axle]) continue;
         const double R = c.R[axle], q = std::max(y - c.yh[axle], 0.0) / R;
         const double r = npow(c.ap[axle] + npow(q, c.p), 1.0 / c.p);
+        if (D.form) {      // a drawn wing swells out of the door and the bumper and is tight only over the tyre: no ring round the opening
+            const double dz = c.dzh[axle], dy = std::max(y - c.yh[axle], 0.0), lat = dz / std::max(1e-9, std::hypot(dz, dy));
+            const double reach = c.wa[axle] * (0.85 + (kFlareReach - 0.85) * lat * lat);
+            fl = fl + ring * (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - softer((r - 1.0) * R / reach));
+        } else
         fl = fl + ring * (axle == 0 ? D.flare_f : D.flare_r) * (1.0 - (D.soft ? softer((r - 1.0) * R / c.wa[axle]) : sstep((r - 1.0) * R / (axle == 0 ? 0.27 : 0.33))));
         dist = std::min(dist, (r - 1.0) * R);
     }
@@ -1657,6 +1670,19 @@ double EndChart::pocket(double x, double phi, double tau) const {
     return pk_d * softer((x - xi) / 0.030) * sstep(phi / (0.80 * phi_c)) * softer((t_step[0] - tau) * pk_h / 0.026) * sstep((tau - 0.02) * pk_h / 0.060);
 }
 double EndChart::y_side(double tau) const { return yl_end + (ye_end - yl_end) * tau; }
+// The tail of a drawn form is worked like pressed sheet: between a bumper that stands proud and the lip of the deck the
+// lamp band lies further in, deepest between the lamps, and the whole band dies out round the corners into the flank.
+// The heights follow the lamp bay (tau 0.50 .. 0.90) and the bumper seam just below it (vk_panels: 22 mm under the lamps).
+double EndChart::sculpt(double x, double phi, double tau, const Plan& P) const {
+    const Design& D = b->d; const double h = std::max(0.2, pk_h);
+    auto smooth = [](double a, double c, double t) { const double u = std::max(0.0, std::min(1.0, (t - a) / (c - a))); return u * u * (3 - 2 * u); };
+    const double ws = std::max(0.013, 0.62 * D.tail_shelf) / h, wl = std::max(0.011, 0.62 * (D.tail_shelf + D.tail_cove)) / h;      // never steeper than a pressing can be drawn
+    const double ts = 0.52 - 0.020 / h + ws, tl = std::min(0.985 - wl, std::max(ts + ws + wl + 0.10, 0.92 + 0.020 / h - 0.10 * D.r_top_r));      // the top edge, where the deck meets the tail, stays where it was      // the step starts right over the bumper's seam: the cover and its openings stay as drawn
+    if (tau <= ts - ws || tau >= tl + wl) return 0.0;
+    const double band = smooth(ts - ws, ts + ws, tau) * (1.0 - smooth(tl - wl, tl + wl, tau));
+    const double q = x / std::max(0.2, 0.94 * P.Ps[0]), round = smooth(0.12 * phi_c, 0.90 * phi_c, phi);
+    return round * band * (D.tail_shelf + D.tail_cove * (1.0 - smooth(0.10, 0.42, q)));
+}
 
 double EndChart::zc(double tau) const {
     const double h = std::max(y_top_c - y_bot_c, 0.1);
@@ -1731,6 +1757,7 @@ Vec3 EndChart::point_from_plan(double phi, double tau, const Plan& P) const {
         z = z + sgn * prow * w * sstep((b->d.prow_w - q) / b->d.prow_w);
     }
     if (pk_d > 0.0) z -= sgn * pocket(x, phi, tau);
+    if (sgn < 0 && b->d.form && (b->d.tail_shelf > 0.0 || b->d.tail_cove > 0.0)) z -= sgn * sculpt(x, phi, tau, P);
     const double bl = sstep(phi / std::max(phi_c, 1e-3));
     const double yb = yl_end * (1.0 - bl) + y_bot_c * bl;
     const double yt = has_top_phi ? np_interp(phi, top_phi_ph, top_phi_y) : ye_end * (1.0 - bl) + y_top_c * bl;

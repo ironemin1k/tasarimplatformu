@@ -647,6 +647,8 @@ Part buildEngine(const Body& b, const HalfMesh& hm, const EndGuide& rear, const 
         if (dir > 0) B.len = std::min(B.len, auxFrontPoint(b, 0.0, 0.5).z - 0.285 - t.za);      // the radiator pack of the crash structure
         B.lenB = B.len;
         if (dir > 0 && t.lz < t.za + B.len) B.lenB = std::max(0.2, t.lz - t.za - 0.01);
+        // a worked tail (shelf and centre cove) sits further in than the lid's rear edge: keep the rear bay's hoses behind it
+        if (dir < 0 && d.form) { const double cut = std::min(0.5 * B.len - 0.15, d.tail_shelf + d.tail_cove); if (cut > 0) B.len -= cut, B.lenB -= cut; }
         return B;
     };
     std::vector<Msh> out(6);

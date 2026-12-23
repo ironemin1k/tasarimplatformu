@@ -121,6 +121,8 @@ struct Design {
     // runtime shape vocabulary (the defaults leave the Blender generator's surface untouched)
     double face = 0;                     // worked bumper faces: a crisp shelf and recessed corners beside the middle (0..1)
     double hood_line = 0;                // pair of sharp lines that run over the bonnet to the grille (0..1.5)
+    double track_f = 0, track_r = 0;      // drawn forms: tyre centre to tyre centre as the real cars have it (m), 0: the style's tuck
+    double tail_shelf = 0, tail_cove = 0; // drawn forms: the lamp band of the tail lies this far in under the deck's lip, above a bumper that stands proud (m); the middle of the band this much deeper again
     double nose_edge = 0;                // 0: the nose rolls over from the bonnet .. 1: a tight edge, with the shut line, lamps and grille right at it
     double fender_f = 0, fender_r = 0;   // separate fenders: height of the ridge over the wheels above the hood / deck
     double k_hdr = 0.11, k_rail = 0.065; // roof edge radii: windscreen header and side rail
@@ -290,6 +292,7 @@ public:
     double pk_d = 0, pk_h = 0.5;                                                // recessed corners: depth, height of the face
     double pocket_x(double tau) const;                                          // their inner edge
     double pocket(double x, double phi, double tau) const;
+    double sculpt(double x, double phi, double tau, const Plan& P) const;      // drawn forms: the worked tail (m inwards)
     double yl_end, ye_end, y_top_c, top_slope;
     double phi_c, S_ref;
     bool has_top_phi = false;
@@ -314,7 +317,7 @@ public:
     // sharp lines of the flank: which = 0 under the shoulder, 1 over the sill; height at z and strength there (0..1)
     struct FlankCtx {
         double z = 0;                    // what X needs of z alone
-        double yl, ye, h, hb, ht, mq, w_plan, waist, k0, k1, y1, ap[2], R[2], yh[2], wa[2], p; bool nearArch[2]; double hip[2];
+        double yl, ye, h, hb, ht, mq, w_plan, waist, k0, k1, y1, ap[2], R[2], yh[2], wa[2], p; bool nearArch[2]; double hip[2], dzh[2];
     };
     FlankCtx flank(double z) const;
     double X_at(const FlankCtx& c, double y) const;
@@ -380,7 +383,7 @@ public:
     std::array<double, 2> gate_phis(double gap) const;
 
     // ---- data (same names as the Python attributes)
-    const Design d;
+    Design d;                            // only the constructor changes it (the drawn forms' wheel track)
     double zF, zR, z_fc, z_rc, k_hdr, k_rail, tanA, sW, sB, ws_crown, bk_crown, x_gh, wall_curv;
     double z_A, z_C;
     struct HoodLine {

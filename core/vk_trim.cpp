@@ -178,8 +178,14 @@ struct Trim {
                 const double s = -u / sx, t = t0 + v / sy; const V p = R(s, t), g = unit(cross(R(s, t + 0.01) - R(s, t - 0.01), R(s + 0.01, t) - R(s - 0.01, t)));
                 return p + (g.z > 0 ? g * -1.0 : g) * h; });
         };
-        if (!bed) emblem(on(0.80), tail(0.80), 0.029);
-        if (fine) text(on(bed ? 0.62 : 0.487), tail(bed ? 0.62 : 0.487), "V A L T O R R E", 0, 0, bed ? 0.052 : 0.017, bed ? 0.0030 : 0.0022, bed ? black : chrome, 0.17);
+        double tName = bed ? 0.62 : 0.487, tBadge = 0.80;
+        if (!bed && d.form && d.tail_shelf > 0) {      // a worked tail: name and emblem sit on the flat of the lamp band, between its step and the lip (vk_bsurf sculpt)
+            const double h = std::max(0.2, b.rear->pk_h), ws = std::max(0.013, 0.62 * d.tail_shelf) / h, wl = std::max(0.011, 0.62 * (d.tail_shelf + d.tail_cove)) / h;
+            tName = std::min(0.72, 0.52 - 0.020 / h + 2 * ws + 0.024 / h);
+            tBadge = std::max(tName + 0.060 / h, std::min(0.80, 0.985 - 2 * wl - 0.035 / h));
+        }
+        if (!bed) emblem(on(tBadge), tail(tBadge), 0.029);
+        if (fine) text(on(tName), tail(tName), "V A L T O R R E", 0, 0, bed ? 0.052 : 0.017, bed ? 0.0030 : 0.0022, bed ? black : chrome, 0.17);
     }
 
     // ------------------------------------------------------------ add-on trim of the flank

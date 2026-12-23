@@ -1049,6 +1049,27 @@ std::vector<Pressing> sidePressings(const Body& B, const Spec& s) {
     return P;
 }
 
+// A drawn form stands on the track of its real cars. Where the wing at a hub would not cover the tyre there, it swells
+// out, but never past the car's own widest point: the width stays and the rest of the body is untouched.
+void fitTrack(Design& d) {
+    if (!d.form || (d.track_f <= 0 && d.track_r <= 0)) return;
+    double keep = -1;
+    for (int it = 0; it < 3; ++it) {
+        Body b(d);
+        auto widest = [&](double z0, double z1) { double w = 0; for (double z : np_linspace(z0, z1, 24)) { auto p = b.side_profile(z); for (double x : p->x) w = std::max(w, x); } return w; };
+        if (keep < 0) keep = widest(b.z_rc + 0.02, b.z_fc - 0.02);
+        bool any = false;
+        for (int a = 0; a < 2; ++a) {
+            const double track = a ? d.track_r : d.track_f; if (track <= 0) continue;
+            const double zh = a ? d.zR : d.zF, R = a ? d.Rar : d.Raf, have = b.X(zh, a ? d.rr : d.rf);
+            const double need = 0.5 * track + 0.5 * (a ? d.twr : d.twf) + 0.004, room = keep - 0.002 - widest(zh - R - 0.25, zh + R + 0.25);
+            const double add = std::min({0.05, room, 1.7 * (need - have)});      // a hub gains about 0.6 of what the wing gains at its widest
+            if (add > 0.002) { (a ? d.flare_r : d.flare_f) += add; any = true; }
+        }
+        if (!any) break;
+    }
+}
+
 // The proportions a spec starts from: its body's archetype, or the template of a freely chosen style.
 Archetype baseArchetype(int body, const Spec& s, int* donor) {
     *donor = body;
@@ -1069,7 +1090,7 @@ Design specDesign(int body, const Spec& s, int* donor) {
     const Archetype cfg = recipeArchetype(baseArchetype(body, s, donor), s);
     Design d = resolve(cfg, t);
     recipeDesign(d, s);
-    if (form) applyForm(d, cfg, s);
+    if (form) applyForm(d, cfg, s), fitTrack(d);
     static const bool show = std::getenv("VG_DESIGN") != nullptr;
     if (show) {
         auto pc = [&](double z) { return 100.0 * (d.z_nose - z) / d.L; };
