@@ -118,4 +118,5 @@ Sonuç: görüş başına 0,08 mm² (60 araç, 408 far ve stop parçası). Ön f
 ## Bilinen eksikler
 
 - 2651 stop denemesinin 47'sinde küçük kesişme kalıyor (çoğu 2–6 üçgen çifti). En büyüğü "3B kanatlar 27"nin 0 numaralı gövdede kanatlarının ışık kılavuzuna değmesi. Ardından köşeye sarılan dikey stoplar geliyor; orada kaportanın haritası ölçüyü sıkıştırıyor.
+- `gensweep` iki yeni stop parametresi yüzünden bir süre farklı rastgele araçlar çizdi ve farlarla ilgisi olmayan iki hata buldu: Ondina ve Strale gövdelerinin uç ayarlarında iç mekânın ön camın önünde sacın üstüne çıkması (85 ve 12 nokta). Stop parametreleri şekil değiştirmediği için taramadan çıkarıldı, tarama eski araçlara döndü ve temiz geçiyor. O iki gövde hatası gövde üreticisinde ayrıca düzeltilmeli; tarifleri çalışma notlarında.
 - Windows exe gerçek bir PC'de ve ekran kartında denenmedi; görüntüler Linux'ta yazılımla çizildi.
