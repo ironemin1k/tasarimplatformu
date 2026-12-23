@@ -257,7 +257,7 @@ std::vector<Form> makeForms() {
         f.rf = 0.388; f.rr = 0.388; f.wf = 0.265; f.wr = 0.265; f.rimf = 0.60; f.rimr = 0.60; f.gap = 0.066; f.sill = 0.36; f.chin = 0.34; f.tailBot = 0.48;
         f.shoulder = {{-0.905, 1.050}, {-0.5, 1.120}, {0.0, 1.158}, {0.6, 1.175}, {1.6, 1.180}, {2.4, 1.200}, {3.3, 1.205}, {4.455, 1.200}};
         f.plan = {{-0.42, 0.030}, {0.0, 0.010}, {0.8, 0.006}, {2.0, 0.0}, {3.9, 0.006}};
-        f.cowl = 0.46; f.hdr = 1.12; f.rhdr = 2.36; f.blb = 2.62; f.wsBow = 0.012; f.bkBow = 0.004; f.roofArc = 0.022; f.peak = 0.05; f.kHdr = 0.09; f.kRhdr = 0.09; f.kRail = 0.05;
+        f.cowl = 0.46; f.hdr = 1.12; f.rhdr = 2.58; f.blb = 2.66; f.wsBow = 0.012; f.bkBow = 0.004;      // a cab with two rows: the roof runs back to an upright rear wall, as real double cabs have it f.roofArc = 0.022; f.peak = 0.05; f.kHdr = 0.09; f.kRhdr = 0.09; f.kRail = 0.05;
         f.tumble = 15; f.taperF = 0.012; f.taperR = 0.010; f.cowlInset = 0.06; f.deckInset = 0.070; f.rail = 0.042; f.wsWrap = 0.06; f.bkWrap = 0.03;
         f.nose = {{0, 0.070}, {0.2, 0.004}, {0.36, 0.0}, {0.5, 0.020}, {0.84, 0.034}, {1, 0.070}};
         f.noseTop = 0.034; f.noseFace = 0.78; f.noseBow = 0.070; f.noseEdge = 1.0;
@@ -472,6 +472,15 @@ void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
     const double ws = Z(f.cowl) - Z(f.hdr), rw = Z(f.rhdr) - Z(f.blb), up = 1.0 + 0.0 * ws;
     d.z_hdr = d.z_cowl - ws * wsk * up;
     d.z_rhdr = d.z_blb + rw * rwk;
+    {   // The roof keeps the length the form gives it, within a sixth or so: windscreen, pillar and deck sliders that
+        // add up the same way, or a second form mixed in, used to leave a little bubble of a cabin on a long body (or
+        // a roof that ran on past the car's middle), which reads as a cartoon.
+        const double ref = (Z(f.hdr) - Z(f.rhdr)), lo = 0.84 * ref, hi = 1.22 * ref, have = d.z_hdr - d.z_rhdr;
+        if (ref > 0.3 && (have < lo || have > hi)) {
+            const double want = std::max(lo, std::min(hi, have)), dd = 0.5 * (want - have);
+            d.z_hdr += dd; d.z_rhdr = std::max(d.z_blb + 0.02, d.z_rhdr - dd);
+        }
+    }
     if (d.z_hdr - d.z_rhdr < 0.26) { const double m = 0.5 * (d.z_hdr + d.z_rhdr); d.z_hdr = m + 0.13; d.z_rhdr = m - 0.13; }
     d.roof_len = d.z_hdr - d.z_rhdr;
     d.H_roof = d.H;

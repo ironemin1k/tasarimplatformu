@@ -238,6 +238,13 @@ Spec randomSpec(const Kit& kit, uint32_t seed, int index) {
     s.set(P_HEAD_Y,0.70f+rng.spread(0.25f));
     s.set(P_TAILL_SIZE,0.10f+rng.spread(0.40f)); vary(P_TAILL_Y,0.18f);
     s.set(P_GRILLE_W,rng.spread(0.40f)); s.set(P_GRILLE_H,rng.spread(0.35f)); s.set(P_GRILLE_Y,rng.spread(0.25f));
+    if (theme==TRUCK || theme==VAN || theme==TRAIL || theme==SHORT_TRAIL || theme==CROSSOVER) {
+        // A tall nose carries big lamps and a big grille, as real trucks, vans and SUVs do: small ones on a tall, blank
+        // face read as a cartoon face. These draws use their own stream so the rest of the car stays what its seed gave.
+        uint32_t h=seed*2246822519u+0x9E37u; auto u=[&]{ h^=h<<13; h^=h>>17; h^=h<<5; return float(h%10000)/10000.f; };
+        s.set(P_HEAD_SIZE,std::min(1.f,0.70f+0.30f*u()));
+        s.set(P_GRILLE_W,0.35f+0.55f*u()); s.set(P_GRILLE_H,0.45f+0.50f*u());
+    }
 
     // Lamps: most cars get a headlamp designed for them the way lamps of their kind and era are built (golden-ratio
     // proportions, real construction), and a generated tail lamp of a family that suits them. Sealed-beam classics

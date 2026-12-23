@@ -32,5 +32,7 @@ struct TailLampFit {
 };
 // left and right lamps; PK_TRUNK marks the pieces that open with the tailgate
 std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit);
+// test counters since start: lamps whose chamber the lid's shut line would have cut, and how many of them moved clear
+void tailSeamStats(int& cut, int& moved);
 
 }  // namespace vg

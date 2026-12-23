@@ -362,6 +362,10 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
     };
     int mPaint = mat("Paint_Body"), mJamb = mat("Door_Jamb_Paint"), mGap = mat("Panel_Gap"), mCard = mat("Leather_Secondary");
     int mBlack = mat("Plastic_Black_Gloss"), mWs = mat("Glass_Windscreen"), mSide = mat("Glass_Side"), mChrome = mat("Chrome");
+    int mRear = mSide, mBack = mWs;      // behind the front doors: privacy glass on tall cars
+    {   bool have = false; for (auto& m : mats) have |= m.name == "Glass_Privacy";
+        const bool tall = d.style == "suv" || d.style == "offroad" || d.style == "van";
+        if (have && tall) mRear = mBack = mat("Glass_Privacy"); }
     const auto& P = hm.P; const auto& N = hm.N; const auto& T = hm.T; const auto& L = hm.L;
     bool isHatch = d.is_hatch, four = bool(hm.st.z_B);
     auto maskOf = [&](std::initializer_list<int> labs) {
@@ -580,7 +584,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
     panel(trunk, {LB_TRUNK}, 'S', mJamb);
     // glass
     glass(body, LB_GLASS_WS, LB_FRIT_WS, mWs, 'S');
-    glass(isHatch ? trunk : body, LB_GLASS_BK, LB_FRIT_BK, mWs, 'S');
+    glass(isHatch ? trunk : body, LB_GLASS_BK, LB_FRIT_BK, mBack, 'S');
     // doors with their glass and handles
     struct DoorDef { const char* base; int lab, gl, fr; };
     vector<DoorDef> defs{{"Door_F", LB_DOOR_F, LB_GLASS_SF, LB_FRIT_SF}};
@@ -603,7 +607,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             char mode = side > 0 ? 'L' : 'R';
             PartBuilder& door = builder(name, PK_DOOR, {side * xh, yh, zmax - 0.01});
             panel(door, {dd.lab}, mode, mCard);
-            glass(door, dd.gl, dd.fr, mSide, mode);
+            glass(door, dd.gl, dd.fr, dd.lab == LB_DOOR_R ? mRear : mSide, mode);
             double zr = ((four && std::string(dd.base) == "Door_F") ? *hm.st.z_B : hm.st.z_dr) + 0.155;
             Mesh hnd = doorHandle(b, zr, b.y_e(zr) - 0.105, side);
             int hm_ = (d.style == "sedan" || d.style == "fastback") ? mChrome : mPaint;
@@ -611,7 +615,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             if (cabin) todo[&door].push_back([&door, cabin, side, k = dd.lab == LB_DOOR_R] { CabinMesh c = buildDoorCard(*cabin, k, side); door.addMesh({std::move(c.P), std::move(c.N), std::move(c.F)}, c.mat); });
         }
     }
-    for (int side : {1, -1}) glass(body, LB_GLASS_SQ, LB_FRIT_SQ, mSide, side > 0 ? 'L' : 'R');
+    for (int side : {1, -1}) glass(body, LB_GLASS_SQ, LB_FRIT_SQ, mRear, side > 0 ? 'L' : 'R');
 
     vector<std::pair<const std::string, PartBuilder>*> list;
     for (auto& kv : builders) list.push_back(&kv);
@@ -1145,7 +1149,16 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     for (int i = 0; i < BAY_COUNT; ++i) B->bays[i] = base.bays[i];
     B->shapeL = base.shapeL;
     B->mats = base.mats; B->sockets = base.sockets;
-    if (recipe) for (auto& m : B->mats) if (m.name == "Glass_Side") m.opacity = std::max(m.opacity, 0.50f);      // clear side glass makes a car look empty
+    if (recipe) {
+        // Car glass is tinted (a little green-grey) and lets through about 70 % of the light at the front, so a cabin
+        // reads as a room in shade and not as a lit glass box; behind the front doors of SUVs, vans and off-roaders
+        // it is privacy glass (about 20 %). Clear, thin panes over a bright cabin are what make a car look like a toy.
+        for (auto& m : B->mats) {
+            if (m.name == "Glass_Side") { m.opacity = std::max(m.opacity, 0.64f); m.base[0] = 0.020f; m.base[1] = 0.029f; m.base[2] = 0.027f; }
+            if (m.name == "Glass_Windscreen") { m.opacity = std::max(m.opacity, 0.40f); m.base[0] = 0.018f; m.base[1] = 0.027f; m.base[2] = 0.026f; }
+        }
+        for (auto& m : B->mats) if (m.name == "Glass_Side") { Material q = m; q.name = "Glass_Privacy"; q.opacity = 0.86f; q.base[0] = 0.014f; q.base[1] = 0.017f; q.base[2] = 0.018f; B->mats.push_back(q); break; }
+    }
     B->genKey = key;
     if (recipe && s.geti(P_TWOTONE) == 1)
         for (size_t i = 0; i < B->mats.size(); ++i) if (B->mats[i].name == "Paint_Body") {

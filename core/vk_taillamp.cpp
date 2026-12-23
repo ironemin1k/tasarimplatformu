@@ -2,6 +2,7 @@
 #include "vk_taillamp.h"
 #include "vk_cabin_mesh.h"
 #include "vk_cdt.h"
+#include <atomic>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -1154,6 +1155,8 @@ void tailRemap(int trim, int lens, int remap[T_COUNT]) {
     }
 }
 
+static std::atomic<int> g_tailSeamCut{0}, g_tailSeamMoved{0};
+void tailSeamStats(int& cut, int& moved) { cut = g_tailSeamCut; moved = g_tailSeamMoved; }
 std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
     std::vector<Part> out;
     if (!fit.tail || fit.tail->np < 3 || fit.tail->nt < 2) return out;
@@ -1186,6 +1189,36 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
     if (round) {      // circles keep their shape: the pair takes the width it needs
         const double need = (L.roundW > 0 ? L.roundW : L.u.size() > 1 ? 2.02 : 1.0) * F.h, m1 = std::max(F.a1 - need, 0.05); F.a0 = m1; F.a1 = m1 + need;
         if (lim > 0 && !fit.bed && F.a1 > lim - 0.012 && F.a0 < lim) { const double d = F.a1 - (lim - 0.012); F.a0 -= d; F.a1 -= d; }      // never cut a round lamp in half
+    }
+    // The lid's shut line never runs through a chamber: it falls in the gap between two chambers, or past the lamp's
+    // end. Real lamps split between wing and lid do so where their housings part. The lamp moves sideways the least
+    // it must; where nothing within reach keeps a chamber whole, it stays as it was.
+    if (lim > 0 && !fit.bed && !tall && !round) {
+        std::vector<std::pair<double, double>> ext;      // each chamber's sideways reach on the skin
+        for (auto& u : L.u) { double lo = 1e9, hi = -1e9; for (auto& q : unitOutline(u, F, f)) { lo = std::min(lo, q.x); hi = std::max(hi, q.x); } ext.push_back({lo, hi}); }
+        const double clear = 0.0068 + 0.0045 + 0.002;      // the gap each half keeps, its wall, and a little air
+        auto through = [&](double d) { for (auto& e : ext) if (lim > e.first + d - clear && lim < e.second + d + clear) return true; return false; };
+        if (through(0)) {
+            ++g_tailSeamCut;
+            double best = 1e9;
+            for (int k = 1; k <= 90; ++k) for (int sg : {1, -1}) {
+                const double d = sg * 0.002 * k;
+                if (F.a0 + d < 0.05 || F.a1 + d > last) continue;
+                if (!through(d) && std::fabs(d) < std::fabs(best)) best = d;
+            }
+            if (best < 1e8) { F.a0 += best; F.a1 += best; ++g_tailSeamMoved; }
+            else {      // one chamber too wide to clear: the whole lamp goes onto the wing, or onto the lid, a little narrower if it must
+                const double w = F.a1 - F.a0, out = last - (lim + clear), in = (lim - clear) - 0.05;
+                auto onto = [&](bool wing, double ww) {
+                    if (wing) { F.a0 = lim + clear; F.a1 = F.a0 + ww; } else { F.a1 = lim - clear; F.a0 = F.a1 - ww; }
+                    for (auto& e : ext) { e.first = 0; e.second = 0; }      // spent
+                    ++g_tailSeamMoved;
+                };
+                if (out >= 0.80 * w) onto(true, std::min(w, out));
+                else if (in >= 0.80 * w) onto(false, std::min(w, in));
+                else if (std::max(out, in) >= 0.62 * w) onto(out >= in, std::max(out, in));
+            }
+        }
     }
     {   // the lamp stays under where the skin turns to face up, in every column it covers (after
         // every other placement rule: a pickup's posts used to go straight up to the top)

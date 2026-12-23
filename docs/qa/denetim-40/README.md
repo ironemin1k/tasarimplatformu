@@ -42,7 +42,7 @@ Bu bir hukuk görüşü değildir. "Valtorre", "Ruvera" ve diğer gövde adları
 ## Bilinen
 
 - Bazı gövdelerde bagaj kapağının yan derzi stop lambasının ortasından geçiyor (lamba iki parçaya bölünüyor). Gerçek araçlarda da olur, ama derzin odalar arasına denk gelmesi daha temiz durur. Ayrı iş.
-- Stop testi LOD1: 2651 stoptan 69'unda kesişme (önce 70).
+- Stop testi LOD1: 2651 stoptan 69'unda kesişme (önce 70). Bagaj derzinin stopu bölmesi sonraki turda giderildi: [kabin-derz](../kabin-derz/).
 
 ## Testler
 
