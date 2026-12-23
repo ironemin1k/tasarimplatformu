@@ -12,7 +12,8 @@ namespace vg {
 using namespace gen::cab;
 namespace {
 
-enum TM { T_RED, T_CLEAR, T_SMOKE, T_FRAME, T_TRAY, T_CHROME, T_LIGHT, T_BRAKE, T_REFLECT, T_AMBER, T_WHITE, T_COUNT };
+enum TM { T_RED, T_CLEAR, T_SMOKE, T_FRAME, T_TRAY, T_CHROME, T_LIGHT, T_BRAKE, T_REFLECT, T_AMBER, T_WHITE,
+          T_RED_DARK, T_SMOKE_DARK, T_GLOSS, T_GUNMETAL, T_CARBON, T_BODY, T_CHROME_DARK, T_COUNT };
 enum ElKind { E_BAR, E_BLOCK, E_ROUND, E_RING, E_PIPE, E_FIN };
 // Coordinates of outlines and elements: x 0 inner .. 1 outer end, y 0 .. 1 of the lamp's height; radii and widths in metres.
 // E_PIPE: a light guide, a round acrylic rod floating over the tray (w: diameter, closed: a loop).
@@ -98,6 +99,7 @@ EndGuide easedNormals(const EndGuide& e) {
     }
     return g;
 }
+constexpr double kLift = 0.0012;
 struct Skin {        // the tail in metres: a along the skin from the centre line outwards, b up from the lower edge of the row
     EndGuide eased; const EndGuide& g; std::vector<double> a, x; std::vector<double> y;     // per column along the middle row
     double top, tauMid;
@@ -134,10 +136,35 @@ struct Skin {        // the tail in metres: a along the skin from the centre lin
     }
     // the highest skin height a lamp may reach in a column: below tau 0.955, below where the skin turns to face up (onto
     // the boot lid or a deck) and below an overhanging lip, where it faces down; a lamp drawn there would fold its layers
-    double vTop(double phi) const {
+    double vTop(double phi, double vFrom) const {
         double best = vAt(phi, 0.955);
-        for (double t = 0.30; t <= 0.955; t += 0.005) { float p[3], n[3]; g.at(float(phi), float(t), p, n); if (n[1] > 0.62f || (n[1] < -0.30f && t > 0.6)) { best = std::min(best, vAt(phi, t)); break; } }
+        float pp[3] = {0, 0, 0}, pn[3] = {0, 0, 0};
+        double t0 = 0.30; while (t0 < 0.955 && vAt(phi, t0) < vFrom) t0 += 0.005;      // only above the lamp's lowest line
+        for (double t = t0; t <= 0.955; t += 0.005) {
+            float p[3], n[3]; cat(float(phi), float(t), p, n);
+            // also where the skin bends tighter than a 9 cm radius (a roof or gutter edge): the guide's grid cannot follow it
+            bool tight = false;
+            if (t > t0) { const double ds = std::sqrt((p[0] - pp[0]) * (p[0] - pp[0]) + (p[1] - pp[1]) * (p[1] - pp[1]) + (p[2] - pp[2]) * (p[2] - pp[2]));
+                const double c = std::clamp(double(n[0] * pn[0] + n[1] * pn[1] + n[2] * pn[2]), -1.0, 1.0); tight = t > 0.5 && ds > 1e-6 && std::acos(c) / ds > 11.0; }
+            for (int k = 0; k < 3; ++k) { pp[k] = p[k]; pn[k] = n[k]; }
+            if (n[1] > 0.62f || (n[1] < -0.30f && t > 0.6) || tight) { best = std::min(best, vAt(phi, t) - (tight ? 0.004 : 0.0)); break; }
+        }
         return best;
+    }
+    // The guide read as a smooth surface (Catmull-Rom over its grid) instead of flat cells: where the tail turns round the
+    // corner a cell is 25 mm wide and bends a lot, and the flat cell fell a millimetre or more under the painted skin.
+    void cat(float phi, float tau, float p[3], float n[3]) const {
+        const float fp = std::max(0.f, std::min(1.f, phi)) * (g.np - 1), ft = std::max(0.f, std::min(1.f, tau)) * (g.nt - 1);
+        const int i = std::min(g.np - 2, int(fp)), j = std::min(g.nt - 2, int(ft)); const float u = fp - i, v = ft - j;
+        auto w = [](float t, float o[4]) { const float t2 = t * t, t3 = t2 * t; o[0] = 0.5f * (-t3 + 2 * t2 - t); o[1] = 0.5f * (3 * t3 - 5 * t2 + 2); o[2] = 0.5f * (-3 * t3 + 4 * t2 + t); o[3] = 0.5f * (t3 - t2); };
+        float wu[4], wv[4]; w(u, wu); w(v, wv);
+        for (int k = 0; k < 3; ++k) { p[k] = 0; n[k] = 0; }
+        for (int b = 0; b < 4; ++b) for (int a = 0; a < 4; ++a) {
+            const int ia = std::clamp(i - 1 + a, 0, g.np - 1), jb = std::clamp(j - 1 + b, 0, g.nt - 1); const size_t q = size_t(jb * g.np + ia);
+            const float ww = wu[a] * wv[b];
+            for (int k = 0; k < 3; ++k) { p[k] += ww * g.P[q][size_t(k)]; n[k] += ww * g.N[q][size_t(k)]; }
+        }
+        const float l = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) + 1e-12f; for (int k = 0; k < 3; ++k) n[k] /= l;
     }
     double vAt(double phi, double tau) const {      // the skin height v at a point of the guide
         const double fp = std::clamp(phi, 0.0, 1.0) * (g.np - 1), ft = std::clamp(tau, 0.0, 1.0) * (g.nt - 1);
@@ -146,7 +173,7 @@ struct Skin {        // the tail in metres: a along the skin from the centre lin
         return mix(mix(q(i, j), q(i + 1, j), u), mix(q(i, j + 1), q(i + 1, j + 1), u), w);
     }
     V at(double phi, double tau, double h) const {
-        float p[3], n[3]; g.at(float(std::min(1.0, std::max(0.0, phi))), float(std::min(1.0, std::max(0.0, tau))), p, n);
+        float p[3], n[3]; cat(float(std::min(1.0, std::max(0.0, phi))), float(std::min(1.0, std::max(0.0, tau))), p, n);
         return {p[0] + h * n[0], p[1] + h * n[1], -(p[2] + h * n[2])};
     }
     static double look(double v, const std::vector<double>& from, const std::vector<double>& to) {
@@ -166,11 +193,11 @@ struct Skin {        // the tail in metres: a along the skin from the centre lin
     // the guide's surface, carried on along its tangents outside the unit square
     void ext(double ph, double tau, float p[3], float n[3]) const {
         const double pc = std::clamp(ph, 0.0, 1.0), tc = std::clamp(tau, 0.0, 1.0);
-        g.at(float(pc), float(tc), p, n);
+        cat(float(pc), float(tc), p, n);
         if (pc == ph && tc == tau) return;
         const double d = 1e-3; float q[3], m[3];
-        if (pc != ph) { const double s2 = pc > 0.5 ? -d : d; g.at(float(pc + s2), float(tc), q, m); for (int k = 0; k < 3; ++k) p[k] += float((p[k] - q[k]) / -s2 * (ph - pc) * 1.0); }
-        if (tc != tau) { const double s2 = tc > 0.5 ? -d : d; float r0[3]; g.at(float(pc), float(tc), r0, m); g.at(float(pc), float(tc + s2), q, m); for (int k = 0; k < 3; ++k) p[k] += float((r0[k] - q[k]) / -s2 * (tau - tc)); }
+        if (pc != ph) { const double s2 = pc > 0.5 ? -d : d; cat(float(pc + s2), float(tc), q, m); for (int k = 0; k < 3; ++k) p[k] += float((p[k] - q[k]) / -s2 * (ph - pc) * 1.0); }
+        if (tc != tau) { const double s2 = tc > 0.5 ? -d : d; float r0[3]; cat(float(pc), float(tc), r0, m); cat(float(pc), float(tc + s2), q, m); for (int k = 0; k < 3; ++k) p[k] += float((r0[k] - q[k]) / -s2 * (tau - tc)); }
     }
     V point(double s, double yy, double h, V* normal=nullptr) const {
         // Each row of an EndGuide column is linear in tau. Search its
@@ -189,7 +216,10 @@ struct Skin {        // the tail in metres: a along the skin from the centre lin
         const double y0=yAt(lo), u=std::clamp((yy-y0)/std::max(1e-9,yAt(hi)-y0),-4.,5.);
         float p[3],n[3]; ext(ph,(lo+u)/(g.nt-1),p,n);
         if(normal) *normal=V{n[0],n[1],-n[2]};
-        const V out{p[0]+h*n[0],p[1]+h*n[1],-(p[2]+h*n[2])};
+        // every layer stands 1.2 mm further off than drawn: the guide is a coarse grid over the painted skin and follows it
+        // to within about a millimetre, so a tray drawn 0.8 mm up came within a few tenths of the paint and flickered
+        const double hh = h + kLift;
+        const V out{p[0]+hh*n[0],p[1]+hh*n[1],-(p[2]+hh*n[2])};
         rec[key(out)] = {s, yy, h};
         return out;
     }
@@ -1031,13 +1061,14 @@ void refineOnSkin(Builder& b, double lmax) {
     }
 }
 
-Part toPart(Builder& b, const char* name, int kind, int matBase) {
+Part toPart(Builder& b, const char* name, int kind, int matBase, const int* remap = nullptr) {
     auto& m=b.m;
     refineOnSkin(b, 0.015 * b.f);
     m.shade(42);
     for (auto& [i,n]:b.smooth) m.N[size_t(i)]=n;
     Part p; p.name = name; p.kind = kind; p.verts.resize(m.P.size());
     for (size_t i = 0; i < m.P.size(); ++i) { Vertex& v = p.verts[i]; v = Vertex{}; v.pos[0] = float(m.P[i].x); v.pos[1] = float(m.P[i].y); v.pos[2] = float(m.P[i].z); v.nrm[0] = float(m.N[i].x); v.nrm[1] = float(m.N[i].y); v.nrm[2] = float(m.N[i].z); }
+    if (remap) for (auto& mm : m.M) if (mm >= 0 && mm < T_COUNT) mm = remap[mm];
     for (int k = 0; k < T_COUNT; ++k) {
         const uint32_t first = uint32_t(p.indices.size());
         for (size_t i = 0; i < m.F.size(); ++i) if (m.M[i] == k) for (int c : m.F[i]) p.indices.push_back(uint32_t(c));
@@ -1049,6 +1080,8 @@ Part toPart(Builder& b, const char* name, int kind, int matBase) {
 }  // namespace
 
 int tailLampCount() { return int(lamps().size()); }
+const char* tailLampTrimName(int i) { static const char* n[] = {"Tasarımın", "Parlak siyah", "Krom", "Tabanca metali", "Karbon", "Gövde rengi"}; return i >= 0 && i < 6 ? n[i] : "?"; }
+const char* tailLampLensName(int i) { static const char* n[] = {"Tasarımın", "Kırmızı", "Füme kırmızı", "Füme", "Şeffaf"}; return i >= 0 && i < 5 ? n[i] : "?"; }
 const char* tailLampName(int i) {
     if (auto g = lampFor(i)) return g->label.c_str();
     return i >= 0 && i < tailLampCount() ? lamps()[size_t(i)].name : "";
@@ -1077,7 +1110,48 @@ std::vector<Material> tailLampMaterials() {
     mk(T_REFLECT, "Tail_Reflector", 0.78f, 0.016f, 0.014f, 0.35f, 0.18f, 1, 1, 0);
     mk(T_AMBER, "Tail_Turn", 0.80f, 0.26f, 0.010f, 0.2f, 0.20f, 0.8f, 1, MF_LIGHT_INDICATOR); glow(T_AMBER, 1.0f, 0.42f, 0.04f);
     mk(T_WHITE, "Tail_Reverse", 0.74f, 0.74f, 0.76f, 0.5f, 0.16f, 0.8f, 1, MF_LIGHT_REVERSE); glow(T_WHITE, 1.0f, 0.97f, 0.92f);
+    // finishes a lamp can be given (the looks below): smoked lenses, gloss black, gun metal, carbon, body colour, dark chrome
+    mk(T_RED_DARK, "Tail_Lens_Red_Smoked", 0.16f, 0.004f, 0.004f, 0, 0.03f, 1, 0.52f, MF_TRANSPARENT);
+    mk(T_SMOKE_DARK, "Tail_Lens_Smoke_Dark", 0.012f, 0.010f, 0.010f, 0, 0.03f, 1, 0.66f, MF_TRANSPARENT);
+    mk(T_GLOSS, "Tail_Gloss_Black", 0.010f, 0.010f, 0.011f, 0, 0.10f, 1, 1, 0);
+    mk(T_GUNMETAL, "Tail_Gunmetal", 0.20f, 0.21f, 0.22f, 0.85f, 0.26f, 0.4f, 1, 0);
+    mk(T_CARBON, "Tail_Carbon", 0.030f, 0.031f, 0.034f, 0.25f, 0.30f, 1, 1, 0);
+    mk(T_BODY, "Tail_Body_Colour", 0.3f, 0.3f, 0.3f, 0.5f, 0.3f, 1, 1, MF_PAINT); M[T_BODY].role = R_PAINT;
+    mk(T_CHROME_DARK, "Tail_Chrome_Dark", 0.34f, 0.35f, 0.37f, 1, 0.10f, 0, 1, 0);
     return M;
+}
+
+// The finish of a lamp: what its frame, tray and inner chrome are and what tint its lenses have. 0 keeps the design's own;
+// a generated lamp picks one from its kind, so random cars differ in finish as well as in form.
+int tailLookFor(int kind) {
+    if (kind < GEN0) return 0;
+    const uint32_t h = (uint32_t(kind) * 2654435761u) ^ 0x9e3779b9u;
+    const int style = (kind - GEN0) / GEN_PER;
+    // per family: which trims and lenses suit it (trim 1..5, lens 1..4), and how often it keeps its own
+    static const int trims[GEN_STYLES][3] = {{1, 4, 3}, {4, 1, 3}, {1, 3, 5}, {2, 2, 3}, {2, 3, 1}, {1, 4, 3}, {1, 3, 2}, {1, 4, 3}};
+    static const int lenses[GEN_STYLES][3] = {{2, 3, 1}, {2, 3, 2}, {1, 2, 4}, {1, 1, 4}, {1, 4, 2}, {2, 3, 3}, {1, 4, 2}, {2, 3, 1}};
+    int trim = (h & 3) == 0 ? 0 : trims[style][(h >> 2) % 3];
+    int lens = ((h >> 5) & 3) == 0 ? 0 : lenses[style][(h >> 7) % 3];
+    return trim | (lens << 4);
+}
+// trim: 1 gloss black, 2 chrome, 3 gun metal, 4 carbon, 5 body colour; lens: 1 red, 2 smoked red, 3 smoke, 4 clear
+void tailRemap(int trim, int lens, int remap[T_COUNT]) {
+    for (int k = 0; k < T_COUNT; ++k) remap[k] = k;
+    switch (trim) {
+    case 1: remap[T_FRAME] = T_GLOSS; remap[T_TRAY] = T_GLOSS; remap[T_CHROME] = T_CHROME_DARK; break;
+    case 2: remap[T_FRAME] = T_CHROME; remap[T_TRAY] = T_CHROME; break;
+    case 3: remap[T_FRAME] = T_GUNMETAL; remap[T_TRAY] = T_GUNMETAL; remap[T_CHROME] = T_CHROME_DARK; break;
+    case 4: remap[T_FRAME] = T_CARBON; remap[T_TRAY] = T_GLOSS; remap[T_CHROME] = T_CHROME_DARK; break;
+    case 5: remap[T_FRAME] = T_BODY; remap[T_TRAY] = T_GLOSS; break;
+    default: break;
+    }
+    switch (lens) {
+    case 1: remap[T_SMOKE] = T_RED; break;
+    case 2: remap[T_RED] = T_RED_DARK; remap[T_CLEAR] = T_SMOKE; break;
+    case 3: remap[T_RED] = T_SMOKE_DARK; remap[T_CLEAR] = T_SMOKE_DARK; remap[T_SMOKE] = T_SMOKE_DARK; break;
+    case 4: remap[T_RED] = T_CLEAR; remap[T_SMOKE] = T_CLEAR; break;
+    default: break;
+    }
 }
 
 std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
@@ -1098,11 +1172,6 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
     { const double mid = F.a1 - 0.5 * (F.a1 - F.a0), w = (F.a1 - F.a0) * (1 + 0.22 * fit.size); F.a1 = std::min(last, mid + 0.5 * w); F.a0 = std::max(0.05, F.a1 - w); }
     if (fit.x < 0) { F.a0 += 0.09 * fit.x; F.a1 += 0.09 * fit.x; F.a0 = std::max(0.05, F.a0); }
     else { const double d = std::min(0.09 * fit.x, last - F.a1); F.a0 += d; F.a1 += d; }
-    {   // the lamp stays under where the skin turns to face up, in every column it covers
-        double vt = 1e9; for (int k = 0; k <= 16; ++k) vt = std::min(vt, S.vTop(S.phiOf(mix(F.a0, F.a1, k / 16.0))));
-        const double top = vt - 0.006, bot = fit.yLow + 0.020;
-        if (F.y0 + F.h > top) { F.y0 = std::max(bot, top - F.h); F.h = std::min(F.h, std::max(0.04, top - F.y0)); }
-    }
     bool round = true; for (auto& u : L.u) round &= u.round;
     double lim = fit.gateX > 0 ? S.arcOfX(fit.gateX) : 0;
     const bool tall = L.tall && lim > 0 && !fit.bed;      // the upright lamp stands beside the tailgate
@@ -1118,13 +1187,22 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
         const double need = (L.roundW > 0 ? L.roundW : L.u.size() > 1 ? 2.02 : 1.0) * F.h, m1 = std::max(F.a1 - need, 0.05); F.a0 = m1; F.a1 = m1 + need;
         if (lim > 0 && !fit.bed && F.a1 > lim - 0.012 && F.a0 < lim) { const double d = F.a1 - (lim - 0.012); F.a0 -= d; F.a1 -= d; }      // never cut a round lamp in half
     }
+    {   // the lamp stays under where the skin turns to face up, in every column it covers (after
+        // every other placement rule: a pickup's posts used to go straight up to the top)
+        double vt = 1e9; for (int k = 0; k <= 16; ++k) vt = std::min(vt, S.vTop(S.phiOf(mix(F.a0, F.a1, k / 16.0)), fit.yLow + 0.060));
+        const double top = vt - 0.006, bot = fit.yLow + 0.020;
+        if (F.y0 + F.h > top) { F.y0 = std::max(bot, top - F.h); F.h = std::min(F.h, std::max(0.04, top - F.y0)); }
+    }
     const bool split = lim > 0 && !fit.bed && F.a0 < lim - 0.02 && F.a1 > lim + 0.02, inner = lim > 0 && !fit.bed && F.a1 <= lim + 0.02;
     const double gap = 0.0068;      // as in putUnit
     // The guide is symmetric. Build and smooth one half and reflect the finished
     // part, preserving the separate hinges on the moving and fixed halves.
+    int remap[T_COUNT];
+    {   const int own = tailLookFor(kind);
+        tailRemap(fit.trim > 0 ? fit.trim : own & 15, fit.lens > 0 ? fit.lens : own >> 4, remap); }
     auto pair=[&](Builder& b,const char* name,int host) {
         if (b.m.F.empty()) return;
-        out.push_back(toPart(b,name,host,fit.matBase));
+        out.push_back(toPart(b,name,host,fit.matBase,remap));
         Part other=out.back();
         other.name.back()='R';
         for (auto& v:other.verts) { v.pos[0]=-v.pos[0]; v.nrm[0]=-v.nrm[0]; }

@@ -293,6 +293,19 @@ Spec randomSpec(const Kit& kit, uint32_t seed, int index) {
     s.seti(P_RIM_COLOR,rng.pick({0,1,2,3}));
     if (theme==HYPER || theme==FRONT_SPORT || theme==TOURING || theme==ITALIAN || theme==REAR || theme==RALLY || theme==MUSCLE)
         s.seti(P_CALIPER,rng.pick({1,2,6}));
+    {   // the tail lamp's finish (frame and tray, lens tint), from its own stream so the rest of the car stays what its seed gave
+        uint32_t h=seed*2654435761u+0x51ED27u; auto nx=[&]{ h^=h<<13; h^=h>>17; h^=h<<5; return h; };
+        const bool sporty=theme==HYPER || theme==FRONT_SPORT || theme==ITALIAN || theme==REAR || theme==RALLY;
+        const bool classic=theme==VINTAGE || theme==CLASSIC_V8 || theme==MUSCLE || theme==ROUND;
+        const bool work=theme==TRUCK || theme==VAN || theme==TRAIL || theme==SHORT_TRAIL;
+        const uint32_t a=nx()%100, b=nx()%100;
+        int trim=0, lens=0;
+        if (sporty) { trim=a<22?4:a<40?1:a<50?3:a<56?5:0; lens=b<25?2:b<40?3:0; }
+        else if (classic) { trim=a<30?2:0; lens=b<12?1:0; }
+        else if (work) { trim=a<30?1:a<40?3:0; lens=b<10?2:0; }
+        else { trim=a<14?1:a<22?3:a<28?5:a<32?4:0; lens=b<14?2:b<20?3:b<24?4:0; }
+        s.seti(P_TAIL_TRIM,trim); s.seti(P_TAIL_LENS,lens);
+    }
     std::snprintf(s.name,sizeof(s.name),"V%02d-%08X",index+1,unsigned(seed));
     return s;
 }

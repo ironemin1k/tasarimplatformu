@@ -423,6 +423,9 @@ static void tabLamp() {
         int f = L.spec.finish, l = L.spec.led;
         if (chips("fin", fin, LFI_COUNT, &f)) { lampPushUndo(); L.spec.finish = f; lampChanged(false); }
         if (chips("led", led, LLED_COUNT, &l)) { lampPushUndo(); L.spec.led = l; lampChanged(false); }
+        static const char* tin[LTN_COUNT]; for (int i = 0; i < LTN_COUNT; ++i) tin[i] = lampTintName(i);
+        int t = L.spec.tint;
+        if (chips("tint", tin, LTN_COUNT, &t)) { lampPushUndo(); L.spec.tint = t; lampChanged(false); }
     }
 
     // inner part groups

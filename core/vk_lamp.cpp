@@ -111,10 +111,12 @@ static const char* kFuncName[LFN_COUNT] = {"Gündüz ışığı", "Kısa far", "
 const char* lampFuncName(int f) { return (f >= 0 && f < LFN_COUNT) ? kFuncName[f] : "?"; }
 static const char* kLayoutName[LL_COUNT] = {"Sıra (orta çizgi boyunca)", "Kenar boyunca", "Tek"};
 const char* lampLayoutName(int l) { return (l >= 0 && l < LL_COUNT) ? kLayoutName[l] : "?"; }
-static const char* kFinishName[LFI_COUNT] = {"Tabanca metali", "Parlak siyah", "Koyu krom", "Titanyum"};
+static const char* kFinishName[LFI_COUNT] = {"Tabanca metali", "Parlak siyah", "Koyu krom", "Titanyum", "Karbon", "Bronz", "Sedef beyaz", "Gövde rengi"};
 const char* lampFinishName(int f) { return (f >= 0 && f < LFI_COUNT) ? kFinishName[f] : "?"; }
 static const char* kLedName[LLED_COUNT] = {"Soğuk beyaz", "Nötr beyaz", "Sıcak beyaz"};
 const char* lampLedName(int l) { return (l >= 0 && l < LLED_COUNT) ? kLedName[l] : "?"; }
+static const char* kTintName[LTN_COUNT] = {"Şeffaf", "Füme", "Koyu füme"};
+const char* lampTintName(int t) { return (t >= 0 && t < LTN_COUNT) ? kTintName[t] : "?"; }
 
 static const std::vector<const char*> kStyles[LP_COUNT] = {
     {"basamaklı çerçeve", "ince halka", "krom çerçeve", "ışık halkalı"},
@@ -968,10 +970,21 @@ std::vector<Material> lampMaterials(const LampSpec& s) {
     M[M_LINER] = mk("Bay_Liner", 0.018f, 0.018f, 0.020f, 0, 0.75f);
     // the inner mask: metallised grey, gloss black, dark chrome or brushed titanium, as real lamps are finished inside
     // (vacuum-metallised plastic is bright and satin, so it catches the studio's light behind the lens instead of reading as a hole)
-    static const float bez[4][5] = {{0.52f, 0.53f, 0.55f, 0.55f, 0.28f}, {0.012f, 0.012f, 0.013f, 0, 0.08f},
-                                     {0.66f, 0.66f, 0.68f, 0.92f, 0.12f}, {0.62f, 0.58f, 0.51f, 0.45f, 0.30f}};
-    int fi = std::max(0, std::min(3, s.finish));
-    M[M_BEZEL] = mk("Lamp_Bezel", bez[fi][0], bez[fi][1], bez[fi][2], bez[fi][3], bez[fi][4], fi == LFI_SIYAH ? 1.0f : 0.3f);
+    // carbon wears the woven pattern (vk_detail), body colour takes the car's paint, bronze is anodised, pearl is a white
+    // ceramic-like coat as some lamps have round the projector
+    static const float bez[LFI_COUNT][5] = {{0.52f, 0.53f, 0.55f, 0.55f, 0.28f}, {0.012f, 0.012f, 0.013f, 0, 0.08f},
+                                            {0.66f, 0.66f, 0.68f, 0.92f, 0.12f}, {0.62f, 0.58f, 0.51f, 0.45f, 0.30f},
+                                            {0.030f, 0.031f, 0.034f, 0.25f, 0.30f}, {0.42f, 0.26f, 0.13f, 0.85f, 0.24f},
+                                            {0.80f, 0.79f, 0.76f, 0.10f, 0.18f}, {0.3f, 0.3f, 0.3f, 0.5f, 0.3f}};
+    int fi = std::max(0, std::min(LFI_COUNT - 1, s.finish));
+    const bool coat = fi == LFI_SIYAH || fi == LFI_KARBON || fi == LFI_SEDEF || fi == LFI_GOVDE;
+    M[M_BEZEL] = mk(fi == LFI_KARBON ? "Lamp_Bezel_Carbon" : "Lamp_Bezel", bez[fi][0], bez[fi][1], bez[fi][2], bez[fi][3], bez[fi][4], coat ? 1.0f : 0.3f);
+    if (fi == LFI_GOVDE) { M[M_BEZEL].flags |= MF_PAINT; M[M_BEZEL].role = R_PAINT; }
+    // the outer lens: clear, or smoked as sporting and night editions are (a darker pane over the same lamps)
+    static const float tint[LTN_COUNT][2] = {{0.10f, 0.22f}, {0.040f, 0.40f}, {0.016f, 0.56f}};
+    const int ti = std::max(0, std::min(LTN_COUNT - 1, s.tint));
+    for (int k = 0; k < 3; ++k) M[M_GLASS].base[k] = tint[ti][0];
+    M[M_GLASS].opacity = tint[ti][1];
     return M;
 }
 int funcMat(int fn) {
@@ -2220,6 +2233,16 @@ LampSpec designLamp(uint32_t seed, int era, int build) {
     s.finish = era == 1 ? r.pick({LFI_KOYU_KROM, LFI_TITANYUM}) : era == 4 ? r.pick({LFI_SIYAH, LFI_SIYAH, LFI_GUNMETAL}) : r.i(0, LFI_COUNT - 1);
     s.led = era <= 2 ? r.pick({LLED_SICAK, LLED_NOTR}) : r.pick({LLED_SOGUK, LLED_NOTR, LLED_NOTR});
     s.groups = designGroups(r, pods, s.family, era, build);
+    {   // newer finishes and smoked lenses, drawn last so that the rest of a design stays what it was for its seed
+        Rng q(seed * 2246822519u + 77u);
+        const float u = q.uni(0, 1);
+        if (era >= 3 && u < 0.14f) s.finish = LFI_KARBON;
+        else if (era >= 3 && u < 0.22f) s.finish = LFI_GOVDE;
+        else if (era == 2 && u < 0.10f) s.finish = LFI_BRONZ;
+        else if (era >= 2 && u < 0.30f && build == 1) s.finish = LFI_SEDEF;
+        const float v = q.uni(0, 1);
+        s.tint = era >= 3 && build == 0 ? (v < 0.18f ? LTN_KOYU_FUME : v < 0.40f ? LTN_FUME : LTN_SEFFAF) : era >= 3 ? (v < 0.15f ? LTN_FUME : LTN_SEFFAF) : LTN_SEFFAF;
+    }
     s.seed = seed;
     std::snprintf(s.name, sizeof(s.name), "tasarım %u", seed);
     return s;
@@ -2246,7 +2269,7 @@ LampSpec mixLamps(const LampSpec& a, const LampSpec& b, float t, uint32_t seed) 
         if (makePods(o, pods, nullptr)) break;
     }
     o.scale = lerp(a.scale, b.scale); o.sweep = lerp(a.sweep, b.sweep); o.vcurv = lerp(a.vcurv, b.vcurv); o.depth = lerp(a.depth, b.depth); o.frit = lerp(a.frit, b.frit);
-    o.finish = pickI(a.finish, b.finish); o.led = pickI(a.led, b.led);
+    o.finish = pickI(a.finish, b.finish); o.led = pickI(a.led, b.led); o.tint = pickI(a.tint, b.tint);
     o.groups.clear();
     size_t n = std::max(a.groups.size(), b.groups.size());
     for (size_t i = 0; i < n; ++i) {
@@ -2414,7 +2437,7 @@ std::vector<uint8_t> saveLamp(const LampSpec& s) {
     w.u8(uint8_t(n));
     for (int i = 0; i < n; ++i) { w.u8(uint8_t(ps[i])); w.f32(s.shape[ps[i]]); }
     w.f32(s.scale); w.f32(s.sweep); w.f32(s.vcurv); w.f32(s.depth); w.f32(s.frit);
-    w.u8(uint8_t(s.finish)); w.u8(uint8_t(s.led)); w.u32(s.seed);
+    w.u8(uint8_t(s.finish)); w.u8(uint8_t((s.led & 15) | ((s.tint & 15) << 4))); w.u32(s.seed);
     w.u8(uint8_t(s.family == LF_SERBEST ? s.points.size() : 0));
     if (s.family == LF_SERBEST)
         for (auto& L : s.points) { w.u16(uint16_t(L.size())); for (auto& p : L) { w.f32(p[0]); w.f32(p[1]); } }
@@ -2441,7 +2464,8 @@ bool loadLamp(const uint8_t* data, size_t size, LampSpec& out, std::string* err)
     int n = r.u8();
     for (int i = 0; i < n; ++i) { int p = r.u8(); float v = r.f32(); if (p < LS_COUNT) s.shape[p] = v; }
     s.scale = r.f32(); s.sweep = r.f32(); s.vcurv = r.f32(); s.depth = r.f32(); s.frit = r.f32();
-    s.finish = r.u8(); s.led = r.u8(); s.seed = r.u32();
+    s.finish = r.u8(); { const int b = r.u8(); s.led = b & 15; s.tint = b >> 4; } s.seed = r.u32();
+    if (s.finish >= LFI_COUNT) s.finish = LFI_GUNMETAL; if (s.led >= LLED_COUNT) s.led = LLED_NOTR; if (s.tint >= LTN_COUNT) s.tint = LTN_SEFFAF;
     int np = r.u8();
     for (int k = 0; k < np; ++k) { int c = r.u16(); std::vector<P2> L; for (int i = 0; i < c; ++i) { float a = r.f32(), b = r.f32(); L.push_back({a, b}); } s.points.push_back(L); }
     if (s.family == LF_SERBEST && s.points.empty()) lampDefaultShape(s, LF_SERBEST);

@@ -35,6 +35,8 @@ static const char* const E_NOSEFORM[] = {"Gövdeye Uygun", "Gaga", "Köpekbalı�
 static const char* const E_CABIN[] = {"Gövdeye Uygun", "Modern Lüks", "Spor", "Seksenler Sürücü Odaklı", "Dik ve Pratik", "Altmışlar Klasik", "Hiper", "Panoramik Dijital", "Doksanlar Kokpit", "Yalın Arazi"};
 static const char* const E_SIDEFORM[] = {"Sade", "Keskin Hat", "Kama", "İçbükey", "Çift Hat", "Basamaklı Panel", "Ayrı Çamurluk", "Arazi Kaburgası", "Hava Kanalı"};
 static const char* E_SPARE[] = {"Yok", "Arka kapıda"};
+static const char* E_TTRIM[] = {"Tasarımın", "Parlak siyah", "Krom", "Tabanca metali", "Karbon", "Gövde rengi"};
+static const char* E_TLENS[] = {"Tasarımın", "Kırmızı", "Füme kırmızı", "Füme", "Şeffaf"};
 static const char* E_ENGINE[] = {"Otomatik", "Sıralı 4", "Sıralı 6", "V6", "V8", "V12", "Boksör 6"};
 
 #define C(id, lab, grp, mn, mx, df, unit, tip) {id, lab, grp, mn, mx, df, 0, nullptr, unit, tip}
@@ -156,6 +158,8 @@ static const ParamInfo kParams[P_COUNT] = {
     {"form", "Gövde kalıbı", "Gövde tipi", 0, 0, 0, FORM_COUNT, formNames(), "", "Çizilmiş gövde: yan silüet, plan, burun, kuyruk ve kabin kendi eğrilerinden gelir; bütün sürgüler bunun üstünde çalışır"},
     {"form_b", "Karışım kalıbı", "Gövde tipi", 0, 0, 0, FORM_COUNT, formNames(), "", "İlk kalıbın içine katılan ikinci kalıp: iki aracın hatlarından yeni bir araç çıkar"},
     C("form_mix", "Karışım oranı", "Gövde tipi", 0.f, 1.f, 0.f, "", "0 yalnız ilk kalıp, 1 yalnız ikinci kalıp; bütün hatlar birlikte yürür"),
+    E("tail_trim", "Stop kasası", "Parçalar", 0, E_TTRIM, "Stopun çerçevesi ve iç tepsisi: tasarımın kendisi, parlak siyah, krom, tabanca metali, karbon ya da gövde rengi"),
+    E("tail_lens", "Stop camı", "Parçalar", 0, E_TLENS, "Stopun camı: tasarımın kendisi, kırmızı, füme kırmızı, tam füme ya da şeffaf (ışıklar kendi renginde yanar)"),
 };
 #undef C
 #undef E

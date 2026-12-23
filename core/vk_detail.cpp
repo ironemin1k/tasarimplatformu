@@ -90,6 +90,19 @@ H sample(int kind, float u, float v) {
         }
         return {0.014f * ring - 1.2f * hole, 0.80f + 0.20f * ring, 1.f - 0.93f * hole};
     }
+    case DK_CARBON: {    // 2x2 twill: four tows a repeat each way, each tow over two and under two, shifted one a row
+        const int nt = 4; const float x = u * nt, y = v * nt; const int i = int(std::floor(x)), j = int(std::floor(y));
+        const float a = x - i, b = y - j;
+        const bool warp = wrap(i - j, nt) < 2;           // the tow on top here runs along v (warp) or along u (weft)
+        const float across = warp ? a : b, along = warp ? b : a;
+        const float bulge = std::sin(kPi * across);       // round over its width, a little lower where it dives under
+        const float dive = 0.75f + 0.25f * std::sin(kPi * along);
+        const int fib = warp ? int(a * 40) : int(b * 40); // the filaments: fine ridges along the tow
+        const float fil = 0.5f + 0.5f * std::sin(2 * kPi * (warp ? a : b) * 22) + 0.15f * (rnd(fib, warp ? i : j, 71) - 0.5f);
+        const float gapEdge = smooth(0.0f, 0.10f, across) * smooth(1.0f, 0.90f, across);
+        // light runs along the filaments: the two directions glint at different angles, which is what reads as the weave
+        return {0.020f * bulge * dive + 0.0025f * fil, warp ? 0.55f : 1.60f, (warp ? 1.0f : 0.80f) * (0.70f + 0.30f * gapEdge)};
+    }
     default: return {0, 1, 1};
     }
 }
@@ -126,9 +139,10 @@ int detailKind(const Material& m) {
     if (m.role == R_LEATHER || has(n, "Leather")) return DK_LEATHER;
     if (has(n, "Carpet") || has(n, "Floor_Mat")) return DK_CARPET;
     if (has(n, "Dash_Soft")) return DK_SOFT;
+    if (has(n, "Carbon")) return DK_CARBON;
     return DK_NONE;
 }
-float detailTile(int k) { return k == DK_LEATHER ? 0.085f : k == DK_CLOTH ? 0.09f : k == DK_CARPET ? 0.11f : k == DK_SOFT ? 0.07f : 1.f; }
+float detailTile(int k) { return k == DK_LEATHER ? 0.085f : k == DK_CLOTH ? 0.09f : k == DK_CARPET ? 0.11f : k == DK_SOFT ? 0.07f : k == DK_CARBON ? 0.0110f : 1.f; }
 int detailTurns(int k) { return k == DK_TYRE ? 10 : k == DK_DISC ? 9 : 0; }
 const DetailTexture& detailTexture(int kind) {
     static DetailTexture t[DK_COUNT]; static std::once_flag f[DK_COUNT];

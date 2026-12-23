@@ -1,5 +1,5 @@
 // vk_detail.h - fine surface detail that geometry does not carry: leather grain, cloth, carpet, soft dash skin, tyre
-// sidewall and tread, turned and drilled brake discs. The patterns are computed (no image files, nothing copied) and
+// sidewall and tread, turned and drilled brake discs, 2x2 twill carbon fibre. The patterns are computed (no image files, nothing copied) and
 // repeat without a seam. The editor preview, the .glb export and a game all use the same ones:
 //   detailKind(material)      which pattern a material wears (DK_NONE: smooth)
 //   detailTexture(kind)       the pattern; bake it to BC5 / BC7 or upload it as it is
@@ -9,7 +9,7 @@
 
 namespace vg {
 
-enum DetailKind : int { DK_NONE, DK_LEATHER, DK_CLOTH, DK_CARPET, DK_SOFT, DK_TYRE, DK_DISC, DK_COUNT };
+enum DetailKind : int { DK_NONE, DK_LEATHER, DK_CLOTH, DK_CARPET, DK_SOFT, DK_TYRE, DK_DISC, DK_CARBON, DK_COUNT };
 
 struct DetailTexture {
     int size = 0;                      // square, a power of two

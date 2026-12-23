@@ -1124,7 +1124,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         }
         if (ownTail) {
             TailLampFit tf; tf.tail = &B.endR; tf.yLow = B.seams.yTail; tf.gateX = B.seams.xGate; tf.bed = kBed != nullptr;
-            tf.size = ts; tf.x = tx; tf.y = ty; tf.lod = opt.lod; tf.matBase = tailMatBase;
+            tf.size = ts; tf.x = tx; tf.y = ty; tf.lod = opt.lod; tf.matBase = tailMatBase; tf.trim = s.geti(P_TAIL_TRIM); tf.lens = s.geti(P_TAIL_LENS);
             auto made = std::make_shared<std::vector<Part>>(buildTailLamps(s.geti(P_TAILLAMP), tf));
             for (size_t i = 0; i < made->size(); ++i) modJobs.push_back([&, made, i] {
                 Part p = std::move((*made)[i]); std::vector<float> rest;

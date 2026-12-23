@@ -636,6 +636,8 @@ static void tabParts() {
             if (ImGui::IsItemActivated()) pushUndo();
         }
     }
+    paramChips(P_TAIL_TRIM);
+    paramChips(P_TAIL_LENS);
     paramSlider(P_TAILL_SIZE);
     paramSlider(P_TAILL_Y);
     paramSlider(P_TAILL_X);
@@ -1209,6 +1211,7 @@ int main(int argc, char** argv) {
     int benchFrames = 0;   // --bench N: drag two sliders for N frames, report frame times and edit-to-screen delay
     float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f; float cliTarget[3] = {0, -1, 0};
     int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f; bool shotLampFit = false;
+    int shotLampFinish = -1, shotLampTint = -1;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--shot" && i + 1 < argc) shotPath = argv[++i];
@@ -1243,6 +1246,8 @@ int main(int argc, char** argv) {
         else if (a == "--far" && i + 1 < argc) shotLamp = std::atoi(argv[++i]);
         else if (a == "--far-seed" && i + 1 < argc) shotLampSeed = std::atoi(argv[++i]);
         else if (a == "--far-tak") shotLampFit = true;
+        else if (a == "--far-kaplama" && i + 1 < argc) shotLampFinish = std::atoi(argv[++i]);
+        else if (a == "--far-cam" && i + 1 < argc) shotLampTint = std::atoi(argv[++i]);
         else if (a == "--scroll" && i + 1 < argc) gShotScroll = float(std::atof(argv[++i]));
     }
     if (A.design < -1 || A.design >= designCount()) return 2;
@@ -1340,6 +1345,8 @@ int main(int argc, char** argv) {
     else if (shotLampSeed >= 0) L.spec = randomLamp(uint32_t(shotLampSeed));
     else if (!A.spec.lamp.empty() && loadLamp(A.spec.lamp.data(),A.spec.lamp.size(),L.spec)) L.tmpl=-1;
     else { L.tmpl=std::min(A.spec.geti(P_HEADLAMP), lampTemplateCount()-1); L.spec=lampTemplate(L.tmpl); }
+    if (shotLampFinish >= 0) L.spec.finish = shotLampFinish;
+    if (shotLampTint >= 0) L.spec.tint = shotLampTint;
     if (shotLampFit) { A.spec.lamp = saveLamp(L.spec); selectHeadlamp(A.spec, kitModCount(*A.kit, MS_HEADLAMP)); }
 
     if (selfTest) {

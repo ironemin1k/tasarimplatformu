@@ -17,7 +17,9 @@ int tailLampGenPerStyle();
 const char* tailLampGenStyleName(int style);
 int tailLampGenKind(int style, int variant);
 bool tailLampIsGenerated(int kind);
-std::vector<Material> tailLampMaterials();      // appended to the car's materials, the parts count from matBase
+std::vector<Material> tailLampMaterials();
+const char* tailLampTrimName(int i);           // 0..5: the lamp's own, gloss black, chrome, gun metal, carbon, body colour
+const char* tailLampLensName(int i);           // 0..4: the lamp's own, red, smoked red, smoke, clear      // appended to the car's materials, the parts count from matBase
 
 struct TailLampFit {
     const EndGuide* tail = nullptr;             // skin of the tail
@@ -26,6 +28,7 @@ struct TailLampFit {
     bool bed = false;                           // pickup: only the posts beside the tailgate
     float size = 0, x = 0, y = 0;               // sliders -1..1
     int lod = 0, matBase = 0;
+    int trim = 0, lens = 0;                     // finish: 0 the lamp's own (see tailLampTrimName / tailLampLensName)
 };
 // left and right lamps; PK_TRUNK marks the pieces that open with the tailgate
 std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit);

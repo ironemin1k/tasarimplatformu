@@ -83,7 +83,39 @@ Kalan 52 denemenin hepsi küçük: 1–24 kesişen üçgen çifti. Türleri: ayn
 
 **Far kurulumu 364 ms'den 227 ms'ye.** İç maskenin süresinin neredeyse tamamı, her ızgara noktasında maske kenarının bütün noktalarına uzaklık ölçmekti (maske başına ort. 122 ms). Şimdi kenara yakın noktalar kesin, uzak noktalar tarama satırıyla hesaplanıyor; maske başına yaklaşık 6 ms. 190 farda sonuç aynı: kesişme 0, açık kenar 0. Araç kurma süresi de düştü: p50 847'den 750 ms'ye.
 
+## Üçüncü tur: titreşme, kaplama ve renk çeşitliliği (2026-12-23)
+
+**Stop ile boya arasındaki titreşme (z-fighting) neredeyse sıfır.** Yeni `tools/lampz` her farı ve stopu 40 yönden 0,4 mm piksel çözünürlükle tarıyor. Farklı malzemeden iki opak yüzeyin 0,3 mm'den yakın üst üste durduğu alanı ölçüyor; kenar ve kesişme çizgilerini saymıyor. Önceki sürümde stopun tepsisi, çerçevesi ve kromu, kaportanın boyasına yer yer 0,3 mm'den fazla yaklaşıyordu: görüş başına ortalama 44,4 mm² titreşen alan. Stop, kaportayı 41 × 33 noktalık kaba bir ızgaradan okuyordu; bu ızgara gerçek boyalı yüzeyi ancak yaklaşık 1 mm doğrulukla izliyordu. Yapılanlar:
+
+- Stopun bütün katmanları kaportadan 1,2 mm daha açıkta duruyor.
+- Izgara düz hücreler yerine yumuşak bir yüzey olarak okunuyor (Catmull-Rom), köşede de boyayı izliyor.
+- Pikabın kasa yanındaki stopu tavanın kıvrımına çıkmıyor.
+
+Sonuç: görüş başına 0,08 mm² (60 araç, 408 far ve stop parçası). Ön farlarda ölçülebilir titreşme yok. Kalan küçük alanlar bagaj kapağı boşluğundaki koyu bant ile stop çerçevesi arasında.
+
+**Stop kaplamaları.** Editörde **Stop kasası** (tasarımın, parlak siyah, krom, tabanca metali, karbon, gövde rengi) ve **Stop camı** (tasarımın, kırmızı, füme kırmızı, füme, şeffaf) seçimleri var; tarifte iki bayt. Işıklar her camda kendi renginde yanıyor. Rastgele araç bunları sınıfına göre seçiyor: spor araçlarda daha çok karbon ve füme, klasiklerde krom, iş araçlarında siyah. Üretilen 224 stopun her biri de kendi çeşidinden bir kaplamayla geliyor.
+
+![Stop kaplamaları: karbon ve füme kırmızı, gövde rengi, krom ve şeffaf, tabanca metali ve füme](stop_kaplamalar.png)
+
+**Ön far kaplamaları.** İç maskeye dört kaplama eklendi: **karbon** (dokulu), **bronz** (eloksal), **sedef beyaz** ve **gövde rengi**. Dış cama üç ton eklendi: **şeffaf**, **füme** ve **koyu füme**. Ton, `.vfar` dosyasında LED baytının üst yarısında saklanıyor; eski dosyalar şeffaf okunuyor. Tasarlanan farlar bunları döneme göre seçiyor: LED ve sonraki dönemde karbon ve gövde rengi, sporlarda füme cam.
+
+![Aynı far: karbon, bronz, sedef ile füme cam, gövde rengi ile koyu füme cam](far_kaplamalar.png)
+
+**Gerçek karbon dokusu.** Yeni ayrıntı deseni `DK_CARBON`: 2x2 twill örgü (11 mm'de dört demet). Her demet yuvarlak kesitli ve içinde lif çizgileri var. Atkı ve çözgü demetleri ışığı farklı açılarda yansıttığı için örgü görünüyor. Adında "Carbon" geçen her malzeme bu dokuyu alıyor; kit'teki karbon spoylerler de dahil. Önizleme ve .glb çıktısı aynı dokuyu kullanıyor, resim dosyası gerekmiyor.
+
+![Karbon iç maske yakından](karbon_yakin.png)
+
+## Ölçümler (üçüncü tur)
+
+| Kontrol | Kapsam | Sonuç |
+|---|---|---|
+| `lampz` | 60 araç, 408 far/stop parçası, 40 görüş | titreşen alan görüş başına 0,08 mm² (0,3 mm altı), 0,15 mm² (0,5 mm altı); önce 44,4 mm² |
+| `tailtest` LOD0 | 2651 | 47 hatalı, eksik ışık 0 |
+| `lamptest 40 1` | 190 far | kesişme 0, açık kenar 0, ort. 170 ms |
+| `roadtest 150` LOD1 | 150 araç | sorunlu araç 0, p50 806 ms, p95 1086 ms |
+| `roadtest --recipes`, `reptest`, CTest | | 6656 tarif 0 hata, tekrar farkı 0, 8/8 |
+
 ## Bilinen eksikler
 
-- Yukarıdaki küçük 52 stop kesişmesi (LOD1'de 87).
+- 2651 stop denemesinin 47'sinde küçük kesişme kalıyor (çoğu 2–6 üçgen çifti). En büyüğü "3B kanatlar 27"nin 0 numaralı gövdede kanatlarının ışık kılavuzuna değmesi. Ardından köşeye sarılan dikey stoplar geliyor; orada kaportanın haritası ölçüyü sıkıştırıyor.
 - Windows exe gerçek bir PC'de ve ekran kartında denenmedi; görüntüler Linux'ta yazılımla çizildi.
