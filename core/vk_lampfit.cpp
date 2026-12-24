@@ -503,7 +503,7 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
         }
         if (room < 0.25f) { const float up = room * (room < 0 ? 1.f : lay.snug * std::max(0.f, std::min(1.f, 1.f + std::min(0.f, lay.y)))); m.oy += up; by1 += std::max(0.f, up); }
     }
-    if (lay.box) { m.ox = lay.box[0] + 0.05f * lay.x - 0.5f * m.kx * (mn[0] + mx[0]); m.oy = lay.box[1] + 0.06f * lay.y - 0.5f * m.ky * (mn[1] + mx[1]); by0 = std::min(by0, lay.box[1] - 0.5f * lay.box[3]); by1 = std::max(by1, lay.box[1] + 0.5f * lay.box[3]); bx0 = std::min(bx0, lay.box[0] - 0.5f * lay.box[2] - 0.01f); }
+    if (lay.box) { m.ox = lay.box[0] - lay.inwards + 0.05f * lay.x - 0.5f * m.kx * (mn[0] + mx[0]); m.oy = lay.box[1] + 0.06f * lay.y - 0.5f * m.ky * (mn[1] + mx[1]); by0 = std::min(by0, lay.box[1] - 0.5f * lay.box[3]); by1 = std::max(by1, lay.box[1] + 0.5f * lay.box[3]); bx0 = std::min(bx0, lay.box[0] - 0.5f * lay.box[2] - 0.01f); }
     if (lay.box && lay.edge >= 0) {      // its upper outline follows the edge: no strip of blank paint between bonnet and lamp
         float room = 1e9f;
         for (auto& L : lamp->cutLines) for (auto& q : L) {

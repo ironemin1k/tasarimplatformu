@@ -788,10 +788,10 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     // the headlamp: a far atölyesi lamp fitted to the skin of the nose
     GrilleMount grille;
     int grilleMatBase = int(out.materials.size());
-    float grilleShrink = 1.f;
+    float grilleShrink = 1.f, grilleNarrow = 1.f;      // narrow: a drawn grille makes room for the lamps beside it
     const Drawing* own = drawn(s);
     const bool hiddenLamps = !(own && own->hasGrille) && grilleHidesLamps(s.geti(P_GRILLE)) && B.wideGrille.valid;
-    auto remountGrille = [&]() { grille = mountGrille(s.geti(P_GRILLE), hiddenLamps ? B.wideGrille : B.bays[BAY_GRILLE], s.get(P_GRILLE_W), s.get(P_GRILLE_H), s.get(P_GRILLE_Y), grilleShrink, opt.lod, B.seams.noseEdge, own); };
+    auto remountGrille = [&]() { grille = mountGrille(s.geti(P_GRILLE), hiddenLamps ? B.wideGrille : B.bays[BAY_GRILLE], s.get(P_GRILLE_W) + (grilleNarrow - 1.f) / 0.3f, s.get(P_GRILLE_H), s.get(P_GRILLE_Y), grilleShrink, opt.lod, B.seams.noseEdge, own); };
     if (B.hasBays && B.bays[BAY_GRILLE].valid) {
         remountGrille();
         auto gm = grilleMaterials(s.geti(P_GRILLE), own);
@@ -884,19 +884,33 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 std::string why, first;
                 int lampTries = 0;
                 const bool placed = ll.box != nullptr;      // a drawn lamp keeps its size and comes down from under the bonnet's edge
-                for (; !cutBodyForLamp(p, lamp, &why) && lampTries < (placed ? 28 : 9); ++lampTries) {
+                const bool hung = placed && ll.edge >= 0;   // ... or, hung from that edge, in from the corner of the nose
+                for (; !cutBodyForLamp(p, lamp, &why) && lampTries < (hung ? 40 : placed ? 28 : 9); ++lampTries) {
                     if (first.empty()) first = why;
+                    if (hung) { ll.inwards += 0.003f; if (lampTries % 4 == 3) ll.shrink *= 0.985f; lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll); continue; }
                     ll.shrink *= placed ? 0.997f : 0.983f; if (lampTries > 0) ll.drop += placed ? 0.004f : 0.003f;
                     lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll);
                 }
                 vgMark(lampTries ? "lampcut (retried)" : "lampcut");
                 if (!lamp.ok) errs = why + ", önce: " + first;
-                else if (placed && lampTries > 1) errs = "far " + std::to_string(int(ll.drop * 1000 + 0.5f)) + " mm indi, önce: " + first;
+                else if (hung && ll.inwards > 0.025f) errs = "far " + std::to_string(int(ll.inwards * 1000 + 0.5f)) + " mm içeri, önce: " + first;
+                else if (placed && !hung && lampTries > 1) errs = "far " + std::to_string(int(ll.drop * 1000 + 0.5f)) + " mm indi, önce: " + first;
             }
             if (grille.ok && B.seams.ok) {      // the fenders' inner seam (vk_panels) may not run through the grille: a wide one gets narrower
                 const float lim = fenderInner(seams, seams.hoodFront[2]) - 0.016f;
                 auto wide = [&] { float w = 0; for (auto& L : grille.cut) for (auto& q : L) w = std::max(w, std::fabs(q[0])); return w; };
                 for (int tries = 0; grille.ok && wide() > lim && tries < 24; ++tries) { grilleShrink *= std::max(0.90f, lim / wide()); remountGrille(); }
+            }
+            if (grille.ok && lamp.ok && own && own->hasGrille) {      // metal between a drawn grille and the lamps, whatever the lamps had to do to fit
+                auto tight = [&] {      // the widest the grille may be, as a share of what it is
+                    float k = 1;
+                    for (auto& G : grille.cut) for (auto& g : G) if (g[0] > 0.02f) for (auto& L : lamp.cut) for (size_t i = 0; i < L.size(); ++i) {
+                        const auto &a = L[i], &b = L[(i + 1) % L.size()]; const float y0 = std::min(a[1], b[1]) - 0.022f, y1 = std::max(a[1], b[1]) + 0.022f;
+                        if (g[1] > y0 && g[1] < y1) k = std::min(k, (std::min(a[0], b[0]) - 0.030f) / g[0]);
+                    }
+                    return k;
+                };
+                for (int t = 0; t < 4; ++t) { const float k = tight(); if (k > 0.999f || k < 0.3f) break; grilleNarrow *= k; remountGrille(); }
             }
             if (grille.ok) {
                 std::string why;
