@@ -1,6 +1,6 @@
 // pagetest.cpp - builds every car drawn in the built-in pages with every alternative of its lamp, grille, bumpers and
 // tail lamp, and a few mixtures of them, and lists what does not hold: a line that cannot be read, a lamp that finds no
-// room on its nose or had to move far to find it, a grille or a tail lamp that is missing.
+// room on its nose or had to move far to find it, a grille or a tail lamp that is missing, a light that is not there.
 //
 //   pagetest valtorre.vkit [lod] [mixtures per page] [first page] [last page]
 #include "../core/vehgen.h"
@@ -39,6 +39,21 @@ int main(int argc, char** argv) {
             const VehicleMesh m = assemble(*kit, s, o);
             bool lamp = false, tail = false, grille = false;
             for (auto& p : m.parts) { lamp |= p.name.rfind("Headlamp", 0) == 0 || p.name.rfind("Lamp_", 0) == 0; tail |= p.name.rfind("Taillamp", 0) == 0; grille |= p.name.rfind("Grille", 0) == 0; }
+            // every light the car needs has to be there on both sides: beam and turn signal in front; tail, brake, turn and reverse behind
+            int seen[6] = {0, 0, 0, 0, 0, 0};
+            for (auto& p : m.parts) {
+                const bool back = p.name.rfind("Taillamp", 0) == 0, front = p.name.rfind("Headlamp", 0) == 0 || p.name.rfind("Lamp_", 0) == 0;
+                if (!back && !front) continue;
+                const int side = p.name.back() == 'L' ? 1 : p.name.back() == 'R' ? 2 : 0;
+                for (auto& sm : p.submeshes) if (sm.indexCount) {
+                    const auto fl = m.materials[size_t(sm.material)].flags;
+                    if (front) { if (fl & MF_LIGHT_HEAD) seen[0] |= side; if (fl & MF_LIGHT_INDICATOR) seen[1] |= side; }
+                    else { if (fl & MF_LIGHT_TAIL) seen[2] |= side; if (fl & MF_LIGHT_BRAKE) seen[3] |= side; if (fl & MF_LIGHT_INDICATOR) seen[4] |= side; if (fl & MF_LIGHT_REVERSE) seen[5] |= side; }
+                }
+            }
+            static const char* const light[6] = {"far huzmesi", "ön sinyal", "arka park", "fren", "arka sinyal", "geri vites"};
+            std::string dark; for (int k = 0; k < 6; ++k) if (seen[k] != 3) dark += std::string(" | ") + light[k] + " yok";
+            if (!dark.empty()) { ++bad; std::lock_guard<std::mutex> g(mx); std::printf("IŞIK  %-12s %s%s\n", pageNames()[j.page], j.what.c_str(), dark.c_str()); }
             const Drawing* d = drawn(s);
             const bool noLamp = !lamp, noTail = !tail, noGrille = d && d->hasGrille && !d->grille.o.empty() && !grille;
             const bool shifted = lamp && !err.empty();

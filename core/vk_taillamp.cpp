@@ -1180,7 +1180,7 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit, const TailDes
     bool round = true; for (auto& u : L.u) round &= u.round;
     double lim = fit.gateX > 0 ? S.arcOfX(fit.gateX) : 0;
     const bool tall = L.tall && lim > 0 && !fit.bed;      // the upright lamp stands beside the tailgate
-    if (tall && last - lim > 0.075) { F.a0 = lim + 0.012; F.a1 = std::min(last, F.a0 + 0.152); }
+    if (tall && last - lim > 0.075) { F.a0 = lim + 0.016; F.a1 = std::min(last, F.a0 + 0.152); }
     if (fit.bed && lim > 0) { F.a0 = lim + 0.012; F.a1 = std::max(F.a0 + 0.055, std::min(last, F.a0 + 0.105)); F.h = std::min(0.98 * room, std::max(F.h, 0.24)); F.y0 = yTop - F.h; }
     // A pickup has only a narrow fixed strip beside its drop gate. Round
     // units must fit horizontally too, otherwise the skin lookup clamps their tips.

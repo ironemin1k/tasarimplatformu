@@ -116,6 +116,8 @@ bool pageSpec(int page, Spec& out) {
     s.drawing = nullptr; s.lamp.clear();
     s.seti(P_PAGE, page); s.seti(P_FORM, p.form); s.seti(P_FORM_B, 0);
     for (int t = 0; t < PG_PARTS; ++t) s.seti(pageParam(t), 255);
+    // full lock over a 50 mm bump: the turned tyre swings out past the arch, and needs this much air over it
+    if (const float gap = formArchGap(s); gap > 0) s.set(P_RIDE, std::max(s.get(P_RIDE), 0.0425f - gap));
     std::snprintf(s.name, sizeof(s.name), "%s", kSource[page - 1].name);
     out = s;
     return true;

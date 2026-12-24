@@ -412,6 +412,7 @@ void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
     auto g = [&](int p) { return double(sp.get(p)); };
     d.form = true;
     const Drawing* own = drawn(sp);
+    if (own && own->hasForm) d.lift = 0;      // a drawn car stands as drawn: the room for the springs is all inside the wing
     if (own && own->hasLampBay) for (int i = 0; i < 4; ++i) d.lamp_bay[i] = own->lampBay[i];
     else if (own && own->hasLampBox) { const double all[4] = {0.16, 0.985, 0.10, 0.955 + 0.03 * d.nose_edge}; for (int i = 0; i < 4; ++i) d.lamp_bay[i] = all[i]; }      // a lamp with a drawn place may lie anywhere on the face
     if (own && own->hasGrilleBay) for (int i = 0; i < 3; ++i) d.grille_bay[i] = own->grilleBay[i];

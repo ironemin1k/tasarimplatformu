@@ -1427,7 +1427,8 @@ round sidem pipe gloss steel 0.004 dark 0.10 0.4505 0.41 0.024
 tail 0.62 0 0.115 0.6 0 0
 disc red chrome 0.5 0.5 0.47
 ring light 0.5 0.5 0.37 0.14
-ring brake 0.5 0.5 0.21 0.08
+ring amber 0.5 0.5 0.285 0.035
+ring brake 0.5 0.5 0.205 0.075
 dot white 0.5 0.5 0.12
 tyre white
 alt grille
