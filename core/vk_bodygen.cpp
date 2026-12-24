@@ -690,15 +690,24 @@ PanelSeams measureSeams(const Body& b, const HalfMesh& hm, const BayPatch& tail,
 }
 
 EndGuide endGuide(const EndChart& ec) {
+    // Written with plain indices on purpose: Visual C++ 19.52 read the wrong grid point here (position of the next row's first
+    // point, normals right) when the clamped look-up was one lambda, and every bumper of a car was cut from a folded face.
     EndGuide g; g.np = 41; g.nt = 33;
-    vector<Vec3> P(size_t(g.np * g.nt));
-    parallelTasks(g.nt, [&](int j) { for (int i = 0; i < g.np; ++i) P[size_t(j * g.np + i)] = ec.points(double(i) / (g.np - 1), double(j) / (g.nt - 1)); });
-    for (int j = 0; j < g.nt; ++j) for (int i = 0; i < g.np; ++i) {
-        auto at = [&](int a, int b) { return P[size_t(std::max(0, std::min(g.nt - 1, b)) * g.np + std::max(0, std::min(g.np - 1, a)))]; };
-        Vec3 n = vunit(vcross(vsub(at(i, j + 1), at(i, j - 1)), vsub(at(i + 1, j), at(i - 1, j)))), p = at(i, j);
-        if (n.z * ec.sgn < 0 && i > g.np / 3) n = vmul(n, -1);
-        if (n.x < 0 && i <= g.np / 3) n = vmul(n, -1);
-        g.P.push_back({float(p.x), float(p.y), float(p.z * ec.sgn)}); g.N.push_back({float(n.x), float(n.y), float(n.z * ec.sgn)});
+    const int np = g.np, nt = g.nt;
+    vector<Vec3> P(size_t(np) * size_t(nt));
+    parallelTasks(nt, [&](int j) { for (int i = 0; i < np; ++i) P[size_t(j) * size_t(np) + size_t(i)] = ec.points(double(i) / (np - 1), double(j) / (nt - 1)); });
+    g.P.resize(P.size()); g.N.resize(P.size());
+    for (int j = 0; j < nt; ++j) {
+        const size_t row = size_t(j) * size_t(np), above = j + 1 < nt ? row + size_t(np) : row, below = j > 0 ? row - size_t(np) : row;
+        for (int i = 0; i < np; ++i) {
+            const size_t k = row + size_t(i), left = i > 0 ? k - 1 : k, right = i + 1 < np ? k + 1 : k;
+            const Vec3 p = P[k];
+            Vec3 n = vunit(vcross(vsub(P[above + size_t(i)], P[below + size_t(i)]), vsub(P[right], P[left])));
+            if (n.z * ec.sgn < 0 && i > np / 3) n = vmul(n, -1);
+            if (n.x < 0 && i <= np / 3) n = vmul(n, -1);
+            g.P[k] = {float(p.x), float(p.y), float(p.z * ec.sgn)};
+            g.N[k] = {float(n.x), float(n.y), float(n.z * ec.sgn)};
+        }
     }
     return g;
 }
