@@ -136,6 +136,6 @@ struct LampBuild {
     float size[3] = {0, 0, 0};  // width, height, depth (m)
 };
 // withPanel adds "Preview_Panel": painted body around the opening, for the studio view only
-bool buildLamp(const LampSpec& s, LampBuild& out, std::string* err = nullptr, bool shellOnly = false, bool withPanel = false);
+bool buildLamp(const LampSpec& s, LampBuild& out, std::string* err = nullptr, bool shellOnly = false, bool withPanel = false, bool carSignals = false);
 
 }  // namespace vg

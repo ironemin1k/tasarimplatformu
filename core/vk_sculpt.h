@@ -21,7 +21,7 @@ struct Pressing {
     int mat = -1;                             // painted sheet inside the wall takes this material (see pressPaint)
 };
 // lod: density along the outline. side > 0: the flanks, both at once; only what lies further out than `side` (m) moves.
-void press(Part& sheet, const std::vector<Pressing>& P, int lod, float side = 0);
+void press(Part& sheet, const std::vector<Pressing>& P, int lod, float side = 0, float archEnd = 0);
 // gives the floors their material; `paint`, `paint2`: what it may replace. After the openings are cut: cutting makes new triangles.
 void pressPaint(Part& sheet, const std::vector<Pressing>& P, int paint, int paint2);
 std::vector<std::array<float, 2>> roundCorners(const std::vector<std::array<float, 2>>& c, float r);      // may turn inwards too

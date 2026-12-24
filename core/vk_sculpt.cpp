@@ -110,11 +110,11 @@ std::vector<std::array<float, 2>> roundCorners(const std::vector<std::array<floa
     return o;
 }
 
-static void pressPart(Part& sheet, const std::vector<Pressing>& P, int lod, float side);
+static void pressPart(Part& sheet, const std::vector<Pressing>& P, int lod, float side, float archEnd = 0);
 
-void press(Part& sheet, const std::vector<Pressing>& P, int lod, float side) {
+void press(Part& sheet, const std::vector<Pressing>& P, int lod, float side, float archEnd) {
     if (P.empty() || sheet.indices.empty()) return;
-    if (side <= 0 || sheet.indices.size() < 60000) { pressPart(sheet, P, lod, side); return; }
+    if (side <= 0 || sheet.indices.size() < 60000) { pressPart(sheet, P, lod, side, archEnd); return; }
     // the two flanks have no corner in common that moves: each is pressed for itself, at the same time
     const size_t n = sheet.verts.size(); const std::vector<Tri> all = load(sheet); std::vector<Tri> out; out.reserve(all.size() * 3 / 2);
     auto flank = [&](const Tri& t) { for (uint32_t v : t.v) if (std::fabs(sheet.verts[v].pos[0]) >= side) return sheet.verts[v].pos[0] > 0 ? 0 : 1; return 2; };
@@ -135,7 +135,7 @@ void press(Part& sheet, const std::vector<Pressing>& P, int lod, float side) {
     store(sheet, out);
 }
 
-static void pressPart(Part& sheet, const std::vector<Pressing>& P, int lod, float side) {
+static void pressPart(Part& sheet, const std::vector<Pressing>& P, int lod, float side, float archEnd) {
     const int ax = side > 0 ? 2 : 0, out_ = side > 0 ? 0 : 2;      // across the view, and the way the sheet moves
     auto across = [ax](const Vertex& v) { return ax ? v.pos[2] : std::fabs(v.pos[0]); };
     auto off = [side](const Vertex& v) { return side > 0 && std::fabs(v.pos[0]) < side; };
@@ -260,11 +260,23 @@ static void pressPart(Part& sheet, const std::vector<Pressing>& P, int lod, floa
             d += D * r * f; gx += D * (r1 * gs[0] * f + r * gf[0]); gy += D * (r1 * gs[1] * f + r * gf[1]);
         }
         if (d == 0 && gx == 0 && gy == 0) continue;
+        // A cover wraps back to the tyre. A recess measured in front view
+        // must fade before it can push the return into the wheel opening.
+        float dz = 0;
+        if (side == 0 && archEnd > 0 && v.pos[2] < archEnd + 0.12f) {
+            if (v.pos[2] <= archEnd) continue;
+            const float t = (v.pos[2] - archEnd) / 0.12f;
+            const float w = t*t*(3 - 2*t);
+            dz = d * 6*t*(1-t) / 0.12f;
+            d *= w; gx *= w; gy *= w;
+        }
         // slopes of the depth along the car's own axes; which way is in depends on the side
         const float sx = v.pos[0] < 0 ? -1.f : 1.f, in = side > 0 ? sx : 1.f, ga = side > 0 ? gx * in : gx * sx, gb = gy * in;
         if (side > 0) { const float w = std::min(1.f, (std::fabs(v.pos[0]) - side) / 0.04f); d *= w; }
         v.pos[out_] -= in * d;
-        float n[3] = {v.nrm[0], v.nrm[1], v.nrm[2]}; n[ax] += v.nrm[out_] * ga; n[1] += v.nrm[out_] * gb;
+        float n[3] = {v.nrm[0], v.nrm[1], v.nrm[2]};
+        n[ax] = (1-dz)*n[ax] + v.nrm[out_] * ga;
+        n[1] = (1-dz)*n[1] + v.nrm[out_] * gb;
         const float l = 1 / (std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) + 1e-12f);
         for (int k = 0; k < 3; ++k) v.nrm[k] = n[k] * l;
     }

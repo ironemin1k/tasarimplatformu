@@ -12,6 +12,109 @@
 #include <unordered_map>
 
 namespace vg {
+float wheelBumpLimit(const VehicleMesh& m, int wheel, float steerRadians, float maxTravel, float margin) {
+    if (wheel < 0 || wheel >= 4 || !std::isfinite(steerRadians) ||
+        !std::isfinite(maxTravel) || maxTravel <= 0 || !std::isfinite(margin) || margin < 0) return 0;
+    const auto& hub = m.wheels[size_t(wheel)];
+    float left = 1e9f, right = -1e9f, outer = 0;
+    auto rubber = [&](auto visit) {
+        for (const auto& p : (hub.front ? m.wheel : m.wheelRear)) for (const auto& sm : p.submeshes) {
+            if (m.materials[sm.material].name != "Tyre_Rubber") continue;
+            for (unsigned i = sm.firstIndex; i < sm.firstIndex + sm.indexCount; i+=3) {
+                for (unsigned j = 0; j < 3; ++j) {
+                    const auto* v = p.verts[p.indices[i+j]].pos;
+                    visit(hub.leftSide ? -v[0] : v[0], std::hypot(v[1],v[2]), j);
+                }
+            }
+        }
+    };
+    rubber([&](float x, float r, unsigned) {
+        left = std::min(left,x);
+        right = std::max(right,x);
+        outer = std::max(outer,r);
+    });
+    if (outer <= 0 || left >= right) return 0;
+    // Enclose each strip of the rotating tread, including triangles that
+    // straddle a strip. Rounding the shoulders matters at partial steering.
+    constexpr int bands = 16;
+    const float width = (right-left)/bands;
+    float radii[bands] = {};
+    auto band = [&](float x) { return int(std::clamp((x-left)/width,0.f,float(bands-1))); };
+    float lo = 0, hi = 0, peak = 0;
+    rubber([&](float x, float r, unsigned j) {
+        lo = j ? std::min(lo,x) : x;
+        hi = j ? std::max(hi,x) : x;
+        peak = j ? std::max(peak,r) : r;
+        if (j == 2) for (int k = band(lo); k <= band(hi); ++k) radii[k] = std::max(radii[k],peak);
+    });
+    outer += margin;
+    const float c = std::cos(steerRadians), s = std::sin(steerRadians);
+    struct Point { float x, y, z; };
+    // Clip each body triangle to the tyre's axial slab. Long floor and
+    // firewall triangles can span the slab without a single vertex inside.
+    auto clip = [](const Point* in, int n, Point* out, float plane, float sign) {
+        int count = 0;
+        for (int i = 0; i < n; ++i) {
+            const auto &a = in[i], &b = in[(i+1)%n];
+            const float da = sign*(a.x-plane), db = sign*(b.x-plane);
+            if (da >= 0) out[count++] = a;
+            if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+                const float t = da/(da-db);
+                out[count++] = {plane, a.y+t*(b.y-a.y), a.z+t*(b.z-a.z)};
+            }
+        }
+        return count;
+    };
+    auto contact = [&](const Point* tri, int k, float limit) {
+        const float radius = radii[k]+margin;
+        Point poly[5], tmp[4];
+        const int count = clip(tri, 3, tmp, left+k*width-margin, 1);
+        const int n = clip(tmp, count, poly, left+(k+1)*width+margin, -1);
+        // In the YZ plane, contact heights form one interval (convex polygon
+        // plus disk). Its lower bound is min(y - sqrt(r²-z²)), reached on an
+        // edge. Evaluate at the tangent, clamped to the edge's z range. The
+        // reflected problem gives the upper bound so we can skip low parts.
+        float first = 1e9f, last = -1e9f;
+        for (int j = 0; j < n; ++j) {
+            auto a = poly[j], b = poly[(j+1)%n];
+            if (a.z > b.z) std::swap(a,b);
+            if (b.z < -radius || a.z > radius) continue;
+            const float dz = b.z-a.z, dy = b.y-a.y;
+            auto gap = [&](float sign) {
+                float z = a.z, y = std::min(sign*a.y, sign*b.y);
+                if (dz > 0) {
+                    z = std::clamp(-radius*sign*dy/std::hypot(dy,dz), a.z, b.z);
+                    y = sign*(a.y + dy*((z-a.z)/dz));
+                }
+                return y-std::sqrt(std::max(0.f, radius*radius-z*z));
+            };
+            first = std::min(first, gap(1));
+            last = std::max(last, -gap(-1));
+        }
+        return last >= 0 ? std::min(limit,first) : limit;
+    };
+    float limit = maxTravel;
+    for (const auto& p : m.parts) for (size_t i = 0; i+2 < p.indices.size(); i += 3) {
+        Point tri[3];
+        for (int j = 0; j < 3; ++j) {
+            const auto* v = p.verts[p.indices[i+j]].pos;
+            const float dx = v[0]-hub.pos[0], dz = v[2]-hub.pos[2];
+            tri[j] = {dx*c-dz*s, v[1]-hub.pos[1], dx*s+dz*c};
+        }
+        const float x0 = std::min({tri[0].x,tri[1].x,tri[2].x})-margin;
+        const float x1 = std::max({tri[0].x,tri[1].x,tri[2].x})+margin;
+        if (x0 > right || x1 < left || std::min({tri[0].y,tri[1].y,tri[2].y}) > outer+limit ||
+            std::max({tri[0].y,tri[1].y,tri[2].y}) < -outer ||
+            std::min({tri[0].z,tri[1].z,tri[2].z}) > outer ||
+            std::max({tri[0].z,tri[1].z,tri[2].z}) < -outer) continue;
+        for (int k = band(x0); k <= band(x1); ++k) {
+            limit = contact(tri,k,limit);
+            if (limit <= 0) return 0;
+        }
+    }
+    return limit;
+}
+
 DamageState::DamageState(const std::vector<DamagePiece>& pieces) {
     links.reserve(pieces.size());
     for (const auto& p : pieces) {
@@ -340,6 +443,20 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
         Attachment a; a.kind = AK_WHEEL; put(a.pos, {w.pos[0], w.pos[1], w.pos[2]}); put(a.axis, {w.leftSide ? 1.0 : -1.0, 0, 0}); a.breakForce = 40000.f; q.attach.push_back(a);
         D.push_back(q);
     }
+    // Wheels and bolt-on panels already have their own mass estimates. The
+    // remaining sprung mass belongs to the shell (including drivetrain).
+    // Unspecified meshes keep the area-based fallback. For an unusually low
+    // explicit target scale every piece rather than making the shell negative.
+    const double target = o.curbMassKg > 0 ? o.curbMassKg : m.curbMassKg;
+    if (target > 0 && std::isfinite(target)) {
+        double attached = 0;
+        for (size_t i = 1; i < D.size(); ++i) attached += D[i].mass;
+        if (target > attached) D[0].mass = float(target - attached);
+        else {
+            const double scale = target / (attached + D[0].mass);
+            for (auto& q : D) q.mass = float(q.mass * scale);
+        }
+    }
     return D;
 }
 
@@ -575,7 +692,8 @@ void removePane(VehicleMesh& m, const GlassPane& g) {
 void refinePanels(VehicleMesh& m, float maxEdge) {
     maxEdge = std::max(0.005f, maxEdge);
     for (auto& p : m.parts) {
-        if (!(p.name == "Body" || p.name == "Bed" || p.name == "Hood" || p.name == "Trunk_Lid" || p.name == "Tailgate" || starts(p.name, "Door_") || starts(p.name, "Bumper"))) continue;
+        if (!(p.name == "Body" || p.name == "Bed" || p.name == "Hood" || p.name == "Trunk_Lid" || p.name == "Tailgate" ||
+              p.name == "Engine_Cover" || starts(p.name, "Door_") || starts(p.name, "Fender_") || starts(p.name, "Bumper_Cover_"))) continue;
         for (int round = 0; round < 12; ++round) {
             // an edge is split by its length alone: triangles on both sides of it, also in another part, agree
             std::unordered_map<uint64_t, uint32_t> mids; bool any = false; std::vector<uint32_t> idx; idx.reserve(p.indices.size() * 2);

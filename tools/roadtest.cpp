@@ -20,12 +20,27 @@ using namespace vg;
 #ifndef VG_BASELINE
 static int checkRecipes(const Kit& kit) {
     int failures = 0;
+    auto unsafePackage = [](const Spec& s, int design) {
+        return s.geti(P_GRILLE)==24 ||
+               (design==7 && s.geti(P_TAILLAMP)==2) ||
+               (design==17 && s.geti(P_GRILLE)==20) ||
+               (design==18 && s.geti(P_BUMPER_F)==13) ||
+               ((design==5 || design==16) && s.geti(P_GRILLE)==21 && s.geti(P_BUMPER_F)==5) ||
+               ((design==6 || design==24 || design==25) && s.geti(P_SIDE_FORM)==2);
+    };
     for (int i = 0; i < designCount(); ++i) {
         const Spec ref = designSpec(kit,i);
+        if (unsafePackage(ref,i)) ++failures;
         std::set<std::array<int,5>> fronts;
         std::set<int> wheels, mirrors;
         for (unsigned seed = 0; seed < 256; ++seed) {
             Spec s = randomSpec(kit,seed,i);
+            if (unsafePackage(s,i)) ++failures;
+            if (i == 24) {
+                const auto suv = randomSpec(kit,seed,25);
+                if (s.get(P_WHEELBASE) >= suv.get(P_WHEELBASE) || s.get(P_ROOF) >= suv.get(P_ROOF) ||
+                    s.geti(P_CABIN) == suv.geti(P_CABIN)) ++failures;
+            }
             const int st = s.geti(P_STYLE), mi = s.geti(P_MIRROR), sp = s.geti(P_SPOILER);
             const bool gate = st==5 || st==6 || st==7 || st==9 || st==10;
             const bool commercial = st==10 || st==11;
@@ -52,7 +67,7 @@ static int checkRecipes(const Kit& kit) {
 
 static bool collapsed(const float* a, const float* b, const float* c) {
     double u[3], v[3], area2 = 0;
-    for (int k=0; k<3; ++k) { u[k]=b[k]-a[k]; v[k]=c[k]-a[k]; }
+    for (int k=0; k<3; ++k) { u[k]=double(b[k])-a[k]; v[k]=double(c[k])-a[k]; }
     for (int k=0; k<3; ++k) {
         int j=(k+1)%3;
         double d=u[k]*v[j]-u[j]*v[k];
@@ -107,7 +122,7 @@ int main(int argc, char** argv) {
         auto m=assemble(*kit,s,o);
         ms.push_back(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-t).count());
         if(!error.empty()) issue(0,"mount_error",1);
-        int head=0, brake=0, turn=0, tail=0, reverse=0, flat=0, invalid=0;
+        int head=0, frontTurn=0, brake=0, turn=0, tail=0, reverse=0, flat=0, invalid=0;
         for(auto& p:m.parts) {
             const bool rear=p.name.rfind("Taillamp",0)==0, front=p.name.rfind("Lamp_",0)==0 || p.name.rfind("Headlamp",0)==0;
             const int side=p.name.empty()?0:p.name.back()=='L'?1:p.name.back()=='R'?2:0;
@@ -120,11 +135,12 @@ int main(int argc, char** argv) {
                     unsigned a=p.indices[j], b=p.indices[j+1], c=p.indices[j+2];
                     if(std::max({a,b,c})>=p.verts.size()) { ++invalid; continue; }
                     if(collapsed(p.verts[a].pos,p.verts[b].pos,p.verts[c].pos)) {
-                        if(mat.name=="Mirror_Pane" || p.name.rfind("Mirror",0)==0) ++flat;
+                        ++flat;
                     } else ++valid;
                 }
                 if(!valid) continue;
                 if(front && (mat.flags&MF_LIGHT_HEAD)) head|=side;
+                if(front && (mat.flags&MF_LIGHT_INDICATOR)) frontTurn|=side;
                 if(!rear) continue;
                 if(mat.flags&MF_LIGHT_BRAKE) brake|=side;
                 if(mat.flags&MF_LIGHT_TAIL) tail|=side;
@@ -139,8 +155,9 @@ int main(int argc, char** argv) {
         if(tail!=3) issue(1,"tail_mask",tail);
         if(turn!=3) issue(1,"rear_turn_mask",turn);
         if(!reverse) issue(1,"reverse_mask",reverse);
-        if(flat) issue(2,"zero_area_mirror_triangles",flat);
+        if(flat) issue(2,"zero_area_triangles",flat);
         if(mode=="new") {
+            if(frontTurn!=3) issue(1,"front_turn_mask",frontTurn);
             const int st=s.geti(P_STYLE), mi=s.geti(P_MIRROR), sp=s.geti(P_SPOILER);
             const bool gate=st==5 || st==6 || st==7 || st==9 || st==10;
             if((mi==5 && st!=10 && st!=11) || (mi==4 && !gate && st!=11)) issue(1,"mirror_class",mi);

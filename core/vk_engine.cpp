@@ -432,7 +432,8 @@ void structure(const Bay& B, Msh& m) {
         double lo = 0, hi = b.x_e(z); for (int i = 0; i < 22; ++i) { double c = 0.5 * (lo + hi); (B.top(c, z) > y ? lo : hi) = c; }
         return lo;
     };
-    const int ax = B.dir > 0 ? 0 : 1; const double zh = ax ? b.zR : b.zF, yh = ax ? d.rr : d.rf, R = (ax ? d.Rar : d.Raf) + 0.022;
+    const int ax = B.dir > 0 ? 0 : 1; const double zh = ax ? b.zR : b.zF, yh = ax ? d.rr : d.rf;
+    const double R = std::max((ax ? d.Rar : d.Raf) + 0.022, yh + d.bumpTravel(ax) + 0.020);
     auto arch = [&](double z) { double q = R * R - (z - zh) * (z - zh); return q > 0 ? yh + std::sqrt(q) : -1e9; };
     if (B.dir > 0) {
         const double z = B.t.za;

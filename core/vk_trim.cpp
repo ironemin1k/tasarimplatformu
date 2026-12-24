@@ -274,11 +274,21 @@ struct Trim {
         const double yb = d.y_sill, yS = d.y_belt_r, ym = kind == 3 ? yb + 0.185 : mix(yb, yS, kind == 1 ? 0.47 : 0.60);
         const std::vector<P2> sec = {{-0.006, -hw}, {0.45 * t, -hw}, {0.85 * t, -hw + 0.35 * t}, {t, -hw + 0.9 * t}, {t, hw - 0.9 * t}, {0.85 * t, hw - 0.35 * t}, {0.45 * t, hw}, {-0.006, hw}};
         std::vector<double> cut{hm.st.z_df}; if (hm.st.z_B) cut.push_back(*hm.st.z_B); cut.push_back(hm.st.z_dr);
-        auto clear = [&](int axle, double y) { const double yh = axle ? d.rr : d.rf, R = (axle ? d.Rar : d.Raf) + 0.045, q = std::max(0.0, y + hw - yh); return q < R ? std::sqrt(R * R - q * q) : 0.0; };
+        // Clip the entire strip to the arch, including a van's front door
+        // that reaches over its wheel. Use the arch's own exponent.
+        auto clear = [&](int axle) {
+            const double yh = axle ? d.rr : d.rf, R = (axle ? d.Rar : d.Raf) + 0.045;
+            const double q = std::max(0.0, ym - hw - yh), p = 2.0 + 1.4*d.arch_trap;
+            return q < R ? R*std::pow(1.0-std::pow(q/R,p),1.0/p) : 0.0;
+        };
+        const double front = b.zF - clear(0), rear = b.zR + clear(1);
         std::vector<std::pair<double, double>> span; std::vector<const char*> who;
-        span.push_back({b.zF - clear(0, ym), cut[0] + 0.007}); who.push_back("Body");
-        for (size_t i = 0; i + 1 < cut.size(); ++i) { double a = cut[i] - 0.007, c = cut[i + 1] + 0.007; c = std::max(c, b.zR + clear(1, ym)); span.push_back({a, c}); who.push_back(i ? "Door_R" : "Door_F"); }
-        span.push_back({cut.back() - 0.007, b.zR + clear(1, ym)}); who.push_back("Body");
+        span.push_back({front, cut[0] + 0.007}); who.push_back("Body");
+        for (size_t i = 0; i + 1 < cut.size(); ++i) {
+            span.push_back({std::min(front, cut[i] - 0.007), std::max(rear, cut[i+1] + 0.007)});
+            who.push_back(i ? "Door_R" : "Door_F");
+        }
+        span.push_back({cut.back() - 0.007, rear}); who.push_back("Body");
         if (d.scoop > 0) span.pop_back(), who.pop_back();
         for (size_t i = 0; i < span.size(); ++i) {
             const double L = span[i].first - span[i].second; if (L < 0.05) continue;

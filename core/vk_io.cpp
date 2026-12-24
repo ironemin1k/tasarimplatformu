@@ -181,6 +181,12 @@ std::vector<uint8_t> bakeVMesh(const VehicleMesh& m) {
     putF32(r, m.wheelRadius); putF32(r, m.wheelRadiusRear);
     putU32(r, uint32_t(m.sockets.size()));
     for (auto& s : m.sockets) { r.push_back(uint8_t(s.name.size())); r.insert(r.end(), s.name.begin(), s.name.end()); for (int i = 0; i < 3; ++i) putF32(r, s.pos[i]); }
+    // Optional trailer inside the compressed payload. Existing v2 readers
+    // stop after the sockets. Older files have no mass and retain the fallback.
+    if (m.curbMassKg > 0 && std::isfinite(m.curbMassKg)) {
+        r.insert(r.end(), {'M','A','S','S'});
+        putF32(r, m.curbMassKg);
+    }
     std::vector<uint8_t> z = lzCompress(r);
     std::vector<uint8_t> out = {'V', 'M', 'S', 'H', 2, 0, 0, 0};
     putU32(out, uint32_t(r.size()));
@@ -453,6 +459,11 @@ bool loadVMesh(const uint8_t* data, size_t size, VehicleMesh& out, std::string* 
         s.name.assign(reinterpret_cast<const char*>(&r[i]), nl); i += nl;
         for (int c = 0; c < 3; ++c) s.pos[c] = f32();
         m.sockets.push_back(s);
+    }
+    if (!bad && i + 4 <= r.size() && std::memcmp(r.data()+i, "MASS", 4) == 0) {
+        i += 4;
+        m.curbMassKg = f32();
+        if (!(m.curbMassKg > 0) || !std::isfinite(m.curbMassKg)) bad = true;
     }
     if (bad) return fail("Dosya kısa veya bozuk");
     for (int c = 0; c < 3; ++c) { m.bmin[c] = 1e9f; m.bmax[c] = -1e9f; }

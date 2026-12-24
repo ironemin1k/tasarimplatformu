@@ -288,34 +288,42 @@ struct PartBuilder {
     }
 };
 
-// body_builder.door_handle: a slim flush dome that follows the flank, 1.2 mm clear of the sheet
-Mesh doorHandle(const Body& b, double z0, double y0, int side) {
-    const int RI = 8, SE = 40;
-    vector<Vec3> V;
+// Pressed pull and a wider satin surround. Each ring follows the sheet,
+// including its curvature through the belt crease.
+Mesh doorHandle(const Body& b, double z0, double y0, int side, int SE, vector<int>& materials, int grip, int bezel) {
+    struct Ring { double length, height, rise; };
+    constexpr Ring profile[] = {
+        {0,0,0.023}, {0.064,0.010,0.022}, {0.086,0.014,0.019},
+        {0.090,0.016,0.013}, {0.092,0.016,0.0055},
+        {0.104,0.026,0.004}, {0.108,0.029,0.0012}
+    };
+    constexpr int RI = int(std::size(profile)) - 1;
+    Mesh m;
     for (int i = 0; i <= RI; ++i) {
-        double r = std::sin(0.5 * kPi * i / RI), c = std::cos(0.5 * kPi * i / RI);
-        for (int k = 0; k < SE; ++k) {
+        const auto& r = profile[i];
+        for (int k = 0; k < (i ? SE : 1); ++k) {
             double a = 2.0 * kPi * k / SE, ca = std::cos(a), sa = std::sin(a);
-            double qz = 0.095 * r * std::copysign(std::pow(std::fabs(ca), 0.62), ca);
-            double qy = 0.0145 * r * std::copysign(std::pow(std::fabs(sa), 0.80), sa);
-            double h = 0.0012 + 0.0125 * std::pow(c, 0.8);
+            double qz = r.length * std::copysign(std::pow(std::fabs(ca), 0.46), ca);
+            double qy = r.height * std::copysign(std::pow(std::fabs(sa), 0.76), sa);
+            double h = r.rise;
             double z = z0 + qz, y = y0 + qy, e = 0.002;
             double xz = (b.X(z + e, y) - b.X(z - e, y)) / (2 * e), xy = (b.X(z, y + e) - b.X(z, y - e)) / (2 * e);
             Vec3 n = vunit({1.0, -xy, -xz});
-            V.push_back(vadd({b.X(z, y), y, z}, vmul(n, h)));
+            m.P.push_back(vadd({b.X(z, y), y, z}, vmul(n, h)));
         }
     }
-    vector<std::array<int, 3>> F;
-    for (int i = 0; i < RI; ++i)
+    for (int i = 0; i < RI; ++i) {
+        const int material = i < 4 ? grip : bezel;
         for (int k = 0; k < SE; ++k) {
-            int p = i * SE + k, o = i * SE + (k + 1) % SE;
-            if (i) F.push_back({p, o, o + SE});
-            F.push_back({p, o + SE, p + SE});
+            const int p = 1 + i * SE + k, o = 1 + i * SE + (k + 1) % SE;
+            if (i) {
+                m.F.push_back({p - SE, o - SE, o});
+                materials.push_back(material);
+            }
+            m.F.push_back({i ? p - SE : 0, o, p});
+            materials.push_back(material);
         }
-    Mesh m;
-    m.P.push_back(V[0]);
-    for (size_t i = size_t(SE); i < V.size(); ++i) m.P.push_back(V[i]);
-    for (auto f : F) m.F.push_back({std::max(f[0] - SE + 1, 0), std::max(f[1] - SE + 1, 0), std::max(f[2] - SE + 1, 0)});
+    }
     if (side < 0) for (auto& p : m.P) p.x = -p.x;
     double out = 0;
     for (auto& f : m.F) out += vcross(vsub(m.P[size_t(f[1])], m.P[size_t(f[0])]), vsub(m.P[size_t(f[2])], m.P[size_t(f[0])])).x * side;
@@ -463,7 +471,8 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             skin(rear ? builder("Bed", PK_STATIC, zero) : body, m, 'S', mJamb);
         }
         // the tub: the opening's own outline carried down to the floor
-        const double yf = std::max(d.rr + d.Rar + 0.02, d.y_sill + 0.30);
+        // Keep the deck above the top of the rear wheel tubs at full bump.
+        const double yf = std::max(d.rr + std::max(d.Rar, d.rr + d.bumpTravel(1)) + 0.02, d.y_sill + 0.30);
         std::unordered_map<uint64_t, int> cnt;
         auto ek = [](int a, int c) { return (uint64_t(uint32_t(std::min(a, c))) << 32) | uint32_t(std::max(a, c)); };
         vector<char> gateV(P.size(), 0);
@@ -608,10 +617,13 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             PartBuilder& door = builder(name, PK_DOOR, {side * xh, yh, zmax - 0.01});
             panel(door, {dd.lab}, mode, mCard);
             glass(door, dd.gl, dd.fr, dd.lab == LB_DOOR_R ? mRear : mSide, mode);
-            double zr = ((four && std::string(dd.base) == "Door_F") ? *hm.st.z_B : hm.st.z_dr) + 0.155;
-            Mesh hnd = doorHandle(b, zr, b.y_e(zr) - 0.105, side);
-            int hm_ = (d.style == "sedan" || d.style == "fastback") ? mChrome : mPaint;
-            addMesh(door, hnd, vector<int>(hnd.F.size(), hm_));
+            const double zr = ((four && dd.lab == LB_DOOR_F) ? *hm.st.z_B : hm.st.z_dr) + 0.17;
+            const double drop = d.open_bed || d.style == "van" || d.style == "offroad" ? 0.135 : 0.112;
+            const int grip = (d.style == "sedan" || d.style == "fastback" || d.style == "van") ? mChrome : mPaint;
+            const int segments = lodScale < 1.3 ? 32 : lodScale < 2 ? 20 : lodScale < 3 ? 12 : 8;
+            vector<int> materials;
+            Mesh hnd = doorHandle(b, zr, b.y_e(zr) - drop, side, segments, materials, grip, mat("Plastic_Black_Satin"));
+            addMesh(door, hnd, materials);
             if (cabin) todo[&door].push_back([&door, cabin, side, k = dd.lab == LB_DOOR_R] { CabinMesh c = buildDoorCard(*cabin, k, side); door.addMesh({std::move(c.P), std::move(c.N), std::move(c.F)}, c.mat); });
         }
     }
@@ -1189,6 +1201,10 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         return 0;
     };
     B->recipeShaped = recipe;
+    // Game tuning default: 180 kg per square metre of footprint at 1.45 m
+    // height, with more structure in tall bodies. Use resolved dimensions
+    // before tessellation, so a decimated cabin cannot change inertia inputs.
+    if (recipe) B->curbMassKg = float(d.L * d.W * (180.0 + 65.0 * (d.H - 1.45)));
     if (recipe) for (int p = 0; p < P_COUNT; ++p) if (recipeSlider(p)) B->baked[p] = s.get(p);
     static const bool prof = std::getenv("VG_PROF") != nullptr;
     auto tp = std::chrono::high_resolution_clock::now();
@@ -1260,12 +1276,13 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         mark("seams");
         // the cabin keeps clear of the wheel envelope (tyre, its travel and steering): what reaches into it is pushed
         // in towards the centre line, fading out over 5 cm so nothing tears (kitbuild carves the kit cabins the same way)
-        const float envR[2] = {float(d.rf), float(d.rr)}, envW[2] = {float(d.twf), float(d.twr)};   // the recipe's own tyres
+        const float envR[2] = {float(d.rf), float(d.rr)}, reach[2] = {float(steerReach(d)), float(0.5 * d.twr + 0.03)};
+        const float travel[2] = {float(d.bumpTravel(0)), float(d.bumpTravel(1))};
         // large flat pieces (shelf, floor, dash) can span a wheel with no vertex near it: cut them fine there first
         splitEdges(aux.interior, 0.045f, [&](const float* A, const float* C) {
             for (int k = 0; k < 4; ++k) {
                 const float* h = B->hubs[k];
-                float side = h[0] > 0 ? 1.f : -1.f, R = envR[k / 2] + 0.11f, xIn = std::fabs(h[0]) - 0.5f * envW[k / 2] - 0.03f;
+                float side = h[0] > 0 ? 1.f : -1.f, R = envR[k / 2] + travel[k / 2] + 0.065f, xIn = std::fabs(h[0]) - reach[k / 2];
                 if (std::max(side * A[0], side * C[0]) < xIn) continue;
                 float ey = C[1] - A[1], ez = C[2] - A[2], l2 = ey * ey + ez * ez;
                 float t = l2 > 1e-12f ? std::min(1.f, std::max(0.f, ((h[1] - A[1]) * ey + (h[2] - A[2]) * ez) / l2)) : 0.f;
@@ -1279,8 +1296,10 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
             for (int k = 0; k < 4; ++k) {
                 const float* h = B->hubs[k];
                 if ((h[0] > 0) != (v.pos[0] > 0)) continue;
-                float R = envR[k / 2] + 0.06f, xIn = std::fabs(h[0]) - 0.5f * envW[k / 2] - 0.03f;
-                float dy = v.pos[1] - h[1], dz = v.pos[2] - h[2], rad = std::sqrt(dy * dy + dz * dz);
+                float R = envR[k / 2] + 0.015f, xIn = std::fabs(h[0]) - reach[k / 2];
+                float dy = v.pos[1] - h[1], dz = v.pos[2] - h[2];
+                dy -= std::clamp(dy, 0.f, travel[k / 2]);
+                const float rad = std::sqrt(dy * dy + dz * dz);
                 if (rad > R + 0.05f || ax <= xIn) continue;
                 float t = std::min(1.f, std::max(0.f, (R + 0.05f - rad) / 0.05f));
                 float w = t * t * (3.f - 2.f * t);
@@ -1294,7 +1313,8 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         add(std::move(aux.underbody), KC_UNDERBODY);
         {
             auto& m = matAt;
-            if (B->seams.ok) add(crashStructure(B->endF, B->endR, B->seams, m("Alu_Satin"), m("Plastic_Black_Satin"), lod), KC_UNDERBODY);
+            const double rearTyreInside = std::abs(B->hubs[2][0]) - 0.5 * d.twr;
+            if (B->seams.ok) add(crashStructure(B->endF, B->endR, B->seams, m("Alu_Satin"), m("Plastic_Black_Satin"), lod, rearTyreInside), KC_UNDERBODY);
             mark("crash");
             add(buildEngine(body, hm, B->endR, B->seams, m, kLodScale[lod]), KC_UNDERBODY);
             mark("engine");

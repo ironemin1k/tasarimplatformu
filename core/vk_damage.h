@@ -34,8 +34,16 @@ struct DamagePiece {
 struct DamageOptions {
     int hullPoints = 64;         // most points per hull (64 is also the limit of common physics engines)
     float hullTol = 0.006f;      // a hull stops growing once the mesh is this close to it
+    float curbMassKg = 0;        // positive overrides the mesh estimate, including wheels
 };
 std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& o = DamageOptions());
+
+// Available upward hub travel in metres at a fixed steering angle (+Y rotation).
+// Precompute on the intact physics mesh. The stepped envelope enclosing the
+// rotating tread can stop early at rounded shoulders. Returns zero on overlap or
+// missing wheel/tyre data. No camber, flex or suspension linkage motion.
+float wheelBumpLimit(const VehicleMesh& m, int wheel, float steerRadians,
+                     float maxTravel = 0.100f, float margin = 0.003f);
 
 // One state per simulated car. No allocations on the physics thread after construction.
 // Feed each constraint's total reaction impulse once per solver step (not the whole hit
@@ -93,6 +101,6 @@ private:
     std::vector<uint8_t> broken;
 };
 
-void refinePanels(VehicleMesh& m, float maxEdge);      // body panels only: shell, doors, bonnet, boot, bumpers
+void refinePanels(VehicleMesh& m, float maxEdge);      // dentable panels, including wings and bumper covers, excluding trim
 
 }  // namespace vg

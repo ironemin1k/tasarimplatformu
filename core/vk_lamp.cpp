@@ -1089,7 +1089,7 @@ struct Builder {
     bool depthOk(double y, double z, double rad, double front, double length) const { return front - length > backLimit(y, z, rad); }
 
     // ---------------------------------------------------------- shell
-    void lens(const Pod& pod, Mesh& M, double frit) {
+    void lens(const Pod& pod, Mesh& M, double frit, bool signal) {
         const Loop& B = pod.loop; size_t n = B.size();
         Loop inner = offsetLoop(B, -frit);
         std::vector<D2> pts; std::vector<std::array<int, 3>> tris;
@@ -1101,10 +1101,49 @@ struct Builder {
         int fi = int(M.v.size()); for (auto& p : pts) M.addV(F(p));        // front inner + inside
         int bb = int(M.v.size()); for (auto& p : B) M.addV(F(p) + D3{-0.003, 0, 0});
         int bi = int(M.v.size()); for (auto& p : pts) M.addV(F(p) + D3{-0.003, 0, 0});
+        // Use a continuous arc behind the outer lens. It shares the lens
+        // edges exactly and needs no extra coplanar faces or cut in the wing.
+        double x0 = Y1, x1 = Y0, y0 = Zmax, y1 = -Zmax;
+        if (signal) for (auto& p : B) {
+            x0 = std::min(x0, p.a); x1 = std::max(x1, p.a);
+            y0 = std::min(y0, p.b); y1 = std::max(y1, p.b);
+        }
+        std::vector<bool> turn;
+        if (signal && x1 == Y1 && x1 > x0 && y1 > y0) {
+            turn.resize(n);
+            double best = -1e9, span = 0;
+            size_t corner = 0;
+            for (size_t k = 0; k < n; ++k) {
+                const size_t k1 = (k + 1) % n;
+                const double x = (B[k].a + B[k1].a - x0 - x1) / (x1 - x0);
+                const double y = (B[k].b + B[k1].b - y0 - y1) / (y1 - y0);
+                if (x > 0.25 && y < -0.35) {
+                    turn[k] = true;
+                    span += len(B[k1] - B[k]);
+                }
+                if (x - y > best) { best = x - y; corner = k; }
+            }
+            // A swept lens can miss the lower outer quadrant entirely.
+            // Follow the perimeter from its nearest edge in both directions.
+            if (span < 0.018) {
+                std::fill(turn.begin(), turn.end(), false);
+                turn[corner] = true;
+                for (int dir : {-1, 1}) {
+                    size_t k = corner;
+                    for (double arc = 0; arc < 0.028;) {
+                        k = dir < 0 ? (k + n - 1) % n : (k + 1) % n;
+                        if (turn[k]) break;
+                        turn[k] = true;
+                        arc += len(B[(k+1)%n] - B[k]);
+                    }
+                }
+            }
+        }
         for (size_t k = 0; k < n; ++k) {
             size_t k1 = (k + 1) % n;
+            const int band = !turn.empty() && turn[k] ? M_TURN : M_FRIT;
             M.quad(base + int(k), base + int(k1), fi + int(k1), fi + int(k), M_GLASS);            // front band
-            M.quad(bb + int(k), bi + int(k), bi + int(k1), bb + int(k1), M_FRIT);                 // back band (print)
+            M.quad(bb + int(k), bi + int(k), bi + int(k1), bb + int(k1), band);                   // back band
         }
         for (auto& t : tris) { M.tri(fi + t[0], fi + t[1], fi + t[2], M_GLASS); M.tri(bi + t[0], bi + t[2], bi + t[1], M_GLASS); }
         Loop grown = offsetLoop(B, 0.0006);
@@ -1889,7 +1928,7 @@ vg::Part toPart(const std::string& name, const Mesh& m, double deg) {
 }
 }  // namespace
 
-bool buildLamp(const LampSpec& s, LampBuild& out, std::string* err, bool shellOnly, bool withPanel) {
+bool buildLamp(const LampSpec& s, LampBuild& out, std::string* err, bool shellOnly, bool withPanel, bool carSignals) {
     out = LampBuild();
     Builder B(s);
     if (!B.init(err)) return false;
@@ -1897,7 +1936,6 @@ bool buildLamp(const LampSpec& s, LampBuild& out, std::string* err, bool shellOn
     double frit = std::max(0.0025, std::min(0.0065, double(s.frit)));
     std::vector<std::array<float, 3>> cut;
     for (auto& pod : B.pods) {
-        B.lens(pod, lens, frit);
         B.housing(pod, housing);
         cut.clear();
         B.bay(pod, bay, cut);
@@ -1907,7 +1945,6 @@ bool buildLamp(const LampSpec& s, LampBuild& out, std::string* err, bool shellOn
         out.cutInner.push_back(wide);
     }
     out.faceY0 = float(B.Y0); out.faceY1 = float(B.Y1); out.faceSweep = float(B.sw); out.faceCurv = float(B.vc);
-    fixOrientation(lens, true);
     if (!shellOnly) {
         B.placeGroups(s.groups);
         if (!B.hasMain()) {
@@ -1925,6 +1962,10 @@ bool buildLamp(const LampSpec& s, LampBuild& out, std::string* err, bool shellOn
             out.fallbackMain = true;
         }
     }
+    const bool needTurn = carSignals && !shellOnly && std::none_of(B.pieces.begin(), B.pieces.end(),
+        [](const Piece& p) { return p.obj == "Lamp_Turn_Front_L" && !p.mesh.t.empty(); });
+    for (auto& pod : B.pods) B.lens(pod, lens, frit, needTurn);
+    fixOrientation(lens, true);
     if (!shellOnly && !B.pieces.empty()) B.mask(housing);
     out.mesh.materials = lampMaterials(s);
     out.mesh.parts.push_back(toPart("Headlamp_Lens_L", lens, 60));

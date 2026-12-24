@@ -279,7 +279,7 @@ std::shared_ptr<const LampBuild> lampForCar(int choice, const std::vector<uint8_
         for (auto& p : b->mesh.parts) if (p.name.compare(0, 4, "Bay_") != 0) simplifyPart(p, ratio[std::min(3, lod)], e[std::min(3, lod)]);
     } else {
         b = std::make_shared<LampBuild>();
-        if (!buildLamp(s, *b, err)) return nullptr;
+        if (!buildLamp(s, *b, err, false, false, true)) return nullptr;
     }
     std::lock_guard<std::mutex> g(mtx);
     cache.push_front({key, b});

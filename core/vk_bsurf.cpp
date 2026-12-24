@@ -884,9 +884,21 @@ Body::Body(const Design& dd) : d(dd) {
     build_gate();
     // a drawn form stands on the track its real cars have: how far the tyres sit inside the body follows from it
     if (d.form) for (int a = 0; a < 2; ++a) {
-        const double track = a ? d.track_r : d.track_f; if (track <= 0) continue;
-        const double inset = X(a ? zR : zF, a ? d.rr : d.rf) - 0.5 * (a ? d.twr : d.twf) - 0.5 * track;
-        (a ? d.tuck_r : d.tuck_f) = std::max(0.004, std::min(0.14, inset));
+        const double track = a ? d.track_r : d.track_f;
+        const double z = a ? zR : zF, r = a ? d.rr : d.rf, R = a ? d.Rar : d.Raf;
+        const double x = X(z, r);
+        double& inset = a ? d.tuck_r : d.tuck_f;
+        if (track > 0) inset = std::clamp(x - 0.5 * (a ? d.twr : d.twf) - 0.5 * track, 0.004, 0.14);
+        // At full bump the shoulder tucks behind the rolled lip. Check both
+        // sides of the crown, since a tapered wing narrows away from the hub.
+        double limit = x;
+        for (int i = -8; i <= 8; ++i) {
+            const double dz = 0.025 * i;
+            if (std::fabs(dz) >= r) continue;
+            const double y = r + std::sqrt(R*R - dz*dz);
+            limit = std::min(limit, X(z + dz, y));
+        }
+        inset = std::max(inset, std::min(0.065, x - limit + 0.030));
     }
 }
 

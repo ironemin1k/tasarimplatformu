@@ -613,28 +613,40 @@ std::vector<std::pair<double, double>> archOutline(const Body& b, int axle, doub
     return pts;
 }
 
+double linerWall(const Ctx& c, int axle) {
+    return axle == 0 ? c.x_hub_f - steerReach(c.d) : c.x_hub_r - 0.5 * c.d.twr - 0.07;
+}
+
 void buildLiners(Ctx& c, PartBuilder& out) {
     const Body& b = c.b;
     const Design& d = c.d;
     int ml = c.mat("Wheelhouse_Liner");
     for (int axle = 0; axle < 2; ++axle) {
-        double xh = axle == 0 ? c.x_hub_f : c.x_hub_r, tw = axle == 0 ? d.twf : d.twr;
         auto pts = archOutline(b, axle, 0.0, c.lod.arch);
-        double x_in = xh - 0.5 * tw - 0.07;
+        const double x_in = linerWall(c, axle);
+        // Keep the outer lip on the painted arch. Above the shoulder, the liner
+        // steps up behind it so that spring compression doesn't hit a flat roof.
+        const double r = axle == 0 ? d.rf : d.rr, arch = axle == 0 ? d.Raf : d.Rar;
+        const double lift = std::max(0.0, r + d.bumpTravel(axle) + 0.013 - arch);
         for (int side = 1; side >= -1; side -= 2) {
             PolyMesh m;
-            std::vector<int> outer, inner;
+            std::vector<int> outer, shoulder, inner;
             for (auto& zy : pts) {
                 double z = zy.first, y = zy.second;
                 double xo = Xb(b, std::min(std::max(z, b.z_rc), b.z_fc), std::max(y, b.y_low(z))) - 0.012;
                 outer.push_back(m.addV({side * xo, y, z}));
-                inner.push_back(m.addV({side * x_in, y, z}));
+                const double yi = y >= r ? y + lift : y;
+                const double xs = std::min(xo - 0.008, Xb(b, std::clamp(z, b.z_rc, b.z_fc), std::max(yi, b.y_low(z))) - 0.015);
+                shoulder.push_back(m.addV({side * xs, yi, z}));
+                inner.push_back(m.addV({side * x_in, yi, z}));
             }
             for (size_t k = 0; k + 1 < pts.size(); ++k) {
-                if (side > 0)
-                    m.addF({outer[k], outer[k + 1], inner[k + 1], inner[k]}, ml);
-                else
-                    m.addF({outer[k], inner[k], inner[k + 1], outer[k + 1]}, ml);
+                auto strip = [&](const auto& a, const auto& b) {
+                    if (side > 0) m.addF({a[k], a[k + 1], b[k + 1], b[k]}, ml);
+                    else m.addF({a[k], b[k], b[k + 1], a[k + 1]}, ml);
+                };
+                strip(outer, shoulder);
+                strip(shoulder, inner);
             }
             std::vector<int> wall = inner;
             if (side < 0) std::reverse(wall.begin(), wall.end());
@@ -656,10 +668,9 @@ std::vector<V2> undertrayOutline(Ctx& c) {
     for (double z : np_linspace(b.z_fc, b.z_rc, size_t(c.lod.side))) {
         double x = Xb(b, z, b.y_low(z) + 0.005) - 0.02;
         for (int axle = 0; axle < 2; ++axle) {
-            double xh = axle == 0 ? c.x_hub_f : c.x_hub_r, tw = axle == 0 ? d.twf : d.twr;
             double zh = axle == 0 ? b.zF : b.zR;
             double R = (axle == 0 ? d.Raf : d.Rar) + 0.02;
-            if (std::fabs(z - zh) < R) x = std::min(x, xh - 0.5 * tw - 0.07 - 0.008);
+            if (std::fabs(z - zh) < R) x = std::min(x, linerWall(c, axle) - 0.008);
         }
         pts.push_back({x, z});
     }
@@ -713,8 +724,8 @@ TubDims tubDims(const Ctx& c, double za, double zb, double depthFloor, const dou
     // (short overhangs and wide bodies put the hood over the wheels; the Python only knew the shoulder line)
     for (int axle = 0; axle < 2; ++axle) {
         const Design& d = c.d;
-        double zh = axle == 0 ? b.zF : b.zR, r = axle == 0 ? d.rf : d.rr, tw = axle == 0 ? d.twf : d.twr;
-        double xIn = (axle == 0 ? c.x_hub_f : c.x_hub_r) - 0.5 * tw - 0.07 - 0.012;
+        double zh = axle == 0 ? b.zF : b.zR, r = axle == 0 ? d.rf : d.rr;
+        double xIn = linerWall(c, axle) - 0.012;
         double reach = r + 0.12;
         if (zb > zh - reach && za < zh + reach && ybot < r + reach) xw = std::min(xw, std::max(0.2, xIn));
     }

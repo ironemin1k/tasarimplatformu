@@ -21,6 +21,7 @@ struct FasciaFit {
     float grilleHalf = 0;                    // half width of what hangs down in the middle
     float yLamp = 0;                         // lower edge of the lamps, 0 none: the housing stands right behind the sheet there, nothing is pressed in
     float yCover = 0;                        // top edge of the cover in the middle
+    float archEnd = 0;                       // wheel opening end, in the cover's forward-facing frame
     float work = 0.5f;                       // how strongly the cover is pressed into shape, 0 plain .. 1
     float size = 0;                          // slider -1..1: larger or smaller openings
     std::vector<std::array<float, 5>> behind; // what stands behind the cover: x0, x1, y0, y1 and how far forward it reaches
