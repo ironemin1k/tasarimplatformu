@@ -7,6 +7,7 @@
 #pragma once
 #include "vk_lampfit.h"
 #include "vk_panels.h"
+#include "vk_drawing.h"
 
 namespace vg {
 
@@ -25,7 +26,8 @@ struct FasciaFit {
     float work = 0.5f;                       // how strongly the cover is pressed into shape, 0 plain .. 1
     float size = 0;                          // slider -1..1: larger or smaller openings
     std::vector<std::array<float, 5>> behind; // what stands behind the cover: x0, x1, y0, y1 and how far forward it reaches
-    bool plate = false;
+    bool plate = false, letters = true;      // letters: raised ones on the plate
+    const FasciaDesign* own = nullptr;       // the car's own drawing of this end
     int lod = 0;
 };
 // false: the openings could not be cut (the cover is then left closed)

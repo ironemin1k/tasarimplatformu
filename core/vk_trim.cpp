@@ -48,6 +48,7 @@ struct Trim {
     const Body& b; const HalfMesh& hm; const Design& d; double f; bool fine;
     std::map<std::string, Msh> out;
     int black, chrome, gap, rubber, plastic, satin, paint, steel;
+    TrimChoice own;
     int n(double k, int lo) const { return std::max(lo, int(std::lround(k / f))); }
 
     V top(double x, double z, double h = 0) const {
@@ -147,7 +148,8 @@ struct Trim {
     }
 
     // raised round badge on a surface given by its chart
-    void emblem(Msh& m, const Chart& c, double r) {
+    void emblem(Msh& m, const Chart& flat, double r, double lift = 0) {
+        const Chart c = [&flat, lift](double u, double v, double h) { return flat(u, v, h < 0 ? h : h + lift); };
         lathe(m, c, {{r, -0.003}, {r, 0.0030}, {r * 0.95, 0.0042}, {r * 0.87, 0.0042}, {r * 0.85, 0.0030}, {0, 0.0036}}, n(40, 10), {chrome, chrome, chrome, chrome, black});
         if (!fine) return;
         auto bar = [&](double x0, double y0, double x1, double y1, double w0, double w1) {
@@ -155,6 +157,20 @@ struct Trim {
             std::vector<P2> p{{x0 * r - q.x * w0 * r, y0 * r - q.y * w0 * r}, {x1 * r - q.x * w1 * r, y1 * r - q.y * w1 * r}, {x1 * r + q.x * w1 * r, y1 * r + q.y * w1 * r}, {x0 * r + q.x * w0 * r, y0 * r + q.y * w0 * r}};
             plate(m, c, p, 0.0025, 0.0046, 0.0006, 1, chrome, chrome);
         };
+        // the makers of the island, each a sign of its name: a few straight strokes that still read at the size of a coin
+        static const std::map<std::string, std::vector<std::array<double, 6>>> marks = {
+            {"galeb", {{-0.66, 0.02, -0.34, 0.30, 0.04, 0.10}, {-0.34, 0.30, 0.0, -0.10, 0.10, 0.09}, {0.0, -0.10, 0.34, 0.30, 0.09, 0.10}, {0.34, 0.30, 0.66, 0.02, 0.10, 0.04}}},                                  // a gull
+            {"vihor", {{0.05, 0.10, 0.62, 0.28, 0.13, 0.03}, {-0.11, -0.01, -0.55, 0.40, 0.13, 0.03}, {0.06, -0.09, -0.07, -0.68, 0.13, 0.03}}},                                                                  // three blades of a whirlwind
+            {"kvarner", {{-0.60, 0.26, -0.20, 0.10, 0.05, 0.07}, {-0.20, 0.10, 0.20, 0.26, 0.07, 0.07}, {0.20, 0.26, 0.60, 0.10, 0.07, 0.05}, {-0.50, -0.20, -0.17, -0.34, 0.05, 0.07}, {-0.17, -0.34, 0.17, -0.20, 0.07, 0.07}, {0.17, -0.20, 0.50, -0.34, 0.07, 0.05}}},      // waves of the gulf
+            {"marjan", {{-0.60, -0.36, 0.0, 0.46, 0.05, 0.08}, {0.0, 0.46, 0.60, -0.36, 0.08, 0.05}, {-0.32, -0.36, 0.32, -0.36, 0.05, 0.05}, {0.0, -0.36, 0.0, 0.12, 0.06, 0.04}}},                               // the hill over the town
+            {"grom", {{0.22, 0.66, -0.20, 0.02, 0.10, 0.10}, {-0.24, 0.06, 0.24, -0.02, 0.06, 0.06}, {0.20, 0.02, -0.18, -0.68, 0.10, 0.03}}},                                                                    // thunder
+            {"mosor", {{-0.60, -0.40, -0.60, 0.36, 0.09, 0.09}, {-0.60, 0.40, 0.0, -0.10, 0.09, 0.09}, {0.0, -0.10, 0.60, 0.40, 0.09, 0.09}, {0.60, 0.36, 0.60, -0.40, 0.09, 0.09}}},                             // an M of beams
+            {"zrmanja", {{-0.46, 0.44, 0.46, 0.44, 0.08, 0.08}, {0.44, 0.40, -0.44, -0.40, 0.08, 0.08}, {-0.46, -0.44, 0.46, -0.44, 0.08, 0.08}}},                                                                // the bends of the river
+            {"lavanda", {{0.0, -0.66, 0.0, 0.62, 0.05, 0.05}, {0.0, 0.10, -0.30, 0.36, 0.04, 0.09}, {0.0, 0.10, 0.30, 0.36, 0.04, 0.09}, {0.0, -0.18, -0.36, 0.06, 0.04, 0.09}, {0.0, -0.18, 0.36, 0.06, 0.04, 0.09}}},      // a sprig
+            {"dinara", {{-0.68, -0.40, -0.18, 0.44, 0.07, 0.09}, {-0.18, 0.44, 0.08, 0.02, 0.09, 0.08}, {0.04, 0.02, 0.30, 0.24, 0.08, 0.08}, {0.30, 0.24, 0.68, -0.40, 0.08, 0.07}}},                            // two peaks
+            {"star", {{0.0, 0.16, 0.0, 0.74, 0.13, 0.01}, {0.0, -0.16, 0.0, -0.74, 0.13, 0.01}, {0.16, 0.0, 0.74, 0.0, 0.13, 0.01}, {-0.16, 0.0, -0.74, 0.0, 0.13, 0.01}, {0.12, 0.12, 0.36, 0.36, 0.07, 0.01}, {-0.12, 0.12, -0.36, 0.36, 0.07, 0.01}, {0.12, -0.12, 0.36, -0.36, 0.07, 0.01}, {-0.12, -0.12, -0.36, -0.36, 0.07, 0.01}}},      // the wind rose, for one-off cars
+        };
+        if (auto it = marks.find(own.badge); it != marks.end()) { for (auto& s : it->second) bar(s[0], s[1], s[2], s[3], s[4], s[5]); return; }
         // the maker's own mark: a V under the level top of a tower (val + torre), not a letter alone in a ring
         bar(0, -0.60, -0.40, 0.30, 0.07, 0.12); bar(0, -0.60, 0.40, 0.30, 0.07, 0.12);
         bar(-0.48, 0.54, 0.48, 0.54, 0.06, 0.06);
@@ -186,8 +202,8 @@ struct Trim {
             tName = std::min(0.72, 0.52 - 0.020 / h + 2 * ws + 0.024 / h);
             tBadge = std::max(tName + 0.060 / h, std::min(0.80, 0.985 - 2 * wl - 0.035 / h));
         }
-        if (!bed) emblem(on(tBadge), tail(tBadge), 0.029);
-        if (fine) text(on(tName), tail(tName), "V A L T O R R E", 0, 0, bed ? 0.052 : 0.017, bed ? 0.0030 : 0.0022, bed ? black : chrome, 0.17);
+        if (!bed) emblem(on(tBadge), tail(tBadge), 0.029, own.lift);
+        if (fine) text(on(tName), tail(tName), own.badge.empty() ? "V A L T O R R E" : own.letters.c_str(), 0, 0, bed ? 0.052 : 0.017, bed ? 0.0030 : 0.0022, bed ? black : chrome, 0.17);
     }
 
     // ------------------------------------------------------------ add-on trim of the flank
@@ -348,6 +364,12 @@ struct Trim {
             for (auto& p : c) p = top(p.x, p.z, 0.0004);
             for (int side : {1, -1}) { Msh m; sweep(m, c, {0, 1, 0}, rrect(0.0110, 0.0030, 0.0012, 1), [](int) { return 1.0; }, satin); if (side < 0) m.mirror(); out["Body"].add(m); }
         }
+        if (own.aerial == 2) return;
+        if (own.aerial == 1) {      // a rod at the foot of the windscreen, leaning back
+            const double z = d.z_cowl + 0.14, x = 0.88 * b.x_e(z); const V q = top(x, z, 1e-9); Msh& m = out["Body"];
+            lathe(m, plane(q - V{0, 0.002, 0}, {1, 0, 0}, {0, 0, -1}), {{0.013, 0}, {0.013, 0.006}, {0.007, 0.016}, {0, 0.018}}, n(14, 6), {black});
+            tube(m, {q + V{0, 0.012, 0}, q + V{-0.02, 0.30, -0.10}, q + V{-0.035, 0.62, -0.24}}, 0.0018, n(6, 3), chrome); return;
+        }
         if (d.k_rail < 0.0560 || s == "supercar" || s == "offroad" || s == "pickup" || s == "van") return;
         // aerial: a fin that rises towards the rear
         const double L = 0.150, H = 0.052, z0 = d.z_rhdr + 0.30; const int A = n(18, 6), C = n(14, 6); Msh& m = out["Body"]; const size_t f0 = m.F.size();
@@ -365,7 +387,7 @@ std::vector<std::pair<std::string, Part>> buildTrim(const Body& b, const HalfMes
     std::vector<std::pair<std::string, Part>> o;
     if (!b.d.soft) return o;
     auto one = [&](int job) {
-        Trim t{b, hm, b.d, np_interp(lodScale, {1.0, 1.5, 2.2, 3.4}, {1.0, 1.7, 3.0, 5.0}), lodScale < 1.9, {}, mat("Plastic_Black_Gloss"), mat("Chrome"), mat("Panel_Gap"), mat("Dash_Rubber"), mat("Plastic_Black_Satin"), mat("Plastic_Black_Satin"), mat("Paint_Body"), mat("Alu_Satin")};
+        Trim t{b, hm, b.d, np_interp(lodScale, {1.0, 1.5, 2.2, 3.4}, {1.0, 1.7, 3.0, 5.0}), lodScale < 1.9, {}, mat("Plastic_Black_Gloss"), mat("Chrome"), mat("Panel_Gap"), mat("Dash_Rubber"), mat("Plastic_Black_Satin"), mat("Plastic_Black_Satin"), mat("Paint_Body"), mat("Alu_Satin"), c};
         if (job == 0) t.windows(c.window); else if (job == 1) { t.wipers(); t.rack(c.rack); } else if (job == 2) t.badges(); else if (job == 3) { t.fuelDoor(); t.roof(); t.vents(c.vent); } else if (job == 4) { t.skirts(c.skirt); t.strips(c.strip); } else t.arches(c.arch);
         return std::move(t.out);
     };

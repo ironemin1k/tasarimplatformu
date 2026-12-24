@@ -69,6 +69,7 @@ struct Archetype {
     float paint[3], leather[3], caliper[3];
     int default_wheel;
     DefaultMods default_mods;
+    bool blind = false;
 };
 
 constexpr int ARCHETYPE_COUNT = 9;
@@ -98,7 +99,7 @@ struct Design {
     std::string slug, name, style;
     int doors = 0;
     double D = 0, rf = 0, rr = 0, twf = 0, twr = 0, rimf = 0, rimr = 0;
-    bool cladding = false;
+    bool cladding = false, blind = false;
     double arch_trap = 0;
     double L = 0, WB = 0, FOH = 0, ROH = 0, Raf = 0, Rar = 0, zF = 0, zR = 0, z_nose = 0, z_tail = 0, H = 0, W = 0;
     double y_sill = 0, flare_f = 0, flare_r = 0, w_base = 0, waist = 0, undercut = 0, r_top = 0, y_chin = 0,
@@ -128,6 +129,7 @@ struct Design {
     double face = 0;                     // worked bumper faces: a crisp shelf and recessed corners beside the middle (0..1)
     double hood_line = 0;                // pair of sharp lines that run over the bonnet to the grille (0..1.5)
     double track_f = 0, track_r = 0;      // drawn forms: tyre centre to tyre centre as the real cars have it (m), 0: the style's tuck
+    double lamp_bay[4] = {-1, 0, 0, 0}, grille_bay[3] = {-1, 0, 0}; // drawn cars: the stretch of the face lamps and grille may lie on (vk_bodyaux)
     double tail_shelf = 0, tail_cove = 0; // drawn forms: the lamp band of the tail lies this far in under the deck's lip, above a bumper that stands proud (m); the middle of the band this much deeper again
     double nose_edge = 0;                // 0: the nose rolls over from the bonnet .. 1: a tight edge, with the shut line, lamps and grille right at it
     double fender_f = 0, fender_r = 0;   // separate fenders: height of the ridge over the wheels above the hood / deck

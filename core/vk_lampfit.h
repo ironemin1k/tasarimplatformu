@@ -28,6 +28,7 @@ bool triangulateLoops(const std::vector<P2>& P, std::vector<int> outer, std::vec
 void splitLongEdges(std::vector<P2>& P, std::vector<std::array<int, 3>>& T, float maxLen);   // inner edges only; adds points
 
 struct LampLayout2 { float size = 0, x = 0, y = 0, slant = 0; float grilleEdge = 0, shrink = 1, snug = 0;     float drop = 0;      // m lower than it would sit: the way out when the cut meets the bonnet's edge
+    const float* box = nullptr;      // centre x and y, width, height (m), tilt (degrees): placed by hand
 };   // snug 0..1: tilt with the bonnet's edge and move up to it
    // sliders -1..1, grille outer edge (m)
 
@@ -68,8 +69,9 @@ struct GrilleMount {
 int grilleCount();
 bool grilleHidesLamps(int i);      // the grille spans the whole nose and the headlamps sit behind it
 const char* grilleName(int i);
-std::vector<Material> grilleMaterials(int design);
-GrilleMount mountGrille(int design, const BayPatch& bay, float w, float h, float y, float shrink, int lod, float snug = 0);   // sliders -1..1
+struct Drawing;
+std::vector<Material> grilleMaterials(int design, const Drawing* own = nullptr);      // own: the car's drawing, which may hold a grille of its own
+GrilleMount mountGrille(int design, const BayPatch& bay, float w, float h, float y, float shrink, int lod, float snug = 0, const Drawing* own = nullptr);   // sliders -1..1
 bool cutBodyForGrille(Part& body, GrilleMount& m, std::string* err = nullptr);
 void grilleParts(const GrilleMount& m, int matBase, std::vector<Part>& out);
 

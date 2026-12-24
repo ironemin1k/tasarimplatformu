@@ -12,6 +12,8 @@
 #include "vk_format.h"
 #include "vk_shape.h"
 #include "vk_kit_internal.h"
+#include "vk_drawing.h"
+#include "vk_extras.h"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
 #include <future>
 #include <atomic>
@@ -331,11 +333,11 @@ static void recolour(std::vector<Material>& mats, const Spec& s) {
         case R_RIM: {
             int c = s.geti(P_RIM_COLOR);
             if (c == 0) break;
-            if (c == 6) { for (int i = 0; i < 3; ++i) m.base[i] = paint[i]; m.metallic = 0.5f; m.roughness = 0.3f; m.clearcoat = 1; break; }
+            if (c == 6) { for (int i = 0; i < 3; ++i) m.base[i] = paint[i]; m.metallic = 0.5f; m.roughness = 0.3f; m.clearcoat = 1; m.flags |= MF_PAINT; break; }
             float rgb[3]; paletteColor(P_RIM_COLOR, c, rgb);
             for (int i = 0; i < 3; ++i) m.base[i] = s2l(rgb[i]);
             m.metallic = (c == 1 || c == 5) ? 0.0f : 1.0f;
-            m.roughness = c == 1 ? 0.12f : (c == 3 ? 0.35f : 0.25f);
+            m.roughness = c == 1 || c == 8 ? 0.10f : (c == 3 ? 0.35f : 0.25f);
             m.clearcoat = (c == 1 || c == 5) ? 1.f : 0.5f; m.clearcoatRoughness = 0.04f;
             break;
         }
@@ -786,11 +788,12 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     GrilleMount grille;
     int grilleMatBase = int(out.materials.size());
     float grilleShrink = 1.f;
-    const bool hiddenLamps = grilleHidesLamps(s.geti(P_GRILLE)) && B.wideGrille.valid;
-    auto remountGrille = [&]() { grille = mountGrille(s.geti(P_GRILLE), hiddenLamps ? B.wideGrille : B.bays[BAY_GRILLE], s.get(P_GRILLE_W), s.get(P_GRILLE_H), s.get(P_GRILLE_Y), grilleShrink, opt.lod, B.seams.noseEdge); };
+    const Drawing* own = drawn(s);
+    const bool hiddenLamps = !(own && own->hasGrille) && grilleHidesLamps(s.geti(P_GRILLE)) && B.wideGrille.valid;
+    auto remountGrille = [&]() { grille = mountGrille(s.geti(P_GRILLE), hiddenLamps ? B.wideGrille : B.bays[BAY_GRILLE], s.get(P_GRILLE_W), s.get(P_GRILLE_H), s.get(P_GRILLE_Y), grilleShrink, opt.lod, B.seams.noseEdge, own); };
     if (B.hasBays && B.bays[BAY_GRILLE].valid) {
         remountGrille();
-        auto gm = grilleMaterials(s.geti(P_GRILLE));
+        auto gm = grilleMaterials(s.geti(P_GRILLE), own);
         if (grille.ok) out.materials.insert(out.materials.end(), gm.begin(), gm.end());
     }
     LampMount lamp;
@@ -798,8 +801,9 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     int lampMatBase = int(out.materials.size());
     if (B.hasBays && B.bays[BAY_HEADLAMP].valid && !hiddenLamps) {
         ll.size = s.get(P_HEAD_SIZE); ll.x = s.get(P_HEAD_X); ll.y = s.get(P_HEAD_Y); ll.slant = s.get(P_HEAD_SLANT);
-        if (grille.ok) ll.grilleEdge = grille.halfW;
+        if (grille.ok && !(own && own->hasLampBox)) ll.grilleEdge = grille.halfW;
         ll.snug = B.seams.noseEdge;
+        if (own && own->hasLampBox) ll.box = own->lampBox;
         auto lb = lampJob.valid() ? lampJob.get() : lampForCar(s.geti(P_HEADLAMP), s.lamp, opt.lod, &lampErr);
         if (opt.lampError && opt.lampError->empty()) *opt.lampError = lampErr;
         lamp = mountLamp(std::move(lb), B.bays[BAY_HEADLAMP], ll);
@@ -862,6 +866,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         key.insert(key.end(), (const uint8_t*)&B.genKey, (const uint8_t*)&B.genKey + sizeof(B.genKey));
         for (int q : {P_HEADLAMP, P_HEAD_SIZE, P_HEAD_X, P_HEAD_Y, P_HEAD_SLANT, P_GRILLE, P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y, P_BUMPER_F, P_BUMPER_R, P_BUMPER_KIND, P_INTAKE, P_DIFFUSER, P_PLATE}) key.push_back(s.q[q]);
         key.insert(key.end(), s.lamp.begin(), s.lamp.end());
+        { const uint64_t mark = drawnMark(s); key.insert(key.end(), (const uint8_t*)&mark, (const uint8_t*)&mark + sizeof(mark)); }
         CutCacheEntry& e = cutE;
         if (cutCacheGet(key, e)) {
             lamp = e.lamp; grille = e.grille; ll.shrink = e.lampShrink; grilleShrink = e.grilleShrink; haveCut = true;
@@ -870,21 +875,25 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             Part& p = e.body;
             p.name = "Body";
             std::string errs;
+            PanelSeams seams = B.seams;
+            seams.wideFace = own && (own->hasGrille || own->hasLampBox);
             if (lamp.ok) {
                 // the cut can fail on an unlucky meeting of the lamp's outline and the sheet's triangles: a slightly
                 // smaller lamp meets other triangles
-                std::string why;
+                std::string why, first;
                 int lampTries = 0;
-                for (; !cutBodyForLamp(p, lamp, &why) && lampTries < 9; ++lampTries) {
-                    ll.shrink *= 0.983f; if (lampTries > 0) ll.drop += 0.003f;
+                const bool placed = ll.box != nullptr;      // a drawn lamp keeps its size and comes down from under the bonnet's edge
+                for (; !cutBodyForLamp(p, lamp, &why) && lampTries < (placed ? 28 : 9); ++lampTries) {
+                    if (first.empty()) first = why;
+                    ll.shrink *= placed ? 0.997f : 0.983f; if (lampTries > 0) ll.drop += placed ? 0.004f : 0.003f;
                     lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll);
                 }
                 vgMark(lampTries ? "lampcut (retried)" : "lampcut");
-                if (!lamp.ok) errs = why;
+                if (!lamp.ok) errs = why + ", önce: " + first;
+                else if (placed && lampTries > 1) errs = "far " + std::to_string(int(ll.drop * 1000 + 0.5f)) + " mm indi, önce: " + first;
             }
             if (grille.ok && B.seams.ok) {      // the fenders' inner seam (vk_panels) may not run through the grille: a wide one gets narrower
-                const PanelSeams& S = B.seams; const float hx = S.hoodRear[0], hk = (hx - 0.38f) / 0.90f;
-                const float lim = std::max(0.25f, hx - 0.08f - hk * (S.hoodFront[2] - S.hoodRear[2])) - 0.016f;
+                const float lim = fenderInner(seams, seams.hoodFront[2]) - 0.016f;
                 auto wide = [&] { float w = 0; for (auto& L : grille.cut) for (auto& q : L) w = std::max(w, std::fabs(q[0])); return w; };
                 for (int tries = 0; grille.ok && wide() > lim && tries < 24; ++tries) { grilleShrink *= std::max(0.90f, lim / wide()); remountGrille(); }
             }
@@ -915,9 +924,9 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                     else if (n == "Panel_Gap") pm.gap = k; else if (n == "Panel_Frame") pm.frame = k;
                 }
                 bool bed = kBed && meshOf(*kBed, e.bed);
-                const PanelSeams& S = B.seams;
-                const int df = s.geti(P_BUMPER_F), kind = s.geti(P_BUMPER_KIND), wish = kind ? kind - 1 : fasciaBand(df);
-                SeamPlan plan = planSeams(S, loops, yLow, wish < 0 ? S.band : wish == 1);
+                const PanelSeams& S = seams;
+                const int df = s.geti(P_BUMPER_F), kind = s.geti(P_BUMPER_KIND), wish = kind ? kind - 1 : own && own->hasFront ? own->front.band : fasciaBand(df);
+                SeamPlan plan = planSeams(S, loops, yLow, wish < 0 ? S.band : wish == 1, own ? own->front.seam : 0, own ? own->rear.seam : 0);
                 splitPanels(p, bed ? &e.bed : nullptr, plan, pm, e.panel);
                 vgMark("split");
                 // ---- the designs of both bumpers
@@ -931,11 +940,14 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 ff.yTopCentre = std::min({cap - 0.026f, yGrille - 0.030f, S.yChin + 0.50f * h});
                 ff.yTopSide = std::min({cap - 0.026f, yLamp - 0.030f, S.yChin + 0.64f * h});
                 ff.yLamp = yLamp < 1e3f ? yLamp : 0;
+                if (own && own->hasFront) ff.own = &own->front;
                 ff.yCover = plan.band ? plan.yBand : std::min(yGrille + 0.05f, S.yChin + 0.60f * h);
                 bool okF = true, okR = true;
                 auto turn = [](Part& q) { for (auto& v : q.verts) { v.pos[0] = -v.pos[0]; v.pos[2] = -v.pos[2]; v.nrm[0] = -v.nrm[0]; v.nrm[2] = -v.nrm[2]; } };
                 FasciaFit fr;
                 fr.archEnd = -S.zR + S.archR;
+                if (own && own->hasRear) fr.own = &own->rear;
+                ff.letters = fr.letters = opt.plateLetters;
                 fr.guide = &B.endR; fr.lod = opt.lod; fr.size = s.get(P_DIFFUSER); fr.work = ff.work; fr.plate = s.geti(P_PLATE) <= 1;
                 fr.yTopCentre = fr.yTopSide = plan.ry1 - 0.028f; fr.yCover = plan.ry1;
                 for (const KPart& kp : B.parts) if (kp.category == KC_UNDERBODY || kp.category == KC_INTERIOR) {      // the load bed and the boot floor stand behind a cover too
@@ -1172,7 +1184,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         if (ownTail) {
             TailLampFit tf; tf.tail = &B.endR; tf.yLow = B.seams.yTail; tf.gateX = B.seams.xGate; tf.bed = kBed != nullptr;
             tf.size = ts; tf.x = tx; tf.y = ty; tf.lod = opt.lod; tf.matBase = tailMatBase; tf.trim = s.geti(P_TAIL_TRIM); tf.lens = s.geti(P_TAIL_LENS);
-            auto made = std::make_shared<std::vector<Part>>(buildTailLamps(s.geti(P_TAILLAMP), tf));
+            auto made = std::make_shared<std::vector<Part>>(buildTailLamps(s.geti(P_TAILLAMP), tf, own && own->hasTail ? &own->tail : nullptr));
             for (size_t i = 0; i < made->size(); ++i) modJobs.push_back([&, made, i] {
                 Part p = std::move((*made)[i]); std::vector<float> rest;
                 if (shaped) mapPart(p, mapFnBody, 0.f, 0, rest);
@@ -1198,7 +1210,10 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         float R = B.tyreR[axle], rimR = B.rimR[axle];
         float kMax = (R - 0.035f) / rimR;
         float kMin = std::max(0.72f, 0.48f * R / rimR);
-        float k = std::max(kMin, std::min(rimK, kMax));
+        float wish = rimK;
+        if (own && own->hasForm) { wish = rimK * float(axle ? own->form.rimr : own->form.rimf) * R / rimR; kMin = 0.44f * R / rimR; }      // the drawing says how much of the wheel is tyre
+        float k = std::max(kMin, std::min(wish, kMax));
+        const float brakes = own && own->hasForm ? std::min(1.f, k * 1.02f) : 1.f;      // a small rim has small brakes behind it
         for (const KPart& kp : B.parts) {
             if (kp.category != 3 + axle) continue;
             Part p;
@@ -1208,7 +1223,8 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             if (kp.kind == PK_WHEEL_ROT) {
                 for (auto& v : p.verts) {
                     float r = std::sqrt(v.pos[1] * v.pos[1] + v.pos[2] * v.pos[2]);
-                    if (r < 1e-6f || r < rimR * 0.9f) continue;
+                    if (r < 1e-6f) continue;
+                    if (r < rimR * 0.9f) { v.pos[1] *= brakes; v.pos[2] *= brakes; continue; }
                     float t = (R - r) / std::max(1e-4f, R - rimR);
                     float r2 = R - t * (R - rimR * k);
                     float sc = r2 / r;
@@ -1218,7 +1234,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                     float l = std::sqrt(v.nrm[0] * v.nrm[0] + v.nrm[1] * v.nrm[1] + v.nrm[2] * v.nrm[2]);
                     if (l > 1e-12f) for (float& c : v.nrm) c /= l; else { v.nrm[0] = 0; v.nrm[1] = 1; v.nrm[2] = 0; }
                 }
-            }
+            } else for (auto& v : p.verts) { v.pos[1] *= brakes; v.pos[2] *= brakes; }
             dst.push_back(std::move(p));
         }
         if (W) {
@@ -1344,6 +1360,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         out.parts.push_back(std::move(sp));
         break;
     }
+    if (own && opt.runtimeBody) { static const double fine[4] = {1.0, 1.3, 2.2, 3.4}; buildExtras(*own, out, lamp.ok ? &lamp : nullptr, fine[std::max(0, std::min(3, opt.lod))]); vgMark("extras"); }
     if (opt.runtimeBody && !opt.keepRest && !opt.recipeBase && opt.lod > 0) {      // not during a slider drag: there speed counts
         auto trafficSheet = [](const Part& p) {
             return p.name == "Body" || p.name == "Bed" || p.name == "Tailgate" || p.name.rfind("Door_", 0) == 0 ||

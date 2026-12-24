@@ -360,6 +360,7 @@ inline void text(Msh& m, const Chart& c, const char* s, double x, double y, doub
         case 'D': return "00063645413000"; case 'E': return "46060040 0333"; case 'F': return "460600 0333"; case 'H': return "0006 4046 0343";
         case 'I': return "2026"; case 'K': return "0006 4603 1340"; case 'L': return "060040"; case 'M': return "0006234640"; case 'N': return "00064046"; case 'P': return "0006464303";
         case 'R': return "0006464303 2340"; case 'T': return "0646 2620"; case 'U': return "06004046"; case 'V': return "062046"; case ':': return "2122 2425";
+        case 'B': return "000636453403 34413000"; case 'G': return "460600404323"; case 'J': return "46411001"; case 'Z': return "06460040"; case 'Y': return "0623 462320"; case 'W': return "0610233046"; case 'X': return "0046 0640"; case 'Q': return "0040460600 2240";
         case '/': return "0046"; case '-': return "0343"; case '.': return "2021"; default: return "";
         }
     };

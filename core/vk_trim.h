@@ -19,6 +19,9 @@ struct TrimChoice {
     int strip = 0;       // 0 none, 1 rubber, 2 chrome, 3 wide cladding
     int vent = 0;        // 0 none, 1 slats, 2 chrome frame, 3 upright slot
     int rack = 0;        // 0 none, 1 rails, 2 basket
+    std::string badge, letters; // the maker's mark and name, empty: Valtorre's
+    double lift = 0;             // the tail's emblem stands this much prouder, over a lamp that runs across (m)
+    int aerial = 0;      // 0 by style, 1 rod on the wing, 2 none
 };
 // Pairs of (name of the panel, geometry to add to it).
 std::vector<std::pair<std::string, Part>> buildTrim(const Body& b, const HalfMesh& hm, const TrimChoice& choice, const std::function<int(const char*)>& mat, double lodScale);

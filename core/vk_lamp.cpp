@@ -966,6 +966,10 @@ std::vector<Material> lampMaterials(const LampSpec& s) {
     lamp(M_HIGH, "Lamp_High", MF_LIGHT_HEAD, 0.92f, 0.95f, 1.0f, 0.7f);
     lamp(M_TURN, "Lamp_Turn_Front", MF_LIGHT_INDICATOR, 1.0f, 0.42f, 0.04f, 0.5f);
     M[M_TURN].base[0] = 0.55f; M[M_TURN].base[1] = 0.42f; M[M_TURN].base[2] = 0.25f;
+    // the bowl and the projector's lens carry the light of the bulb they surround
+    auto lit = [&](int i, float r, float g, float b, float k) { M[i].flags |= MF_EMISSIVE | MF_LIGHT_HEAD; M[i].emissive[0] = r; M[i].emissive[1] = g; M[i].emissive[2] = b; M[i].emissiveStrength = k; };
+    lit(M_REFLECTOR, li == 2 ? 1.0f : 0.96f, li == 2 ? 0.86f : 0.95f, li == 2 ? 0.66f : 0.98f, 0.42f);
+    lit(M_GLASS_PROJ, 0.95f, 0.97f, 1.0f, 0.50f);
     M[M_PAINT] = mk("Body_Paint", 0.010f, 0.032f, 0.029f, 0.55f, 0.30f, 1.0f, 1, MF_PAINT, R_PAINT);
     M[M_LINER] = mk("Bay_Liner", 0.018f, 0.018f, 0.020f, 0, 0.75f);
     // the inner mask: metallised grey, gloss black, dark chrome or brushed titanium, as real lamps are finished inside

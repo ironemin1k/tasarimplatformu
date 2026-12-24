@@ -13,7 +13,7 @@ static float clamp01(float v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 static float clampf(float v, float a, float b) { return v < a ? a : (v > b ? b : v); }
 
 static const char* E_FIN[] = {"Parlak", "Metalik", "İnci", "Mat", "Saten"};
-static const char* E_RIMC[] = {"Fabrika", "Parlak siyah", "Gümüş", "Antrasit", "Bronz", "Beyaz", "Gövde rengi"};
+static const char* E_RIMC[] = {"Fabrika", "Parlak siyah", "Gümüş", "Antrasit", "Bronz", "Beyaz", "Gövde rengi", "Altın", "Parlatılmış"};
 static const char* E_CAL[] = {"Fabrika", "Kırmızı", "Sarı", "Turuncu", "Mavi", "Yeşil", "Siyah"};
 static const char* E_BRIGHT[] = {"Krom", "Parlak siyah", "Saten siyah", "Füme krom", "Saten alüminyum"};
 static const char* E_INT[] = {"Fabrika", "Siyah", "Konyak", "Bordo", "Krem", "Gri", "Lacivert"};
@@ -217,7 +217,7 @@ void Spec::setNorm(int id, float n) {
 struct Pal { const char* name; float c[3]; };
 static const Pal kRim[] = {{"Fabrika", {0, 0, 0}}, {"Parlak siyah", {0.03f, 0.03f, 0.035f}}, {"Gümüş", {0.78f, 0.79f, 0.80f}},
                            {"Antrasit", {0.22f, 0.23f, 0.24f}}, {"Bronz", {0.55f, 0.42f, 0.26f}}, {"Beyaz", {0.88f, 0.88f, 0.86f}},
-                           {"Gövde rengi", {0, 0, 0}}};
+                           {"Gövde rengi", {0, 0, 0}}, {"Altın", {0.78f, 0.60f, 0.28f}}, {"Parlatılmış", {0.92f, 0.92f, 0.92f}}};
 static const Pal kCal[] = {{"Fabrika", {0, 0, 0}}, {"Kırmızı", {0.72f, 0.05f, 0.04f}}, {"Sarı", {0.95f, 0.72f, 0.05f}},
                            {"Turuncu", {0.95f, 0.38f, 0.05f}}, {"Mavi", {0.08f, 0.25f, 0.70f}}, {"Yeşil", {0.15f, 0.45f, 0.30f}},
                            {"Siyah", {0.03f, 0.03f, 0.035f}}};

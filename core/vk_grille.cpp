@@ -4,6 +4,7 @@
 // outline (cut line, pocket, frame) are true offsets with the same number of points, so they never cross;
 // patterns are clipped to the inside of the frame. Built at final size, then laid on the skin like the lamps.
 #include "vk_openings.h"
+#include "vk_drawing.h"
 #include <algorithm>
 #include <map>
 #include <cmath>
@@ -15,18 +16,7 @@ namespace vg {
 using namespace op;
 namespace {
 
-struct Outline {                 // corners counter-clockwise, -1..1 of the design box; r = corner radius (share of the height)
-    std::vector<P2> c; float r;
-};
-struct Design {
-    const char* name;
-    float w, h, y;               // share of the bay's width and height; place in the free height (0 bottom .. 1 top)
-    std::vector<Outline> o;
-    int pattern; int frame; float frameW;   // m
-    float pitch, bar;            // m
-    bool patBright;
-    float depth;                 // pocket (m)
-};
+using Outline = GrilleOutline; using Design = GrilleDesign;
 
 const std::vector<Design>& designs() {
     static const std::vector<Design> D = {
@@ -275,8 +265,9 @@ int grilleCount() { return int(designs().size()); }
 bool grilleHidesLamps(int i) { return i == 20; }
 const char* grilleName(int i) { return designs()[std::max(0, std::min(grilleCount() - 1, i))].name; }
 
-std::vector<Material> grilleMaterials(int design) {
-    const Design& d = designs()[std::max(0, std::min(grilleCount() - 1, design))];
+std::vector<Material> grilleMaterials(int design, const Drawing* own) {
+    const Design& d = own && own->hasGrille ? own->grille : designs()[std::max(0, std::min(grilleCount() - 1, design))];
+    if (own && own->hasGrille) design = -1;
     auto mk = [](const char* n, float c, float met, float rough, float cc, uint32_t flags = 0, int role = R_NONE) {
         Material m{}; m.name = n; m.base[0] = m.base[1] = m.base[2] = c; m.metallic = met; m.roughness = rough; m.clearcoat = cc; m.clearcoatRoughness = 0.03f;
         m.opacity = 1; m.flags = flags; m.role = role; return m;
@@ -296,9 +287,10 @@ std::vector<Material> grilleMaterials(int design) {
 // how fine an opening's rings are; the cut in the sheet uses the same steps. A fog lamp needs fine ones, its glass is close to the bowl
 static float ringStep(const Opening& o, int lod) { return lod >= 2 && o.pattern != PT_FOG ? 0.04f : 0.012f; }
 
-GrilleMount mountGrille(int design, const BayPatch& bay, float gw, float gh, float gy, float shrink, int lod, float snug) {
+GrilleMount mountGrille(int design, const BayPatch& bay, float gw, float gh, float gy, float shrink, int lod, float snug, const Drawing* own) {
     GrilleMount m;
-    const Design& d = designs()[std::max(0, std::min(grilleCount() - 1, design))];
+    const Design& d = own && own->hasGrille ? own->grille : designs()[std::max(0, std::min(grilleCount() - 1, design))];
+    if (own && own->hasGrille) design = -1;
     if (d.o.empty()) return m;               // a closed nose
     float x0, x1, y0, y1;
     if (!m.skinGrid.box(bay, x0, x1, y0, y1)) return m;
@@ -321,6 +313,7 @@ GrilleMount mountGrille(int design, const BayPatch& bay, float gw, float gh, flo
     float slack = std::max(0.f, hBay - 2 * hh);
     const float place = std::max(0.f, std::min(1.f, d.y + 0.5f * gy));
     m.oy = y0 + hh + slack * (1.f - (1.f - place) * (1.f - 0.85f * snug * std::max(0.f, 1.f + std::min(0.f, gy))));
+    if (d.metres) { hw = std::min(hwBay, d.w * (1.f + 0.3f * gw)) * shrink; hh = 0.5f * std::min(hBay, d.h * (1.f + 0.4f * gh)) * shrink; m.oy = std::max(y0 + hh, std::min(y1 - hh, d.y + 0.1f * gy)); }
     m.halfW = hw; m.design = design; m.lod = lod; m.hh = hh;
     m.skinGrid.build(bay, x0, x1, y0, y1, 81, 33);
     for (auto& o : d.o) {

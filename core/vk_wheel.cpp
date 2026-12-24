@@ -31,6 +31,20 @@ const Look LOOK[] = {
     {"Yaprak", 4, true, true},
     {"İnce yedi çift kol", 1, false, true},
     {"Pervane bıçak", 2, false, true},
+    {"Çelik, krom çember", 3, true, true},
+    {"Ralli sekiz kol", 0, false, true},
+    {"Yelpaze disk", 0, false, true},
+    {"Altı kol klasik", 4, true, true},
+    {"Kasırga", 1, false, true},
+    {"Yirmi ince kol", 0, false, true},
+    {"Yıldız, ayrık kol", 0, false, true},
+    {"Dört yuva", 4, true, true},
+    {"Beş çift kol", 0, false, true},
+    {"Kapak, on iki dilim", 0, false, true},
+    {"Altı blok", 2, false, true},
+    {"Merkez somun Y", 1, false, true},
+    {"Kapalı bıçak", 2, false, true},
+    {"Rüzgâr gülü", 6, false, true},
 };
 constexpr int COUNT = int(sizeof(LOOK) / sizeof(LOOK[0]));
 
@@ -260,6 +274,122 @@ Part build(int kind, int lod) {
         b.hub(0.067, -0.0800, back, 0.003, WM_MAIN); b.bolts(5, 0.0530, -0.0800, WM_CHROME); b.cap(0.0335, -0.0795, 0.003, WM_BLACK, WM_CHROME);
         break;
     }
+    case 12: {      // pressed steel with slots, a bright ring round it and a domed cap: the good wheel of a small car
+        b.barrel(rb, 0.010, true);
+        auto x = [](double r) { return mix(-0.0800, -0.0985, ramp(0.080, 0.130, r)) + 0.026 * ramp(0.160, 0.212, r); };
+        b.disc(10, 0.040, R * 0.90, 0.170, 0.196, oval(0.183, 0.013, 0.0230, 3.2), x, 0.0048, 0.0016, WM_MAIN, WM_MAIN);
+        b.turned({{0.2130, 0.070}, {0.2130, 0.0900}, {0.2160, 0.1010}, {0.2230, 0.1090}, {0.2360, 0.1150}, {0.2480, 0.1168}, {0.2530, 0.1150}, {0.2530, 0.1000}}, {WM_CHROME}, b.n(120, 30));
+        b.turned({{0.1080, 0.070}, {0.1080, 0.0960}, {0.1060, 0.0990}, {0.1000, 0.1005}, {0.0960, 0.0990}, {0.0850, 0.1080}, {0.0660, 0.1160}, {0.0400, 0.1210}, {0, 0.1225}}, {WM_CHROME}, b.n(72, 20));
+        break;
+    }
+    case 13: {      // eight stout spokes, a deep centre and a flat outer ring: the wheel of a rally car
+        b.barrel(rb, 0.004, false);
+        auto x = [](double r) { return mix(-0.0780, -0.1030, std::pow(clamp01((r - 0.060) / 0.150), 1.5)); };
+        b.disc(8, 0.044, R * 0.94, 0.100, 0.210, [](double r) { const double q = std::fabs(r - 0.158) / 0.052; return q >= 1 ? 0.0 : mix(0.0205, 0.0545, clamp01((r - 0.106) / 0.104)) * std::pow(1 - std::pow(q, 4.5), 1 / 4.5); }, x, 0.026, 0.0040, WM_MAIN, WM_MAIN);
+        b.turned({{0.2160, 0.080}, {0.2160, 0.1080}, {0.2185, 0.1105}, {0.2430, 0.1125}, {0.2470, 0.1100}}, {WM_MAIN}, b.n(112, 28));
+        b.hub(0.062, -0.0800, back, 0.003, WM_MAIN); b.bolts(4, 0.0490, -0.0800, WM_STEEL, 0.0095); b.cap(0.0300, -0.0800, 0.004, WM_BLACK, WM_BLACK);
+        break;
+    }
+    case 14: {      // a closed fan: twenty shovels on a flat disc
+        b.barrel(rb, 0.004, false);
+        const auto x = [](double r) { return -0.0985 - 0.0100 * std::sin(PI * clamp01((r - 0.055) / 0.19)); };
+        b.disc(20, 0.060, R * 0.945, 0.128, 0.216, [](double r) { const double q = std::fabs(r - 0.172) / 0.044; return q >= 1 ? 0.0 : 0.0105 * std::pow(1 - std::pow(q, 3), 1 / 3.0); }, x, 0.012, 0.0020, WM_MAIN, WM_BLACK);
+        { Rib q = rib(0.126, 0.218); q.ang = [](double r) { return 0.0125 / r; }; q.half = [](double r) { return 0.0080 * std::pow(std::max(0.03, 1 - std::pow(std::fabs(r - 0.172) / 0.047, 4)), 0.4); }; q.front = [=](double r) { return x(r) - 0.0055; }; q.back = [=](double r) { return x(r) + 0.004; }; q.tilt = 0.0045; q.bevel = 0.0016; q.steps = 12; b.ribs(q, 20); }
+        b.turned({{0.0900, 0.070}, {0.0900, 0.1020}, {0.0860, 0.1050}, {0.0560, 0.1060}, {0.0540, 0.1030}, {0, 0.1030}}, {WM_MAIN, WM_MAIN, WM_MAIN, WM_BLACK, WM_BLACK}, b.n(64, 18));
+        b.bolts(5, 0.0700, -0.1056, WM_STEEL, 0.0070); b.cap(0.0360, -0.1030, 0.008, WM_MAIN, WM_CHROME);
+        break;
+    }
+    case 15: {      // six slender rounded spokes in a deep bright lip
+        b.barrel(rb, 0.022, true);
+        Rib q = rib(0.046, R * 0.935); q.half = waisted(0.046, R * 0.93, 0.0215, 0.0105, 0.0190, 2.2); q.front = [](double r) { return mix(-0.0960, -0.0850, ramp(0.05, 0.235, r)); }; q.back = [](double) { return -0.0660; };
+        q.bevel = 0.0060; q.crown = 0.0050; q.steps = 24; b.ribs(q, 6);
+        b.hub(0.060, -0.0960, back, 0.003, WM_MAIN); b.bolts(6, 0.0470, -0.0960, WM_CHROME, 0.0075); b.cap(0.0280, -0.0955, 0.007, WM_CHROME, WM_CHROME);
+        break;
+    }
+    case 16: {      // a whirlwind: ten thin blades in five pairs, all bent the same way
+        b.barrel(rb, 0.002, false);
+        for (int s = 0; s < 2; ++s) {
+            Rib q = rib(0.050, rs); q.ang = [=](double r) { const double t = clamp01((r - 0.05) / 0.196); return 0.62 * std::pow(t, 1.25) + (s ? 0.20 + 0.10 * t : 0); };
+            q.half = waisted(0.050, rs, 0.0125, 0.0068, 0.0125, 1.7); q.front = dish(0.050, rs, s ? -0.0800 : -0.0830, -0.1130, 1.3); q.bevel = 0.0022; q.tilt = 0.0030; q.steps = 28; q.face = s ? WM_MAIN : WM_FACE; b.ribs(q, 5);
+        }
+        b.hub(0.064, -0.0835, back, 0.003, WM_MAIN); b.bolts(5, 0.0510, -0.0835, WM_BLACK, 0.0080); b.cap(0.0330, -0.0830, 0.003, WM_BLACK, WM_FACE);
+        break;
+    }
+    case 17: {      // twenty thin straight spokes
+        b.barrel(rb, 0.008, false);
+        Rib q = rib(0.062, rs); q.half = waisted(0.062, rs, 0.0078, 0.0040, 0.0062, 1.8); q.front = [](double r) { return mix(-0.0900, -0.1040, std::pow(clamp01((r - 0.062) / 0.184), 1.6)); }; q.bevel = 0.0018; q.steps = 18; b.ribs(q, 20);
+        b.hub(0.074, -0.0910, back, 0.003, WM_MAIN); b.bolts(5, 0.0560, -0.0910, WM_CHROME); b.cap(0.0350, -0.0905, 0.004, WM_BLACK, WM_CHROME);
+        break;
+    }
+    case 18: {      // a five-pointed star whose arms open like a fork just before the lip
+        b.barrel(rb, 0.002, false);
+        Rib q = rib(0.048, 0.186); q.half = waisted(0.048, 0.186, 0.0300, 0.0160, 0.0205, 1.7); q.front = dish(0.048, rs, -0.0800, -0.1120, 1.25); q.bevel = 0.0034; q.crown = 0.0010; q.steps = 18; b.ribs(q, 5);
+        for (int s = -1; s <= 1; s += 2) {
+            Rib e = rib(0.150, rs); e.ang = [=](double r) { return s * mix(0.045, 0.235, std::pow(clamp01((r - 0.150) / (rs - 0.150)), 1.05)); }; e.half = [](double r) { return mix(0.0098, 0.0090, clamp01((r - 0.15) / 0.095)); };
+            e.front = [=](double r) { return mix(-0.0800, -0.1120, std::pow(clamp01((r - 0.048) / (rs - 0.048)), 1.25)) - 0.0006; }; e.bevel = 0.0030; e.steps = 14; b.ribs(e, 5);
+        }
+        b.hub(0.068, -0.0805, back, 0.003, WM_MAIN); b.bolts(5, 0.0530, -0.0805, WM_CHROME); b.cap(0.0335, -0.0800, 0.004, WM_BLACK, WM_CHROME);
+        break;
+    }
+    case 19: {      // a cast dish with five windows, polished and deep: wide wheels under big engines
+        b.barrel(rb, 0.030, true);
+        auto x = [](double r) { return mix(-0.0960, -0.0780, ramp(0.090, 0.225, r)); };
+        b.disc(5, 0.040, R * 0.93, 0.118, 0.206, [](double r) { const double q = std::fabs(r - 0.162) / 0.044; return q >= 1 ? 0.0 : mix(0.0360, 0.0600, clamp01((r - 0.118) / 0.088)) * std::pow(1 - std::pow(q, 3.4), 1 / 3.4); }, x, 0.020, 0.0060, WM_MAIN, WM_BLACK);
+        b.hub(0.074, -0.0965, back, 0.004, WM_MAIN); b.bolts(5, 0.0570, -0.0965, WM_CHROME, 0.0092); b.cap(0.0340, -0.0960, 0.010, WM_CHROME, WM_CHROME);
+        break;
+    }
+    case 20: {      // five twin spokes, plain and strong
+        b.barrel(rb, 0.004, false);
+        for (int s = -1; s <= 1; s += 2) { Rib q = rib(0.050, rs); q.ang = [=](double r) { return s * 0.0190 / r; }; q.half = waisted(0.050, rs, 0.0125, 0.0100, 0.0120, 2.0); q.front = dish(0.050, rs, -0.0900, -0.1080, 1.8); q.bevel = 0.0030; q.steps = 20; b.ribs(q, 5); }
+        b.hub(0.070, -0.0905, back, 0.003, WM_MAIN); b.bolts(5, 0.0540, -0.0905, WM_CHROME); b.cap(0.0335, -0.0900, 0.004, WM_BLACK, WM_CHROME);
+        break;
+    }
+    case 21: {      // a cover of twelve slices over a steel wheel
+        b.barrel(rb, 0.002, false);
+        auto x = [](double r) { return -0.0960 - 0.0110 * std::sin(PI * clamp01((r - 0.02) / 0.225)); };
+        Rib q = rib(0.060, R * 0.93); q.half = [](double r) { return std::max(0.004, PI * r / 12 - mix(0.0022, 0.0125, ramp(0.10, 0.215, r))); }; q.front = x; q.back = [=](double r) { return x(r) + 0.008; }; q.bevel = 0.0026; q.crown = 0.0012; q.steps = 16; b.ribs(q, 12);
+        b.turned({{0, 0.070}, {R * 0.935, 0.070}, {R * 0.935, 0.0800}, {0, 0.0860}}, {WM_BLACK}, b.n(80, 22));
+        b.turned({{0.2160, 0.085}, {0.2160, 0.1040}, {0.2190, 0.1090}, {0.2420, 0.1120}, {0.2500, 0.1080}, {0.2500, 0.0980}}, {WM_MAIN}, b.n(112, 28));
+        b.turned({{0.0720, 0.080}, {0.0720, 0.1030}, {0.0690, 0.1060}, {0, 0.1090}}, {WM_MAIN}, b.n(48, 14)); b.cap(0.0300, -0.1085, 0.003, WM_BLACK, WM_CHROME);
+        break;
+    }
+    case 22: {      // six square blocks and a ring of studs: for stones and mud
+        b.barrel(rb, 0.006, false);
+        Rib q = rib(0.052, rs); q.half = [](double r) { return mix(0.0230, 0.0330, clamp01((r - 0.06) / 0.18)); }; q.front = [](double r) { return mix(-0.0830, -0.1080, ramp(0.085, 0.165, r)); }; q.bevel = 0.0050; q.groove = 0.0060; q.steps = 20; b.ribs(q, 6);
+        b.turned({{0.2160, 0.095}, {0.2160, 0.1140}, {0.2185, 0.1165}, {0.2510, 0.1165}, {0.2540, 0.1130}, {0.2540, 0.105}}, {WM_MAIN}, b.n(112, 28));
+        for (int k = 0; k < (lod < 2 ? 18 : 6); ++k) { const V c = Rim::pt(0.2350, 2 * PI * (k + 0.5) / 18, -0.1165); lathe(b.m, [=](double u, double v, double h) { return c + V{-h, u, v}; }, {{0.0056, -0.001}, {0.0056, 0.0030}, {0.0040, 0.0044}, {0, 0.0046}}, 6, {WM_STEEL}); }
+        b.hub(0.076, -0.0850, back, 0.003, WM_MAIN); b.bolts(6, 0.0580, -0.0850, WM_STEEL); b.cap(0.0360, -0.0850, 0.012, WM_BLACK, WM_BLACK);
+        break;
+    }
+    case 23: {      // five long forks round a single nut
+        b.barrel(rb, 0.002, false);
+        for (int s = -1; s <= 1; s += 2) {
+            Rib q = rib(0.034, rs); q.ang = [=](double r) { const double t = clamp01((r - 0.070) / (rs - 0.070)); return s * (0.0085 / std::max(0.034, r) + 0.300 * std::pow(t, 1.5)); };
+            q.half = waisted(0.034, rs, 0.0100, 0.0072, 0.0125, 1.6); q.front = dish(0.034, rs, -0.0740, -0.1140, 1.15); q.back = [=](double r) { return mix(-0.0560, -0.0880, ramp(0.09, 0.235, r)); }; q.bevel = 0.0022; q.steps = 28; q.face = WM_MAIN; b.ribs(q, 5);
+        }
+        b.turned({{0, 0.052}, {0.052, 0.052}, {0.052, 0.0740}, {0.048, 0.0780}, {0.040, 0.0790}, {0.038, 0.0760}, {0, 0.0760}}, {WM_MAIN}, b.n(48, 14));
+        b.turned({{0.0330, 0.070}, {0.0330, 0.0960}, {0.0300, 0.0990}, {0.0190, 0.0990}, {0.0170, 0.0900}, {0, 0.0900}}, {WM_FACE, WM_FACE, WM_FACE, WM_BLACK, WM_BLACK}, 12);
+        break;
+    }
+    case 24: {      // nine solid blades set close: only slits of darkness between them
+        b.barrel(rb, 0.002, false);
+        Rib q = rib(0.060, rs); q.ang = [](double r) { return -0.20 * std::pow(clamp01((r - 0.06) / 0.186), 1.4); }; q.half = [](double r) { return PI * r / 9 - mix(0.0045, 0.0140, ramp(0.09, 0.215, r)); }; q.front = dish(0.060, rs, -0.0870, -0.1120, 1.5); q.back = [](double) { return -0.0700; };
+        q.tilt = 0.0075; q.bevel = 0.0030; q.steps = 22; b.ribs(q, 9);
+        b.hub(0.074, -0.0885, back, 0.003, WM_MAIN); b.bolts(5, 0.0560, -0.0885, WM_STEEL); b.cap(0.0350, -0.0880, 0.004, WM_BLACK, WM_FACE);
+        break;
+    }
+    case 25: {      // the wind rose: four long points to the lip and four short ones between, folded along their middle
+        b.barrel(rb, 0.006, false);
+        for (int s = 0; s < 2; ++s) {
+            Rib q = rib(0.040, s ? 0.206 : rs); q.ang = flat(s ? 0.25 * PI : 0.0); const double r1 = s ? 0.206 : rs;
+            q.half = [=](double r) { const double t = clamp01((r - 0.040) / (r1 - 0.040)); return s ? mix(0.0260, 0.0030, t) : mix(0.0300, 0.0085, std::pow(t, 0.80)) + 0.012 * ramp(0.90, 1.0, t); };
+            q.front = [=](double r) { return mix(-0.0900, s ? -0.0980 : -0.1080, std::pow(clamp01((r - 0.040) / (r1 - 0.040)), 1.4)); }; q.back = [=](double r) { return mix(-0.0700, -0.0860, ramp(0.10, 0.23, r)); }; q.crown = 0.0085; q.bevel = 0.0016; q.steps = 24; q.face = s ? WM_FACE : WM_MAIN; b.ribs(q, 4);
+        }
+        b.turned({{0.1900, 0.070}, {0.1900, 0.0900}, {0.1920, 0.0920}, {0.2020, 0.0920}, {0.2040, 0.0900}, {0.2040, 0.070}}, {WM_FACE}, b.n(112, 28));
+        for (int k = 0; k < 8; ++k) { const double a = 2 * PI * (k + 0.5) / 8; tube(b.m, {Rim::pt(0.196, a, -0.0840), Rim::pt(R * 0.92, a, -0.0960)}, 0.0045, lod == 0 ? 8 : 4, WM_MAIN, false, 0); }
+        b.hub(0.046, -0.0930, back, 0.002, WM_FACE); b.cap(0.0330, -0.0925, 0.006, WM_CHROME, WM_CHROME);
+        break;
+    }
     default: {      // five wide blades with a machined edge, swept
         b.barrel(rb, 0.002, false);
         auto a = [](double r) { return 0.24 * std::pow(clamp01((r - 0.05) / 0.196), 1.2); };
@@ -285,7 +415,7 @@ const char* rimName(int i) { return i >= 0 && i < COUNT ? LOOK[i].name : ""; }
 std::vector<Material> rimMaterials(int i) {
     auto mk = [](const char* n, float r, float g, float b, float met, float rough, float coat, int role) { Material m{}; m.name = n; m.base[0] = r; m.base[1] = g; m.base[2] = b; m.metallic = met; m.roughness = rough; m.clearcoat = coat; m.clearcoatRoughness = 0.05f; m.opacity = 1; m.role = role; return m; };
     const int k = LOOK[std::max(0, std::min(COUNT - 1, i))].main;
-    static const float C[5][6] = {{0.60f, 0.61f, 0.62f, 1, 0.26f, 0.6f}, {0.105f, 0.108f, 0.115f, 0.9f, 0.32f, 0.6f}, {0.014f, 0.014f, 0.015f, 0.2f, 0.30f, 0.8f}, {0.40f, 0.41f, 0.42f, 0.55f, 0.38f, 0.3f}, {0.80f, 0.80f, 0.80f, 1, 0.10f, 0}};
+    static const float C[7][6] = {{0.60f, 0.61f, 0.62f, 1, 0.26f, 0.6f}, {0.105f, 0.108f, 0.115f, 0.9f, 0.32f, 0.6f}, {0.014f, 0.014f, 0.015f, 0.2f, 0.30f, 0.8f}, {0.40f, 0.41f, 0.42f, 0.55f, 0.38f, 0.3f}, {0.80f, 0.80f, 0.80f, 1, 0.10f, 0}, {0.60f, 0.61f, 0.62f, 1, 0.26f, 0.6f}, {0.62f, 0.44f, 0.17f, 1, 0.24f, 0.6f}};
     const float* c = C[k]; const bool dark = LOOK[std::max(0, std::min(COUNT - 1, i))].darkBarrel;
     std::vector<Material> m(WM_COUNT);
     m[WM_MAIN] = mk("Rim_Main", c[0], c[1], c[2], c[3], c[4], c[5], R_RIM);

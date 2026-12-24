@@ -410,7 +410,7 @@ Design resolve(const Archetype& cfg, const Tune& tune) {
     d.twr = cfg.tyre_w_r;
     d.rimf = cfg.rim_r_f;
     d.rimr = cfg.rim_r_r;
-    d.cladding = cfg.cladding;
+    d.cladding = cfg.cladding; d.blind = cfg.blind;
     d.arch_trap = cfg.arch_trap;
 
     // ---- 1. footprint

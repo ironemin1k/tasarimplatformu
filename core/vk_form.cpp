@@ -11,29 +11,6 @@ using gen::Archetype; using gen::BodyStyle; using gen::Design;
 using P = std::vector<std::array<double, 2>>;
 constexpr double kPi = 3.14159265358979323846;
 
-struct Form {
-    const char* name; BodyStyle style;
-    double L, W, H, WB, FOH;
-    double rf, rr, wf, wr, rimf = 0.70, rimr = 0.70;      // tyre radii and widths, rim radius as a share of the tyre's
-    double gap = 0.030, sill = 0.14, chin = 0.17, tailBot = 0.26;
-    P shoulder;                                           // height of the shoulder line
-    P valley = {{-3, 0}, {1, 0}, {6, 0}};                         // the middle of bonnet and deck lies this much below it
-    P plan;                                               // half width without flares, relative to the widest
-    double cowl, hdr, rhdr, blb;                          // foot and head of windscreen and rear screen
-    double wsBow = 0.012, bkBow = 0.010, roofArc = 0.030, peak = 0.10, kHdr = 0.11, kRhdr = 0.20, kRail = 0.060, rail = 0.030;
-    double tumble = 24, roofCrown = 0.040, wallCurv = 0.7, cowlInset = 0.12, deckInset = 0.10, taperF = 0.05, taperR = 0.05, wsWrap = 0.10, bkWrap = 0.07;
-    P nose = {{0, 0.06}, {0.3, 0}, {1, 0.12}};            // stand-back of the front face over its height
-    double noseTop = 0.05, noseChin = 0.05, noseFace = 0.60, noseBow = 0.10, prow = 0.0, prowW = 0.8, noseEdge = 0.85;
-    P tail = {{0, 0.05}, {0.4, 0}, {1, 0.05}};
-    double tailTop = 0.05, tailChin = 0.05, tailFace = 0.74, tailBow = 0.07;
-    double hoodCrown = 0.035, deckCrown = 0.024, bulge = 0.022, undercut = 0.055, shoulderR = 0.040, waist = 0.012;
-    double flareF = 0.025, flareR = 0.035, archWf = 0.20, archWr = 0.24, trap = 0, lip = 0.004, blister = 0.18;
-    double line = 0.4, swage = 0.3, crease = 0.15, cPillar = 0.16, dloLean = 0.3, ledge = 0.014;
-    double trackF = -1, trackR = -1;                      // published track of the real cars the form is drawn after (m); -1: the style's tuck
-    double tailShelf = -1, tailCove = -1;                 // the tail's lamp band set in under the deck's lip, its middle deeper still (m); -1: as the style has it
-    bool cladding = false;
-};
-
 std::vector<Form> makeForms() {
     std::vector<Form> F(FORM_COUNT);
     F[0].name = "Yok (stile göre)";
@@ -257,6 +234,7 @@ std::vector<Form> makeForms() {
         f.rf = 0.388; f.rr = 0.388; f.wf = 0.265; f.wr = 0.265; f.rimf = 0.60; f.rimr = 0.60; f.gap = 0.066; f.sill = 0.36; f.chin = 0.34; f.tailBot = 0.48;
         f.shoulder = {{-0.905, 1.050}, {-0.5, 1.120}, {0.0, 1.158}, {0.6, 1.175}, {1.6, 1.180}, {2.4, 1.200}, {3.3, 1.205}, {4.455, 1.200}};
         f.plan = {{-0.42, 0.030}, {0.0, 0.010}, {0.8, 0.006}, {2.0, 0.0}, {3.9, 0.006}};
+        // a cab with two rows: the roof runs back to an upright rear wall, as real double cabs have it
         f.cowl = 0.350; f.hdr = 1.030; f.rhdr = 2.680; f.blb = 2.800; f.wsBow = 0.020; f.bkBow = 0.004; f.roofArc = 0.030; f.peak = 0.050; f.kRhdr = 0.090; f.kHdr = 0.135; f.kRail = 0.055;
         f.tumble = 15; f.taperF = 0.012; f.taperR = 0.010; f.cowlInset = 0.06; f.deckInset = 0.070; f.rail = 0.042; f.wsWrap = 0.06; f.bkWrap = 0.03;
         f.nose = {{0, 0.070}, {0.2, 0.004}, {0.36, 0.0}, {0.5, 0.020}, {0.84, 0.034}, {1, 0.070}};
@@ -364,6 +342,7 @@ double soft01(double t) { t = std::max(0.0, std::min(1.0, t)); return t * t * (3
 }  // namespace
 
 int formCount() { return FORM_COUNT; }
+const Form& formAt(int i) { return forms()[size_t(std::max(1, std::min(FORM_COUNT - 1, i)))]; }
 const char* const* formNames() {
     static const std::vector<const char*> n = [] { std::vector<const char*> v; for (auto& f : forms()) v.push_back(f.name); return v; }();
     return n.data();
@@ -396,6 +375,7 @@ Form mixed(const Form& a, const Form& b, double t) {
     return f;
 }
 Form formOf(const Spec& s) {
+    if (s.drawing && s.drawing->hasForm) return s.drawing->form;
     const Form& a = forms()[size_t(s.geti(P_FORM))]; const int b = s.geti(P_FORM_B);
     return b > 0 && b < FORM_COUNT && b != s.geti(P_FORM) ? mixed(a, forms()[size_t(b)], s.get(P_FORM_MIX)) : a;
 }
@@ -411,7 +391,7 @@ Archetype archetypeOf(const Form& f, int* donor) {
     a.deck_front_y = at(f.shoulder, f.blb); a.deck_tip_y = f.shoulder.back()[1];
     a.dash_to_axle = f.cowl; a.ws_len = f.hdr - f.cowl; a.roof_len = f.rhdr - f.hdr; a.rw_len = f.blb - f.rhdr;
     a.roof_crown = f.roofCrown; a.flare_f = f.flareF; a.flare_r = f.flareR; a.waist_tuck = f.waist; a.undercut = f.undercut; a.catwalk = f.shoulderR;
-    a.arch_trap = f.trap; a.cladding = f.cladding;
+    a.arch_trap = f.trap; a.cladding = f.cladding; a.blind = f.blind;
     a.nose_curve = f.noseBow / 0.55; a.tail_curve = f.tailBow / 0.40;
     if (donor) *donor = D;
     return a;
@@ -420,6 +400,7 @@ Archetype archetypeOf(const Form& f, int* donor) {
 Archetype formArchetype(const Spec& s, int* donor) { return archetypeOf(formOf(s), donor); }
 
 float formArchGap(const Spec& s) {
+    if (s.drawing && s.drawing->hasForm) return float(s.drawing->form.gap);
     const int a = s.geti(P_FORM), b = s.geti(P_FORM_B);
     if (a <= 0 || a >= FORM_COUNT) return 0;
     const double gap = forms()[size_t(a)].gap;
@@ -430,6 +411,9 @@ void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
     const Form f = formOf(sp); const Archetype base = archetypeOf(f, nullptr);
     auto g = [&](int p) { return double(sp.get(p)); };
     d.form = true;
+    if (sp.drawing && sp.drawing->hasLampBay) for (int i = 0; i < 4; ++i) d.lamp_bay[i] = sp.drawing->lampBay[i];
+    else if (sp.drawing && sp.drawing->hasLampBox) { const double all[4] = {0.16, 0.985, 0.10, 0.955 + 0.03 * d.nose_edge}; for (int i = 0; i < 4; ++i) d.lamp_bay[i] = all[i]; }      // a lamp with a drawn place may lie anywhere on the face
+    if (sp.drawing && sp.drawing->hasGrilleBay) for (int i = 0; i < 3; ++i) d.grille_bay[i] = sp.drawing->grilleBay[i];
     // ---- lengthwise: the three stretches between nose, axles and tail follow their own sliders
     const double kf = d.FOH / f.FOH, kw = d.WB / f.WB, kr = d.ROH / (f.L - f.WB - f.FOH);
     auto Z = [&](double s) { return d.zF - (s < 0 ? s * kf : s < f.WB ? s * kw : d.WB + (s - f.WB) * kr); };

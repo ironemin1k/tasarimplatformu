@@ -170,9 +170,11 @@ struct ParamInfo {
 const ParamInfo& paramInfo(int id);
 int paramCount();
 
+struct Drawing;
 struct Spec {
     uint8_t q[P_COUNT];
     char name[32];
+    std::shared_ptr<const Drawing> drawing;   // lines, grille, bumpers and lamps drawn for this very car (vk_drawing.h); null: all from the numbers
     std::vector<uint8_t> lamp;  // the car's own headlamp (.vfar bytes, see vk_lamp.h); used when P_HEADLAMP >= kitModCount(k, MS_HEADLAMP)
     Spec();
     float get(int id) const;
@@ -258,6 +260,7 @@ struct GenOptions {
     // the kit bodies are bent. The editor passes the spec from before a slider drag: every frame of the drag reuses
     // one generated body and its lamp cut, and the exact body is generated once the slider is let go.
     const Spec* recipeBase = nullptr;
+    bool plateLetters = true;             // raised letters on the number plates; off for a game that prints its own
 };
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt = GenOptions());
 void clearAssembleCache();   // drops the cut sheets assemble keeps between builds (memory, tests)

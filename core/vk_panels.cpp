@@ -245,7 +245,14 @@ bool split(Part& p, const Field& field, const PanelMats& M, const Loops& lamp, P
 }
 }  // namespace
 
-SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array<float, 3>>>& lamp, float yLow, bool band) {
+float fenderInner(const PanelSeams& s, float z) {
+    const float hx = s.hoodRear[0], hk = (hx - 0.08f - 0.30f) / 0.90f, old = std::max(0.25f, hx - 0.08f - hk * (z - s.hoodRear[2]));
+    if (!s.wideFace) return old;
+    const float t = std::max(0.f, std::min(1.f, (z - s.hoodRear[2]) / std::max(0.10f, s.hoodFront[2] - s.hoodRear[2])));
+    return std::max(old, (hx - 0.08f) * (1 - t) + std::min(hx - 0.08f, s.hoodFront[0] - 0.045f) * t);
+}
+
+SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array<float, 3>>>& lamp, float yLow, bool band, float yFront, float yRear) {
     SeamPlan P; P.s = s; P.ok = s.ok; P.band = band; P.lamp = lamp;
     if (!s.ok) return P;
     // ---- front: from the arch to the lower rear corner of the lamp, through its opening, to the bonnet's corner
@@ -285,9 +292,10 @@ SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array
         }
     }
     P.yBand = std::min(yLow - 0.030f, s.yChin + 0.62f * (s.yNose - s.yChin));
-    if (P.yBand < s.yChin + 0.15f) P.band = false;      // no room below the grille for a bar of its own
+    if (yFront <= 0 && P.yBand < s.yChin + 0.15f) P.band = false;      // no room below the grille for a bar of its own
     // ---- rear: from the arch up to just below the lamps and the boot opening, then straight across the tail
-    P.ry1 = std::min(s.yTail - 0.022f, s.yTrunk - 0.030f);
+    if (yFront > 0) P.band = true, P.yBand = std::max(s.yChin + 0.06f, std::min(yFront, yhi > ylo ? ylo - 0.012f : 1e9f));
+    P.ry1 = yRear > 0 ? std::min(yRear, s.yTail - 0.010f) : std::min(s.yTail - 0.022f, s.yTrunk - 0.030f);
     // Continue the shut line along the quarter panel rather than cutting
     // diagonally through the bumper shelf on a tall van or pickup.
     P.ry0 = std::min(s.rR + 0.80f*s.archR, std::max(P.ry1-0.045f, s.rR+0.40f*s.archR));
@@ -326,8 +334,7 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
     // the fender: door gap - bumper seam, up to the bonnet; behind the bonnet's corner the pillar's foot stays on the shell
     double hx = s.hoodRear[0], hz = s.hoodRear[2], zd = s.zDoor, xs = std::max(double(s.xShoulder), hx + 0.04);
     bool foot = hz > zd + 0.012;
-    const double hk = (hx - 0.08 - 0.30) / 0.90;      // a line under the bonnet: the cowl behind it is not fender
-    Field fender = [=, &P](D3 p) {
+    Field fender = [=, &P, &s](D3 p) {
         double x = std::fabs(p.x), f = std::min(p.z - zd, -front(p) + (P.xFlat > 0 && P.band ? 3 * kGap : 0.0));      // the bumper is off already: its edge is not trimmed twice
         if (foot) f = std::min(f, -right(hx, hz + 0.004, xs, zd, x, p.z));
         if (P.band) {
@@ -335,7 +342,7 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
             if (P.xFlat > 0) { const double t = std::max(0.0, std::min(1.0, (P.y1 + 0.005 - p.y) / 0.010)); a += (x - P.xFlat - a) * t; }      // the two meet inside the lamp's opening
             f = std::min(f, a);
         }
-        return std::min(f, x - std::max(0.25, hx - 0.08 - hk * (p.z - hz)));
+        return std::min(f, x - double(fenderInner(s, float(p.z))));      // a line under the bonnet: the cowl behind it is not fender
     };
     Part both;
     if (!split(body, fender, M, rim, both)) return;

@@ -19,15 +19,7 @@ enum ElKind { E_BAR, E_BLOCK, E_ROUND, E_RING, E_PIPE, E_FIN };
 // Coordinates of outlines and elements: x 0 inner .. 1 outer end, y 0 .. 1 of the lamp's height; radii and widths in metres.
 // E_PIPE: a light guide, a round acrylic rod floating over the tray (w: diameter, closed: a loop).
 // E_FIN: a 3D blade standing up from the tray between its two points (w: thickness, w2: height of its top edge).
-struct El { int kind; std::vector<P2> p; double w, w2; int mat; bool closed = false; };
-struct Unit { std::vector<P3> o; int lens, tray; std::vector<El> el; bool round = false; };      // round: a circle, centre o[0], radius o[0].r in heights
-struct Lamp {
-    const char* name; double in, wrap, h, at;      // inner end as a share of the half width, reach round the corner 0..1, height (m), position 0..1
-    std::vector<Unit> u; bool across = false;      // across: a strip joins both lamps
-    bool tall = false;                             // stands upright beside a tailgate
-    double roundW = 0;                             // round units: width of the set in heights (0: 1 for one unit, 2.02 for more)
-    std::string label;                             // generated lamps: their name
-};
+using El = TailElement; using Unit = TailUnit; using Lamp = TailDesign;
 std::vector<P3> box(double x0, double x1, double y0, double y1, double r) { return {{x0, y0, r}, {x1, y0, r}, {x1, y1, r}, {x0, y1, r}}; }
 El bar(std::vector<P2> p, double w, int m = T_LIGHT) { return {E_BAR, std::move(p), w, 0, m}; }
 El loop(El e) { e.closed = true; return e; }     // a bar that runs round and meets itself
@@ -1157,11 +1149,12 @@ void tailRemap(int trim, int lens, int remap[T_COUNT]) {
 
 static std::atomic<int> g_tailSeamCut{0}, g_tailSeamMoved{0};
 void tailSeamStats(int& cut, int& moved) { cut = g_tailSeamCut; moved = g_tailSeamMoved; }
-std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
+std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit, const TailDesign* own) {
     std::vector<Part> out;
     if (!fit.tail || fit.tail->np < 3 || fit.tail->nt < 2) return out;
+    if (own) kind = 0;
     const std::shared_ptr<const Lamp> made = lampFor(kind);
-    const Lamp& L = made ? *made : lamps()[size_t(std::max(0, std::min(tailLampCount() - 1, kind)))];
+    const Lamp& L = own ? *own : made ? *made : lamps()[size_t(std::max(0, std::min(tailLampCount() - 1, kind)))];
     static const double fine[4] = {1.0, 1.6, 2.4, 3.6}; const double f = fine[std::max(0, std::min(3, fit.lod))];
     Skin S(*fit.tail, 0.66, fit.yLow);
     const double half = S.x.back(), yTop = S.vAt(0.25, 0.955), room = yTop - (fit.yLow + 0.020);
@@ -1169,6 +1162,7 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
     Frame F; F.h = std::min(L.h * (1 + 0.30 * fit.size), 0.98 * room);
     const double yc = fit.yLow + 0.020 + 0.5 * F.h + std::min(1.0, std::max(0.0, L.at + 0.45 * fit.y)) * (room - F.h);
     F.y0 = yc - 0.5 * F.h;
+    if (L.y > 0) F.y0 = std::max(fit.yLow + 0.012, std::min(yTop - F.h, L.y + 0.1 * fit.y - 0.5 * F.h));
     const double front = S.arcOfX(0.925 * half), last = S.a.back() - 0.030;
     F.a1 = mix(front, last, L.wrap);
     F.a0 = S.arcOfX(L.in * half);
@@ -1232,7 +1226,7 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit) {
     // part, preserving the separate hinges on the moving and fixed halves.
     int remap[T_COUNT];
     {   const int own = tailLookFor(kind);
-        tailRemap(fit.trim > 0 ? fit.trim : own & 15, fit.lens > 0 ? fit.lens : own >> 4, remap); }
+        tailRemap(fit.trim > 0 ? fit.trim : L.trim > 0 ? L.trim : own & 15, fit.lens > 0 ? fit.lens : L.lensLook > 0 ? L.lensLook : own >> 4, remap); }
     auto pair=[&](Builder& b,const char* name,int host) {
         if (b.m.F.empty()) return;
         out.push_back(toPart(b,name,host,fit.matBase,remap));

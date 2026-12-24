@@ -4,6 +4,7 @@
 #pragma once
 #include "vehgen.h"
 #include "vk_panels.h"
+#include "vk_drawing.h"
 
 namespace vg {
 
@@ -31,7 +32,7 @@ struct TailLampFit {
     int trim = 0, lens = 0;                     // finish: 0 the lamp's own (see tailLampTrimName / tailLampLensName)
 };
 // left and right lamps; PK_TRUNK marks the pieces that open with the tailgate
-std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit);
+std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit, const TailDesign* own = nullptr);      // own: drawn for this car
 // test counters since start: lamps whose chamber the lid's shut line would have cut, and how many of them moved clear
 void tailSeamStats(int& cut, int& moved);
 

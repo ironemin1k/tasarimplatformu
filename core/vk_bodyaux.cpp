@@ -849,10 +849,12 @@ std::array<BayDef, BAY_COUNT> bayDefs(const Body& b, const Stations& st) {
     B[BAY_HEADLAMP] = {PK_STATIC, [F, soft, lampTop](double u, double v) {
                            return soft ? F(lerp(0.44, 0.985, 0.5 * (u + 1)), lerp(0.52, lampTop, 0.5 * (v + 1))) : F(lerp(0.46, 0.96, 0.5 * (u + 1)), lerp(0.55, 0.90, 0.5 * (v + 1)));
                        }, {0.20, 0.12, 1.0}};
+    if (d.lamp_bay[0] >= 0) B[BAY_HEADLAMP].fn = [F, u0 = d.lamp_bay[0], u1 = d.lamp_bay[1], v0 = d.lamp_bay[2], v1 = d.lamp_bay[3]](double u, double v) { return F(lerp(u0, u1, 0.5 * (u + 1)), lerp(v0, v1, 0.5 * (v + 1))); };
     double glo = 0.36, ghi = d.style != "supercar" ? 0.86 + 0.11 * d.nose_edge : 0.72;
     B[BAY_GRILLE] = {PK_STATIC, [F, glo, ghi](double u, double v) {
                          return F(0.44 * u, lerp(glo, ghi, 0.5 * (v + 1)));
                      }, {0.0, 0.05, 1.0}};
+    if (d.grille_bay[0] >= 0) B[BAY_GRILLE].fn = [F, w = d.grille_bay[0], v0 = d.grille_bay[1], v1 = d.grille_bay[2]](double u, double v) { return F(w * u, lerp(v0, v1, 0.5 * (v + 1))); };
     B[BAY_BUMPER_F] = {PK_STATIC, [F](double u, double v) { return F(0.88 * u, lerp(0.05, 0.32, 0.5 * (v + 1))); },
                        {0.0, -0.05, 1.0}};
     const bool gate = b.gate.has_value();

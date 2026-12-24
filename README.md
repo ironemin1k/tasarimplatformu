@@ -8,6 +8,8 @@
 
 ![Altı rastgele aracın ön farı](docs/qa/far-cesitlilik/on_farlar.png)
 
+**Elle çizilen araçlar:** bir araç artık tablolardan seçilmek yerine bir sayfa metinle çizilebilir: gövde çizgileri, ızgara, tamponlar, far, stop, jant, arma ve üstüne takılan parçalar (ek far, kanat, panjur, bavul, ip...). `vg::readDrawing(metin, spec, &hata)` çizimi tarife ekler, `vg::assemble` ona göre kurar. Metinde yazmayan her şey tarifin sayılarından gelir. Komutların listesi [core/vk_drawing.cpp](core/vk_drawing.cpp) ve [core/vk_extras.cpp](core/vk_extras.cpp) başında. Çizim `.vveh` dosyasına kaydedilmez, oyun kendi metnini taşır.
+
 Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 100 bayt** olur (kendi çizdiği far varsa 100–250 bayt daha). Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 14,6 MB) kurar.
 
 ![Aynı üreticiden 24 araç sınıfı, ilk 12: hiper spor, kupe, sedan, GT, hatchback, muscle, pikap, minibüs...](docs/img/siniflar.png)

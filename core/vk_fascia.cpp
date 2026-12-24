@@ -8,31 +8,9 @@ namespace vg {
 using namespace op;
 namespace {
 
-enum Zone { Z_MID, Z_SIDE };                 // measured in the middle zone, or in the taller one below the lamps (mirrored)
-struct Hole {
-    int zone; std::vector<P2> c;             // x: share of the usable half width, y: 0 lower edge .. 1 top of the zone
-    float r;                                 // corner radius as a share of the hole's height
-    int pattern, frame, mat; float frameW, pitch, bar; bool bright; float depth;
-};
+enum Zone { Z_MID, Z_SIDE, Z_MID_M, Z_SIDE_M };      // measured in the middle zone, or in the taller one below the lamps (mirrored); _M: drawn in metres, x from the middle, y from the ground
+using Hole = FasciaHole; using Strip = FasciaStrip; using Relief = FasciaRelief; using Fascia = FasciaDesign;
 enum Lip { L_NONE, L_THIN, L_SPLIT, L_SKID, L_RUBBER };
-struct Strip { float y, h, t; int mat; float phi; };      // height (share of the cover), size, thickness, where it ends (0 = the arch)
-// a pressing of the cover itself, laid out like the holes; depths and radii in metres, depth < 0 stands out
-struct Relief {
-    int zone; std::vector<P2> c; float r, depth, wall;
-    int run = 0; float from = 0, len = 0;    // fades in along: 1 outwards, 2 inwards, 3 upwards, 4 downwards; start (share), length (m)
-    int mat = -1;
-    float end = 0;                           // > 0: runs out sideways before this share of the width
-};
-struct Fascia {
-    const char* name; int band;
-    std::vector<Hole> holes;
-    int lip;
-    float darkY, darkX;                      // trim area: height (share of the zone), half width (share; >= 1: all round)
-    std::vector<Strip> strips;
-    std::vector<Relief> relief;
-    float bevel = 0.018f, bevelDepth = 0.010f;      // sheet pressed in around every opening
-};
-
 std::vector<P2> quad(float x0, float x1, float y0, float y1, float in0 = 0, float in1 = 0) { return {{x0, y0}, {x1, y0}, {x1 - in1, y1}, {x0 + in0, y1}}; }
 std::vector<P2> mid(float wb, float wt, float y0, float y1) { return {{-wb, y0}, {wb, y0}, {wt, y1}, {-wt, y1}}; }
 const float kRound = -1;                     // a circle: c = {centre, {radius (m), 0}}
@@ -230,7 +208,7 @@ template <class Y> void sweep(Mesher& M, int mat, const EndGuide& g, const std::
     }
 }
 
-void plate(Mesher& M, float w, float h, float y, float z, float tilt) {     // European size, on a black holder
+void plate(Mesher& M, float w, float h, float y, float z, float tilt, bool letters) {     // European size, on a black holder
     auto slab = [&](float hw, float hh, float r, float z0, float z1, int face, int rim) {
         std::vector<P2> L; for (int c = 0; c < 4; ++c) for (int i = 0; i <= 4; ++i) { float a = 1.5707963f * (c + i / 4.f); L.push_back({(c == 0 || c == 3 ? hw - r : r - hw) + r * std::cos(a), (c < 2 ? hh - r : r - hh) + r * std::sin(a)}); }
         auto P = [&](const P2& q, float zz, float nx, float ny, float nz) { return M.v(q[0], y + q[1], -(z + zz - tilt * q[1]), nx, ny, nz); };
@@ -241,6 +219,7 @@ void plate(Mesher& M, float w, float h, float y, float z, float tilt) {     // E
     slab(0.5f * w + 0.007f, 0.5f * h + 0.007f, 0.008f, -0.030f, 0.0f, G_TRIM, G_TRIM);
     slab(0.5f * w, 0.5f * h, 0.006f, -0.001f, 0.0022f, G_SOOT, G_PLATE);
     slab(0.5f * w - 0.0035f, 0.5f * h - 0.0035f, 0.004f, 0.0f, 0.0028f, G_PLATE, G_SOOT);
+    if (!letters) return;
     // raised letters, drawn with straight strokes in a 2 x 4 box
     static const struct { char c; std::vector<std::vector<P2>> s; } F[] = {
         {'V', {{{0, 4}, {1, 0}, {2, 4}}}}, {'A', {{{0, 0}, {1, 4}, {2, 0}}, {{0.38f, 1.3f}, {1.62f, 1.3f}}}}, {'L', {{{0, 4}, {0, 0}, {1.8f, 0}}}}, {'T', {{{0, 4}, {2, 4}}, {{1, 4}, {1, 0}}}},
@@ -288,7 +267,7 @@ std::vector<Material> fasciaMaterials() {
 }
 
 bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int matBase, const PanelMats& pm, std::vector<Part>& out, std::vector<std::array<float, 3>>* pipes) {
-    const Fascia& D = pick(rear, design);
+    const Fascia& D = fit.own ? *fit.own : pick(rear, design);
     const EndGuide& g = *fit.guide;
     if (g.np < 4 || cover.indices.empty()) return true;
     const char* const pre = rear ? "Bumper_R" : "Bumper_F";
@@ -303,13 +282,23 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
     GrilleMount m; m.lod = fit.lod; m.exactGrid = true;
     float gx = 0, gy0 = 1e9f, gy1 = -1e9f, grow = 1 + 0.22f * fit.size;
     for (auto& h : D.holes) {
-        bool side = h.zone == Z_SIDE;
+        bool side = h.zone == Z_SIDE || h.zone == Z_SIDE_M; const bool metres = h.zone >= Z_MID_M;
         float hx = 0, lx = 1e9f; for (auto& q : h.c) { hx = std::max(hx, q[0]); lx = std::min(lx, q[0]); }
         float yb = side ? std::max(yb0, bottom(xMax * (h.r == kRound ? h.c[0][0] : hx))) : yb0, yt = side ? yTopS : yTopC;
         if (side && xMax * lx < fit.grilleHalf + 0.035f) yt = std::min(yt, yTopC);
+        if (metres) yt = fit.yCover - 0.012f, yb = bottom(std::min(xMax, h.r == kRound ? h.c[0][0] : hx)) - 0.010f;
         if (yt - yb < 0.050f) continue;          // the grille reaches down to the lip: no room here
         std::vector<P2> c; float r;
-        if (h.r == kRound) {
+        if (metres && h.r == kRound) {
+            const float rad = h.c[1][0] * grow, cx = h.c[0][0], cy = h.c[0][1];
+            for (int i = 0; i < 20; ++i) { float t = 6.2831853f * (i + 0.5f) / 20; c.push_back({cx + rad * std::cos(t), cy + rad * std::sin(t)}); }
+            r = 6 * rad;
+        } else if (metres) {
+            float y0 = 1e9f, y1 = -1e9f;
+            for (auto& q : h.c) { c.push_back({std::max(-xMax, std::min(xMax, q[0])), std::max(yb, std::min(yt, q[1]))}); y0 = std::min(y0, c.back()[1]); y1 = std::max(y1, c.back()[1]); }
+            if (y1 - y0 < 0.012f) continue;
+            r = h.r * (y1 - y0);
+        } else if (h.r == kRound) {
             float rad = std::min(h.c[1][0] * grow, 0.44f * (yt - yb)), cy = yb + h.c[0][1] * (yt - yb); cy = std::max(yb + rad + 0.004f, std::min(yt - rad - 0.004f, cy));
             float cx = std::max(xMax * h.c[0][0], h.pattern == PT_PIPE && h.c[0][0] < 0.12f ? rad + 0.012f : 0.f);
             for (int i = 0; i < 20; ++i) { float t = 6.2831853f * (i + 0.5f) / 20; c.push_back({cx + rad * std::cos(t), cy + rad * std::sin(t)}); }
@@ -335,11 +324,11 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
         }
     }
     // ---- the cover is pressed into shape before anything is cut into it
-    std::vector<Pressing> shape;
+    std::vector<Pressing> shape; const float xFace = xMax;
     const float work = std::min(1.15f, 1.25f * fit.work);
     if (work > 0.1f) {
         for (auto& f : D.relief) {
-            const bool side = f.zone == Z_SIDE; const float yt = side ? yTopS : yTopC, yb = yb0;
+            const bool side = f.zone == Z_SIDE || f.zone == Z_SIDE_M, metres = f.zone >= Z_MID_M; const float yt = metres ? 1.f : side ? yTopS : yTopC, yb = metres ? 0.f : yb0, xMax = metres ? 1.f : xFace;
             if (yt - yb < 0.050f) continue;
             std::vector<P2> c; for (auto& q : f.c) c.push_back({q[0] * xMax, yb + q[1] * (yt - yb)});
             Pressing p; p.line = roundCorners(c, f.r); p.depth = f.depth * work; p.wall = f.wall; p.edge = 0.0026f;
@@ -428,8 +417,9 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
         // where the middle is free: above the intake if there is a bar, otherwise over it
         float h = 0.112f, y = rear ? yb0 + 0.76f * (fit.yCover - yb0) : std::max(yb0 + 0.075f, std::min(fit.yCover - 0.075f, yTopC - 0.01f)), z = -1e9f;
         y = std::min(y, fit.yCover - 0.074f); y = std::max(y, yb0 + 0.062f);
+        if (D.plateY > 0) y = D.plateY;
         for (float x : {0.f, 0.13f, 0.265f}) for (float dy : {-0.06f, 0.f, 0.06f}) for (float phi = 1; phi >= 0; phi -= 0.02f) { g.at(phi, S.tauAt(phi, y + dy), a, n); if (a[0] >= x) { z = std::max(z, a[2]); break; } }
-        plate(M, 0.52f, h, y, z + 0.022f, 0.06f);
+        plate(M, 0.52f, h, y, z + 0.022f, 0.06f, fit.letters);
     }
     bool any = false; for (auto& b : M.by) any = any || !b.empty();
     if (any) {

@@ -24,6 +24,7 @@ struct PanelSeams {              // landmarks of a generated body (rest space), 
     float zTailCorner = 0;                // where the flank turns into the tail
     float yChin = 0, yNose = 0;           // lower and upper edge of the nose
     bool band = false;                    // the style wears a separate bumper bar
+    bool wideFace = false;                // a drawn grille or lamp may use the whole width below the bonnet: the fender's inner edge keeps to the bonnet's corner
     float noseEdge = 0;                   // Design::nose_edge: lamps and grille move up to the bonnet's edge
 };
 // The skin of the nose or tail as a grid, seen from the front (the tail turned by 180 degrees): phi 0 at the flank .. 1 in
@@ -43,7 +44,9 @@ struct SeamPlan {
     float xFlat = -1;                        // flat nose: under the lamp the fender's seam runs straight down at this |x| (-1: follows the line)
 };
 // `lampLoops`: opening of the left headlamp (car x/y/z points), may be empty; yLow: lowest point of lamps and grille
-SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array<float, 3>>>& lampLoops, float yLow, bool band);
+// How far in the fender's sheet reaches under the bonnet, at z.
+float fenderInner(const PanelSeams& s, float z);
+SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array<float, 3>>>& lampLoops, float yLow, bool band, float yFront = 0, float yRear = 0);      // yFront, yRear: wanted heights of the covers' upper edges, 0: found
 
 enum PanelId { PN_BUMPER_F, PN_BUMPER_R, PN_FENDER_L, PN_FENDER_R, PN_COUNT };
 extern const char* const kPanelNames[PN_COUNT];

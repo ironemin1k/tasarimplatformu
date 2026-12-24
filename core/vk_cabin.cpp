@@ -289,7 +289,7 @@ static std::vector<Lat> seatProfile(double w, double wi, int nb, int flutes, boo
 // ------------------------------------------------------------------ seats
 struct SeatSize { double x, w, hb, rec; bool rest; };
 // backrest height and width that stay inside roof, rear glass and side glass
-static SeatSize fitSeat(const CabinPlan& p, double x, double zh, double yc, double w, bool rear) {
+static SeatSize fitSeat(const CabinPlan& p, double x, double zh, double yc, double w, bool rear, bool plain = false) {
     auto roof = [&](double xx, double z) { return p.top(xx, z) - 0.045; };
     {
         double yt = yc + 0.66, zt = zh - 0.30, xo = x + 0.5 * w;
@@ -306,16 +306,16 @@ static SeatSize fitSeat(const CabinPlan& p, double x, double zh, double yc, doub
         for (double dx : {-hw, 0.0, hw}) for (double dz : {-0.10, 0.0}) if (y + 0.015 > roof(x + dx, zc + dz) + 0.01) return false;
         return true;
     };
-    while (hb > 0.36 && !(clear(hb, true) && clear(hb, false))) hb -= 0.01;
-    bool rest = yc + hb * std::cos(rec) + 0.17 < r - 0.02 && clear(hb, true);
+    while (hb > 0.36 && !((plain || clear(hb, true)) && clear(hb, false))) hb -= 0.01;      // plain: a low back that never carries a headrest
+    bool rest = !plain && yc + hb * std::cos(rec) + 0.17 < r - 0.02 && clear(hb, true);
     return {x, w, hb, rec, rest};
 }
 
 static void frontSeat(const CabinPlan& p, Msh& m) {   // the driver's; the other one is its mirror image
     const auto& T = p.m;
     const double yc = p.yCush, zh = p.zHpF, f = p.f;
-    SeatSize S = fitSeat(p, p.xDrv, zh, yc, 0.50, false);
-    if (p.look == LK_RETRO) { S.rest = false; S.hb = std::min(S.hb, 0.56); }      // low backs without headrests
+    SeatSize S = fitSeat(p, p.xDrv, zh, yc, 0.50, false, p.look == LK_RETRO);
+    if (p.look == LK_RETRO) S.hb = std::min(S.hb, 0.60);      // low backs without headrests
     const double w = 0.5 * S.w, wi = w * 0.575;
     const bool bucket = p.sport && S.rest, classic = p.theme == TH_CLASSIC;
     const double pw = 0.012;
@@ -1609,7 +1609,7 @@ static void roofFittings(const CabinPlan& p, Msh& m) {   // console, visors, mir
         Chart c = plane(o, unit({-1, 0, -0.20}), unit({0, 1, -0.12}));
         auto ol = rpoly({{0.112, -0.026, 0.026}, {0.118, 0.022, 0.022}, {0.0, 0.034, 0.25}, {-0.118, 0.022, 0.022}, {-0.112, -0.026, 0.026}, {0.0, -0.031, 0.25}}, p.n(6, 2));
         plate(m, c, ol, -0.012, 0.0100, 0.006, p.n(3, 1), T.plastic, T.gloss, 0, 0);
-        pillow(m, plane(c(0, 0, -0.012), c(-1, 0, 0) - c(0, 0, 0), c(0, 1, 0) - c(0, 0, 0)), 0.224, 0.054, 0.034, 0.35, 0.6, p.n(20, 8), p.n(8, 4), T.plastic, 0);
+        pillow(m, plane(c(0, 0, -0.012), c(-1, 0, 0) - c(0, 0, 0), c(0, 1, 0) - c(0, 0, 0)), 0.112, 0.027, 0.017, 0.35, 0.6, p.n(20, 8), p.n(8, 4), T.plastic, 0);   // half sizes: twice as large it swallowed the mirror
         plate(m, c, inset(ol, 0.0065), 0.009, 0.0112, 0.0004, 1, T.mirror, T.mirror);
     }
     // ---- grab handles over the doors

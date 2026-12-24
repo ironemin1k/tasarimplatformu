@@ -373,7 +373,8 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
     int mRear = mSide, mBack = mWs;      // behind the front doors: privacy glass on tall cars
     {   bool have = false; for (auto& m : mats) have |= m.name == "Glass_Privacy";
         const bool tall = d.style == "suv" || d.style == "offroad" || d.style == "van";
-        if (have && tall) mRear = mBack = mat("Glass_Privacy"); }
+        if (have && tall) mRear = mBack = mat("Glass_Privacy");
+        if (d.blind) mRear = mPaint; }
     const auto& P = hm.P; const auto& N = hm.N; const auto& T = hm.T; const auto& L = hm.L;
     bool isHatch = d.is_hatch, four = bool(hm.st.z_B);
     auto maskOf = [&](std::initializer_list<int> labs) {
@@ -423,7 +424,7 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
         {
             // recover the labels of the kept faces in the same order halfToMesh visits them
             vector<int> labs;
-            for (size_t k = 0; k < T.size(); ++k) if (m[k]) labs.push_back(L[k] == glab ? gmat : mBlack);
+            for (size_t k = 0; k < T.size(); ++k) if (m[k]) labs.push_back(L[k] == glab || gmat == mPaint ? gmat : mBlack);
             if (mode == 'S') { vector<int> two = labs; two.insert(two.end(), labs.begin(), labs.end()); labs.swap(two); }
             fm = labs;
         }
@@ -1089,7 +1090,7 @@ void fitTrack(Design& d) {
 // The proportions a spec starts from: its body's archetype, or the template of a freely chosen style.
 Archetype baseArchetype(int body, const Spec& s, int* donor) {
     *donor = body;
-    if (const int f = s.geti(P_FORM); f > 0 && f < FORM_COUNT) return formArchetype(s, donor);
+    if (hasForm(s)) return formArchetype(s, donor);
     int st = s.geti(P_STYLE);
     if (st <= 0 || st > BODY_STYLE_COUNT) return ARCHETYPES[body];
     BodyStyle want = BodyStyle(st - 1), own;
@@ -1101,8 +1102,8 @@ Design specDesign(int body, const Spec& s, int* donor) {
     t.roofline = s.get(P_ROOFLINE);
     t.deck_len = s.get(P_DECK_LEN);
     t.nose_drop = s.get(P_NOSE_DROP); t.free_nose = true;
-    const int form = s.geti(P_FORM) < FORM_COUNT ? s.geti(P_FORM) : 0;
-    t.exact = form > 0;
+    const bool form = hasForm(s);
+    t.exact = form;
     const Archetype cfg = recipeArchetype(baseArchetype(body, s, donor), s);
     Design d = resolve(cfg, t);
     recipeDesign(d, s);
@@ -1140,6 +1141,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     const bool recipe = recipeSlidersEnabled();
     uint64_t key = fnv(&a, sizeof(a));
     if (recipe) for (int p = 0; p < P_COUNT; ++p) if (recipeSlider(p)) key = fnv(&s.q[p], 1, key);
+    { const uint64_t own = drawnMark(s); key = fnv(&own, sizeof(own), key); }
     key = fnv(&lod, sizeof(lod), key);
     key = fnv(&kit.cacheId, sizeof(kit.cacheId), key);
     if (!key) key = 1;
@@ -1232,7 +1234,11 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     std::vector<GenPart> skin; std::vector<std::pair<std::string, Part>> trim;
     parallelTasks(recipe ? 2 : 1, [&](int job) {
         if (job == 0) skin = buildExterior(body, hm, B->mats, kLodScale[lod], recipe);
-        else trim = buildTrim(body, hm, TrimChoice{s.geti(P_WINDOW_TRIM), s.geti(P_SKIRT), s.geti(P_ARCH_TRIM), s.geti(P_SIDE_STRIP), s.geti(P_FENDER_VENT), s.geti(P_ROOF_RACK)}, matAt, kLodScale[lod]);
+        else {
+            TrimChoice pick{s.geti(P_WINDOW_TRIM), s.geti(P_SKIRT), s.geti(P_ARCH_TRIM), s.geti(P_SIDE_STRIP), s.geti(P_FENDER_VENT), s.geti(P_ROOF_RACK)};
+            if (const Drawing* own = drawn(s)) pick.badge = own->badge, pick.letters = own->letters, pick.aerial = own->aerial, pick.lift = own->hasTail && own->tail.across ? 0.011 : 0;
+            trim = buildTrim(body, hm, pick, matAt, kLodScale[lod]);
+        }
     });
     for (auto& t : trim) for (auto& g : skin)
         if (g.name == t.first || (t.first == "Trunk" && (g.name == "Trunk_Lid" || g.name == "Tailgate" || g.name == "Engine_Cover"))) { appendPart(g.mesh, t.second); break; }

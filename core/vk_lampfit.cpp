@@ -461,6 +461,7 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
         if (n > 3 && det > 1e-6f) tilt = lay.snug * std::max(-0.20f, std::min(0.10f, std::atan((n * xy - sx * sy) / det)));
     }
     float ang = 0.16f * lay.slant + tilt;
+    if (lay.box) ang = lay.box[4] * 0.0174532925f;
     m.c = std::cos(ang); m.s = std::sin(ang);
     float mn[2] = {1e9f, 1e9f}, mx[2] = {-1e9f, -1e9f};
     for (auto& L : lamp->cutInner) for (auto& p : L) {
@@ -484,6 +485,9 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
     // On the skin a wrapped lamp is as long as it was drawn when ky / kx = asp (arc / front-view width). Stretching it
     // taller than that (the old limit was 1.75) turned round projectors into ovals and broke the drawn proportions.
     m.ky = std::min(std::min(m.ky * f, Hh / h), m.kx * asp);
+    if (lay.box) {      // drawn on this nose: exactly this wide and high in the front view, only smaller where a cut failed
+        m.kx = lay.box[2] / w * lay.shrink * (1.f + 0.3f * lay.size); m.ky = lay.box[3] / h * lay.shrink * (1.f + 0.3f * lay.size);
+    }
     m.kz = std::min(m.kx, m.ky);
     if (std::getenv("DBG_LAMPK")) std::fprintf(stderr, "LAMPK kx %.3f ky %.3f ratio %.3f asp %.3f\n", m.kx, m.ky, m.ky / m.kx, asp);
     float slackX = std::max(0.f, W - m.kx * w), slackY = std::max(0.f, Hh - m.ky * h);
@@ -499,6 +503,7 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
         }
         if (room < 0.25f) { const float up = room * (room < 0 ? 1.f : lay.snug * std::max(0.f, std::min(1.f, 1.f + std::min(0.f, lay.y)))); m.oy += up; by1 += std::max(0.f, up); }
     }
+    if (lay.box) { m.ox = lay.box[0] - 0.5f * m.kx * (mn[0] + mx[0]); m.oy = lay.box[1] - 0.5f * m.ky * (mn[1] + mx[1]); by0 = std::min(by0, lay.box[1] - 0.5f * lay.box[3]); by1 = std::max(by1, lay.box[1] + 0.5f * lay.box[3]); bx0 = std::min(bx0, lay.box[0] - 0.5f * lay.box[2] - 0.01f); }
     m.oy -= lay.drop;
     m.SkinGrid::build(bay, bx0, bx1, by0, by1, 45, 33);
     auto put = [&](const std::vector<P2>& in) {
@@ -708,7 +713,10 @@ static bool cutLayer(Part& p, const std::vector<std::vector<P2>>& loops, int fac
         std::vector<int> r;
         for (auto& q : loops[l]) {
             Vertex v{};
-            if (!sample(q, v)) return fail("far sacın dışına taşıyor");
+            if (!sample(q, v)) {
+                if (err) { char at[96]; std::snprintf(at, sizeof(at), "far sacın dışına taşıyor (x %.3f y %.3f)", double(q[0]), double(q[1])); *err = at; }
+                return false;
+            }
             if (loopZ) (*loopZ)[l].push_back(v.pos[2]);
             r.push_back(int(P.size())); P.push_back(q); fresh.push_back(v);
         }
