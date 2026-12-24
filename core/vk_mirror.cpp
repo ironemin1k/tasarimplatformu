@@ -104,7 +104,7 @@ Part buildMirror(int kind, const BayPatch& bay, const MirrorMats& mt, double f) 
         const int mid = m.v(pt(focus, 0.0026)); for (int i = 0; i < n; ++i) m.tri(g + i, g + (i + 1) % n, mid, mt.base + MM_GLASS);
         m.towards(f1, ez * -1.0);
     }
-    if (s.turn && f < 2.4) {      // indicator: a slim strip round the outer front of the shell
+    if (s.turn) {      // a functional signal must survive the switch to the traffic LOD
         const int nu = std::max(6, int(16 / f)); const size_t f0 = m.F.size(); const double y0 = 0.45 * s.h, hh = 0.0042;
         double xOut = 0; for (size_t i = 0; i < o.size(); ++i) { const P2 p = o[i], q = o[(i + 1) % o.size()]; if ((p.y > y0) != (q.y > y0)) xOut = std::max(xOut, p.x + (q.x - p.x) * (y0 - p.y) / (q.y - p.y)); }
         sheet(m, nu + 1, 3, [&](int i, int j) {

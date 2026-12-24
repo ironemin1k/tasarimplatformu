@@ -340,6 +340,20 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
         Attachment a; a.kind = AK_WHEEL; put(a.pos, {w.pos[0], w.pos[1], w.pos[2]}); put(a.axis, {w.leftSide ? 1.0 : -1.0, 0, 0}); a.breakForce = 40000.f; q.attach.push_back(a);
         D.push_back(q);
     }
+    // Wheels and bolt-on panels already have their own mass estimates. The
+    // remaining sprung mass belongs to the shell (including drivetrain).
+    // Unspecified meshes keep the area-based fallback. For an unusually low
+    // explicit target scale every piece rather than making the shell negative.
+    const double target = o.curbMassKg > 0 ? o.curbMassKg : m.curbMassKg;
+    if (target > 0 && std::isfinite(target)) {
+        double attached = 0;
+        for (size_t i = 1; i < D.size(); ++i) attached += D[i].mass;
+        if (target > attached) D[0].mass = float(target - attached);
+        else {
+            const double scale = target / (attached + D[0].mass);
+            for (auto& q : D) q.mass = float(q.mass * scale);
+        }
+    }
     return D;
 }
 
@@ -575,7 +589,8 @@ void removePane(VehicleMesh& m, const GlassPane& g) {
 void refinePanels(VehicleMesh& m, float maxEdge) {
     maxEdge = std::max(0.005f, maxEdge);
     for (auto& p : m.parts) {
-        if (!(p.name == "Body" || p.name == "Bed" || p.name == "Hood" || p.name == "Trunk_Lid" || p.name == "Tailgate" || starts(p.name, "Door_") || starts(p.name, "Bumper"))) continue;
+        if (!(p.name == "Body" || p.name == "Bed" || p.name == "Hood" || p.name == "Trunk_Lid" || p.name == "Tailgate" ||
+              p.name == "Engine_Cover" || starts(p.name, "Door_") || starts(p.name, "Fender_") || starts(p.name, "Bumper_Cover_"))) continue;
         for (int round = 0; round < 12; ++round) {
             // an edge is split by its length alone: triangles on both sides of it, also in another part, agree
             std::unordered_map<uint64_t, uint32_t> mids; bool any = false; std::vector<uint32_t> idx; idx.reserve(p.indices.size() * 2);

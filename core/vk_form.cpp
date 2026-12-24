@@ -419,6 +419,13 @@ Archetype archetypeOf(const Form& f, int* donor) {
 }  // namespace
 Archetype formArchetype(const Spec& s, int* donor) { return archetypeOf(formOf(s), donor); }
 
+float formArchGap(const Spec& s) {
+    const int a = s.geti(P_FORM), b = s.geti(P_FORM_B);
+    if (a <= 0 || a >= FORM_COUNT) return 0;
+    const double gap = forms()[size_t(a)].gap;
+    return float(b > 0 && b < FORM_COUNT ? gap + (forms()[size_t(b)].gap - gap) * s.get(P_FORM_MIX) : gap);
+}
+
 void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
     const Form f = formOf(sp); const Archetype base = archetypeOf(f, nullptr);
     auto g = [&](int p) { return double(sp.get(p)); };

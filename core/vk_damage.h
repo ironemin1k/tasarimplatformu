@@ -34,6 +34,7 @@ struct DamagePiece {
 struct DamageOptions {
     int hullPoints = 64;         // most points per hull (64 is also the limit of common physics engines)
     float hullTol = 0.006f;      // a hull stops growing once the mesh is this close to it
+    float curbMassKg = 0;        // positive overrides the mesh estimate, including wheels
 };
 std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& o = DamageOptions());
 
@@ -93,6 +94,6 @@ private:
     std::vector<uint8_t> broken;
 };
 
-void refinePanels(VehicleMesh& m, float maxEdge);      // body panels only: shell, doors, bonnet, boot, bumpers
+void refinePanels(VehicleMesh& m, float maxEdge);      // dentable panels, including wings and bumper covers, excluding trim
 
 }  // namespace vg

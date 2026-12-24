@@ -1189,6 +1189,10 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         return 0;
     };
     B->recipeShaped = recipe;
+    // Game tuning default: 180 kg per square metre of footprint at 1.45 m
+    // height, with more structure in tall bodies. Use resolved dimensions
+    // before tessellation, so a decimated cabin cannot change inertia inputs.
+    if (recipe) B->curbMassKg = float(d.L * d.W * (180.0 + 65.0 * (d.H - 1.45)));
     if (recipe) for (int p = 0; p < P_COUNT; ++p) if (recipeSlider(p)) B->baked[p] = s.get(p);
     static const bool prof = std::getenv("VG_PROF") != nullptr;
     auto tp = std::chrono::high_resolution_clock::now();
@@ -1260,12 +1264,12 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         mark("seams");
         // the cabin keeps clear of the wheel envelope (tyre, its travel and steering): what reaches into it is pushed
         // in towards the centre line, fading out over 5 cm so nothing tears (kitbuild carves the kit cabins the same way)
-        const float envR[2] = {float(d.rf), float(d.rr)}, envW[2] = {float(d.twf), float(d.twr)};   // the recipe's own tyres
+        const float envR[2] = {float(d.rf), float(d.rr)}, reach[2] = {float(steerReach(d)), float(0.5 * d.twr + 0.03)};
         // large flat pieces (shelf, floor, dash) can span a wheel with no vertex near it: cut them fine there first
         splitEdges(aux.interior, 0.045f, [&](const float* A, const float* C) {
             for (int k = 0; k < 4; ++k) {
                 const float* h = B->hubs[k];
-                float side = h[0] > 0 ? 1.f : -1.f, R = envR[k / 2] + 0.11f, xIn = std::fabs(h[0]) - 0.5f * envW[k / 2] - 0.03f;
+                float side = h[0] > 0 ? 1.f : -1.f, R = envR[k / 2] + 0.11f, xIn = std::fabs(h[0]) - reach[k / 2];
                 if (std::max(side * A[0], side * C[0]) < xIn) continue;
                 float ey = C[1] - A[1], ez = C[2] - A[2], l2 = ey * ey + ez * ez;
                 float t = l2 > 1e-12f ? std::min(1.f, std::max(0.f, ((h[1] - A[1]) * ey + (h[2] - A[2]) * ez) / l2)) : 0.f;
@@ -1279,7 +1283,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
             for (int k = 0; k < 4; ++k) {
                 const float* h = B->hubs[k];
                 if ((h[0] > 0) != (v.pos[0] > 0)) continue;
-                float R = envR[k / 2] + 0.06f, xIn = std::fabs(h[0]) - 0.5f * envW[k / 2] - 0.03f;
+                float R = envR[k / 2] + 0.06f, xIn = std::fabs(h[0]) - reach[k / 2];
                 float dy = v.pos[1] - h[1], dz = v.pos[2] - h[2], rad = std::sqrt(dy * dy + dz * dz);
                 if (rad > R + 0.05f || ax <= xIn) continue;
                 float t = std::min(1.f, std::max(0.f, (R + 0.05f - rad) / 0.05f));

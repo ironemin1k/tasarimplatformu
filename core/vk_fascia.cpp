@@ -368,7 +368,7 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
             R.at(-room, L);
             Pressing p; p.line = L; p.wall = 0.62f * room; p.depth = D.bevelDepth * work * room / D.bevel; p.edge = 0.0024f; shape.push_back(std::move(p));
         }
-        press(cover, shape, fit.lod);
+        press(cover, shape, fit.lod, 0, fit.archEnd);
     }
     if (!m.open.empty() && m.skinGrid.measure(cover, -gx - 0.05f, gx + 0.05f, gy0 - 0.03f, gy1 + 0.05f, 0.008f)) {
         for (auto& o : m.open) {                 // the pocket ends in front of the floor and the crash beam

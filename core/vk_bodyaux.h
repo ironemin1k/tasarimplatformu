@@ -22,6 +22,12 @@
 
 namespace vg::gen {
 
+// Inboard extent of the front tyre swept through +/-30 degrees, plus 18 mm
+// for the liner, tyre shoulder and track adjustment. All dimensions in metres.
+inline double steerReach(const Design& d) {
+    return 0.5 * d.rf + 0.866025403784 * (0.5 * d.twf) + 0.018;
+}
+
 // material name (as in tools/blender_gen/materials.py: "Carpet", "Dash_Soft", "Screen_UI", "Leather_Main",
 // "Leather_Secondary", "Headliner_Alcantara", "Wheelhouse_Liner", "Undertray", "Plastic_Black_Satin") -> index
 using MatLookup = std::function<int(const char* materialName)>;

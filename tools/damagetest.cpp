@@ -149,7 +149,11 @@ int main(int argc, char** argv) {
                 if (flipped) { std::snprintf(t, sizeof(t), "%d ters kirik", flipped); why.push_back(t); }
             }
             double A0 = 0, A1 = 0; float e1 = 0; size_t T0 = m.triangleCount();
-            auto panel = [](const Part& p) { return p.name == "Body" || p.name == "Hood" || p.name == "Trunk_Lid" || p.name == "Tailgate" || p.name == "Bed" || p.name.rfind("Door_", 0) == 0; };
+            auto panel = [](const Part& p) {
+                return p.name == "Body" || p.name == "Hood" || p.name == "Trunk_Lid" || p.name == "Tailgate" ||
+                       p.name == "Bed" || p.name == "Engine_Cover" || p.name.rfind("Door_", 0) == 0 ||
+                       p.name.rfind("Fender_", 0) == 0 || p.name.rfind("Bumper_Cover_", 0) == 0;
+            };
             for (auto& p : m.parts) if (panel(p)) A0 += area(p);
             // windows go one after the other: none may be left and nothing else may be touched
             {

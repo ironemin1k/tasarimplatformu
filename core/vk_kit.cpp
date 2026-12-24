@@ -579,6 +579,49 @@ static void thinOut(Part& p, float err, float normalWeight) {
     p.submeshes.erase(std::remove_if(p.submeshes.begin(), p.submeshes.end(), [](const Submesh& q) { return q.indexCount == 0; }), p.submeshes.end());
 }
 
+// Compact index ranges in place, retaining even extremely small triangles if
+// they have nonzero area. Do not weld vertices across hard/material seams.
+static void dropDegenerates(Part& p) {
+    uint32_t dst = 0;
+    for (auto& sm : p.submeshes) {
+        const uint32_t first = sm.firstIndex, end = first + sm.indexCount;
+        sm.firstIndex = dst;
+        for (uint32_t i = first; i < end; i += 3) {
+            const auto* a = p.verts[p.indices[i]].pos;
+            const auto* b = p.verts[p.indices[i+1]].pos;
+            const auto* c = p.verts[p.indices[i+2]].pos;
+            const double x = double(b[0])-a[0], y = double(b[1])-a[1], z = double(b[2])-a[2];
+            const double u = double(c[0])-a[0], v = double(c[1])-a[1], w = double(c[2])-a[2];
+            if (x*v == y*u && y*w == z*v && z*u == x*w) continue;
+            if (dst != i) for (int j = 0; j < 3; ++j) p.indices[dst+j] = p.indices[i+j];
+            dst += 3;
+        }
+        sm.indexCount = dst - sm.firstIndex;
+    }
+    p.indices.resize(dst);
+    p.submeshes.erase(std::remove_if(p.submeshes.begin(), p.submeshes.end(), [](const Submesh& s) { return !s.indexCount; }), p.submeshes.end());
+}
+
+// The bay is a mounting hint. The actual low beam can move substantially
+// during fitting, especially when the optics live inside a resized grille.
+static void alignHeadlights(VehicleMesh& m) {
+    for (auto& p : m.parts) {
+        if (p.name != "Lamp_Low_L" && p.name != "Lamp_Low_R" &&
+            p.name != "Headlamp_Hidden_L" && p.name != "Headlamp_Hidden_R") continue;
+        float lo[3] = {1e9f,1e9f,1e9f}, hi[3] = {-1e9f,-1e9f,-1e9f};
+        for (auto& sm : p.submeshes) if (m.materials[sm.material].flags & MF_LIGHT_HEAD) {
+            for (uint32_t i = sm.firstIndex; i < sm.firstIndex + sm.indexCount; ++i) {
+                const auto* v = p.verts[p.indices[i]].pos;
+                for (int k = 0; k < 3; ++k) { lo[k] = std::min(lo[k], v[k]); hi[k] = std::max(hi[k], v[k]); }
+            }
+        }
+        if (lo[0] > hi[0]) continue;
+        const char* name = p.name.back() == 'L' ? "SKT_Light_Headlamp_L" : "SKT_Light_Headlamp_R";
+        for (auto& s : m.sockets) if (s.name == name)
+            for (int k = 0; k < 3; ++k) s.pos[k] = 0.5f * (lo[k] + hi[k]);
+    }
+}
+
 // ------------------------------------------------------------------ assembly
 // ---- cut sheet cache (see the body loop in assemble)
 namespace {
@@ -633,6 +676,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         if (genBody) Bp = genBody.get();
     }
     const KBody& B = *Bp;
+    out.curbMassKg = B.curbMassKg;
     const KWheel* W = kit.wheels.empty() ? nullptr : &kit.wheels[std::min<int>(s.geti(P_WHEEL), int(kit.wheels.size()) - 1)];
     const float* A = B.anchors;
 
@@ -882,6 +926,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 if (grille.ok) for (auto& L : grille.cut) for (auto& q : L) yGrille = std::min(yGrille, q[1]);
                 float cap = plan.band ? plan.yBand : 1e9f;
                 FasciaFit ff;
+                ff.archEnd = S.zF + S.archF;
                 ff.guide = &B.endF; ff.lod = opt.lod; ff.size = s.get(P_INTAKE); ff.work = 0.5f + 0.5f * s.get(P_FACE); ff.plate = s.geti(P_PLATE) == 1; ff.grilleHalf = grille.ok ? grille.halfW : 0;
                 ff.yTopCentre = std::min({cap - 0.026f, yGrille - 0.030f, S.yChin + 0.50f * h});
                 ff.yTopSide = std::min({cap - 0.026f, yLamp - 0.030f, S.yChin + 0.64f * h});
@@ -890,6 +935,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 bool okF = true, okR = true;
                 auto turn = [](Part& q) { for (auto& v : q.verts) { v.pos[0] = -v.pos[0]; v.pos[2] = -v.pos[2]; v.nrm[0] = -v.nrm[0]; v.nrm[2] = -v.nrm[2]; } };
                 FasciaFit fr;
+                fr.archEnd = -S.zR + S.archR;
                 fr.guide = &B.endR; fr.lod = opt.lod; fr.size = s.get(P_DIFFUSER); fr.work = ff.work; fr.plate = s.geti(P_PLATE) <= 1;
                 fr.yTopCentre = fr.yTopSide = plan.ry1 - 0.028f; fr.yCover = plan.ry1;
                 for (const KPart& kp : B.parts) if (kp.category == KC_UNDERBODY || kp.category == KC_INTERIOR) {      // the load bed and the boot floor stand behind a cover too
@@ -1306,15 +1352,25 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
             // The body generator already samples the outer skin 3.4x more
             // coarsely at LOD3. A second 4.5 mm decimation there collapsed
             // bonnet ridges into long triangles and broke moving reflections.
-            // The painted fascia opening has a narrow return edge too.
-            if (!skin && !(opt.lod >= 3 && p.name.rfind("Bumper_", 0) == 0)) ps.push_back(&p);
+            if (!skin) ps.push_back(&p);
         }
         std::sort(ps.begin(), ps.end(), [](const Part* a, const Part* b) { return a->indices.size() > b->indices.size(); });     // the large ones first: they decide how long this takes
         static const float err[4] = {0, 0.0003f, 0.0010f, 0.0045f}, nw[4] = {0, 0.004f, 0.006f, 0.012f};
         const int l = std::min(3, opt.lod);
-        gen::parallelTasks(int(ps.size()), [&](int i) { thinOut(*ps[size_t(i)], err[l], nw[l]); });
+        gen::parallelTasks(int(ps.size()), [&](int i) {
+            Part& p = *ps[size_t(i)];
+            // Limit error on narrow painted returns. Frames, patterns and
+            // trim can follow the normal LOD schedule all the way to LOD3.
+            const bool lip = p.name == "Bumper_F_Bay" || p.name == "Bumper_R_Bay" || p.name == "Bay_Grille";
+            const int level = lip ? std::min(l, 2) : l;
+            thinOut(p, err[level], nw[level]);
+        });
         vgMark("thin");
     }
+    if (opt.runtimeBody && !opt.keepRest && !opt.recipeBase)
+        for (auto* parts : {&out.parts, &out.wheel, &out.wheelRear})
+            for (auto& p : *parts) dropDegenerates(p);
+    alignHeadlights(out);
     for (int c = 0; c < 3; ++c) { out.bmin[c] = 1e9f; out.bmax[c] = -1e9f; }
     for (auto& p : out.parts) for (auto& v : p.verts) for (int c = 0; c < 3; ++c) { out.bmin[c] = std::min(out.bmin[c], v.pos[c]); out.bmax[c] = std::max(out.bmax[c], v.pos[c]); }
     out.bmin[1] = std::min(out.bmin[1], 0.f);

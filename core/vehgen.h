@@ -73,6 +73,7 @@ struct VehicleMesh {
     float wheelRadius = 0, wheelRadiusRear = 0;
     float bmin[3], bmax[3];
     std::vector<Socket> sockets;
+    float curbMassKg = 0;              // runtime recipe estimate, independent of render detail (0 = unspecified)
     size_t triangleCount() const;
     size_t vertexCount() const;
 };
