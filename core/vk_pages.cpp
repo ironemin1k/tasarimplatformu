@@ -101,6 +101,7 @@ const Drawing* drawn(const Spec& s) {
     for (int t = 0; t < PG_PARTS; ++t) { const int v = s.geti(pageParam(t)); alt[t] = std::max(0, ownPart(v)); if (ownPart(v) >= 0 || (t == PG_LAMP && !s.lamp.empty())) keep |= 1 << t; }
     return compose(page, alt, keep).get();
 }
+int activePage(const Spec& s) { return s.drawing || !drawn(s) ? 0 : s.geti(P_PAGE); }
 uint64_t drawnMark(const Spec& s) { const Drawing* d = drawn(s); return d ? d->mark : 0; }
 const std::vector<uint8_t>& carLamp(const Spec& s) {
     if (!s.lamp.empty() && ownPart(s.geti(P_HEADLAMP)) < 0) return s.lamp;

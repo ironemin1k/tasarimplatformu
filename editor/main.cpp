@@ -8,6 +8,7 @@
 #include "renderer.h"
 #include "../core/vk_lamp.h"
 #include "../core/vk_taillamp.h"
+#include "../core/vk_pages.h"
 #include "platform.h"
 #include "fonts_embedded.h"
 #include <memory>
@@ -78,6 +79,7 @@ struct App {
     GLFWwindow* win = nullptr;
     Renderer R;
     Camera cam, camGoal;
+    bool seat = false; float seatTurn = 0, seatTilt = -0.10f, seatFov = 62;      // the picture from the driver's eye
     RenderSettings rs;
     float doorGoal = 0, hoodGoal = 0, trunkGoal = 0;
     bool turntable = false;
@@ -107,6 +109,18 @@ struct App {
     double lastLatency = 0;     // seconds from an edit to its car on screen
 };
 static App A;
+static const int kTabLamp = 7;    // "Far" is the last tab
+
+// The camera a picture is taken with: the one that goes round the car, or the driver's eyes.
+static Camera viewCamera() {
+    if (!A.seat || A.tab == kTabLamp) return A.cam;
+    Camera c = A.cam; float eye[3] = {0.36f, 1.1f, 0};
+    for (auto& k : A.mesh.sockets) if (k.name == "SKT_Camera_Driver") for (int i = 0; i < 3; ++i) eye[i] = k.pos[i];
+    c.yaw = 3.14159265f + A.seatTurn; c.pitch = -A.seatTilt; c.dist = 0.6f; c.fov = A.seatFov;
+    const float d[3] = {std::cos(c.pitch) * std::sin(c.yaw), std::sin(c.pitch), std::cos(c.pitch) * std::cos(c.yaw)};
+    for (int i = 0; i < 3; ++i) c.target[i] = eye[i] - c.dist * d[i];
+    return c;
+}
 static bool gRuntimeBody = true;    // the body is generated from its recipe at runtime (vk_bodygen); --kit: the baked kit bodies
 
 static float gExplode = 0;
@@ -225,7 +239,6 @@ static constexpr float kLeftPanelW = 424.f;
 static constexpr float kRightPanelW = 300.f;
 
 static double now() { return glfwGetTime(); }
-static const int kTabLamp = 7;    // "Far" is the last tab
 static void say(const std::string& s) { A.toast = s; A.toastT = now(); }
 
 static void pushUndo() {
@@ -294,13 +307,21 @@ static bool kitModChips(int pid) {
     const ParamInfo& pi = paramInfo(pid);
     ImGui::TextUnformatted(pi.label);
     if (pi.tip && pi.tip[0] && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", pi.tip);
-    std::vector<const char*> names(n);
-    for (int i = 0; i < n; ++i) names[i] = kitModName(*A.kit, slot, i);
+    // a car drawn as one design has parts of its own: they come first, the tables' parts after them
+    int part = -1; for (int t = 0; t < PG_PARTS; ++t) if (pageParam(t) == pid) part = t;
+    const int page = activePage(A.spec), own = part >= 0 && page ? pageAlternatives(page, part) : 0;
+    std::vector<const char*> names;
+    static std::string ownNames[8];
+    for (int i = 0; i < own; ++i) { ownNames[i] = std::string(pageNames()[page]) + (own > 1 ? " " + std::to_string(i + 1) : ""); names.push_back(ownNames[i].c_str()); }
+    for (int i = 0; i < n; ++i) names.push_back(kitModName(*A.kit, slot, i));
     if (slot == MS_HEADLAMP && !A.spec.lamp.empty()) { names.push_back("Kendi farım (atölye)"); ++n; }
-    int v = std::max(0, std::min(A.spec.geti(pid), n - 1));
-    if (pid == P_TAILLAMP && tailLampIsGenerated(A.spec.geti(pid))) v = -1;      // a generated one is picked below
-    if (chips(pi.id, names.data(), n, &v)) {
+    const int was = A.spec.geti(pid); const bool isOwn = own && ownPart(was) >= 0;
+    int v = isOwn ? std::min(ownPart(was), own - 1) : own + std::max(0, std::min(was, n - 1));
+    if (!isOwn && pid == P_TAILLAMP && tailLampIsGenerated(was)) v = -1;      // a generated one is picked below
+    if (chips(pi.id, names.data(), own + n, &v)) {
         pushUndo();
+        if (v < own) { A.spec.seti(pid, 255 - v); if (pid == P_HEADLAMP) syncDesignLamp(); changed(); return true; }
+        v -= own;
         if (pid == P_HEADLAMP) {
             if (selectHeadlamp(A.spec, v)) say("Seçilen fara yer açmak için ızgara değişti.");
             syncDesignLamp();
@@ -495,7 +516,7 @@ static void takePhoto() {
     makeDir(A.outDir);
     std::string dir = A.outDir + "/fotograflar"; makeDir(dir);
     std::vector<unsigned char> px;
-    A.R.renderToPixels(1920, 1080, A.cam, A.rs, px);
+    A.R.renderToPixels(1920, 1080, viewCamera(), A.rs, px);
     char t[64]; std::time_t tt = std::time(nullptr); std::strftime(t, sizeof(t), "%Y%m%d_%H%M%S", std::localtime(&tt));
     std::string p = dir + "/" + safeName(A.spec.name) + "_" + t + ".png";
     int len = 0;
@@ -548,6 +569,9 @@ static void imageCards(const char* id, int n, const std::vector<unsigned>& thumb
     ImGui::PopID();
 }
 
+// the name on a design's card: that of the page it was drawn on
+static const char* cardName(int cls) { const auto& p = pagesOfClass(cls); return p.empty() ? designName(cls) : pageNames()[p.front()]; }
+
 static void tabStart() {
     if (gRuntimeBody) {
         sectionTitle("Yeni tasarım", "Bir sınıf seçerek örneği aç veya aynı sınıfta farklı bir araç üret.");
@@ -572,18 +596,28 @@ static void tabStart() {
             if (ImGui::Button("Örnek")) chooseDesign(designSpec(*A.kit,A.design));
         }
     } else if (ImGui::Button("Rastgele gövde",ImVec2(-1,34*A.ui))) randomize();
+    if (gRuntimeBody) {
+        sectionTitle("Tasarımlar", "Her biri gövdesi, farı, ızgarası, tamponları ve stopuyla birlikte çizilmiş araçlar. Birini seç, sonra istediğin parçasını ve oranını değiştir.");
+        imageCards("designs", designCount(), A.thumbs, A.design, 9.f / 16.f,
+                   [](int i) { return std::string(cardName(i)); }, [](int i) { return std::string(designName(i)); },
+                   [](int i) { A.design = i; chooseDesign(designSpec(*A.kit, i)); });
+    } else {
     sectionTitle("Gövde Arketipleri", "Gerçek otomotiv oranlarıyla sıfırdan kurulmuş 9 temel arketip. Birini seç, sonra far, ızgara, tampon, spoyler ve silüetini istediğin araca dönüştür.");
     imageCards("bodies", kitBodyCount(*A.kit), A.thumbs, A.spec.geti(P_BODY), 9.f / 16.f,
                [](int i) { return std::string(kitBodyName(*A.kit, i)); }, [](int i) { return std::string(kitBodyDesc(*A.kit, i)); },
                [](int i) { A.design = -1; chooseDesign(factorySpec(*A.kit,i)); });
+    }
     if (gRuntimeBody) {
         sectionTitle("Gövde kalıbı", "Yandan görünüşü, planı, burnu, kuyruğu ve camlarıyla çizilmiş gövde. İkinci kalıbı karıştırarak kendi hattını bul; oran sürgüleri ikisinin üstünde çalışır.");
+        if (const int page = activePage(A.spec)) ImGui::TextWrapped("%s: kalıbı, farı, ızgarası, tamponları ve stopu birlikte çizilmiş bir tasarım. Başka bir kalıp seçersen gövdesi değişir, parçaları sınıfının tablolardaki parçalarına döner.", pageNames()[page]);
+        const bool drawnWas = activePage(A.spec) > 0;
         paramChips(P_FORM);
         if (A.spec.geti(P_FORM)) { paramChips(P_FORM_B); if (A.spec.geti(P_FORM_B)) paramSlider(P_FORM_MIX); }
+        if (drawnWas && !activePage(A.spec)) { leavePage(A.spec); syncDesignLamp(); changed(); }
         sectionTitle("Gövde Tipi", "Seçtiğin arketipin malzemesi ve parçaları kalır; oranlar, kapılar, bagaj ve kabin bu araç sınıfına göre yeniden kurulur.");
         const int styleWas = A.spec.geti(P_STYLE);
         paramChips(P_STYLE);
-        if (A.spec.geti(P_STYLE) != styleWas && A.spec.geti(P_FORM)) { A.spec.seti(P_FORM, 0); changed(); }      // a form brings its own style: choosing one by hand leaves the form
+        if (A.spec.geti(P_STYLE) != styleWas && A.spec.geti(P_FORM)) { leavePage(A.spec); A.spec.seti(P_FORM, 0); syncDesignLamp(); changed(); }      // a form brings its own style: choosing one by hand leaves the form
         paramChips(P_DOORS);
     }
 }
@@ -623,7 +657,7 @@ static void tabParts() {
     kitModChips(P_TAILLAMP);
     {   // generated tail lamps: a family and one of its variants (the recipe keeps one byte)
         const int k = A.spec.geti(P_TAILLAMP), first = tailLampGenFirst(), per = tailLampGenPerStyle(), ns = tailLampGenStyles();
-        const bool gen = tailLampIsGenerated(k);
+        const bool gen = tailLampIsGenerated(k) && !(activePage(A.spec) && ownPart(k) >= 0);
         int style = gen ? (k - first) / per : -1, var = gen ? (k - first) % per : 0;
         ImGui::TextUnformatted(gen ? tailLampName(k) : "Üretilen stoplar");
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Altın oranla çizilen %d aile x %d çeşit: ışık kılavuzu, 3B kanat, piksel matris...", ns, per);
@@ -797,9 +831,9 @@ static void tabAll() {
 static float gShotScroll = -1;   // screenshots: scroll the left panel
 #include "far_sekmesi.inc"
 static void syncDesignLamp() {
-    LampSpec lamp;
+    LampSpec lamp; const std::vector<uint8_t>& worn = carLamp(A.spec);
     L.tmpl = A.spec.geti(P_HEADLAMP);
-    if (L.tmpl >= lampTemplateCount() && !A.spec.lamp.empty() && loadLamp(A.spec.lamp.data(), A.spec.lamp.size(), lamp)) {
+    if (L.tmpl >= lampTemplateCount() && !worn.empty() && loadLamp(worn.data(), worn.size(), lamp)) {
         lampSet(lamp);
         L.tmpl=-1;
     } else {
@@ -961,10 +995,12 @@ static void bottomBar(float W, float H) {
     for (auto& c : cams) {
         ImGui::SameLine(0, 6 * A.ui);
         if (ImGui::Button(c.n)) {
+            A.seat = false;
             A.camGoal.yaw = c.yaw; A.camGoal.pitch = c.pitch;
             if (A.tab != kTabLamp) A.camGoal.dist = c.dist;   // the lamp keeps its own distance
         }
     }
+    if (A.tab != kTabLamp) { toggle("Sürücü", &A.seat); if (A.seat) A.turntable = false; }
     ImGui::SameLine(0, 18 * A.ui);
     if (ImGui::Button("Fotoğraf")) takePhoto();
     ImGui::End();
@@ -1156,8 +1192,9 @@ static void updateStats() {
 // On a cache miss generate the bodies once and use a shared baked donor for wheel cards.
 static void loadThumbnails(uint32_t kitKey) {
     constexpr int width = 400, bodyH = 225, wheelH = 248;
-    const int bodies = kitBodyCount(*A.kit), wheels = kitWheelCount(*A.kit);
-    const std::string file = A.outDir + (gRuntimeBody ? "/thumb-gen-v1-" : "/thumb-kit-v1-") +
+    const int bodies = gRuntimeBody ? designCount() : kitBodyCount(*A.kit), wheels = kitWheelCount(*A.kit);
+    if (gRuntimeBody) for (int i = 0; i < bodies; ++i) { const uint64_t m = drawnMark(designSpec(*A.kit, i)); kitKey = (kitKey ^ uint32_t(m ^ (m >> 32))) * 16777619u; }      // a design drawn anew gets a new picture
+    const std::string file = A.outDir + (gRuntimeBody ? "/thumb-gen-v2-" : "/thumb-kit-v1-") +
                              std::to_string(kitKey) + ".rgba";
     std::vector<uint8_t> data;
     const size_t bytes = size_t(width) * 4 * (bodyH * bodies + wheelH * wheels);
@@ -1180,10 +1217,12 @@ static void loadThumbnails(uint32_t kitKey) {
     uint8_t* ptr = data.data();
     Camera tc; tc.yaw = 0.80f; tc.pitch = 0.10f; tc.dist = 8.4f; tc.fov = 30.f; tc.target[1] = 0.62f;
     GenOptions o; o.lod = 2; o.runtimeBody = gRuntimeBody;
-    for (int i = 0; i < kitBodyCount(*A.kit); ++i) {
-        auto m = assemble(*A.kit, factorySpec(*A.kit, i), o);
-        A.thumbs.push_back(A.R.renderThumbnail(m, width, 225, tc, 0, ptr));
-        ptr += width * 225 * 4;
+    const int lanes = std::max(1, std::min(8, int(std::thread::hardware_concurrency()) - 1));
+    for (int i = 0; i < bodies; i += lanes) {      // built side by side, drawn one after the other
+        std::vector<VehicleMesh> m(size_t(std::min(lanes, bodies - i))); std::vector<std::thread> th;
+        for (size_t k = 0; k < m.size(); ++k) th.emplace_back([&, k] { m[k] = assemble(*A.kit, gRuntimeBody ? designSpec(*A.kit, i + int(k)) : factorySpec(*A.kit, i + int(k)), o); });
+        for (auto& t : th) t.join();
+        for (auto& q : m) { A.thumbs.push_back(A.R.renderThumbnail(q, width, 225, tc, 0, ptr)); ptr += width * 225 * 4; }
         glfwPollEvents();
     }
     o.runtimeBody = false;
@@ -1226,6 +1265,7 @@ int main(int argc, char** argv) {
         else if (a == "--target" && i + 3 < argc) { for (float& c : cliTarget) c = float(std::atof(argv[++i])); customCam = true; }
         else if (a == "--views" && i + 1 < argc) shotViews = argv[++i];
         else if (a == "--lights") A.rs.lightsOn = true;
+        else if (a == "--surucu") A.seat = true;      // the picture from the driver's seat
         else if (a == "--lod" && i + 1 < argc) gForceLod = std::max(0, std::min(3, std::atoi(argv[++i])));
         else if (a == "--brake") A.rs.brake = true;
         else if (a == "--reverse") A.rs.reverse = true;
@@ -1323,7 +1363,7 @@ int main(int argc, char** argv) {
     if (!noUI) loadThumbnails(kitKey);
 
     A.spec = seeded ? randomSpec(*A.kit,A.randSeed,A.design) :
-             A.design>=0 ? designSpec(*A.kit,A.design) : factorySpec(*A.kit, shotPreset >= 0 ? shotPreset : 0);
+             A.design>=0 ? designSpec(*A.kit,A.design) : gRuntimeBody && shotPreset < 0 ? designSpec(*A.kit, 14) : factorySpec(*A.kit, std::max(0, shotPreset));
     if (!vvehPath.empty()) {
         std::vector<uint8_t> vb; std::string verr;
         if (!readFile(vvehPath, vb) || !loadSpec(vb.data(), vb.size(), A.spec, &verr)) {
@@ -1343,7 +1383,7 @@ int main(int argc, char** argv) {
     A.camGoal = A.cam;
     if (shotLamp >= 0) { L.spec = lampTemplate(shotLamp); L.tmpl = shotLamp; }
     else if (shotLampSeed >= 0) L.spec = randomLamp(uint32_t(shotLampSeed));
-    else if (!A.spec.lamp.empty() && loadLamp(A.spec.lamp.data(),A.spec.lamp.size(),L.spec)) L.tmpl=-1;
+    else if (!carLamp(A.spec).empty() && loadLamp(carLamp(A.spec).data(),carLamp(A.spec).size(),L.spec)) L.tmpl=-1;
     else { L.tmpl=std::min(A.spec.geti(P_HEADLAMP), lampTemplateCount()-1); L.spec=lampTemplate(L.tmpl); }
     if (shotLampFinish >= 0) L.spec.finish = shotLampFinish;
     if (shotLampTint >= 0) L.spec.tint = shotLampTint;
@@ -1395,13 +1435,19 @@ int main(int argc, char** argv) {
         ImGui::NewFrame();
         int W, H; glfwGetFramebufferSize(A.win, &W, &H);
         if (!io.WantCaptureMouse) {
+            const bool lampView = A.tab == kTabLamp;
+            if (A.seat && A.tab != kTabLamp) {      // from the seat the drag turns the head and the wheel narrows the view
+                if (ImGui::IsMouseDragging(0)) { A.seatTurn = clampf(A.seatTurn + io.MouseDelta.x * 0.004f, -2.9f, 2.9f); A.seatTilt = clampf(A.seatTilt + io.MouseDelta.y * 0.004f, -1.2f, 1.0f); }
+                if (io.MouseWheel != 0) A.seatFov = clampf(A.seatFov * std::pow(0.93f, io.MouseWheel), 20.f, 85.f);
+                if (ImGui::IsMouseDoubleClicked(0)) { A.seatTurn = 0; A.seatTilt = -0.10f; A.seatFov = 62; }
+            } else {
             if (ImGui::IsMouseDragging(0)) { A.camGoal.yaw -= io.MouseDelta.x * 0.006f; A.camGoal.pitch = clampf(A.camGoal.pitch + io.MouseDelta.y * 0.004f, -0.05f, 1.45f); A.turntable = false; }
             if (ImGui::IsMouseDragging(1)) { A.camGoal.target[1] = clampf(A.camGoal.target[1] + io.MouseDelta.y * 0.004f, 0.1f, 2.0f); }
-            bool lampView = A.tab == kTabLamp;
             if (io.MouseWheel != 0) A.camGoal.dist = clampf(A.camGoal.dist * std::pow(0.9f, io.MouseWheel), lampView ? 0.25f : 2.2f, lampView ? 4.f : 20.f);
             if (ImGui::IsMouseDoubleClicked(0)) { if (lampView) lampCamera(false); else A.camGoal = Camera(); }
+            }
             // a click (no drag) on the car opens that region's sliders
-            if (!lampView && ImGui::IsMouseReleased(0) && io.MouseDragMaxDistanceSqr[0] < 16.f * A.ui * A.ui) {
+            if (!lampView && !A.seat && ImGui::IsMouseReleased(0) && io.MouseDragMaxDistanceSqr[0] < 16.f * A.ui * A.ui) {
                 int r = pickRegion(io.MousePos.x, io.MousePos.y, io.DisplaySize.x, io.DisplaySize.y);
                 if (r >= 0) {
                     if (r != A.region) A.dirty = true;
@@ -1528,7 +1574,7 @@ int main(int argc, char** argv) {
             A.cam.shiftX = 0.f;
         }
         ImGui::Render();
-        A.R.render(W, H, A.cam, A.rs, 0);
+        A.R.render(W, H, viewCamera(), A.rs, 0);
         if (!noUI) ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         if (!shotPath.empty() && ++frame >= shotFrames) {
             if (!noUI && frame == shotFrames) { A.statsDirty = true; A.lastEdit = -10; updateStats(); continue; }

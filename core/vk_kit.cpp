@@ -651,7 +651,12 @@ void cutCachePut(const std::vector<uint8_t>& key, CutCacheEntry&& e) {
 
 void clearAssembleCache() { std::lock_guard<std::mutex> g(g_cutMtx); g_cutCache.clear(); }
 
+static VehicleMesh assembleCar(const Kit& kit, const Spec& s, const GenOptions& opt);
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
+    if (s.geti(P_PAGE) > 0 && !s.drawing && (!opt.runtimeBody || !drawn(s))) { Spec t = s; leavePage(t); return assembleCar(kit, t, opt); }      // numbers that mean the page's own parts say nothing on another body
+    return assembleCar(kit, s, opt);
+}
+static VehicleMesh assembleCar(const Kit& kit, const Spec& s, const GenOptions& opt) {
     static const bool vgProf = std::getenv("VG_PROF") != nullptr;
     auto vgT0 = std::chrono::high_resolution_clock::now();
     auto vgMark = [&](const char* what) {

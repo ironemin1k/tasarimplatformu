@@ -19,6 +19,8 @@ const std::vector<uint8_t>& carLamp(const Spec& s);               // the lamp a 
 // what a page lets chance decide: a choice from a list, or a slider moved by up to `d` either way
 struct PageChoice { int param; std::vector<int> v; float d; };
 const std::vector<PageChoice>& pageChoices(int page);
+int activePage(const Spec& s);                                     // the page the car wears, 0: none (another body was picked, or it never had one)
+void leavePage(Spec& s);                                           // the page's own parts become the class's parts from the tables; the rest stays
 int pageFaults();                                                 // lines that could not be read so far (0 unless a page is wrong)
 const std::string& pageColours(int page);                         // which set of paints suits it
 }  // namespace vg

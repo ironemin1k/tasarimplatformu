@@ -471,6 +471,7 @@ void main() {
         float ccr = clamp(uCCR, 0.02, 1.0); ccr = pow(min(ccr * ccr * ccr * ccr + wide, 1.0), 0.25);
         // what the coat reflects at this angle and lobe width is exactly what the base loses
         vec2 b2 = texture(uLUT, vec2(nv, ccr)).rg; float Fc = (0.05 * b2.x + b2.y) * uCC;
+        Fc *= 1.0 - 0.42 * smoothstep(0.10, 0.55, Fc);      // as through a polariser: a bonnet seen flat keeps its colour under a bright sky
         vec3 cs = envAt(vP, R, ccr) * Fc * clamp(0.35 + ao, 0.0, 1.0);
         float ac = max(ccr * ccr, 0.0025);
         cs += uSunCol * uSunSpec * nl * sh * uCC * min(D_GGX(nh, ac) * (0.04 + 0.96 * fh) * 0.25 / max(max(nl, nv), 0.1), 80.0);
@@ -1078,7 +1079,7 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
     // ---- light of the three places
     struct Place { float dir[3], col[3], spec, spread, pool, floor[3], floorRough, mirror, exposure; };
     static const Place places[3] = {
-        {{0.10f, 0.985f, 0.14f}, {0.35f, 0.345f, 0.335f}, 0.f, 60.f, 7.0f, {0.056f, 0.057f, 0.060f}, 0.16f, 1.0f, 1.04f},     // studio: the softboxes do the work
+        {{0.10f, 0.985f, 0.14f}, {0.35f, 0.345f, 0.335f}, 0.f, 60.f, 7.0f, {0.056f, 0.057f, 0.060f}, 0.16f, 1.0f, 1.26f},     // studio: the softboxes do the work
         {{0.5919f, 0.4520f, 0.6673f}, {5.4f, 4.65f, 3.7f}, 1.f, 4.f, 0.f, {0.125f, 0.121f, 0.115f}, 0.46f, 0.26f, 0.80f},      // Toscana, late afternoon
         {{-0.12f, 0.96f, 0.25f}, {0.55f, 0.62f, 0.75f}, 0.4f, 22.f, 7.0f, {0.035f, 0.035f, 0.038f}, 0.20f, 0.75f, 1.35f}};    // night street
     const Place& pl = places[rs.env >= 0 && rs.env < 3 ? rs.env : 0];
