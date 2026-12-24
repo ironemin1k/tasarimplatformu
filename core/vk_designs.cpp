@@ -3,6 +3,7 @@
 #include "vehgen.h"
 #include "vk_form.h"
 #include "vk_lamp.h"
+#include "vk_pages.h"
 #include "vk_taillamp.h"
 #include <algorithm>
 #include <cstdio>
@@ -204,6 +205,38 @@ const std::vector<Family>& families() {
     };
     return F;
 }
+// ---- cars drawn as one design (vk_pages): chance only decides what the page leaves open, so every one of them holds together
+struct Swatch { float r,g,b; int finish; };
+const std::vector<Swatch>& paints(const std::string& set) {
+    static const std::vector<Swatch> modern={
+        {0.90f,0.90f,0.88f,2},{0.93f,0.93f,0.92f,0},{0.64f,0.65f,0.67f,1},{0.34f,0.36f,0.38f,1},{0.16f,0.17f,0.19f,1},{0.030f,0.032f,0.038f,1},{0.05f,0.11f,0.27f,1},{0.19f,0.31f,0.46f,1},
+        {0.04f,0.19f,0.23f,1},{0.06f,0.17f,0.12f,1},{0.29f,0.03f,0.06f,1},{0.58f,0.03f,0.04f,2},{0.30f,0.22f,0.16f,1},{0.62f,0.56f,0.47f,1},{0.42f,0.47f,0.42f,0},{0.46f,0.47f,0.48f,0}};
+    static const std::vector<Swatch> sport={
+        {0.66f,0.02f,0.02f,0},{0.93f,0.66f,0.03f,0},{0.86f,0.27f,0.03f,1},{0.45f,0.60f,0.06f,1},{0.03f,0.17f,0.60f,1},{0.26f,0.54f,0.76f,0},{0.03f,0.25f,0.13f,1},{0.92f,0.92f,0.90f,2},
+        {0.62f,0.63f,0.65f,1},{0.030f,0.032f,0.038f,1},{0.20f,0.21f,0.23f,1},{0.20f,0.06f,0.31f,1},{0.50f,0.22f,0.10f,1},{0.46f,0.47f,0.48f,0}};
+    static const std::vector<Swatch> classic={
+        {0.84f,0.79f,0.66f,0},{0.50f,0.62f,0.68f,0},{0.04f,0.15f,0.09f,0},{0.52f,0.03f,0.03f,0},{0.27f,0.03f,0.05f,1},{0.62f,0.63f,0.64f,1},{0.05f,0.10f,0.22f,1},{0.030f,0.031f,0.034f,0},{0.60f,0.53f,0.42f,0},{0.88f,0.86f,0.80f,0},{0.24f,0.30f,0.26f,1}};
+    static const std::vector<Swatch> work={
+        {0.92f,0.92f,0.91f,0},{0.45f,0.46f,0.47f,0},{0.57f,0.51f,0.39f,0},{0.27f,0.29f,0.18f,0},{0.07f,0.17f,0.13f,1},{0.09f,0.21f,0.37f,1},{0.52f,0.05f,0.04f,0},{0.74f,0.31f,0.06f,1},{0.035f,0.037f,0.042f,1},{0.62f,0.63f,0.64f,1},{0.20f,0.21f,0.23f,1}};
+    return set=="sport" ? sport : set=="classic" ? classic : set=="work" ? work : modern;
+}
+Spec randomPage(const Kit& kit, Stream& rng, uint32_t seed, int cls) {
+    const auto& pages=pagesOfClass(cls);
+    const int page=pages[rng.next()%pages.size()];
+    Spec s=factorySpec(kit,designs[cls].body);
+    pageSpec(page,s);
+    for (int t=0;t<PG_PARTS;++t) s.seti(pageParam(t),255-int(rng.next()%uint32_t(pageAlternatives(page,t))));
+    for (auto& c:pageChoices(page)) {
+        if (!c.v.empty()) s.seti(c.param,c.v[rng.next()%c.v.size()]);
+        else s.set(c.param,s.get(c.param)+rng.spread(c.d));
+    }
+    const auto& P=paints(pageColours(page));
+    const Swatch& w=P[rng.next()%P.size()];
+    const float k=1+rng.spread(0.08f);
+    s.set(P_PAINT_R,k*w.r); s.set(P_PAINT_G,k*w.g); s.set(P_PAINT_B,k*w.b); s.seti(P_FINISH,w.finish);
+    std::snprintf(s.name,sizeof(s.name),"%s-%08X",pageNames()[page],unsigned(seed));
+    return s;
+}
 } // namespace
 
 int designCount() { return int(std::size(designs)); }
@@ -212,6 +245,12 @@ Spec designSpec(const Kit& kit, int index) {
     if (index<0 || index>=designCount()) return factorySpec(kit,0);
     const auto& d=designs[index];
     Spec s=factorySpec(kit,d.body);
+    if (!pagesOfClass(index).empty()) {      // the class wears its first page, in the paint the class is known for
+        pageSpec(pagesOfClass(index).front(),s);
+        for (auto [param,value]:d.settings) if (param==P_PAINT_R || param==P_PAINT_G || param==P_PAINT_B) s.set(param,value);
+        std::snprintf(s.name,sizeof(s.name),"%s",d.name);
+        return s;
+    }
     for (auto [param,value]:d.settings) s.set(param,value);
     std::snprintf(s.name,sizeof(s.name),"%s",d.name);
     return s;
@@ -220,6 +259,7 @@ Spec designSpec(const Kit& kit, int index) {
 Spec randomSpec(const Kit& kit, uint32_t seed, int index) {
     Stream rng{seed};
     if (index<0 || index>=designCount()) index=int(rng.next()%designCount());
+    if (!pagesOfClass(index).empty()) return randomPage(kit,rng,seed,index);
     const Family& fam=families()[themes[index]];
     const Theme theme=themes[index];
     auto one=[&](const std::vector<int>& v) { return v[rng.next()%v.size()]; };

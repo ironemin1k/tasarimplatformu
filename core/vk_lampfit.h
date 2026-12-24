@@ -29,6 +29,7 @@ void splitLongEdges(std::vector<P2>& P, std::vector<std::array<int, 3>>& T, floa
 
 struct LampLayout2 { float size = 0, x = 0, y = 0, slant = 0; float grilleEdge = 0, shrink = 1, snug = 0;     float drop = 0;      // m lower than it would sit: the way out when the cut meets the bonnet's edge
     const float* box = nullptr;      // centre x and y, width, height (m), tilt (degrees): placed by hand
+    float edge = -1;                 // with a box, >= 0: hung this far below the bonnet's edge (m) instead of at the box's height
 };   // snug 0..1: tilt with the bonnet's edge and move up to it
    // sliders -1..1, grille outer edge (m)
 

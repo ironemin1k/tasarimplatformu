@@ -461,7 +461,7 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
         if (n > 3 && det > 1e-6f) tilt = lay.snug * std::max(-0.20f, std::min(0.10f, std::atan((n * xy - sx * sy) / det)));
     }
     float ang = 0.16f * lay.slant + tilt;
-    if (lay.box) ang = lay.box[4] * 0.0174532925f;
+    if (lay.box) ang = lay.box[4] * 0.0174532925f + 0.10f * lay.slant;
     m.c = std::cos(ang); m.s = std::sin(ang);
     float mn[2] = {1e9f, 1e9f}, mx[2] = {-1e9f, -1e9f};
     for (auto& L : lamp->cutInner) for (auto& p : L) {
@@ -503,7 +503,15 @@ LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, 
         }
         if (room < 0.25f) { const float up = room * (room < 0 ? 1.f : lay.snug * std::max(0.f, std::min(1.f, 1.f + std::min(0.f, lay.y)))); m.oy += up; by1 += std::max(0.f, up); }
     }
-    if (lay.box) { m.ox = lay.box[0] - 0.5f * m.kx * (mn[0] + mx[0]); m.oy = lay.box[1] - 0.5f * m.ky * (mn[1] + mx[1]); by0 = std::min(by0, lay.box[1] - 0.5f * lay.box[3]); by1 = std::max(by1, lay.box[1] + 0.5f * lay.box[3]); bx0 = std::min(bx0, lay.box[0] - 0.5f * lay.box[2] - 0.01f); }
+    if (lay.box) { m.ox = lay.box[0] + 0.05f * lay.x - 0.5f * m.kx * (mn[0] + mx[0]); m.oy = lay.box[1] + 0.06f * lay.y - 0.5f * m.ky * (mn[1] + mx[1]); by0 = std::min(by0, lay.box[1] - 0.5f * lay.box[3]); by1 = std::max(by1, lay.box[1] + 0.5f * lay.box[3]); bx0 = std::min(bx0, lay.box[0] - 0.5f * lay.box[2] - 0.01f); }
+    if (lay.box && lay.edge >= 0) {      // its upper outline follows the edge: no strip of blank paint between bonnet and lamp
+        float room = 1e9f;
+        for (auto& L : lamp->cutLines) for (auto& q : L) {
+            const float x = m.ox + m.kx * (m.c * q[0] - m.s * q[1]), y = m.oy + m.ky * (m.s * q[0] + m.c * q[1]);
+            for (int i = 0; i < 32; ++i) if (rim[i][0] <= x && x < rim[i + 1][0]) { const float t = (x - rim[i][0]) / std::max(1e-6f, rim[i + 1][0] - rim[i][0]); room = std::min(room, rim[i][1] + t * (rim[i + 1][1] - rim[i][1]) - y); }
+        }
+        if (room < 0.30f) { const float hang = lay.edge - 0.06f * std::min(0.f, lay.y); m.oy += room - hang; by0 = std::min(by0, by0 + room - hang); by1 = std::max(by1, by1 + room - hang); }
+    }
     m.oy -= lay.drop;
     m.SkinGrid::build(bay, bx0, bx1, by0, by1, 45, 33);
     auto put = [&](const std::vector<P2>& in) {
@@ -714,7 +722,7 @@ static bool cutLayer(Part& p, const std::vector<std::vector<P2>>& loops, int fac
         for (auto& q : loops[l]) {
             Vertex v{};
             if (!sample(q, v)) {
-                if (err) { char at[96]; std::snprintf(at, sizeof(at), "far sacın dışına taşıyor (x %.3f y %.3f)", double(q[0]), double(q[1])); *err = at; }
+                if (err) { char at[96]; std::snprintf(at, sizeof(at), "far sacın dışına taşıyor (%s x %.3f y %.3f)", face > 0 ? "dış" : "iç", double(q[0]), double(q[1])); *err = at; }
                 return false;
             }
             if (loopZ) (*loopZ)[l].push_back(v.pos[2]);

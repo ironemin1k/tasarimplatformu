@@ -375,7 +375,7 @@ Form mixed(const Form& a, const Form& b, double t) {
     return f;
 }
 Form formOf(const Spec& s) {
-    if (s.drawing && s.drawing->hasForm) return s.drawing->form;
+    if (const Drawing* own = drawn(s); own && own->hasForm) return own->form;
     const Form& a = forms()[size_t(s.geti(P_FORM))]; const int b = s.geti(P_FORM_B);
     return b > 0 && b < FORM_COUNT && b != s.geti(P_FORM) ? mixed(a, forms()[size_t(b)], s.get(P_FORM_MIX)) : a;
 }
@@ -400,7 +400,7 @@ Archetype archetypeOf(const Form& f, int* donor) {
 Archetype formArchetype(const Spec& s, int* donor) { return archetypeOf(formOf(s), donor); }
 
 float formArchGap(const Spec& s) {
-    if (s.drawing && s.drawing->hasForm) return float(s.drawing->form.gap);
+    if (const Drawing* own = drawn(s); own && own->hasForm) return float(own->form.gap);
     const int a = s.geti(P_FORM), b = s.geti(P_FORM_B);
     if (a <= 0 || a >= FORM_COUNT) return 0;
     const double gap = forms()[size_t(a)].gap;
@@ -411,9 +411,10 @@ void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
     const Form f = formOf(sp); const Archetype base = archetypeOf(f, nullptr);
     auto g = [&](int p) { return double(sp.get(p)); };
     d.form = true;
-    if (sp.drawing && sp.drawing->hasLampBay) for (int i = 0; i < 4; ++i) d.lamp_bay[i] = sp.drawing->lampBay[i];
-    else if (sp.drawing && sp.drawing->hasLampBox) { const double all[4] = {0.16, 0.985, 0.10, 0.955 + 0.03 * d.nose_edge}; for (int i = 0; i < 4; ++i) d.lamp_bay[i] = all[i]; }      // a lamp with a drawn place may lie anywhere on the face
-    if (sp.drawing && sp.drawing->hasGrilleBay) for (int i = 0; i < 3; ++i) d.grille_bay[i] = sp.drawing->grilleBay[i];
+    const Drawing* own = drawn(sp);
+    if (own && own->hasLampBay) for (int i = 0; i < 4; ++i) d.lamp_bay[i] = own->lampBay[i];
+    else if (own && own->hasLampBox) { const double all[4] = {0.16, 0.985, 0.10, 0.955 + 0.03 * d.nose_edge}; for (int i = 0; i < 4; ++i) d.lamp_bay[i] = all[i]; }      // a lamp with a drawn place may lie anywhere on the face
+    if (own && own->hasGrilleBay) for (int i = 0; i < 3; ++i) d.grille_bay[i] = own->grilleBay[i];
     // ---- lengthwise: the three stretches between nose, axles and tail follow their own sliders
     const double kf = d.FOH / f.FOH, kw = d.WB / f.WB, kr = d.ROH / (f.L - f.WB - f.FOH);
     auto Z = [&](double s) { return d.zF - (s < 0 ? s * kf : s < f.WB ? s * kw : d.WB + (s - f.WB) * kr); };

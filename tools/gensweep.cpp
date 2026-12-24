@@ -18,7 +18,7 @@ using namespace vg;
 static bool recipeParam(int p) {
     if (p == P_FRONT_OH || p == P_REAR_OH || p == P_WHEELBASE || p == P_WIDTH || p == P_ROOF || p == P_RIDE) return true;
     // the tail lamp's finish (trim, lens) changes no shape: left out, so the sweep draws the same cars as before it existed
-    return (p >= P_NOSE_H && p <= P_PLAN_TAPER) || (p >= P_TYRE_D && p < P_COUNT && p != P_TAIL_TRIM && p != P_TAIL_LENS);
+    return (p >= P_NOSE_H && p <= P_PLAN_TAPER) || (p >= P_TYRE_D && p < P_COUNT && p != P_TAIL_TRIM && p != P_TAIL_LENS && p != P_PAGE);
 }
 
 // Cabin and tubs that stand out of the skin: the top of the exterior as a height map (2.5 cm cells), and every

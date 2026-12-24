@@ -154,6 +154,7 @@ enum ParamId : int {
     P_SIDE_FORM, P_SIDE_DEPTH,                      // how the flanks are pressed: creases, channels, panels; and how deep
     P_FORM, P_FORM_B, P_FORM_MIX,                                         // the drawn form the body starts from (0 = proportions of the style alone)
     P_TAIL_TRIM, P_TAIL_LENS,                       // tail lamp finish: frame and tray, lens tint (0 = the lamp's own)
+    P_PAGE,                                         // the drawn car it starts from (vk_pages; 0 = none, all from the tables)
     P_COUNT,
     P_REGION_FIRST = P_NOSE_H, P_REGION_END = P_STYLE, P_REGION_COUNT = P_REGION_END - P_NOSE_H
 };
@@ -227,6 +228,11 @@ Spec factorySpec(const Kit& k, int body);
 int formCount();                                     // including 0, "none"
 const char* const* formNames();
 int formStyle(int form);                             // P_STYLE value the form is built as
+
+// The drawn cars (P_PAGE), 0 = none. pageSpec turns a recipe into the page's car; colours it leaves out stay.
+int pageCount();
+const char* const* pageNames();
+bool pageSpec(int page, Spec& s);
 
 // Runtime body catalog. Indices are zero based. A negative index selects a class by seed.
 int designCount();

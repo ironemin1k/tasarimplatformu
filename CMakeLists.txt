@@ -17,7 +17,7 @@ endif()
 # ---- vehgen: the engine-side core. Link this into your game. Its only third-party
 # code is meshoptimizer's decoders and simplifier (MIT), compiled in.
 add_library(vehgen STATIC core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp core/vk_lampfit.cpp core/vk_grille.cpp core/vk_panels.cpp core/vk_sculpt.cpp core/vk_fascia.cpp
-            core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_form.cpp core/vk_drawing.cpp core/vk_extras.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_cabin.cpp core/vk_engine.cpp core/vk_trim.cpp core/vk_spoiler.cpp core/vk_taillamp.cpp core/vk_mirror.cpp core/vk_wheel.cpp core/vk_bodygen.cpp core/vk_damage.cpp core/vk_detail.cpp
+            core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_form.cpp core/vk_drawing.cpp core/vk_pages.cpp core/vk_extras.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_cabin.cpp core/vk_engine.cpp core/vk_trim.cpp core/vk_spoiler.cpp core/vk_taillamp.cpp core/vk_mirror.cpp core/vk_wheel.cpp core/vk_bodygen.cpp core/vk_damage.cpp core/vk_detail.cpp
             third_party/meshoptimizer/vertexcodec.cpp third_party/meshoptimizer/indexcodec.cpp
             third_party/meshoptimizer/simplifier.cpp third_party/meshoptimizer/allocator.cpp)
 target_sources(vehgen PRIVATE core/vk_designs.cpp)
@@ -27,6 +27,7 @@ find_package(Threads REQUIRED)
 target_link_libraries(vehgen PUBLIC Threads::Threads)
 
 option(VG_BUILD_EDITOR "Build the editor (needs OpenGL 3.3)" ON)
+option(VG_BUILD_BATCH_SHOTS "Build toplu_cekim, renders many random cars without a window (Linux, X11)" OFF)
 option(VG_BUILD_VULKAN_SAMPLE "Build the Vulkan sample (needs Vulkan SDK)" OFF)
 
 add_executable(vgcli tools/vgcli.cpp)
@@ -36,7 +37,7 @@ target_link_libraries(vgcli vehgen)
 option(VG_BUILD_KIT_TOOLS "Build kitbuild, isect_kit, normcheck, sweep and audit" ON)
 if(VG_BUILD_KIT_TOOLS)
   file(GLOB MESHOPT_SRC third_party/meshoptimizer/*.cpp)
-  add_executable(kitbuild tools/kitbuild.cpp core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp core/vk_lampfit.cpp core/vk_grille.cpp core/vk_panels.cpp core/vk_sculpt.cpp core/vk_fascia.cpp core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_form.cpp core/vk_drawing.cpp core/vk_extras.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_cabin.cpp core/vk_engine.cpp core/vk_trim.cpp core/vk_spoiler.cpp core/vk_taillamp.cpp core/vk_mirror.cpp core/vk_wheel.cpp core/vk_bodygen.cpp core/vk_detail.cpp ${MESHOPT_SRC})
+  add_executable(kitbuild tools/kitbuild.cpp core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp core/vk_lampfit.cpp core/vk_grille.cpp core/vk_panels.cpp core/vk_sculpt.cpp core/vk_fascia.cpp core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_form.cpp core/vk_drawing.cpp core/vk_pages.cpp core/vk_extras.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_cabin.cpp core/vk_engine.cpp core/vk_trim.cpp core/vk_spoiler.cpp core/vk_taillamp.cpp core/vk_mirror.cpp core/vk_wheel.cpp core/vk_bodygen.cpp core/vk_detail.cpp ${MESHOPT_SRC})
   target_include_directories(kitbuild PRIVATE core)
   target_link_libraries(kitbuild Threads::Threads)
   add_executable(isect_kit tools/isect_kit.cpp)
@@ -129,6 +130,12 @@ if(VG_BUILD_EDITOR)
   else()
     target_link_libraries(AracStudyosu ${CMAKE_DL_LIBS} pthread)
   endif()
+endif()
+
+if(VG_BUILD_BATCH_SHOTS)
+  add_executable(toplu_cekim tools/toplu_cekim.cpp editor/renderer.cpp editor/gl_loader.cpp)
+  target_include_directories(toplu_cekim PRIVATE third_party/glcore third_party)
+  target_link_libraries(toplu_cekim vehgen X11 ${CMAKE_DL_LIBS})
 endif()
 
 if(VG_BUILD_VULKAN_SAMPLE)

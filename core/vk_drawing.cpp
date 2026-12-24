@@ -16,8 +16,10 @@
 //   relief ZONE RADIUS DEPTH WALL RUN FROM LEN MAT END x,y ...
 //   lamp FAMILY FINISH LED TINT FRIT DEPTH SWEEP CURVE   begins the headlamp; family by its id (vk_lamp.cpp)
 //   lshape ID VALUE ...  /  lline x,y ...  shape of the family, or a free outline (family serbest), metres
+//   lbezel smooth|steps|fine|upright       how its inner mask is moulded
 //   lgroup TYPE FUNC LAYOUT COUNT ROWS STYLE POD START END OFFSET SIZE ANGLE INSET
 //   lampat X Y W H TILT                    where it sits in the front view, metres and degrees
+//   lampedge GAP                           ... moved up or down until its outline is this far below the bonnet's edge (metres)
 //   lampbay U0 U1 V0 V1  /  grillebay HALF V0 V1         stretch of the face that may be cut open for them
 //   tail IN WRAP H Y TRIM LENS [across] [tall] [roundw W]  begins the tail lamp; IN share of the half width, Y height of its middle
 //   unit LENS TRAY x,y,r ...  /  disc LENS TRAY x y r
@@ -63,6 +65,7 @@ const std::map<std::string, int> kRun = {{"no", 0}, {"out", 1}, {"in", 2}, {"up"
 const std::map<std::string, int> kFunc = {{"drl", LFN_DRL}, {"low", LFN_KISA}, {"high", LFN_UZUN}, {"both", LFN_KISA_UZUN}, {"turn", LFN_SINYAL}, {"dark", LFN_YOK}};
 const std::map<std::string, int> kLayout = {{"line", LL_SIRA}, {"edge", LL_KENAR}, {"one", LL_TEK}};
 const std::map<std::string, int> kPart = {{"projector", LP_PROJEKTOR}, {"bowl", LP_CANAK}, {"cell", LP_HUCRE}, {"matrix", LP_MATRIS}, {"led", LP_LED_NOKTA}, {"crystal", LP_KRISTAL}, {"chip", LP_CIP}, {"blade", LP_BICAK}, {"strip", LP_SERIT}, {"fin", LP_KANAT}, {"ring", LP_HALKA}};
+const std::map<std::string, int> kBezel = {{"smooth", LBZ_DUZ}, {"steps", LBZ_BASAMAK}, {"fine", LBZ_INCE}, {"upright", LBZ_DIKEY}};
 const std::map<std::string, int> kFinish = {{"gunmetal", 0}, {"black", 1}, {"darkchrome", 2}, {"titan", 3}, {"carbon", 4}, {"bronze", 5}, {"white", 6}, {"body", 7}};
 const std::map<std::string, int> kLed = {{"cold", 0}, {"neutral", 1}, {"warm", 2}};
 const std::map<std::string, int> kTint = {{"clear", 0}, {"smoke", 1}, {"dark", 2}};
@@ -166,11 +169,13 @@ bool readDrawing(const std::string& text, Spec& out, std::string* err) {
                 const std::string id = l.next(); int p = 0; while (p < LS_COUNT && id != lampParamInfo(p).id) ++p;
                 if (p == LS_COUNT) throw std::runtime_error("lamp shape '" + id + "'?"); lamp.shape[p] = l.f();
             }
+            else if (k == "lbezel") lamp.bezel = word(kBezel, l.next(), "bezel");
             else if (k == "lline") lamp.points.push_back(ccw(l.points()));
             else if (k == "lgroup") {
                 LampGroup g; g.type = word(kPart, l.next(), "part"); g.func = word(kFunc, l.next(), "function"); g.layout = word(kLayout, l.next(), "layout"); g.count = int(l.n()); g.rows = int(l.n()); g.style = int(l.n()); g.pod = int(l.n());
                 g.start = l.f(); g.end = l.f(); g.offset = l.f(); g.size = l.f(); g.angle = l.f(); g.inset = l.f(); lamp.groups.push_back(g);
             }
+            else if (k == "lampedge") D->lampEdge = l.f();
             else if (k == "lampat") { D->hasLampBox = true; for (float& v : D->lampBox) v = l.f(); }
             else if (k == "lampbay") { D->hasLampBay = true; for (float& v : D->lampBay) v = l.f(); }
             else if (k == "grillebay") { D->hasGrilleBay = true; for (float& v : D->grilleBay) v = l.f(); }

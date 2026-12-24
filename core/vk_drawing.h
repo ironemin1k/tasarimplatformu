@@ -109,8 +109,10 @@ struct Drawing {
     FasciaDesign front{}, rear{};
     TailDesign tail{};
     float lampBox[5] = {};                         // centre x and y, width, height in the front view (m), tilt (degrees, outer end up)
+    float lampEdge = -1;                           // >= 0: the lamp hangs from the bonnet's edge, this far below it (m)
     float lampBay[4] = {};                         // stretch of the face the lamp may lie on: along 0 middle .. 1 corner, up 0 .. 1
     float grilleBay[3] = {};                       // half width (0..1), from, to
+    std::vector<uint8_t> lamp;                     // built-in pages: the lamp drawn on them (.vfar bytes)
     std::vector<DrawnExtra> extras;
     std::string badge, letters;                    // the maker's mark on nose and tail (vk_trim.cpp) and the name under it; empty: Valtorre's own
     int aerial = 0;                                // 0 by style, 1 rod on the wing, 2 none
@@ -118,7 +120,7 @@ struct Drawing {
 };
 // Reads a drawing over `out` (numbers of the recipe the text names are set, the rest stays). False: `err` holds the line that is wrong.
 bool readDrawing(const std::string& text, Spec& out, std::string* err = nullptr);
-inline const Drawing* drawn(const Spec& s) { return s.drawing.get(); }
-inline uint64_t drawnMark(const Spec& s) { return s.drawing ? s.drawing->mark : 0; }
+const Drawing* drawn(const Spec& s);              // the car's own drawing, else that of its page (vk_pages); null: all from the numbers
+uint64_t drawnMark(const Spec& s);
 
 }  // namespace vg

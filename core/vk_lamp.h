@@ -34,6 +34,7 @@ enum LampPartType : int {
 enum LampFunc : int { LFN_DRL, LFN_KISA, LFN_UZUN, LFN_KISA_UZUN, LFN_SINYAL, LFN_YOK, LFN_COUNT };
 enum LampLayout : int { LL_SIRA, LL_KENAR, LL_TEK, LL_COUNT };
 enum LampFinish : int { LFI_GUNMETAL, LFI_SIYAH, LFI_KOYU_KROM, LFI_TITANYUM, LFI_KARBON, LFI_BRONZ, LFI_SEDEF, LFI_GOVDE, LFI_COUNT };
+enum LampBezel : int { LBZ_DUZ, LBZ_BASAMAK, LBZ_INCE, LBZ_DIKEY, LBZ_COUNT };      // the inner mask: smooth, stepped, finely ribbed, upright ribs
 enum LampTint : int { LTN_SEFFAF, LTN_FUME, LTN_KOYU_FUME, LTN_COUNT };      // the outer lens
 enum LampLed : int { LLED_SOGUK, LLED_NOTR, LLED_SICAK, LLED_COUNT };
 
@@ -59,6 +60,7 @@ struct LampSpec {
     float depth = 0.18f;                   // housing depth (m)
     float frit = 0.005f;                   // black print at the lens edge (m)
     int finish = LFI_GUNMETAL, led = LLED_NOTR;
+    int bezel = LBZ_DUZ;                   // stored with the finish byte (upper four bits)
     int tint = LTN_SEFFAF;                 // stored with the led byte (upper four bits), so older .vfar files read clear
     std::vector<LampGroup> groups;
     uint32_t seed = 0;
@@ -80,6 +82,7 @@ const char* lampLayoutName(int l);
 const char* lampFinishName(int f);
 const char* lampLedName(int l);
 const char* lampTintName(int t);
+const char* lampBezelName(int t);
 int lampStyleCount(int t);
 const char* lampStyleName(int t, int s);
 void lampSizeRange(int t, float* lo, float* hi);

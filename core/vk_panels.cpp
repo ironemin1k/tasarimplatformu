@@ -294,7 +294,10 @@ SeamPlan planSeams(const PanelSeams& s, const std::vector<std::vector<std::array
     P.yBand = std::min(yLow - 0.030f, s.yChin + 0.62f * (s.yNose - s.yChin));
     if (yFront <= 0 && P.yBand < s.yChin + 0.15f) P.band = false;      // no room below the grille for a bar of its own
     // ---- rear: from the arch up to just below the lamps and the boot opening, then straight across the tail
-    if (yFront > 0) P.band = true, P.yBand = std::max(s.yChin + 0.06f, std::min(yFront, yhi > ylo ? ylo - 0.012f : 1e9f));
+    if (yFront > 0) {      // a drawn seam may run into the lamp's opening: cover, lamp and fender then meet at the lamp, as on a car of today
+        P.band = true; P.yBand = std::max(s.yChin + 0.06f, yFront);
+        if (yhi > ylo && P.yBand > ylo - 0.012f) P.yBand = std::min(yhi - 0.30f * (yhi - ylo), std::max(P.yBand, ylo + 0.16f * (yhi - ylo)));
+    }
     P.ry1 = yRear > 0 ? std::min(yRear, s.yTail - 0.010f) : std::min(s.yTail - 0.022f, s.yTrunk - 0.030f);
     // Continue the shut line along the quarter panel rather than cutting
     // diagonally through the bumper shelf on a tall van or pickup.

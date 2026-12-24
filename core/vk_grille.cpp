@@ -445,7 +445,8 @@ void op::openingParts(const GrilleMount& m, int matBase, const char* const names
         if (k == 2 && !floorAt.empty()) for (auto& r : slats) for (size_t i = r.first; i < r.second; ++i) {      // over a curved corner the floor's straight edges can come up to the slats: they stay in front
             auto& v = p.verts[i]; const int cx = int(std::floor(v.pos[0] / 0.02f)), cy = int(std::floor(v.pos[1] / 0.02f)); float top = -1e9f;
             for (int a = -1; a <= 1; ++a) for (int b = -1; b <= 1; ++b) { auto it = floorAt.find({cx + a, cy + b}); if (it != floorAt.end()) for (float z : it->second) top = std::max(top, z); }
-            if (top > -1e8f) v.pos[2] = std::max(v.pos[2], top + 0.003f);
+            // ... but never out through the skin: on a corner that falls away steeply the floor of the next cell lies far ahead
+            if (top > -1e8f) v.pos[2] = std::max(v.pos[2], std::min(top + 0.003f, m.skinGrid.skin(v.pos[0], v.pos[1]) - 0.0035f));
         }
         out.push_back(std::move(p));
     }

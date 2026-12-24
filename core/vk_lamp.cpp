@@ -115,6 +115,8 @@ static const char* kFinishName[LFI_COUNT] = {"Tabanca metali", "Parlak siyah", "
 const char* lampFinishName(int f) { return (f >= 0 && f < LFI_COUNT) ? kFinishName[f] : "?"; }
 static const char* kLedName[LLED_COUNT] = {"Soğuk beyaz", "Nötr beyaz", "Sıcak beyaz"};
 const char* lampLedName(int l) { return (l >= 0 && l < LLED_COUNT) ? kLedName[l] : "?"; }
+static const char* kBezelName[LBZ_COUNT] = {"Düz kalıp", "Basamaklı", "İnce çizgili", "Dikey çizgili"};
+const char* lampBezelName(int t) { return (t >= 0 && t < LBZ_COUNT) ? kBezelName[t] : "?"; }
 static const char* kTintName[LTN_COUNT] = {"Şeffaf", "Füme", "Koyu füme"};
 const char* lampTintName(int t) { return (t >= 0 && t < LTN_COUNT) ? kTintName[t] : "?"; }
 
@@ -937,7 +939,7 @@ void cdtFill(const Loop& loop, double h, std::vector<D2>& pts, std::vector<std::
 
 // ---------------------------------------------------------------- materials
 enum LM : int { M_HOUSING, M_REFLECTOR, M_SHROUD, M_CHROME, M_BLACK, M_FRIT, M_GLASS, M_GLASS_PROJ, M_GLASS_CRYSTAL,
-                M_DRL, M_LOW, M_HIGH, M_TURN, M_PAINT, M_LINER, M_BEZEL, M_COUNT };
+                M_DRL, M_LOW, M_HIGH, M_TURN, M_PAINT, M_LINER, M_BEZEL, M_OPTIC, M_COUNT };
 
 std::vector<Material> lampMaterials(const LampSpec& s) {
     auto mk = [](const char* n, float r, float g, float b, float met, float rough, float cc = 0, float opac = 1, uint32_t flags = 0, int role = R_NONE) {
@@ -949,6 +951,7 @@ std::vector<Material> lampMaterials(const LampSpec& s) {
     M[M_HOUSING] = mk("Lamp_Housing", 0.012f, 0.012f, 0.013f, 0, 0.55f);
     M[M_REFLECTOR] = mk("Lamp_Reflector", 0.92f, 0.92f, 0.93f, 1, 0.04f);
     M[M_SHROUD] = mk("Lamp_Shroud", 0.55f, 0.56f, 0.58f, 1, 0.22f);
+    M[M_OPTIC] = mk("Lamp_Optic", 0.34f, 0.35f, 0.38f, 1, 0.07f);      // the inside of a projector: seen through its lens it is a dark well, not a mirror
     M[M_CHROME] = mk("Lamp_Chrome", 0.90f, 0.90f, 0.92f, 1, 0.06f);
     M[M_BLACK] = mk("Lamp_Black", 0.006f, 0.006f, 0.007f, 0, 0.25f, 0.6f);
     M[M_FRIT] = mk("Lamp_Frit", 0.004f, 0.004f, 0.005f, 0, 0.08f, 1.0f);
@@ -965,7 +968,7 @@ std::vector<Material> lampMaterials(const LampSpec& s) {
     lamp(M_LOW, "Lamp_Low", MF_LIGHT_HEAD, 1.0f, 0.95f, 0.86f, 0.7f);
     lamp(M_HIGH, "Lamp_High", MF_LIGHT_HEAD, 0.92f, 0.95f, 1.0f, 0.7f);
     lamp(M_TURN, "Lamp_Turn_Front", MF_LIGHT_INDICATOR, 1.0f, 0.42f, 0.04f, 0.5f);
-    M[M_TURN].base[0] = 0.55f; M[M_TURN].base[1] = 0.42f; M[M_TURN].base[2] = 0.25f;
+    M[M_TURN].base[0] = 0.60f; M[M_TURN].base[1] = 0.56f; M[M_TURN].base[2] = 0.50f;      // off, a light guide of today looks milky; only the light is amber
     // the bowl and the projector's lens carry the light of the bulb they surround
     auto lit = [&](int i, float r, float g, float b, float k) { M[i].flags |= MF_EMISSIVE | MF_LIGHT_HEAD; M[i].emissive[0] = r; M[i].emissive[1] = g; M[i].emissive[2] = b; M[i].emissiveStrength = k; };
     lit(M_REFLECTOR, li == 2 ? 1.0f : 0.96f, li == 2 ? 0.86f : 0.95f, li == 2 ? 0.66f : 0.98f, 0.42f);
@@ -976,8 +979,8 @@ std::vector<Material> lampMaterials(const LampSpec& s) {
     // (vacuum-metallised plastic is bright and satin, so it catches the studio's light behind the lens instead of reading as a hole)
     // carbon wears the woven pattern (vk_detail), body colour takes the car's paint, bronze is dark anodised (a light copper reads as bare card in a lamp), pearl is a white
     // ceramic-like coat as some lamps have round the projector
-    static const float bez[LFI_COUNT][5] = {{0.52f, 0.53f, 0.55f, 0.55f, 0.28f}, {0.012f, 0.012f, 0.013f, 0, 0.08f},
-                                            {0.66f, 0.66f, 0.68f, 0.92f, 0.12f}, {0.62f, 0.58f, 0.51f, 0.45f, 0.30f},
+    static const float bez[LFI_COUNT][5] = {{0.155f, 0.160f, 0.170f, 0.75f, 0.34f}, {0.010f, 0.010f, 0.011f, 0, 0.16f},
+                                            {0.36f, 0.365f, 0.38f, 1.0f, 0.17f}, {0.40f, 0.375f, 0.335f, 0.90f, 0.30f},
                                             {0.030f, 0.031f, 0.034f, 0.25f, 0.30f}, {0.20f, 0.135f, 0.080f, 0.82f, 0.30f},
                                             {0.80f, 0.79f, 0.76f, 0.10f, 0.18f}, {0.3f, 0.3f, 0.3f, 0.5f, 0.3f}};
     int fi = std::max(0, std::min(LFI_COUNT - 1, s.finish));
@@ -1277,7 +1280,8 @@ struct Builder {
     // stand in front of it sit on it. The openings follow the parts themselves (every triangle that reaches within
     // 1.2 mm of the sheet or behind it is kept 3 mm clear), so the sheet cannot touch any of them.
     void mask(Mesh& M) {
-        const double h = 0.0018, margin = 0.0030, wall = 0.005;
+        const double h = 0.0018, margin = 0.0030, wall = 0.007;
+        const double dEdge = 0.0185, near = 0.0178;      // the sheet's highest place behind the lens; whatever reaches deeper than `near` gets an opening
         const double dB = std::max(0.030, std::min(0.052, 0.22 * depth));
         for (const Pod& pod : pods) {
             Loop outer = offsetLoop(pod.loop, -0.0090);
@@ -1290,12 +1294,12 @@ struct Builder {
             y0 -= 2 * h; z0 -= 2 * h; y1 += 2 * h; z1 += 2 * h;
             const int nx = int(std::ceil((y1 - y0) / h)) + 1, ny = int(std::ceil((z1 - z0) / h)) + 1;
             if (size_t(nx) * size_t(ny) > 600000) continue;
-            auto plane = [&](double y, double z) { return faceX(y, z) - dB; };
+            auto level = [&](double y, double z) { return faceX(y, z) - near; };
             // obstacles: grid nodes under any part triangle that reaches the sheet
             std::vector<char> obs(size_t(nx) * ny, 0);
             for (auto& pc : pieces) for (auto& t : pc.mesh.t) {
                 const D3 a = pc.mesh.v[t[0]], b = pc.mesh.v[t[1]], c = pc.mesh.v[t[2]];
-                if (a.x > plane(a.y, a.z) + 0.0012 && b.x > plane(b.y, b.z) + 0.0012 && c.x > plane(c.y, c.z) + 0.0012) continue;
+                if (a.x > level(a.y, a.z) && b.x > level(b.y, b.z) && c.x > level(c.y, c.z)) continue;
                 const double ty0 = std::min({a.y, b.y, c.y}) - h, ty1 = std::max({a.y, b.y, c.y}) + h, tz0 = std::min({a.z, b.z, c.z}) - h, tz1 = std::max({a.z, b.z, c.z}) + h;
                 const int i0 = std::max(0, int((ty0 - y0) / h)), i1 = std::min(nx - 1, int((ty1 - y0) / h) + 1), j0 = std::max(0, int((tz0 - z0) / h)), j1 = std::min(ny - 1, int((tz1 - z0) / h) + 1);
                 const D2 A{a.y, a.z}, B2{b.y, b.z}, C{c.y, c.z};
@@ -1328,6 +1332,8 @@ struct Builder {
             };
             for (int i = 0; i < nx; ++i) { for (int j = 0; j < ny; ++j) col[j] = obs[size_t(j) * nx + i] ? 0 : INF; dt1(ny); for (int j = 0; j < ny; ++j) d2[size_t(j) * nx + i] = out[j]; }
             for (int j = 0; j < ny; ++j) { for (int i = 0; i < nx; ++i) col[i] = d2[size_t(j) * nx + i]; dt1(nx); for (int i = 0; i < nx; ++i) d2[size_t(j) * nx + i] = out[i]; }
+            // the same for the outline, all the way in: how far a place is from the lamp's wall shapes the sheet
+            std::vector<double> e2(size_t(nx) * ny);
             // field: inside the outline and clear of the parts. The distance to the outline is exact within two grid steps of
             // it (segments raster their own neighbourhood); further in, any value over two steps gives the same contour.
             std::vector<double> dOut(size_t(nx) * ny, 1e9);
@@ -1350,6 +1356,28 @@ struct Builder {
                     }
                 }
             }
+            for (int i = 0; i < nx; ++i) { for (int j = 0; j < ny; ++j) col[j] = inO[size_t(j) * nx + i] ? INF : 0; dt1(ny); for (int j = 0; j < ny; ++j) e2[size_t(j) * nx + i] = out[j]; }
+            for (int j = 0; j < ny; ++j) { for (int i = 0; i < nx; ++i) col[i] = e2[size_t(j) * nx + i]; dt1(nx); for (int i = 0; i < nx; ++i) e2[size_t(j) * nx + i] = out[i]; }
+            // The sheet is a moulding, not a plate: it falls from the lamp's wall into a well, stands up in a collar round
+            // every part, and may be stepped like a louvre (spec.bezel). Real lamps get their depth from exactly this.
+            auto grid = [&](const std::vector<double>& A, double y, double z) {
+                const double fx = std::max(0.0, std::min(nx - 1.001, (y - y0) / h)), fy = std::max(0.0, std::min(ny - 1.001, (z - z0) / h));
+                const int i = int(fx), j = int(fy); const double u = fx - i, v = fy - j;
+                auto q = [&](int a, int b) { return std::sqrt(std::min(A[size_t(b) * nx + a], 1e8)) * h; };
+                return (1 - u) * (1 - v) * q(i, j) + u * (1 - v) * q(i + 1, j) + u * v * q(i + 1, j + 1) + (1 - u) * v * q(i, j + 1);
+            };
+            auto soft = [](double t) { t = std::max(0.0, std::min(1.0, t)); return t * t * (3 - 2 * t); };
+            const int look = std::max(0, std::min(LBZ_COUNT - 1, spec.bezel));
+            const double pitch = look == LBZ_INCE ? 0.0042 : look == LBZ_DIKEY ? 0.0085 : 0.0072, amp = look == LBZ_INCE ? 0.0016 : look == LBZ_DIKEY ? 0.0030 : 0.0034;
+            const double run = std::min(0.020, 0.30 * std::min(y1 - y0, z1 - z0));
+            auto plane = [&](double y, double z) {
+                const double eo = std::max(0.0, grid(e2, y, z)), ep = std::max(0.0, grid(d2, y, z) - margin - h);
+                double d = dEdge + (dB - dEdge) * soft(eo / run);
+                const double free = soft((std::min(eo, ep) - 0.003) / 0.007);
+                if (look != LBZ_DUZ) { const double t = (look == LBZ_DIKEY ? y - y0 : z1 - z) / pitch, f = t - std::floor(t); d -= amp * free * f; }      // each step runs out towards the lens and drops back
+                d -= std::min(0.010, 0.6 * (d - dEdge)) * (1 - soft(ep / 0.0085));
+                return faceX(y, z) - std::max(dEdge, d);
+            };
             std::vector<double> F(size_t(nx) * ny);
             for (int j = 0; j < ny; ++j) for (int i = 0; i < nx; ++i) {
                 const size_t q = size_t(j) * nx + i;
@@ -1426,10 +1454,21 @@ struct Builder {
             // triangulate: all loops as constraints, plus an even lattice inside so the sheet follows the lens curve
             std::vector<gen::V2> pts; std::vector<std::array<int, 2>> E;
             for (auto& L : loops) { const int b = int(pts.size()); for (size_t k = 0; k < L.size(); ++k) { pts.push_back({L[k].a, L[k].b}); E.push_back({b + int(k), b + int((k + 1) % L.size())}); } }
-            const size_t nb = pts.size(); const double hs = 0.011;
-            int row = 0;
-            for (double z = z0 + hs * 0.5; z < z1; z += 0.866 * hs, ++row)
-                for (double y = y0 + (row % 2 ? 0.5 * hs : 0.0); y < y1; y += hs) if (Fat(y, z) > 0.45 * hs) pts.push_back({y, z});
+            const size_t nb = pts.size(); const double hs = 0.0055;
+            if (look == LBZ_DUZ) {
+                int row = 0;
+                for (double z = z0 + hs * 0.5; z < z1; z += 0.866 * hs, ++row)
+                    for (double y = y0 + (row % 2 ? 0.5 * hs : 0.0); y < y1; y += hs) if (Fat(y, z) > 0.45 * hs) pts.push_back({y, z});
+            } else {      // rows along the steps: one on each side of every edge, so it stays sharp
+                const bool up = look == LBZ_DIKEY; const double L0 = up ? y0 : z0, L1 = up ? y1 : z1, A0 = up ? z0 : y0, A1 = up ? z1 : y1, eps = 0.00045;
+                int row = 0;
+                for (int k = 0; k * pitch < L1 - L0 + pitch; ++k) for (double f : {eps, 0.5 * pitch, pitch - eps}) {
+                    const double c = up ? y0 + k * pitch + f : z1 - k * pitch - f; ++row;
+                    if (look == LBZ_INCE && f > eps && f < pitch - eps) continue;
+                    if (c <= L0 || c >= L1) continue;
+                    for (double a = A0 + (row % 2 ? 0.5 * hs : 0.0); a < A1; a += hs) { const double y = up ? c : a, z = up ? a : c; if (Fat(y, z) > 0.0016) pts.push_back({y, z}); }
+                }
+            }
             const gen::CdtResult R = gen::cdt(pts, E, 1e-9);
             auto insideAll = [&](D2 p) { int c = 0; for (auto& L : loops) { bool in = false; for (size_t k = 0, n = L.size(); k < n; ++k) { const D2 a = L[k], b = L[(k + 1) % n]; if ((a.b > p.b) != (b.b > p.b) && p.a < (b.a - a.a) * (p.b - a.b) / (b.b - a.b) + a.a) in = !in; } c += in; } return c % 2 == 1; };
             Mesh S; std::vector<int> id(R.verts.size(), -1);
@@ -1527,7 +1566,7 @@ struct Builder {
             double rl = 0.026 * k, rb = R;
             std::vector<D2> prof;
             for (int j = 0; j <= 12; ++j) prof.push_back({-0.055 * k + 0.050 * k * std::pow(j / 12.0, 0.55), j ? rb * std::sqrt(j / 12.0) : 0.0});
-            out.push_back({"Headlamp_Reflectors_L", lathe(shellProfile(prof), c, 56, M_REFLECTOR)});
+            out.push_back({"Headlamp_Reflectors_L", lathe(shellProfile(prof), c, 56, M_OPTIC)});
             std::vector<D2> sh;
             if (stil == 1) sh = {{-0.004 * k, rb + 0.0012}, {0.0138 * k, rl + 0.0022 * k}, {0.0136 * k, rl + 0.0010}, {-0.004 * k, rb - 0.0005}};
             else sh = {{-0.004 * k, rb + 0.0015}, {0.0, rb + 0.0015}, {0.004 * k, rl + 0.0045 * k}, {0.012 * k, rl + 0.0040 * k}, {0.014 * k, rl + 0.0022 * k},
@@ -2482,7 +2521,7 @@ std::vector<uint8_t> saveLamp(const LampSpec& s) {
     w.u8(uint8_t(n));
     for (int i = 0; i < n; ++i) { w.u8(uint8_t(ps[i])); w.f32(s.shape[ps[i]]); }
     w.f32(s.scale); w.f32(s.sweep); w.f32(s.vcurv); w.f32(s.depth); w.f32(s.frit);
-    w.u8(uint8_t(s.finish)); w.u8(uint8_t((s.led & 15) | ((s.tint & 15) << 4))); w.u32(s.seed);
+    w.u8(uint8_t((s.finish & 15) | ((s.bezel & 15) << 4))); w.u8(uint8_t((s.led & 15) | ((s.tint & 15) << 4))); w.u32(s.seed);
     w.u8(uint8_t(s.family == LF_SERBEST ? s.points.size() : 0));
     if (s.family == LF_SERBEST)
         for (auto& L : s.points) { w.u16(uint16_t(L.size())); for (auto& p : L) { w.f32(p[0]); w.f32(p[1]); } }
@@ -2509,8 +2548,8 @@ bool loadLamp(const uint8_t* data, size_t size, LampSpec& out, std::string* err)
     int n = r.u8();
     for (int i = 0; i < n; ++i) { int p = r.u8(); float v = r.f32(); if (p < LS_COUNT) s.shape[p] = v; }
     s.scale = r.f32(); s.sweep = r.f32(); s.vcurv = r.f32(); s.depth = r.f32(); s.frit = r.f32();
-    s.finish = r.u8(); { const int b = r.u8(); s.led = b & 15; s.tint = b >> 4; } s.seed = r.u32();
-    if (s.finish >= LFI_COUNT) s.finish = LFI_GUNMETAL; if (s.led >= LLED_COUNT) s.led = LLED_NOTR; if (s.tint >= LTN_COUNT) s.tint = LTN_SEFFAF;
+    { const int b = r.u8(); s.finish = b & 15; s.bezel = b >> 4; } { const int b = r.u8(); s.led = b & 15; s.tint = b >> 4; } s.seed = r.u32();
+    if (s.finish >= LFI_COUNT) s.finish = LFI_GUNMETAL; if (s.bezel >= LBZ_COUNT) s.bezel = LBZ_DUZ; if (s.led >= LLED_COUNT) s.led = LLED_NOTR; if (s.tint >= LTN_COUNT) s.tint = LTN_SEFFAF;
     int np = r.u8();
     for (int k = 0; k < np; ++k) { int c = r.u16(); std::vector<P2> L; for (int i = 0; i < c; ++i) { float a = r.f32(), b = r.f32(); L.push_back({a, b}); } s.points.push_back(L); }
     if (s.family == LF_SERBEST && s.points.empty()) lampDefaultShape(s, LF_SERBEST);

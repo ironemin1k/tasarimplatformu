@@ -8,7 +8,7 @@
 namespace vg {
 constexpr int FORM_COUNT = 23;      // with 0, "none"
 // The car has drawn lines: its own, or a form from the table.
-inline bool hasForm(const Spec& s) { return (s.drawing && s.drawing->hasForm) || (s.geti(P_FORM) > 0 && s.geti(P_FORM) < FORM_COUNT); }
+inline bool hasForm(const Spec& s) { return (drawn(s) && drawn(s)->hasForm) || (s.geti(P_FORM) > 0 && s.geti(P_FORM) < FORM_COUNT); }
 
 // The archetype the solver starts from for the recipe's form (P_FORM > 0), mixed with its second form. `donor`: kit body whose ride travel applies.
 gen::Archetype formArchetype(const Spec& s, int* donor);

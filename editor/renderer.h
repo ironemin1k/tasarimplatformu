@@ -44,6 +44,7 @@ public:
     // small render into a texture (for UI preset cards); returns GL texture id
     unsigned renderThumbnail(const vg::VehicleMesh& m, int w, int h, const Camera& cam, int env, unsigned char* pixels = nullptr);
     void setEnv(int env);
+    void setFrames(int n) { frames_ = n > 0 ? n : frames_; }   // frames a still picture is averaged over (batch renders: fewer)
     double gpuMs() const { return gpuN_ ? gpuSum_ / gpuN_ : 0; }   // mean GPU time of the frames really drawn since the last reset
     void resetGpuMs() { gpuSum_ = 0; gpuN_ = 0; }
     float vehicleLength() const { return bmax_[2] - bmin_[2]; }

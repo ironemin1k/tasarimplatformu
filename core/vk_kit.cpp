@@ -13,6 +13,7 @@
 #include "vk_shape.h"
 #include "vk_kit_internal.h"
 #include "vk_drawing.h"
+#include "vk_pages.h"
 #include "vk_extras.h"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
 #include <future>
@@ -666,7 +667,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
     // the first use of a lamp costs as much as the body: it is made at the same time
     std::string lampErr;
     std::future<std::shared_ptr<const LampBuild>> lampJob;
-    if (opt.runtimeBody && !opt.recipeBase) lampJob = std::async(std::launch::async, [&] { return lampForCar(s.geti(P_HEADLAMP), s.lamp, opt.lod, &lampErr); });
+    if (opt.runtimeBody && !opt.recipeBase) lampJob = std::async(std::launch::async, [&] { return lampForCar(s.geti(P_HEADLAMP), carLamp(s), opt.lod, &lampErr); });
     if (opt.runtimeBody) {
         if (opt.recipeBase) {
             // what the bend field has no term for (style, tyres, box, fenders...) has to be generated even during a drag
@@ -803,8 +804,8 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         ll.size = s.get(P_HEAD_SIZE); ll.x = s.get(P_HEAD_X); ll.y = s.get(P_HEAD_Y); ll.slant = s.get(P_HEAD_SLANT);
         if (grille.ok && !(own && own->hasLampBox)) ll.grilleEdge = grille.halfW;
         ll.snug = B.seams.noseEdge;
-        if (own && own->hasLampBox) ll.box = own->lampBox;
-        auto lb = lampJob.valid() ? lampJob.get() : lampForCar(s.geti(P_HEADLAMP), s.lamp, opt.lod, &lampErr);
+        if (own && own->hasLampBox) { ll.box = own->lampBox; ll.edge = own->lampEdge; }
+        auto lb = lampJob.valid() ? lampJob.get() : lampForCar(s.geti(P_HEADLAMP), carLamp(s), opt.lod, &lampErr);
         if (opt.lampError && opt.lampError->empty()) *opt.lampError = lampErr;
         lamp = mountLamp(std::move(lb), B.bays[BAY_HEADLAMP], ll);
         if (lamp.ok) out.materials.insert(out.materials.end(), lamp.build->mesh.materials.begin(), lamp.build->mesh.materials.end());
@@ -865,7 +866,7 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         key.push_back(uint8_t(B.genKey ? 255 : &B - kit.bodies.data())); key.push_back(uint8_t(opt.lod));
         key.insert(key.end(), (const uint8_t*)&B.genKey, (const uint8_t*)&B.genKey + sizeof(B.genKey));
         for (int q : {P_HEADLAMP, P_HEAD_SIZE, P_HEAD_X, P_HEAD_Y, P_HEAD_SLANT, P_GRILLE, P_GRILLE_W, P_GRILLE_H, P_GRILLE_Y, P_BUMPER_F, P_BUMPER_R, P_BUMPER_KIND, P_INTAKE, P_DIFFUSER, P_PLATE}) key.push_back(s.q[q]);
-        key.insert(key.end(), s.lamp.begin(), s.lamp.end());
+        { const auto& l = carLamp(s); key.insert(key.end(), l.begin(), l.end()); }
         { const uint64_t mark = drawnMark(s); key.insert(key.end(), (const uint8_t*)&mark, (const uint8_t*)&mark + sizeof(mark)); }
         CutCacheEntry& e = cutE;
         if (cutCacheGet(key, e)) {
