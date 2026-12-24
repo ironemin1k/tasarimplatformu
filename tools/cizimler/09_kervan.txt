@@ -1,24 +1,24 @@
 #! Kervan | 9
 # ---- body
 form 13
-f noseEdge 0.95 W 1.92
-curve shoulder -0.905,0.9098 -0.725,0.9593 -0.545,0.9998 0,1.09 0.6,1.105 1.5,1.11 2.6,1.11 3.999,1.11
+f noseEdge 0.95 W 1.96 H 1.93 L 4.96 FOH 0.96 cowl -0.13 hdr 0.93 rhdr 3.62 wsBow 0.044 tumble 9 peak 0.05 kHdr 0.14 roofArc 0.03 swage 0.5
+curve shoulder -0.96,0.96 -0.7,1.03 -0.42,1.098 -0.1,1.142 0.5,1.166 1.5,1.176 2.6,1.18 4,1.18
 curve valley -0.905,-0.014 -0.585,-0.0049 1,0 6,0
-curve plan -0.565,0.052 -0.32,0.0326 -0.1,0.018 0.4,0.004 1.2,0 2.6,0 3.4,0.012
+curve plan -0.565,0.05 -0.32,0.0315 -0.1,0.018 0.4,0.004 1.2,0 2.6,0 3.4,0.012
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set cabin 4 wheel 3 mirror 5 paint_r 0.72 paint_g 0.73 paint_b 0.74 finish 1
+set side_form 4 side_depth 0.0 hood_line 0.3 cabin 4 wheel 3 mirror 5 paint_r 0.72 paint_g 0.73 paint_b 0.74 finish 1
 # ---- first design
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
 lshape yumusaklik 0.0095
 lbezel steps
-lline -0.204,-0.0144 -0.1428,-0.0624 0.153,-0.0624 0.2142,0.0216 0.1918,0.066 -0.206,0.0432
-lgroup projector low line 2 1 0 0 0.20 0.56 -0.2 0.0235 0 0.013
-lgroup strip drl edge 1 1 0 0 0.53 0.985 0 0.0053 0 0.0125
-lgroup strip turn line 1 1 0 0 0.66 0.92 -0.3 0.0043 0 0.013
-lampat 0.6137 0.8398 0.4426 0.2095 10
+lline -0.212,-0.0156 -0.1484,-0.0676 0.159,-0.0676 0.2226,0.0234 0.1993,0.0715 -0.2141,0.0468
+lgroup projector low line 2 1 0 0 0.20 0.56 -0.2 0.0244 0 0.013
+lgroup strip drl edge 1 1 0 0 0.53 0.985 0 0.0055 0 0.0125
+lgroup strip turn line 1 1 0 0 0.66 0.92 -0.3 0.0045 0 0.013
+lampat 0.6204 0.89 0.4591 0.2224 10
 lampedge 0.004
-grille 0.42 0.175 0.7 horiz bright 0.011 0.034 0.01 dark 0.07
-mouth 0.13 -0.96,-1 0.96,-1 1,-0.4 0.82,1 -0.82,1 -1,-0.4
+grille 0.44 0.215 0.775 horiz gloss 0.012 0.036 0.011 dark 0.07
+mouth 0.13 -0.8,-1 0.8,-1 1,0.45 0.94,1 -0.94,1 -1,0.45
 grillebay 0.62 0.15 0.945
 front 1 rubber 0.80 2 0.010 0.006
 seam 0.8
@@ -36,22 +36,22 @@ alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
 lshape yumusaklik 0.0095
 lbezel smooth
-lline -0.165,-0.0667 0.15,-0.0713 0.19,-0.0023 0.172,0.069 -0.172,0.0667
-lgroup projector low line 2 1 1 0 0.20 0.62 0 0.023 0 0.013
-lgroup strip drl edge 1 1 0 0 0.0 0.0 0 0.0042 0 0.0125
-lgroup strip turn line 1 1 0 0 0.72 0.92 0 0.0042 0 0.013
-lampat 0.6335 0.8398 0.3931 0.2063 8
+lline -0.1683,-0.0708 0.153,-0.0756 0.1938,-0.0024 0.1754,0.0732 -0.1754,0.0708
+lgroup projector low line 2 1 1 0 0.20 0.62 0 0.0235 0 0.013
+lgroup strip drl edge 1 1 0 0 0.0 0.0 0 0.0043 0 0.0125
+lgroup strip turn line 1 1 0 0 0.72 0.92 0 0.0043 0 0.013
+lampat 0.6446 0.89 0.4008 0.2154 8
 lampedge 0.004
 alt grille
-grille 0.42 0.2 0.7 horiz bright 0.012 0.04 0.013 bright 0.07
-mouth 0.13 -0.8,-1 0.8,-1 1,0.45 0.94,1 -0.94,1 -1,0.45
+grille 0.44 0.235 0.77 horiz bright 0.012 0.04 0.013 dark 0.07
+mouth 0.13 -0.62,-1 0.62,-1 1,0.05 0.84,1 -0.84,1 -1,0.05
 grillebay 0.62 0.15 0.945
 alt front
-front 0 thin 0 0 0.014 0.008
+front 0 thin 0.12 2 0.014 0.008
 seam 0.8
-hole midm horiz gloss frame 0.26 0.005 0.02 0.006 dark 0.06 -0.4904,0.2585 0.4904,0.2585 0.553,0.3625 -0.553,0.3625
-relief sidem 0.022 0.016 0.02 no 0 0 none 0 0.6261,0.239 1.0435,0.252 1.0435,0.629 0.7513,0.603
-hole sidem blades gloss frame 0.16 0.004 0.045 0.006 dark 0.05 0.6991,0.278 0.8087,0.2975 0.8348,0.5575 0.7774,0.5445
+hole midm horiz gloss frame 0.16 0.004 0.024 0.007 dark 0.07 -0.5217,0.2585 0.5217,0.2585 0.6104,0.421 -0.6104,0.421
+relief sidem 0.02 0.018 0.02 no 0 0 none 0 0.6678,0.226 0.913,0.239 0.913,0.694 0.793,0.668
+hole sidem blades gloss frame 0.12 0.004 0.05 0.006 dark 0.06 0.7304,0.2715 0.8609,0.291 0.8817,0.6225 0.8296,0.6095
 alt tail
 tail 0.8 0.1 0.4 1.02 0 0 tall
 unit red chrome 0,0,0.006 1,0,0.006 1,0.62,0.006 0,0.62,0.006
@@ -62,6 +62,7 @@ block white 0.18 0.82 0.69 0.77
 unit red chrome 0,0.84,0.006 1,0.84,0.006 1,1,0.006 0,1,0.006
 block amber 0.16 0.84 0.87 0.97
 # ---- what chance decides
+pick side_form 4 12
 pick wheel 3 6 20
 pick rim_color 0 0 8
 pick interior 0 1 1

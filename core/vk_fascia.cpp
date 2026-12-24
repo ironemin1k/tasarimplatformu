@@ -281,8 +281,9 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
     Skin S{g};
     float a[3], n[3];
     // ---- the usable face: as far out as the skin still looks forward
+    const float faceOut = fit.own ? 0.36f : 0.50f;      // a drawn opening may reach round the corner; the tables' were tried out on the flatter part
     float xMax = 0.3f, yTopC = fit.yTopCentre, yTopS = fit.yTopSide;
-    for (float phi = 1; phi > 0.02f; phi -= 0.01f) { float tau = S.tauAt(phi, 0.5f * (yTopC + g.P[size_t(g.np - 1)][1])); g.at(phi, tau, a, n); if (n[2] >= 0.50f) xMax = std::max(xMax, a[0]); }      // (the wall of a recessed corner looks sideways for a moment)
+    for (float phi = 1; phi > 0.02f; phi -= 0.01f) { float tau = S.tauAt(phi, 0.5f * (yTopC + g.P[size_t(g.np - 1)][1])); g.at(phi, tau, a, n); if (n[2] >= faceOut) xMax = std::max(xMax, a[0]); }      // (the wall of a recessed corner looks sideways for a moment)
     auto bottom = [&](float x) { float best = 0; for (float phi = 1; phi >= 0; phi -= 0.02f) { g.at(phi, 0, a, n); best = a[1]; if (a[0] >= x) break; } return best + (D.lip == L_SKID ? 0.030f : 0.026f); };
     const float yb0 = bottom(0);
     // ---- openings

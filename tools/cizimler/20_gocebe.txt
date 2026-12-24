@@ -6,7 +6,7 @@ curve shoulder -0.93,0.7898 -0.75,0.8063 -0.57,0.8198 0,0.866 0.55,0.888 1.3,0.9
 curve valley -0.93,-0.004 -0.61,-0.0014 1,0 6,0
 curve plan -0.59,0.016 -0.32,0.0128 0,0.006 0.6,0 1.8,0 2.65,0.004 3.25,0.012
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set cabin 3 wheel 16 mirror 3 roof_rack 1 side_strip 1 window_trim 1 paint_r 0.12 paint_g 0.20 paint_b 0.14 finish 0
+set side_form 5 side_depth -0.1 hood_line 0.2 cabin 3 wheel 16 mirror 3 roof_rack 1 side_strip 1 window_trim 1 paint_r 0.12 paint_g 0.20 paint_b 0.14 finish 0
 # ---- first design
 lamp serbest titan warm clear 0.003 0.12 0.05 0.9
 lshape yumusaklik 0.0095
@@ -55,6 +55,7 @@ block brake 0.475 0.665 0.12 0.88
 unit red chrome 0.73,0,0.006 1,0,0.006 1,1,0.006 0.73,1,0.006
 block amber 0.755 0.97 0.12 0.88
 # ---- what chance decides
+pick side_form 5 12
 pick wheel 16 15 21 13
 pick cabin 3 5
 pick roof_rack 1 0

@@ -2,7 +2,7 @@
 # ---- body
 form 6
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set doors 1 cabin 5 wheel 21 mirror 2 window_trim 1 paint_r 0.03 paint_g 0.12 paint_b 0.30 finish 1
+set side_form 13 side_depth 0.1 hood_line 0.5 doors 1 cabin 5 wheel 21 mirror 2 window_trim 1 paint_r 0.03 paint_g 0.12 paint_b 0.30 finish 1
 # ---- first design
 lamp serbest gunmetal warm clear 0.003 0.14 0.03 0.6
 lshape yumusaklik 0.02
@@ -56,6 +56,7 @@ disc red tray 0.76 0.5 0.47
 ring light 0.76 0.5 0.37 0.10
 dot amber 0.76 0.5 0.20
 # ---- what chance decides
+pick side_form 13 4
 pick wheel 21 16 13
 pick hood_mod 0 2 1
 pick interior 0 1 2

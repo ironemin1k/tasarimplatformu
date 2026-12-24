@@ -6,7 +6,7 @@ curve shoulder -0.755,0.7171 -0.575,0.7418 -0.395,0.7621 -0.05,0.83 0.45,0.865 1
 curve valley -0.755,-0.01 -0.435,-0.0035 1,0 6,0
 curve plan -0.415,0.03 -0.32,0.0205 0,0.012 0.6,0.008 1.6,0.004 2.7,0 3.1,0.014
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set cabin 8 wheel 15 mirror 3 side_strip 1 paint_r 0.42 paint_g 0.05 paint_b 0.06 finish 1
+set side_form 12 side_depth -0.2 hood_line 0.3 cabin 8 wheel 15 mirror 3 side_strip 1 paint_r 0.42 paint_g 0.05 paint_b 0.06 finish 1
 # ---- first design
 lamp serbest titan warm clear 0.003 0.14 0.1 0.9
 lshape yumusaklik 0.0095
@@ -21,9 +21,9 @@ grille 0.27 0.095 0.655 horiz bright 0.009 0.02 0.007 dark 0.05
 mouth 0.1 -1,-1 1,-1 1,1 -1,1
 grillebay 0.62 0.15 0.945
 front 1 rubber 0 0 0.010 0.006
-hole midm horiz satin trim 0.18 0.004 0.02 0.006 dark 0.05 -0.3821,0.24 0.3821,0.24 0.4003,0.32 -0.4003,0.32
+hole midm horiz satin trim 0.18 0.004 0.026 0.007 dark 0.06 -0.4185,0.225 0.4185,0.225 0.4458,0.345 -0.4458,0.345
 strip 0.86 0.036 0.010 trim 0.02
-hole sidem fog satin trim 0.2 0.004 0.022 0.0045 dark 0.045 0.5459,0.245 0.6641,0.25 0.6641,0.315 0.5459,0.31
+hole sidem fog satin trim 0.2 0.004 0.022 0.0045 dark 0.045 0.5322,0.235 0.6778,0.245 0.6778,0.34 0.5231,0.335
 rear 1 rubber 0 0 0.010 0.006
 strip 0.86 0.036 0.010 trim 0.02
 round sidem pipe gloss steel 0.004 dark 0.10 0.4185 0.345 0.028
@@ -65,6 +65,7 @@ block brake 0.475 0.665 0.12 0.88
 unit red chrome 0.73,0,0.006 1,0,0.006 1,1,0.006 0.73,1,0.006
 block amber 0.755 0.97 0.12 0.88
 # ---- what chance decides
+pick side_form 12 5
 pick wheel 15 21 24 14
 pick cabin 8 3
 pick side_strip 1 0

@@ -6,7 +6,7 @@ curve shoulder -0.905,0.56 -0.725,0.6205 -0.545,0.67 -0.3,0.77 0.02,0.812 0.45,0
 curve valley -0.905,0.01 -0.585,0.0035 -0.35,0.04 0.05,0.055 0.5,0.012 1.4,0 2.4,0.045 3,0.02 3.38,0
 curve plan -0.565,0.068 -0.32,0.0414 0,0.02 0.5,0.032 1.2,0.048 1.8,0.024 2.4,0 2.86,0.05
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set doors 1 cabin 8 wheel 27 mirror 1 paint_r 0.62 paint_g 0.05 paint_b 0.03 finish 0
+set side_form 11 side_depth -0.1 hood_line 0 doors 1 cabin 8 wheel 27 mirror 1 paint_r 0.62 paint_g 0.05 paint_b 0.03 finish 0
 # ---- first design
 lamp serbest gunmetal warm clear 0.003 0.13 0.16 0.9
 lshape yumusaklik 0.0095
@@ -20,8 +20,9 @@ lampedge 0.004
 grille none
 front 0 thin 0 0 0.020 0.010
 seam 0.52
-hole midm horiz gloss frame 0.42 0.005 0.024 0.005 dark 0.06 -0.373,0.215 0.373,0.215 0.4477,0.28 0.3917,0.345 -0.3917,0.345 -0.4477,0.28
-round sidem fog gloss frame 0.006 dark 0.045 0.6155 0.28 0.042
+hole midm horiz gloss frame 0.4 0.005 0.028 0.006 dark 0.08 -0.373,0.21 0.373,0.21 0.457,0.29 0.4103,0.385 -0.4103,0.385 -0.457,0.29
+relief sidem 0.03 0.016 0.02 no 0 0 none 0 0.5176,0.205 0.802,0.22 0.802,0.375 0.5596,0.385
+hole sidem fog gloss frame 0.42 0.005 0.022 0.0045 dark 0.05 0.5596,0.23 0.7368,0.24 0.7461,0.345 0.5969,0.355
 rear 0 thin 0.30 0.80 0.016 0.008
 round sidem pipe gloss steel 0.004 dark 0.10 0.4663 0.33 0.036
 hole sidem reflector gloss frame 0.4 0.002 0.022 0.0045 dark 0.018 0.5596,0.46 0.7461,0.466 0.7461,0.494 0.5596,0.486
@@ -44,11 +45,11 @@ lgroup strip turn edge 1 1 0 0 0.30 0.66 0 0.0053 0 0.0135
 lampat 0.5873 0.49 0.3255 0.1959 10
 lampedge 0.004
 alt front
-front 0 split 0.16 2 0.015 0.009
+front 0 split 0.13 2 0.014 0.008
 seam 0.52
-hole midm horiz gloss frame 0.22 0.005 0.022 0.005 dark 0.06 -0.4663,0.2075 0.4663,0.2075 0.5223,0.3025 0.4663,0.3262 -0.4663,0.3262 -0.5223,0.3025
-relief sidem 0.02 0.018 0.022 no 0 0 none 0 0.5782,0.1885 0.9326,0.198 0.9326,0.426 0.6528,0.3975
-hole sidem fins gloss frame 0.18 0.005 0.03 0.005 dark 0.05 0.6202,0.2218 0.7414,0.236 0.7554,0.35 0.6528,0.3405
+hole midm horiz gloss frame 0.16 0.004 0.024 0.005 dark 0.08 -0.429,0.2027 0.429,0.2027 0.5223,0.2692 0.4663,0.35 -0.4663,0.35 -0.5223,0.2692
+relief sidem 0.022 0.018 0.022 no 0 0 none 0 0.5782,0.179 0.8254,0.1885 0.8254,0.4735 0.6528,0.4165
+hole sidem fins gloss frame 0.16 0.004 0.036 0.005 dark 0.07 0.6109,0.2122 0.7787,0.2313 0.7909,0.4117 0.6715,0.3738
 alt tail
 tail 0.52 0.4 0.085 0.75 0 0
 unit red chrome 0,0,0.026 0.46,0,0.026 0.46,1,0.026 0,1,0.026
@@ -58,7 +59,7 @@ unit red chrome 0.54,0,0.026 1,0,0.026 1,1,0.026 0.54,1,0.026
 block brake 0.575 0.765 0.13 0.87
 block amber 0.785 0.955 0.13 0.87
 alt tail
-tail 0.3 0.9 0.06 0.755 0 0 across
+tail 0.3 0.9 0.074 0.755 0 0 across
 unit red tray 0,0.12,0.012 0.44,0.08,0.012 0.44,0.92,0.012 0,0.92,0.012
 bar white 0.005 0.06,0.24 0.20,0.23
 bar light 0.009 0.03,0.55 0.42,0.53
@@ -67,6 +68,7 @@ bar light 0.009 0.50,0.53 0.955,0.50
 bar brake 0.005 0.52,0.22 0.70,0.21
 bar amber 0.005 0.74,0.21 0.92,0.20
 # ---- what chance decides
+pick side_form 11 3
 pick wheel 27 24 14 10
 pick cabin 8 2
 pick spoiler 0 1 3

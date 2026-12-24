@@ -3,7 +3,7 @@
 form 4
 f H 1.285 rhdr 1.95 hdr 1.34 sill 0.165
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set doors 1 cabin 5 wheel 13 mirror 2 window_trim 1 paint_r 0.36 paint_g 0.02 paint_b 0.02 finish 0
+set side_form 6 side_depth -0.2 hood_line 0 doors 1 cabin 5 wheel 13 mirror 2 window_trim 1 paint_r 0.36 paint_g 0.02 paint_b 0.02 finish 0
 # ---- first design
 lamp serbest gunmetal warm clear 0.003 0.14 0.03 0.6
 lshape yumusaklik 0.02
