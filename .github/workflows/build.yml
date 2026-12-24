@@ -8,6 +8,9 @@ jobs:
       - run: cmake -B build -A x64
       - run: cmake --build build --config Release
       - run: build/Release/vgcli.exe valtorre.vkit 3 0
+      # the same checks as on Linux: another compiler rounds, orders and optimises differently
+      - run: build/Release/pagetest.exe valtorre.vkit 2
+      - run: build/Release/seattest.exe valtorre.vkit 1 24 1
       # software OpenGL (Mesa llvmpipe) so the editor itself can be started on the runner
       - uses: ssciwr/setup-mesa-dist-win@v2
       - name: Run the committed one-click exe (screenshot + export self test)

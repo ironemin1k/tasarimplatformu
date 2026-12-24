@@ -47,9 +47,14 @@ Aynı tohum, bir önceki sürüm (28b2e40) ve bu sürüm. Önceki sürümün en 
 | `drivetest`: süspansiyon ve direksiyon sonunda tekerlek boşluğu, 26 tasarım | 0 temas |
 | `classtest`: ölçü ve ezik sac, 26 sınıf | 0 hata |
 | `gensweep`, `damagetest`: 9 gövde | 0 hata |
+| Windows, Visual Studio 2022 ve 2026 derleyicileri: `pagetest` 277 araç, `seattest` 24, `roadtest` 30, `classtest` 26; stüdyonun açılışı, sürücü görüşü ve öz testi (yazılımsal OpenGL) | 0 hata |
 | Tarifin aynı aracı vermesi (`reptest`), tarif okuma-yazma (6656 tarif) | bit bit aynı, 0 hata |
 | Kurma süresi (bulut makinesi, tek iş) | ortanca yaklaşık 0,5 sn |
 | Üçgen | LOD0 780–880 bin, LOD1 360–390 bin, LOD2 155–190 bin, LOD3 97–118 bin |
+
+## Windows'ta bulunan hata
+
+Yeni Visual Studio derleyicisi (2026), burun ve kuyruk yüzeyinin tablosunu okuyan bir satırı yanlış çeviriyordu: tampon ağızları kesilemiyor, bazı tasarımlarda stüdyo çöküyordu. Linux'ta görünmeyen bu hata, derlenen exe Windows'ta çalıştırılınca çıktı. Satır yeniden yazıldı; `pagetest`, `seattest` ve yeni exe'nin öz testi artık her gönderimde Windows'ta da koşuyor.
 
 ## Hâlâ eksik olan
 

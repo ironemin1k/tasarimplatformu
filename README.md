@@ -52,6 +52,8 @@ Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkl
 
 ## Hemen aç (Windows, tek tık)
 
+> Kökteki `AracStudyosu.exe` şu an bir önceki sürüm: 26 tasarım kartı ve Sürücü düğmesi onda yok. Yenisi [son derlemenin](https://github.com/ironemin1k/tasarimplatformu/actions) sayfasında, `AracStudyosu-windows` adıyla duruyor (GitHub girişi ister).
+
 1. GitHub'da **Code → Download ZIP** ile indir ve bir klasöre aç.
 2. **`AracStudyosu.exe`** dosyasına çift tıkla. `valtorre.vkit` aynı klasörde durmalı. Kurulum yok, DLL yok, internet gerekmez.
 3. İmzasız bir exe olduğu için Windows "bilgisayarınız korundu" diyebilir: **Ek bilgi → Yine de çalıştır**.
