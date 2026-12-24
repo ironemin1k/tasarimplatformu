@@ -71,7 +71,7 @@ bar amber 0.005 0.74,0.21 0.92,0.20
 pick side_form 11 3
 pick wheel 27 24 14 10
 pick cabin 8 2
-pick spoiler 0 1 3
+pick spoiler 0 1 0
 pick rim_color 0 0 1 8
 pick interior 0 1 2 0
 pick bright 0 1 0

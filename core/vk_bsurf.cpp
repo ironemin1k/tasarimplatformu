@@ -899,6 +899,15 @@ Body::Body(const Design& dd) : d(dd) {
             limit = std::min(limit, X(z + dz, y));
         }
         inset = std::max(inset, std::min(0.065, x - limit + 0.030));
+        // Low wings go on leaning in above the opening. For the first 7 cm of spring travel the tyre's outer shoulder has to
+        // pass under them, so the wheel sits the few millimetres farther in that this takes, no more than one could see.
+        const double edge = r - 0.008, q = 2.0 + 1.4 * d.arch_trap; double need = inset;
+        for (int i = -18; i <= 18; ++i) {
+            const double dz = edge * i / 20.0, y = r + 0.070 + std::sqrt(edge*edge - dz*dz);
+            if (std::pow(std::pow(std::fabs(dz), q) + std::pow(y - r, q), 1 / q) < R - 0.002) continue;      // still inside the opening
+            need = std::max(need, x - X(z + dz, y) + (a ? 0.024 : 0.030));
+        }
+        inset = std::min(need, inset + 0.014);
     }
 }
 

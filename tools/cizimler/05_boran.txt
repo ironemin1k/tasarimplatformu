@@ -1,12 +1,12 @@
 #! Boran | 5
 # ---- body
 form 5
-f rf 0.362 rr 0.368 H 1.29 noseEdge 0.88 noseBow 0.15 noseTop 0.036 noseFace 0.58 WB 2.86
+f rimf 0.8 rimr 0.8 rf 0.362 rr 0.368 H 1.29 noseEdge 0.88 noseBow 0.15 noseTop 0.036 noseFace 0.58 WB 2.86
 curve shoulder -0.905,0.6711 -0.725,0.717 -0.545,0.7524 -0.3,0.8267 0,0.8688 0.3,0.8767 0.6,0.8725 1.25,0.8685 2,0.8994 2.56,0.9627 2.75,0.983 2.86,0.9789 3.15,0.9776 3.6,0.9313 3.976,0.8934
 curve valley -0.905,0.006 -0.585,0.0021 -0.4,0.045 0.05,0.06 0.7,0.018 1.6,0 2.8,0.05 3.5,0.02 3.976,0.008
 curve plan -0.565,0.058 -0.32,0.0359 0,0.026 0.6,0.032 1.4,0.048 2.1,0.026 2.85,0 3.4,0.045
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set side_form 2 side_depth 0 hood_line 0.8 cabin 2 wheel 17 mirror 1 fender_vent 3 hood_mod 3 paint_r 0.45 paint_g 0.02 paint_b 0.03 finish 1
+set side_form 2 side_depth 0 hood_line 0.8 cabin 2 wheel 17 mirror 1 fender_vent 0 hood_mod 3 paint_r 0.45 paint_g 0.02 paint_b 0.03 finish 1
 # ---- first design
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
 lshape yumusaklik 0.0095
@@ -95,11 +95,12 @@ unit red tray 0.46,0.07,0.012 0.98,0,0.012 1,0.86,0.012 0.46,0.93,0.012
 bar light 0.0075 0.49,0.70 0.95,0.66 0.955,0.22 0.72,0.24
 bar amber 0.006 0.50,0.32 0.66,0.30
 # ---- what chance decides
+pick twotone 0 0 1
 pick side_form 2 6 13
 pick wheel 17 22 4 23
 pick cabin 2 9
 pick hood_mod 0 3 0
-pick fender_vent 3 0 1
+pick fender_vent 0 0 1
 pick rim_color 0 1 2 3 8 0
 pick interior 0 1 2 3 4 5
 pick bright 1 1 2 4

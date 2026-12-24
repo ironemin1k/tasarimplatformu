@@ -78,7 +78,7 @@ dot amber 0.76 0.5 0.20
 pick side_form 5 12
 pick wheel 14 15 24 27
 pick cabin 8 3
-pick spoiler 1 0 3
+pick spoiler 1 0 1
 pick hood_mod 0 0 1
 pick rim_color 0 0 1 8
 pick interior 0 1 2 0

@@ -1,7 +1,7 @@
 // written by tools/cizim_gom.py from tools/cizimler/*.txt - change the pages there
 {"Kasırga", 0, R"~(form 22
-f rf 0.345 rr 0.362 noseEdge 0.9 noseBow 0.17 noseTop 0.026 tailTop 0.02
-curve shoulder -1.06,0.504 -0.88,0.5723 -0.7,0.6272 -0.42,0.7468 -0.3,0.7639 -0.02,0.809 0.3,0.79 0.4,0.7842 0.95,0.7564 1.6,0.8007 2.25,0.9091 2.37,0.9163 2.67,0.934 3.1,0.8976 3.528,0.8428
+f gap 0.029 rimf 0.8 rimr 0.8 rf 0.345 rr 0.362 noseEdge 0.9 noseBow 0.17 noseTop 0.026 tailTop 0.02
+curve shoulder -1.06,0.5102 -0.88,0.5815 -0.7,0.6393 -0.42,0.7634 -0.3,0.7825 -0.02,0.8296 0.3,0.8086 0.4,0.8014 0.95,0.7662 1.6,0.8049 2.25,0.9098 2.37,0.9163 2.67,0.934 3.1,0.8976 3.528,0.8428
 curve valley -1.06,0.012 -0.74,0.0042 -0.5,0.08 0,0.115 0.45,0.05 1.4,0 2.6,0.07 3.2,0.03 3.528,0.006
 curve plan -0.72,0.06 -0.32,0.037 0,0.032 0.5,0.05 1.2,0.07 1.8,0.03 2.65,0 3.2,0.05
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -14,7 +14,7 @@ lgroup projector low line 1 1 1 0 0.24 0.44 0 0.0259 0 0.013
 lgroup matrix high line 3 1 1 0 0.52 0.80 0 0.0096 0 0.013
 lgroup strip drl edge 1 1 0 0 0.02 0.52 0 0.0048 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.60 0.90 0 0.0038 0 0.0125
-lampat 0.6469 0.434 0.4063 0.222 17
+lampat 0.6469 0.4402 0.4063 0.222 17
 lampedge 0.004
 grille none
 front 0 split 0.12 2 0.012 0.007
@@ -43,7 +43,7 @@ lline -0.1995,-0.0247 0.1615,-0.0361 0.2033,0 0.1843,0.0361 -0.2033,0.0256
 lgroup matrix low line 5 1 0 0 0.10 0.72 -0.15 0.0104 0 0.013
 lgroup strip drl edge 1 1 0 0 0.54 0.985 0 0.0042 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.95 0 0.0034 0 0.013
-lampat 0.6385 0.434 0.4229 0.1892 16
+lampat 0.6385 0.4402 0.4229 0.1892 16
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -53,7 +53,7 @@ lline -0.171,-0.018 -0.045,-0.0414 0.1485,-0.0504 0.1854,-0.0072 0.1674,0.0468 -
 lgroup cell low line 3 1 0 0 0.10 0.70 -0.1 0.0149 0 0.013
 lgroup strip drl edge 1 1 0 0 0.40 0.985 0 0.0045 0 0.0125
 lgroup strip turn line 1 1 0 0 0.74 0.93 -0.2 0.0038 0 0.013
-lampat 0.6598 0.434 0.3804 0.1806 16
+lampat 0.6598 0.4402 0.3804 0.1806 16
 lampedge 0.004
 alt front
 front 0 split 0.14 2 0.012 0.007
@@ -79,6 +79,7 @@ block brake 0.14 0.29 0.42 0.58
 unit red tray 0.46,0.05,0.012 0.98,0,0.012 1,0.90,0.012 0.46,0.95,0.012
 loop light 0.0065 0.53,0.21 0.93,0.17 0.94,0.72 0.53,0.77
 block amber 0.60 0.86 0.42 0.54
+pick twotone 0 0 1
 pick side_form 1 9
 pick wheel 17 23 10 9 11
 pick cabin 6 6 2
@@ -93,7 +94,7 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Lodos", 1, R"~(form 18
-f rf 0.356 rr 0.358 H 1.35 WB 2.84 noseEdge 0.94 noseBow 0.12 noseTop 0.03 noseFace 0.63
+f rimf 0.79 rimr 0.79 rf 0.356 rr 0.358 H 1.35 WB 2.84 noseEdge 0.94 noseBow 0.12 noseTop 0.03 noseFace 0.63
 curve shoulder -0.86,0.7258 -0.68,0.76 -0.5,0.7867 -0.3,0.8342 -0.2,0.8607 0,0.8758 0.2,0.8957 0.3,0.8972 0.9,0.906 1.6,0.9163 2.3,0.9465 2.54,0.9589 2.84,0.9738 3.4,0.9697 4,0.937
 curve valley -0.86,-0.016 -0.54,-0.0056 -0.3,0.014 0.4,0.01 1,0 2.9,0.03 3.5,0.015 4,0.004
 curve plan -0.52,0.05 -0.32,0.0315 0,0.02 0.6,0.02 1.4,0.02 2.2,0.01 2.9,0 3.38,0.034
@@ -212,7 +213,7 @@ vary crease 0.25
 vary swage 0.25
 colours modern)~"},
 {"Karayel", 2, R"~(form 3
-f rf 0.362 rr 0.362 L 4.965 W 1.868 H 1.47 WB 2.975 FOH 0.865 wf 0.245 wr 0.265 rimf 0.75 rimr 0.75 cowl 0.46 hdr 1.28 rhdr 2.58 blb 3.42 peak 0.1 roofArc 0.042 kRhdr 0.27 kHdr 0.17 cPillar 0.2 dloLean 0.45 line 0.8 swage 0.45 crease 0.2 taperR 0.08 noseFace 0.66 noseBow 0.105 noseTop 0.03 noseEdge 0.95
+f rimf 0.79 rimr 0.79 rf 0.362 rr 0.362 L 4.965 W 1.868 H 1.47 WB 2.975 FOH 0.865 wf 0.245 wr 0.265 cowl 0.46 hdr 1.28 rhdr 2.58 blb 3.42 peak 0.1 roofArc 0.042 kRhdr 0.27 kHdr 0.17 cPillar 0.2 dloLean 0.45 line 0.8 swage 0.45 crease 0.2 taperR 0.08 noseFace 0.66 noseBow 0.105 noseTop 0.03 noseEdge 0.95
 curve shoulder -0.865,0.762 -0.68,0.796 -0.48,0.832 -0.18,0.88 0.2,0.916 0.8,0.936 1.5,0.95 2.25,0.976 2.95,1.012 3.45,1.022 3.85,1.016 4.1,1.006
 curve valley -0.865,-0.026 -0.5,-0.01 -0.2,0.008 0.3,0.01 0.9,0 2.7,0 3.3,0.006 4.1,0
 curve plan -0.52,0.048 -0.35,0.028 0,0.012 0.6,0.016 1.5,0.016 2.3,0.008 2.97,0 3.5,0.028
@@ -397,7 +398,7 @@ vary wheelbase 0.010
 vary rear_overhang 0.02
 colours classic)~"},
 {"Kuzgun", 4, R"~(form 17
-f rf 0.345 rr 0.364 noseEdge 0.75 noseBow 0.17 noseTop 0.034 tailTop 0.03
+f rimf 0.8 rimr 0.8 rf 0.345 rr 0.364 noseEdge 0.75 noseBow 0.17 noseTop 0.034 tailTop 0.03
 curve shoulder -1.01,0.6066 -0.83,0.661 -0.65,0.7044 -0.42,0.7831 -0.3,0.7962 -0.05,0.8287 0.3,0.832 0.4,0.835 1,0.8471 1.65,0.8804 2.15,0.9244 2.25,0.932 2.45,0.9246 2.65,0.9169 3.05,0.8465 3.509,0.7211
 curve valley -1.01,0.01 -0.69,0.0035 -0.1,0.078 0.35,0.04 1,0 2.4,0.03 2.9,0.01 3.5,0
 curve plan -0.67,0.07 -0.32,0.0425 -0.1,0.04 0.4,0.042 1.1,0.044 1.75,0.018 2.45,0 2.95,0.04
@@ -485,6 +486,7 @@ block brake 0.14 0.29 0.42 0.58
 unit red tray 0.46,0.05,0.012 0.98,0,0.012 1,0.90,0.012 0.46,0.95,0.012
 loop light 0.0065 0.53,0.21 0.93,0.17 0.94,0.72 0.53,0.77
 block amber 0.60 0.86 0.42 0.54
+pick twotone 0 0 1
 pick side_form 3 11
 pick wheel 22 0 23 10
 pick cabin 2 2 9
@@ -498,12 +500,12 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Boran", 5, R"~(form 5
-f rf 0.362 rr 0.368 H 1.29 noseEdge 0.88 noseBow 0.15 noseTop 0.036 noseFace 0.58 WB 2.86
+f rimf 0.8 rimr 0.8 rf 0.362 rr 0.368 H 1.29 noseEdge 0.88 noseBow 0.15 noseTop 0.036 noseFace 0.58 WB 2.86
 curve shoulder -0.905,0.6711 -0.725,0.717 -0.545,0.7524 -0.3,0.8267 0,0.8688 0.3,0.8767 0.6,0.8725 1.25,0.8685 2,0.8994 2.56,0.9627 2.75,0.983 2.86,0.9789 3.15,0.9776 3.6,0.9313 3.976,0.8934
 curve valley -0.905,0.006 -0.585,0.0021 -0.4,0.045 0.05,0.06 0.7,0.018 1.6,0 2.8,0.05 3.5,0.02 3.976,0.008
 curve plan -0.565,0.058 -0.32,0.0359 0,0.026 0.6,0.032 1.4,0.048 2.1,0.026 2.85,0 3.4,0.045
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set side_form 2 side_depth 0 hood_line 0.8 cabin 2 wheel 17 mirror 1 fender_vent 3 hood_mod 3 paint_r 0.45 paint_g 0.02 paint_b 0.03 finish 1
+set side_form 2 side_depth 0 hood_line 0.8 cabin 2 wheel 17 mirror 1 fender_vent 0 hood_mod 3 paint_r 0.45 paint_g 0.02 paint_b 0.03 finish 1
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
 lshape yumusaklik 0.0095
 lbezel fine
@@ -590,11 +592,12 @@ bar brake 0.006 0.05,0.34 0.36,0.30
 unit red tray 0.46,0.07,0.012 0.98,0,0.012 1,0.86,0.012 0.46,0.93,0.012
 bar light 0.0075 0.49,0.70 0.95,0.66 0.955,0.22 0.72,0.24
 bar amber 0.006 0.50,0.32 0.66,0.30
+pick twotone 0 0 1
 pick side_form 2 6 13
 pick wheel 17 22 4 23
 pick cabin 2 9
 pick hood_mod 0 3 0
-pick fender_vent 3 0 1
+pick fender_vent 0 0 1
 pick rim_color 0 1 2 3 8 0
 pick interior 0 1 2 3 4 5
 pick bright 1 1 2 4
@@ -604,7 +607,7 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Martı", 6, R"~(form 14
-f rf 0.342 rr 0.342 L 4.3 W 1.79 H 1.455 WB 2.66 FOH 0.85 wf 0.225 wr 0.225 rimf 0.74 rimr 0.74 noseTop 0.032 noseEdge 0.95 noseFace 0.66 noseBow 0.105 line 0.85 swage 0.55
+f rimf 0.77 rimr 0.77 rf 0.342 rr 0.342 L 4.3 W 1.79 H 1.455 WB 2.66 FOH 0.85 wf 0.225 wr 0.225 noseTop 0.032 noseEdge 0.95 noseFace 0.66 noseBow 0.105 line 0.85 swage 0.55
 curve shoulder -0.85,0.782 -0.64,0.822 -0.44,0.862 -0.18,0.905 0.2,0.936 0.8,0.95 1.5,0.966 2.2,0.996 2.8,1.012 3.45,1.008
 curve valley -0.85,-0.022 -0.5,-0.008 -0.15,0.004 0.5,0 6,0
 curve plan -0.53,0.046 -0.32,0.0293 0,0.018 0.5,0.016 1.3,0.012 2,0.006 2.6,0 3.02,0.02
@@ -728,12 +731,12 @@ vary crease 0.25
 vary swage 0.25
 colours modern)~"},
 {"Yağız", 7, R"~(form 20
-f rf 0.362 rr 0.364 H 1.35 noseEdge 1 noseBow 0.075 noseTop 0.026 noseFace 0.76
+f rimf 0.77 rimr 0.77 rf 0.362 rr 0.364 H 1.35 noseEdge 1 noseBow 0.075 noseTop 0.026 noseFace 0.76
 curve shoulder -0.935,0.7856 -0.755,0.8155 -0.575,0.8389 -0.3,0.8844 -0.2,0.903 0,0.9122 0.2,0.926 0.3,0.9267 0.9,0.9292 1.6,0.9275 2.2,0.9604 2.42,0.979 2.72,1.0046 3.2,1.0077 3.853,0.9878
 curve valley -0.935,-0.012 -0.615,-0.0042 -0.4,0.014 0.4,0.016 1,0 2.7,0.045 3.3,0.03 3.853,0.01
 curve plan -0.595,0.036 -0.32,0.0238 0,0.016 0.6,0.026 1.4,0.04 2,0.02 2.72,0 3.3,0.018
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set side_form 1 side_depth 0.3 hood_line 1.0 doors 1 cabin 2 wheel 22 mirror 1 hood_mod 2 spoiler 1 skirt 2 paint_r 0.55 paint_g 0.03 paint_b 0.02 finish 0
+set side_form 1 side_depth 0.3 hood_line 1.0 doors 1 cabin 2 wheel 22 mirror 1 hood_mod 2 spoiler 1 skirt 2 paint_r 0.44 paint_g 0.010 paint_b 0.013 finish 1
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
 lshape yumusaklik 0.0095
 lbezel smooth
@@ -1055,7 +1058,7 @@ dot amber 0.76 0.5 0.20
 pick side_form 5 12
 pick wheel 14 15 24 27
 pick cabin 8 3
-pick spoiler 1 0 3
+pick spoiler 1 0 1
 pick hood_mod 0 0 1
 pick rim_color 0 0 1 8
 pick interior 0 1 2 0
@@ -1140,7 +1143,7 @@ vary wheelbase 0.010
 vary rear_overhang 0.02
 colours sport)~"},
 {"Şimşek", 12, R"~(form 1
-f rf 0.342 rr 0.358 noseEdge 0.95 noseBow 0.135 noseTop 0.022
+f rimf 0.8 rimr 0.8 rf 0.342 rr 0.358 noseEdge 0.95 noseBow 0.135 noseTop 0.022
 curve shoulder -1,0.5302 -0.82,0.5932 -0.64,0.6442 -0.4,0.7363 -0.3,0.7518 -0.05,0.793 0.3,0.7999 0.95,0.8026 1.65,0.8381 2.25,0.9014 2.62,0.9165 2.7,0.9205 3.1,0.9135 3.46,0.8968
 curve valley -1,0.006 -0.68,0.0021 0,0.048 0.5,0.02 1.6,0 2.6,0.03 3.46,0.02
 curve plan -0.66,0.052 -0.32,0.0326 0,0.03 0.55,0.035 1.2,0.04 1.8,0.015 2.62,0 3.2,0.03
@@ -1226,6 +1229,7 @@ bar brake 0.006 0.08,0.58 0.34,0.44
 unit red tray 0.45,0.20,0.012 0.92,0,0.012 1,0.80,0.012 0.45,0.90,0.012
 bar light 0.008 0.49,0.72 0.93,0.62 0.88,0.16
 bar amber 0.006 0.52,0.44 0.78,0.34
+pick twotone 0 0 1
 pick side_form 2 1
 pick wheel 11 17 10 23
 pick cabin 6 2
@@ -1240,7 +1244,7 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Poyraz", 13, R"~(form 2
-f rf 0.362 rr 0.366 H 1.29 noseEdge 0.92 noseBow 0.13 noseTop 0.034 noseFace 0.6
+f gap 0.029 rimf 0.8 rimr 0.8 rf 0.362 rr 0.366 H 1.29 noseEdge 0.92 noseBow 0.13 noseTop 0.034 noseFace 0.6
 curve shoulder -0.87,0.6847 -0.69,0.7259 -0.51,0.7586 -0.3,0.8155 -0.2,0.8447 0,0.8616 0.15,0.8772 0.3,0.8786 0.7,0.8828 1.35,0.8813 2.05,0.9103 2.505,0.9469 2.7,0.9622 2.805,0.9589 3.1,0.9545 3.5,0.9235 3.87,0.8921
 curve valley -0.87,-0.01 -0.55,-0.0035 -0.35,0.022 0.1,0.03 0.8,0.01 1.6,0 2.7,0.04 3.4,0.025 3.87,0.01
 curve plan -0.53,0.056 -0.32,0.0348 0,0.028 0.55,0.03 1.3,0.042 2,0.022 2.75,0 3.25,0.04
@@ -1338,6 +1342,7 @@ bar brake 0.006 0.08,0.58 0.34,0.44
 unit red tray 0.45,0.20,0.012 0.92,0,0.012 1,0.80,0.012 0.45,0.90,0.012
 bar light 0.008 0.49,0.72 0.93,0.62 0.88,0.16
 bar amber 0.006 0.52,0.44 0.78,0.34
+pick twotone 0 0 1
 pick side_form 9 10
 pick wheel 4 17 22 6
 pick cabin 1 9 7
@@ -1351,7 +1356,7 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours modern)~"},
 {"Meridyen", 14, R"~(form 3
-f rf 0.356 rr 0.356 L 4.775 W 1.848 H 1.425 WB 2.88 FOH 0.835 wf 0.245 wr 0.265 rimf 0.76 rimr 0.76 gap 0.026 cowl 0.42 hdr 1.25 rhdr 2.5 blb 3.36 peak 0.1 roofArc 0.04 kRhdr 0.3 kHdr 0.17 cPillar 0.18 dloLean 0.55 line 0.85 swage 0.6 crease 0.22 undercut 0.06 bulge 0.022 taperR 0.09 deckInset 0.13 tumble 26 noseFace 0.62 noseBow 0.12 prow 0.018 prowW 0.6 noseTop 0.03 noseEdge 0.95 tailTop 0.014 tailBow 0.09
+f rimf 0.8 rimr 0.8 rf 0.356 rr 0.356 L 4.775 W 1.848 H 1.425 WB 2.88 FOH 0.835 wf 0.245 wr 0.265 gap 0.026 cowl 0.42 hdr 1.25 rhdr 2.5 blb 3.36 peak 0.1 roofArc 0.04 kRhdr 0.3 kHdr 0.17 cPillar 0.18 dloLean 0.55 line 0.85 swage 0.6 crease 0.22 undercut 0.06 bulge 0.022 taperR 0.09 deckInset 0.13 tumble 26 noseFace 0.62 noseBow 0.12 prow 0.018 prowW 0.6 noseTop 0.03 noseEdge 0.95 tailTop 0.014 tailBow 0.09
 curve shoulder -0.835,0.738 -0.62,0.78 -0.42,0.822 -0.18,0.862 0.2,0.894 0.8,0.912 1.5,0.928 2.2,0.955 2.88,0.988 3.35,0.998 3.7,0.996 3.94,0.988
 curve valley -0.84,-0.022 -0.55,-0.006 -0.2,0.012 0.3,0.012 0.9,0 2.6,0 3.2,0.006 3.94,0
 curve plan -0.52,0.05 -0.35,0.03 0,0.012 0.55,0.018 1.4,0.018 2.2,0.008 2.88,0 3.35,0.026
@@ -1506,7 +1511,7 @@ pick rim_color 0 0
 vary rear_overhang 0.02
 colours classic)~"},
 {"Meltem", 16, R"~(form 5
-f rf 0.36 rr 0.366 H 1.345 noseEdge 0.78 noseBow 0.165 noseTop 0.04 noseFace 0.55 tailTop 0.02
+f rimf 0.79 rimr 0.79 rf 0.36 rr 0.366 H 1.345 noseEdge 0.78 noseBow 0.165 noseTop 0.04 noseFace 0.55 tailTop 0.02
 curve shoulder -0.905,0.669 -0.725,0.7193 -0.545,0.7587 -0.3,0.8353 0,0.8784 0.3,0.8853 0.6,0.8796 1.25,0.8722 2,0.9038 2.642,0.9763 2.75,0.9879 2.942,0.9809 3.15,0.9796 3.6,0.9333 3.976,0.8956
 curve valley -0.905,0.01 -0.585,0.0035 -0.4,0.045 0.05,0.06 0.7,0.018 1.6,0 2.8,0.05 3.5,0.02 3.976,0.008
 curve plan -0.565,0.066 -0.32,0.0403 0,0.026 0.6,0.032 1.4,0.048 2.1,0.026 2.85,0 3.4,0.045
@@ -1589,7 +1594,7 @@ dot amber 0.76 0.5 0.20
 pick side_form 6 13
 pick wheel 4 17 0 6
 pick cabin 9 1 2
-pick fender_vent 1 0 3
+pick fender_vent 1 0 1
 pick window_trim 1 0 1
 pick rim_color 0 1 2 3 8 0
 pick interior 0 1 2 3 4 5
@@ -1661,7 +1666,7 @@ pick rim_color 0 0
 vary rear_overhang 0.015
 colours classic)~"},
 {"Akıncı", 18, R"~(form 7
-f rf 0.338 rr 0.338 W 1.79 noseEdge 0.98
+f rimf 0.79 rimr 0.79 rf 0.338 rr 0.338 W 1.79 noseEdge 0.98
 curve shoulder -0.905,0.7616 -0.725,0.7943 -0.545,0.8196 -0.3,0.8606 -0.2,0.8805 0,0.8923 0.2,0.9105 0.3,0.9154 0.8,0.9371 1.5,0.9499 2.2,0.9679 2.35,0.9739 2.65,0.987 2.75,0.9956 3.2,1.0147 3.69,1.0159
 curve valley -0.905,-0.012 -0.585,-0.0042 1,0 6,0
 curve plan -0.565,0.046 -0.32,0.0293 0,0.02 0.5,0.022 1.3,0.02 2,0.01 2.65,0 3.1,0.022
@@ -1822,7 +1827,7 @@ bar amber 0.005 0.74,0.21 0.92,0.20
 pick side_form 11 3
 pick wheel 27 24 14 10
 pick cabin 8 2
-pick spoiler 0 1 3
+pick spoiler 0 1 0
 pick rim_color 0 0 1 8
 pick interior 0 1 2 0
 pick bright 0 1 0
@@ -1996,7 +2001,7 @@ pick interior 0 1
 vary rear_overhang 0.01
 colours work)~"},
 {"Yıldırım", 23, R"~(form 12
-f rf 0.346 rr 0.358 H 1.255 noseEdge 0.9 noseBow 0.16 noseTop 0.026
+f rimf 0.81 rimr 0.81 rf 0.346 rr 0.358 H 1.255 noseEdge 0.9 noseBow 0.16 noseTop 0.026
 curve shoulder -0.93,0.5883 -0.75,0.6394 -0.57,0.6801 -0.3,0.7855 0,0.8304 0.3,0.834 0.5,0.834 1.15,0.8343 1.9,0.8667 2.41,0.923 2.55,0.9383 2.71,0.938 2.95,0.9434 3.3,0.9301 3.563,0.9186
 curve valley -0.93,0.004 -0.61,0.0014 -0.4,0.05 0,0.068 0.55,0.022 1.5,0 2.6,0.055 3.2,0.03 3.563,0.012
 curve plan -0.59,0.06 -0.32,0.037 0,0.026 0.5,0.04 1.3,0.05 2,0.024 2.7,0 3.16,0.024
@@ -2085,6 +2090,7 @@ unit red tray 0.48,0.08,0.012 0.98,0.02,0.012 1,0.90,0.012 0.48,0.92,0.012
 bar light 0.009 0.50,0.53 0.955,0.50
 bar brake 0.005 0.52,0.22 0.70,0.21
 bar amber 0.005 0.74,0.21 0.92,0.20
+pick twotone 0 0 1
 pick side_form 9 2
 pick wheel 23 10 11 0 17
 pick cabin 2 6 7
@@ -2099,7 +2105,7 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Ada", 24, R"~(form 15
-f rf 0.372 rr 0.372 L 4.42 W 1.815 H 1.575 WB 2.66 FOH 0.865 cowl 0.24 hdr 1.02 rhdr 3.02 blb 3.4 noseTop 0.032 noseFace 0.7 noseBow 0.095 noseEdge 0.95
+f rimf 0.74 rimr 0.74 rf 0.372 rr 0.372 L 4.42 W 1.815 H 1.575 WB 2.66 FOH 0.865 cowl 0.24 hdr 1.02 rhdr 3.02 blb 3.4 noseTop 0.032 noseFace 0.7 noseBow 0.095 noseEdge 0.95
 curve shoulder -0.865,0.925 -0.65,0.96 -0.45,0.995 -0.2,1.03 0.25,1.058 0.9,1.066 1.65,1.08 2.3,1.108 2.85,1.112 3.555,1.104
 curve valley -0.87,-0.022 -0.5,-0.008 -0.1,0 6,0
 curve plan -0.54,0.046 -0.32,0.0293 0,0.015 0.6,0.014 1.4,0.012 2.2,0.005 2.78,0 3.3,0.022
@@ -2212,7 +2218,7 @@ vary crease 0.25
 vary swage 0.25
 colours modern)~"},
 {"Kardelen", 25, R"~(form 15
-f L 4.905 W 1.925 H 1.715 WB 2.93 FOH 0.885 rf 0.386 rr 0.386 wf 0.265 wr 0.265 rimf 0.7 rimr 0.7 cowl 0.34 hdr 1.13 rhdr 3.52 blb 3.88 noseTop 0.032 noseFace 0.76 noseBow 0.075 noseEdge 0.98 line 0.7 swage 0.45
+f rimf 0.75 rimr 0.75 L 4.905 W 1.925 H 1.715 WB 2.93 FOH 0.885 rf 0.386 rr 0.386 wf 0.265 wr 0.265 cowl 0.34 hdr 1.13 rhdr 3.52 blb 3.88 noseTop 0.032 noseFace 0.76 noseBow 0.075 noseEdge 0.98 line 0.7 swage 0.45
 curve shoulder -0.885,1.01 -0.66,1.042 -0.45,1.074 -0.2,1.106 0.25,1.134 0.9,1.146 1.8,1.158 2.5,1.18 3.2,1.186 4.02,1.176
 curve valley -0.89,-0.022 -0.5,-0.01 -0.1,0 6,0
 curve plan -0.54,0.04 -0.32,0.026 0,0.015 0.6,0.014 1.4,0.012 2.2,0.005 2.78,0 3.3,0.022

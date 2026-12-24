@@ -1233,7 +1233,9 @@ static VehicleMesh assembleCar(const Kit& kit, const Spec& s, const GenOptions& 
         float wish = rimK;
         if (own && own->hasForm) { wish = rimK * float(axle ? own->form.rimr : own->form.rimf) * R / rimR; kMin = 0.44f * R / rimR; }      // the drawing says how much of the wheel is tyre
         float k = std::max(kMin, std::min(wish, kMax));
-        const float brakes = own && own->hasForm ? std::min(1.f, k * 1.02f) : 1.f;      // a small rim has small brakes behind it
+        float disc = 0; for (const KPart& kp : B.parts) if (kp.category == 3 + axle && kp.kind == PK_WHEEL_FIXED && kp.decoded) for (auto& v : kp.decoded->verts) disc = std::max(disc, std::hypot(v.pos[1], v.pos[2]));
+        // brakes go with the rim: small behind a small one, and they fill a large one as far as its barrel lets them
+        const float brakes = own && own->hasForm ? std::min({1.24f, k * 1.08f, disc > 0 ? (0.862f * rimR * k - 0.010f) / disc : k * 1.02f}) : 1.f;
         for (const KPart& kp : B.parts) {
             if (kp.category != 3 + axle) continue;
             Part p;
@@ -1255,7 +1257,10 @@ static VehicleMesh assembleCar(const Kit& kit, const Spec& s, const GenOptions& 
                     if (l > 1e-12f) for (float& c : v.nrm) c /= l; else { v.nrm[0] = 0; v.nrm[1] = 1; v.nrm[2] = 0; }
                 }
             } else for (auto& v : p.verts) { v.pos[1] *= brakes; v.pos[2] *= brakes; }
+            const bool tyre = kp.name.rfind("Tyre", 0) == 0;
             dst.push_back(std::move(p));
+            if (dst.back().kind == PK_WHEEL_FIXED && dst.back().name.rfind("Caliper", 0) == 0) { int steel = 0; for (size_t i = 0; i < out.materials.size(); ++i) if (out.materials[i].name == "Alu_Satin") steel = int(i); Part d = caliperDetail(dst.back(), steel, opt.lod); if (!d.indices.empty()) dst.push_back(std::move(d)); }
+            if (tyre) { Part wall = tyreWall(dst.back(), R, rimR * k, opt.lod); if (!wall.indices.empty()) dst.push_back(std::move(wall)); }
         }
         if (W) {
             Part rp;

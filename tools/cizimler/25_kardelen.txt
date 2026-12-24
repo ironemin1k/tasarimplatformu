@@ -1,7 +1,7 @@
 #! Kardelen | 25
 # ---- body
 form 15
-f L 4.905 W 1.925 H 1.715 WB 2.93 FOH 0.885 rf 0.386 rr 0.386 wf 0.265 wr 0.265 rimf 0.7 rimr 0.7 cowl 0.34 hdr 1.13 rhdr 3.52 blb 3.88 noseTop 0.032 noseFace 0.76 noseBow 0.075 noseEdge 0.98 line 0.7 swage 0.45
+f rimf 0.75 rimr 0.75 L 4.905 W 1.925 H 1.715 WB 2.93 FOH 0.885 rf 0.386 rr 0.386 wf 0.265 wr 0.265 cowl 0.34 hdr 1.13 rhdr 3.52 blb 3.88 noseTop 0.032 noseFace 0.76 noseBow 0.075 noseEdge 0.98 line 0.7 swage 0.45
 curve shoulder -0.885,1.01 -0.66,1.042 -0.45,1.074 -0.2,1.106 0.25,1.134 0.9,1.146 1.8,1.158 2.5,1.18 3.2,1.186 4.02,1.176
 curve valley -0.89,-0.022 -0.5,-0.01 -0.1,0 6,0
 curve plan -0.54,0.04 -0.32,0.026 0,0.015 0.6,0.014 1.4,0.012 2.2,0.005 2.78,0 3.3,0.022

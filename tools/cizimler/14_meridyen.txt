@@ -1,7 +1,7 @@
 #! Meridyen | 14
 # ---- body
 form 3
-f rf 0.356 rr 0.356 L 4.775 W 1.848 H 1.425 WB 2.88 FOH 0.835 wf 0.245 wr 0.265 rimf 0.76 rimr 0.76 gap 0.026 cowl 0.42 hdr 1.25 rhdr 2.5 blb 3.36 peak 0.1 roofArc 0.04 kRhdr 0.3 kHdr 0.17 cPillar 0.18 dloLean 0.55 line 0.85 swage 0.6 crease 0.22 undercut 0.06 bulge 0.022 taperR 0.09 deckInset 0.13 tumble 26 noseFace 0.62 noseBow 0.12 prow 0.018 prowW 0.6 noseTop 0.03 noseEdge 0.95 tailTop 0.014 tailBow 0.09
+f rimf 0.8 rimr 0.8 rf 0.356 rr 0.356 L 4.775 W 1.848 H 1.425 WB 2.88 FOH 0.835 wf 0.245 wr 0.265 gap 0.026 cowl 0.42 hdr 1.25 rhdr 2.5 blb 3.36 peak 0.1 roofArc 0.04 kRhdr 0.3 kHdr 0.17 cPillar 0.18 dloLean 0.55 line 0.85 swage 0.6 crease 0.22 undercut 0.06 bulge 0.022 taperR 0.09 deckInset 0.13 tumble 26 noseFace 0.62 noseBow 0.12 prow 0.018 prowW 0.6 noseTop 0.03 noseEdge 0.95 tailTop 0.014 tailBow 0.09
 curve shoulder -0.835,0.738 -0.62,0.78 -0.42,0.822 -0.18,0.862 0.2,0.894 0.8,0.912 1.5,0.928 2.2,0.955 2.88,0.988 3.35,0.998 3.7,0.996 3.94,0.988
 curve valley -0.84,-0.022 -0.55,-0.006 -0.2,0.012 0.3,0.012 0.9,0 2.6,0 3.2,0.006 3.94,0
 curve plan -0.52,0.05 -0.35,0.03 0,0.012 0.55,0.018 1.4,0.018 2.2,0.008 2.88,0 3.35,0.026

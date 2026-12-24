@@ -496,7 +496,7 @@ void main() {
     float rough = clamp(uRough * dRough, 0.03, 1.0), spec0 = 0.04;
     vec3 base = uBase * mix(1.0, dOcc, 0.6);
     if (uMatKind == 1) {   // rubber: matt, brownish where the sidewall is scuffed, hardly any gloss
-        float n = hash12(floor(vO.yz * 900.0)); rough = clamp(0.86 * dRough, 0.5, 1.0); spec0 = 0.022; base *= 0.80 + 0.12 * n;
+        float n = hash12(floor(vO.yz * 900.0)); rough = clamp(0.80 * dRough, 0.5, 1.0); spec0 = 0.026; base *= 0.52 + 0.10 * n;
     }
     rough = pow(min(rough * rough * rough * rough + wide, 1.0), 0.25);
     vec3 R = reflect(-V, N);

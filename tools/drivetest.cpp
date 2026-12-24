@@ -4,6 +4,7 @@
 #include "isect.h"
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 
 using namespace vg;
 
@@ -73,11 +74,13 @@ static bool clearance(const VehicleMesh& m, int wheelIndex, int design) {
     }
     if (names.empty()) return false;
     struct Pose { int degrees, mm; };
-    std::vector<Pose> poses = {{0,0}, {15,0}, {-30,0}, {30,0}, {0,50}, {30,50}, {-30,50}, {0,100}};
+    std::vector<Pose> poses = {{0,0}, {15,0}, {-30,0}, {30,0}, {0,50}, {30,50}, {-30,50}};
     bool ok = true;
-    if (hub.front) for (int deg : {-30,30}) {
+    // straight ahead a low car has 6 to 10 cm of travel, as real ones do: the mesh itself says how much, and nothing may touch up to there
+    for (int deg : {0,-30,30}) {
+        if (deg && !hub.front) continue;
         const float limit = wheelBumpLimit(m,wheelIndex,deg * 0.017453293f);
-        if (!(limit >= 0.05f && limit <= 0.10f)) {
+        if (!(limit >= (deg ? 0.05f : 0.06f) && limit <= 0.10f)) {
             std::printf("S%02d wheel %d, %d deg travel %.4f m\n",design,wheelIndex,deg,limit);
             ok = false;
         } else poses.push_back({deg,int(1000*limit)});
@@ -204,14 +207,15 @@ static int repeaters(const VehicleMesh& m) {
 }
 
 int main(int argc, char** argv) {
-    if (argc != 2) return 1;
+    if (argc != 2 && argc != 4) return 1;      // drivetest kit [part parts]: every parts-th design only, for running side by side
+    const int part = argc == 4 ? std::atoi(argv[2]) : 0, parts = argc == 4 ? std::max(1, std::atoi(argv[3])) : 1;
     const auto kit = loadKitFile(argv[1]);
     if (!kit) return 1;
     GenOptions o;
     o.runtimeBody = true;
     int failures = 0;
     if (!travelTest()) { std::puts("wheel travel geometry"); ++failures; }
-    for (int i = 0; i < designCount(); ++i) {
+    for (int i = part; i < designCount(); i += parts) {
         o.lod = 1;
         const auto spec = randomSpec(*kit,20261223,i);
         const auto m = assemble(*kit,spec,o);

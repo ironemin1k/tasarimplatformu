@@ -630,13 +630,16 @@ void buildLiners(Ctx& c, PartBuilder& out) {
         const double lift = std::max(0.0, r + d.bumpTravel(axle) + 0.013 - arch);
         for (int side = 1; side >= -1; side -= 2) {
             PolyMesh m;
-            std::vector<int> outer, shoulder, inner;
+            std::vector<int> outer, rise, shoulder, inner;
             for (auto& zy : pts) {
                 double z = zy.first, y = zy.second;
                 double xo = Xb(b, std::min(std::max(z, b.z_rc), b.z_fc), std::max(y, b.y_low(z))) - 0.012;
                 outer.push_back(m.addV({side * xo, y, z}));
                 const double yi = y >= r ? y + lift : y;
-                const double xs = std::min(xo - 0.008, Xb(b, std::clamp(z, b.z_rc, b.z_fc), std::max(yi, b.y_low(z))) - 0.015);
+                auto under = [&](double h) { return Xb(b, std::clamp(z, b.z_rc, b.z_fc), std::max(h, b.y_low(z))) - 0.011; };
+                const double xs = std::min(xo - 0.008, under(yi));
+                // the wing bulges between the arch's edge and the top of the travel: a straight slope there would take room from the tyre
+                rise.push_back(m.addV({side * std::clamp(under(0.42 * y + 0.58 * yi), xs, std::max(xs, xo - 0.002)), 0.42 * y + 0.58 * yi, z}));
                 shoulder.push_back(m.addV({side * xs, yi, z}));
                 inner.push_back(m.addV({side * x_in, yi, z}));
             }
@@ -645,7 +648,8 @@ void buildLiners(Ctx& c, PartBuilder& out) {
                     if (side > 0) m.addF({a[k], a[k + 1], b[k + 1], b[k]}, ml);
                     else m.addF({a[k], b[k], b[k + 1], a[k + 1]}, ml);
                 };
-                strip(outer, shoulder);
+                strip(outer, rise);
+                strip(rise, shoulder);
                 strip(shoulder, inner);
             }
             std::vector<int> wall = inner;

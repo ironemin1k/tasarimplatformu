@@ -1081,6 +1081,8 @@ std::vector<Pressing> sidePressings(const Body& B, const Spec& s) {
             const double sgn = q.up > 0 ? 1 : -1, nx = -ty * sgn, ny = tx * sgn, e = nx * A[0] + ny * A[1], len = std::fabs(q.up);
             p.fade.push_back({float(nx), float(ny), float(e - len), float(len)});
         }
+        // round the wheel openings the sheet stays nearly where it was: the wing's edge keeps its line and the tyre its room
+        if (depth > 0) for (int w = 0; w < 2; ++w) p.calm.push_back({float(w ? d.zR : d.zF), float(w ? d.rr : d.rf), float((w ? d.Rar : d.Raf) + 0.035), 0.150f, 0.25f});
         if (q.ends[0] > -5) p.fade.push_back({1.f, 0.f, float(d.zR + q.ends[0] * wb), float(q.run)});
         if (q.ends[1] < 5) p.fade.push_back({-1.f, 0.f, float(-(d.zR + q.ends[1] * wb)), float(q.run)});
         P.push_back(std::move(p));

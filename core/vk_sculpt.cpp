@@ -61,6 +61,11 @@ struct Zone {
             if (g) { const float d = r * 6 * t * (1 - t) / f[3]; g[0] = g[0] * k + d * f[0]; g[1] = g[1] * k + d * f[1]; }
             r *= k;
         }
+        for (auto& c : p->calm) {
+            const float dx = x - c[0], dy = y - c[1], l = std::sqrt(dx * dx + dy * dy) + 1e-6f, t = std::max(0.f, std::min(1.f, (l - c[2]) / c[3])), k = c[4] + (1 - c[4]) * t * t * (3 - 2 * t);
+            if (g) { const float d = r * (1 - c[4]) * 6 * t * (1 - t) / (c[3] * l); g[0] = g[0] * k + d * dx; g[1] = g[1] * k + d * dy; }
+            r *= k;
+        }
         return r;
     }
     float depthAt(float s, float x, float y) const { return s > lip() ? 0 : p->depth * ramp(s) * fade(x, y); }

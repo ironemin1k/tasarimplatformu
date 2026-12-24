@@ -18,6 +18,7 @@ struct Pressing {
     float edge = 0.0025f;                     // half width of the rounding at the wall's outer end
     float base = 0;                           // the same at its foot; 0: like the edge
     std::vector<std::array<float, 4>> fade;   // run-outs: direction in the view, start and length
+    std::vector<std::array<float, 5>> calm;   // round a wheel: centre in the view, radius, run-out, the share of the depth left inside
     int mat = -1;                             // painted sheet inside the wall takes this material (see pressPaint)
 };
 // lod: density along the outline. side > 0: the flanks, both at once; only what lies further out than `side` (m) moves.

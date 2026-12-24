@@ -76,7 +76,9 @@ struct Rim {
         for (int c = 0; c < count; ++c) {
             const double a0 = 2 * PI * c / count; const int b0 = int(m.P.size()); const size_t f0 = m.F.size();
             for (double r : rs) {
-                const double hw = b.half(r), xf = b.front(r), xb = b.back(r), a = a0 + b.ang(r), bv = std::min({b.bevel * (b.edge ? b.edge(r) : 1.0), 0.45 * hw, 0.6 * (xb - xf)});
+                // a spoke that runs to the edge opens out and rises into the lip, as cast metal does: no cut end stands in front of the barrel
+                const double into = b.r1 > R * 0.955 ? ramp(R * 0.835, R * 0.950, r) : 0;
+                const double hw = b.half(r) + 0.0075 * into * into * into, xf = mix(b.front(r), X0 + 0.0014, into * into), xb = b.back(r), a = a0 + b.ang(r), bv = std::min({b.bevel * (b.edge ? b.edge(r) : 1.0), 0.45 * hw, 0.6 * (xb - xf)});
                 auto put = [&](double u, double x) { m.v(pt(r, a + u / r, x + (hw > 1e-6 ? b.tilt * u / hw * ramp(b.r0, b.r0 + 0.02, r) * ramp(b.r1 - 0.002, b.r1 - 0.030, r) : 0) * std::min(1.0, (xb - x) / std::max(1e-4, xb - xf)))); };
                 put(-hw, xb);
                 for (int k = 0; k <= arc; ++k) { const double q = 0.5 * PI * k / arc; put(-hw + bv * (1 - std::cos(q)), xf + bv * (1 - std::sin(q))); }
@@ -169,7 +171,7 @@ std::function<double(double)> oval(double rc, double half, double wide, double p
 
 Part build(int kind, int lod) {
     Rim b; b.lod = lod; static const double K[4] = {1.0, 1.7, 2.9, 5.0}; b.f = K[std::min(3, std::max(0, lod))];
-    const bool pol = LOOK[kind].polishedLip; const double rb = R * 0.885, rs = R * 0.945, back = -0.0660;
+    const bool pol = LOOK[kind].polishedLip; const double rb = R * 0.885, rs = R * 0.962, back = -0.0660;
     auto rib = [&](double r0, double r1) { Rib q; q.r0 = r0; q.r1 = r1; q.back = [=](double r) { return mix(back, -0.076, ramp(0.72 * R, 0.93 * R, r)); }; q.ang = flat(0); return q; };
     switch (kind) {
     case 0: {      // pressed steel with a small chrome hub cap
@@ -408,6 +410,61 @@ Part build(int kind, int lod) {
     return p;
 }
 }  // namespace
+
+// What a smooth tyre lacks beside the rim: the bead that guards the edge of the wheel, fine ribs, the maker's name twice round (the same
+// word read from either end, since the left wheels are mirror images) and the blocks of the tread that reach round the shoulder.
+Part tyreWall(const Part& tyre, float Rt, float rimR, int lod) {
+    Part p; p.name = "Tyre_Wall"; p.kind = PK_WHEEL_ROT; if (lod > 1 || tyre.submeshes.empty()) return p;
+    const Submesh* rubber = &tyre.submeshes[0]; for (const Submesh& k : tyre.submeshes) if (k.indexCount > rubber->indexCount) rubber = &k;      // disc and hub are in the same part
+    const int B = 64; std::vector<double> wall(B + 1, 1e9);
+    for (uint32_t i = 0; i < rubber->indexCount; ++i) { const Vertex& v = tyre.verts[tyre.indices[rubber->firstIndex + i]]; const double r = std::hypot(v.pos[1], v.pos[2]), t = (r - rimR) / (Rt - rimR) * B; for (int k = std::max(0, int(t) - 1); k <= std::min(B, int(t) + 2); ++k) if (std::fabs(t - k) < 1.6) wall[size_t(k)] = std::min(wall[size_t(k)], double(v.pos[0])); }
+    for (int k = 1; k <= B; ++k) if (wall[size_t(k)] > 1e8) wall[size_t(k)] = wall[size_t(k - 1)];
+    for (int k = B - 1; k >= 0; --k) if (wall[size_t(k)] > 1e8) wall[size_t(k)] = wall[size_t(k + 1)];
+    if (wall[B / 2] > 1e8) return p;
+    for (int pass = 0; pass < 2; ++pass) { auto w = wall; for (int k = 2; k < B - 1; ++k) wall[size_t(k)] = std::min(w[size_t(k)], (w[size_t(k - 2)] + w[size_t(k - 1)] + w[size_t(k)] + w[size_t(k + 1)] + w[size_t(k + 2)]) / 5); }
+    auto x = [&](double r) { const double t = std::max(0.0, std::min(B - 1e-6, (r - rimR) / (Rt - rimR) * B)); const int k = int(t); return mix(wall[size_t(k)], wall[size_t(k + 1)], t - k); };
+    Msh m; const double h = Rt - rimR; const int seg = lod ? 72 : 144;
+    auto ring = [&](double r, double w, double up) { lathe(m, [&](double a, double b, double z) { return V{-z, a, b}; }, {{r - 0.5 * w, -x(r - 0.5 * w) - 0.0006}, {r - 0.28 * w, -x(r) + up}, {r + 0.28 * w, -x(r) + up}, {r + 0.5 * w, -x(r + 0.5 * w) - 0.0006}}, seg, {0}, false); };
+    ring(rimR + 0.17 * h, std::min(0.0070, 0.10 * h), 0.0026); ring(rimR + 0.30 * h, 0.0016, 0.0007); ring(rimR + 0.70 * h, 0.0016, 0.0007);
+    if (lod == 0) {
+        const double rc = rimR + 0.50 * h, size = std::min(0.021, 0.30 * h);
+        for (int s = 0; s < 2; ++s) {      // drawn flat, cut fine, then laid on the curve of the wall
+            const double a0 = 0.5 * PI + s * PI; Msh t; text(t, [](double a, double b, double z) { return V{a, b, z}; }, "AVOTOVA", 0, 0, size, 0, 0, 0.20);
+            for (int cut = 0; cut < 2; ++cut) { Msh q; for (auto& f : t.F) { const V a = t.P[size_t(f[0])], b = t.P[size_t(f[1])], c = t.P[size_t(f[2])], ab = (a + b) * 0.5, bc = (b + c) * 0.5, ca = (c + a) * 0.5; const int k = int(q.P.size()); for (const V& v : {a, b, c, ab, bc, ca}) q.v(v); q.tri(k, k + 3, k + 5, 0); q.tri(k + 3, k + 1, k + 4, 0); q.tri(k + 5, k + 4, k + 2, 0); q.tri(k + 3, k + 4, k + 5, 0); } t = q; }
+            for (V& v : t.P) { const double g = a0 - v.x / rc, r = rc + v.y; v = V{x(r) - 0.0014, r * std::sin(g), r * std::cos(g)}; }
+            m.add(t);
+        }
+        const int N = 92; const double r0 = rimR + 0.84 * h, r1 = rimR + 0.965 * h, up = 0.0006;
+        for (int k = 0; k < N; ++k) {
+            const double a = 2 * PI * k / N, w = PI / N * 0.62, lean = 0.018; const double inner = k % 2 ? r0 : r0 + 0.04 * h; const int b0 = int(m.P.size());
+            for (int i = 0; i < 4; ++i) { const double r = mix(inner, r1, i / 3.0); for (int j = 0; j < 4; ++j) { const double g = a + lean * i / 3.0 + (j == 0 || j == 1 ? -w : w) * (j == 0 || j == 3 ? 1.0 : 0.86); m.v(V{x(r) + (j == 0 || j == 3 || i == 0 ? 0.0006 : -up), r * std::cos(g), r * std::sin(g)}); } }
+            for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) m.quad(b0 + 4 * i + j, b0 + 4 * i + j + 1, b0 + 4 * i + j + 5, b0 + 4 * i + j + 4, 0);
+        }
+    }
+    m.towards(0, {-1, 0, 0}); m.shade(40);
+    p.verts.resize(m.P.size());
+    for (size_t i = 0; i < m.P.size(); ++i) { Vertex& v = p.verts[i]; v = Vertex{}; const V &q = m.P[i], &k = m.N[i]; v.pos[0] = float(q.x); v.pos[1] = float(q.y); v.pos[2] = float(q.z); v.nrm[0] = float(k.x); v.nrm[1] = float(k.y); v.nrm[2] = float(k.z); }
+    for (auto& t : m.F) for (int v : t) p.indices.push_back(uint32_t(v));
+    p.submeshes.push_back({rubber->material, 0, uint32_t(p.indices.size())});
+    return p;
+}
+
+// Piston housings, their seals and the bolts that hold the halves together, on the outer cheek of a finished caliper.
+Part caliperDetail(const Part& cal, int steel, int lod) {
+    Part p; p.name = "Caliper_Detail"; p.kind = cal.kind; if (lod > 1 || cal.verts.empty() || cal.submeshes.empty()) return p;
+    double sa = 0, ca = 0, r0 = 1e9, r1 = 0; for (const Vertex& v : cal.verts) { const double a = std::atan2(v.pos[2], v.pos[1]), r = std::hypot(v.pos[1], v.pos[2]); sa += std::sin(a); ca += std::cos(a); r0 = std::min(r0, r); r1 = std::max(r1, r); }
+    const double am = std::atan2(sa, ca); double half = 0; for (const Vertex& v : cal.verts) { double d = std::atan2(v.pos[2], v.pos[1]) - am; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; half = std::max(half, std::fabs(d)); }
+    auto face = [&](double r, double a) {      // how far out the cheek reaches there
+        double best = 1e9, x = 0; for (size_t i = 0; i + 2 < cal.indices.size(); i += 3) { V c{0, 0, 0}; for (int k = 0; k < 3; ++k) { const float* q = cal.verts[cal.indices[i + size_t(k)]].pos; c = c + V{q[0], q[1], q[2]} * (1 / 3.0); } if (c.x > -0.2 * std::fabs(r1 - r0) + 0.0) continue; const double d = std::hypot(c.y - r * std::cos(a), c.z - r * std::sin(a)); if (d < best) { best = d; x = c.x; } } return x; };
+    Msh m; const double rm = mix(r0, r1, 0.50), s = (r1 - r0) / 0.098;
+    auto at = [&](double r, double a, double lift) { const V c{face(r, a) - lift, r * std::cos(a), r * std::sin(a)}; return Chart([=](double u, double v, double z) { return c + V{-z, u, v}; }); };
+    for (int k = -1; k <= 1; ++k) lathe(m, at(rm, am + k * 0.60 * half, 0), {{0.0165 * s, -0.012}, {0.0165 * s, 0.0016}, {0.0152 * s, 0.0032}, {0.0118 * s, 0.0032}, {0.0106 * s, 0.0014}, {0, 0.0014}}, lod ? 14 : 28, {0});
+    for (int e : {-1, 1}) for (double t : {0.16, 0.86}) lathe(m, at(mix(r0, r1, t), am + e * 0.90 * half, 0), {{0.0052 * s, -0.012}, {0.0052 * s, 0.0044}, {0.0040 * s, 0.0056}, {0, 0.0056}}, 6, {1});
+    m.shade(36); p.verts.resize(m.P.size());
+    for (size_t i = 0; i < m.P.size(); ++i) { Vertex& v = p.verts[i]; v = Vertex{}; const V &q = m.P[i], &k = m.N[i]; v.pos[0] = float(q.x); v.pos[1] = float(q.y); v.pos[2] = float(q.z); v.nrm[0] = float(k.x); v.nrm[1] = float(k.y); v.nrm[2] = float(k.z); }
+    for (int w = 0; w < 2; ++w) { const uint32_t f0 = uint32_t(p.indices.size()); for (size_t i = 0; i < m.F.size(); ++i) if (m.M[i] == w) for (int v : m.F[i]) p.indices.push_back(uint32_t(v)); if (p.indices.size() > f0) p.submeshes.push_back({w ? steel : cal.submeshes[0].material, f0, uint32_t(p.indices.size()) - f0}); }
+    return p;
+}
 
 int rimCount() { return COUNT; }
 const char* rimName(int i) { return i >= 0 && i < COUNT ? LOOK[i].name : ""; }

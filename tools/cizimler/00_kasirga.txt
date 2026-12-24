@@ -1,8 +1,8 @@
 #! Kasırga | 0
 # ---- body
 form 22
-f rf 0.345 rr 0.362 noseEdge 0.9 noseBow 0.17 noseTop 0.026 tailTop 0.02
-curve shoulder -1.06,0.504 -0.88,0.5723 -0.7,0.6272 -0.42,0.7468 -0.3,0.7639 -0.02,0.809 0.3,0.79 0.4,0.7842 0.95,0.7564 1.6,0.8007 2.25,0.9091 2.37,0.9163 2.67,0.934 3.1,0.8976 3.528,0.8428
+f gap 0.029 rimf 0.8 rimr 0.8 rf 0.345 rr 0.362 noseEdge 0.9 noseBow 0.17 noseTop 0.026 tailTop 0.02
+curve shoulder -1.06,0.5102 -0.88,0.5815 -0.7,0.6393 -0.42,0.7634 -0.3,0.7825 -0.02,0.8296 0.3,0.8086 0.4,0.8014 0.95,0.7662 1.6,0.8049 2.25,0.9098 2.37,0.9163 2.67,0.934 3.1,0.8976 3.528,0.8428
 curve valley -1.06,0.012 -0.74,0.0042 -0.5,0.08 0,0.115 0.45,0.05 1.4,0 2.6,0.07 3.2,0.03 3.528,0.006
 curve plan -0.72,0.06 -0.32,0.037 0,0.032 0.5,0.05 1.2,0.07 1.8,0.03 2.65,0 3.2,0.05
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -16,7 +16,7 @@ lgroup projector low line 1 1 1 0 0.24 0.44 0 0.0259 0 0.013
 lgroup matrix high line 3 1 1 0 0.52 0.80 0 0.0096 0 0.013
 lgroup strip drl edge 1 1 0 0 0.02 0.52 0 0.0048 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.60 0.90 0 0.0038 0 0.0125
-lampat 0.6469 0.434 0.4063 0.222 17
+lampat 0.6469 0.4402 0.4063 0.222 17
 lampedge 0.004
 grille none
 front 0 split 0.12 2 0.012 0.007
@@ -45,7 +45,7 @@ lline -0.1995,-0.0247 0.1615,-0.0361 0.2033,0 0.1843,0.0361 -0.2033,0.0256
 lgroup matrix low line 5 1 0 0 0.10 0.72 -0.15 0.0104 0 0.013
 lgroup strip drl edge 1 1 0 0 0.54 0.985 0 0.0042 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.95 0 0.0034 0 0.013
-lampat 0.6385 0.434 0.4229 0.1892 16
+lampat 0.6385 0.4402 0.4229 0.1892 16
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -55,7 +55,7 @@ lline -0.171,-0.018 -0.045,-0.0414 0.1485,-0.0504 0.1854,-0.0072 0.1674,0.0468 -
 lgroup cell low line 3 1 0 0 0.10 0.70 -0.1 0.0149 0 0.013
 lgroup strip drl edge 1 1 0 0 0.40 0.985 0 0.0045 0 0.0125
 lgroup strip turn line 1 1 0 0 0.74 0.93 -0.2 0.0038 0 0.013
-lampat 0.6598 0.434 0.3804 0.1806 16
+lampat 0.6598 0.4402 0.3804 0.1806 16
 lampedge 0.004
 alt front
 front 0 split 0.14 2 0.012 0.007
@@ -82,6 +82,7 @@ unit red tray 0.46,0.05,0.012 0.98,0,0.012 1,0.90,0.012 0.46,0.95,0.012
 loop light 0.0065 0.53,0.21 0.93,0.17 0.94,0.72 0.53,0.77
 block amber 0.60 0.86 0.42 0.54
 # ---- what chance decides
+pick twotone 0 0 1
 pick side_form 1 9
 pick wheel 17 23 10 9 11
 pick cabin 6 6 2
