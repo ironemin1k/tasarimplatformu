@@ -325,7 +325,7 @@ vec4 detailAt(out vec3 T, out vec3 B) {
 }
 uniform vec3 uCam, uBase, uEmis; uniform float uMetal, uRough, uCC, uCCR, uFlake, uPearl, uOpacity, uEmisK;
 uniform sampler2D uLUT, uAO; uniform vec4 uAOScale;   // pixel -> AO texel, last AO texel; x = 0: no AO
-uniform float uSunSpec; uniform int uTransparent, uMatKind;
+uniform float uSunSpec, uInside; uniform int uTransparent, uMatKind;   // uInside: the picture is taken from inside the cabin
 uniform float uHighlight;
 vec3 hash33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float fresnel(float c) { float k = 1.0 - c; return k * k * k * k * k; }
@@ -389,7 +389,8 @@ void main() {
     float low = openAt(vP.xz + Ng.xz * sign(dot(Ng, V)) * 0.35);
     float ao = aoAt() * dOcc * mix(low, 1.0, clamp(max(N.y, 0.0) + (vP.y - 0.25) * 1.6, 0.0, 1.0));
     float sh = shadowAt(vP + Ng * 0.01, uShSpread, 12);
-    if (uMatKind == 2) ao *= mix(0.42, 1.0, sh);   // cabin: the roof keeps the overhead light out
+    if (uMatKind == 2) ao *= mix(mix(0.42, 1.0, sh), 1.0, uInside);   // cabin: the roof keeps the overhead light out ...
+    ao = mix(ao, 0.30 + 0.70 * sqrt(ao), uInside);      // ... but seen from a seat its own bounced light is what fills the shadows
 
     if (uTransparent == 1) {
         // thin pane: two faces reflect, the rest passes tinted. A mild shoulder stands in for the
@@ -401,9 +402,12 @@ void main() {
         // cells. Their own materials supply colour behind a lightly tinted cover.
         if (uMatKind == 3) T = mix(vec3(0.99,0.96,0.94),vec3(0.55,0.45,0.42),uOpacity);
         if (uMatKind == 5) T *= vec3(0.91,0.98,1.0);
-        T = pow(T, vec3(0.75 + 0.25 / max(nv, 0.25))) * (1.0 - F);
+        // From a seat the eye is used to the tint, and a slanted pane is no thicker than it looks: the road stays clear.
+        if (uInside > 0.5 && uMatKind != 4) T = pow(T, vec3(0.22)) * (1.0 - 0.6 * F);
+        else T = pow(T, vec3(0.75 + 0.25 / max(nv, 0.25))) * (1.0 - F);
         vec3 r = envAt(vP, R, sqrt(sqrt(wide))); r = r / (1.0 + 0.45 * max(r.r, max(r.g, r.b)));
         vec3 H = normalize(uSunDir + V); float g = D_GGX(max(dot(N, H), 0.0), 0.012 + wide) * 0.25;
+        if (uInside > 0.5) r *= 0.22;      // what a pane mirrors from inside is the dim cabin, not the sky
         vec3 c = r * F + uSunCol * uSunSpec * min(g, 60.0) * F * max(dot(N, uSunDir), 0.0) * sh + uBase * vUp * 0.12 * uOpacity + uEmis * uEmisK;
         if (uMatKind == 5) {
             // Weak blue-violet internal return at grazing incidence on a projector.
@@ -431,6 +435,7 @@ void main() {
     vec3 F = f0 + (max(vec3(1.0 - rough), f0) - f0) * fresnel(nv);
     // light from below comes from the floor beside the car; ao also closes the rough reflections
     vec3 irr = textureLod(uSpec, N, uMaxLod).rgb;
+    irr = mix(irr, 0.5 * irr + 0.42 * vUp + 0.12, 0.75 * uInside);      // light from all windows at once
     irr = mix(irr, floorLight(vP.xz + N.xz * 0.5, vUp, uSunSpec > 0.0 ? 0.5 : 1.0), 0.5 * clamp(0.6 - N.y, 0.0, 1.0));
     float so = clamp(pow(nv + ao, exp2(-10.0 * rough - 1.0)) - 1.0 + ao, 0.0, 1.0);
     vec3 envB = envAt(vP, R, rough);
@@ -1077,7 +1082,7 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
         {{0.5919f, 0.4520f, 0.6673f}, {5.4f, 4.65f, 3.7f}, 1.f, 4.f, 0.f, {0.125f, 0.121f, 0.115f}, 0.46f, 0.26f, 0.80f},      // Toscana, late afternoon
         {{-0.12f, 0.96f, 0.25f}, {0.55f, 0.62f, 0.75f}, 0.4f, 22.f, 7.0f, {0.035f, 0.035f, 0.038f}, 0.20f, 0.75f, 1.35f}};    // night street
     const Place& pl = places[rs.env >= 0 && rs.env < 3 ? rs.env : 0];
-    const float expo = rs.exposure * pl.exposure;
+    float expo = rs.exposure * pl.exposure;
     float sun[3] = {pl.dir[0], pl.dir[1], pl.dir[2]}; v3n(sun);
 
     // ---- camera, shifted inside the pixel from the second frame on
@@ -1086,6 +1091,9 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
     float eye[3] = {tgt[0] + cam.dist * dir[0], tgt[1] + cam.dist * dir[1], tgt[2] + cam.dist * dir[2]};
     eye[1] = std::max(eye[1], 0.03f);
     float up[3] = {0, 1, 0};
+    // seen from a seat: the eye is under the roof, between the bumpers and the sides
+    const bool seated = eye[1] > bmin_[1] + 0.75f && eye[1] < bmax_[1] - 0.035f && std::fabs(eye[0]) < 0.40f * (bmax_[0] - bmin_[0]) && eye[2] > bmin_[2] + 0.9f && eye[2] < bmax_[2] - 1.2f;
+    const float inside = seated ? 1.f : 0.f; if (seated) expo *= rs.env == 1 ? 1.28f : 1.45f;
     const float zn = 0.05f, zf = 800.f;
     M4 view = lookAt(eye, tgt, up);
     M4 proj = persp(cam.fov * 3.14159f / 180.f, float(w) / h, zn, zf);
@@ -1156,6 +1164,7 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
         glUniformMatrix4fv(U(p, "uVP"), 1, GL_FALSE, vp.m); glUniformMatrix4fv(U(p, "uLightVP"), 1, GL_FALSE, lvp.m);
         glUniform3f(U(p, "uCam"), eye[0], eyeY, eye[2]);
         glUniform3f(U(p, "uSunDir"), sun[0], sun[1], sun[2]); glUniform3f(U(p, "uSunCol"), pl.col[0], pl.col[1], pl.col[2]);
+        glUniform1f(U(p, "uInside"), inside);
         glUniform1f(U(p, "uSunSpec"), pl.spec); glUniform1f(U(p, "uShSpread"), pl.spread); glUniform1f(U(p, "uMaxLod"), float(kEnvMips - 1));
         glUniform4f(U(p, "uCBox"), box[0], box[1], box[2], box[3]);
         glUniform3f(U(p, "uFloorBase"), pl.floor[0], pl.floor[1], pl.floor[2]); glUniform1f(U(p, "uPool"), pl.pool);

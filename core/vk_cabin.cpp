@@ -70,6 +70,8 @@ void addCabinMaterials(std::vector<Material>& mats, const Design& d) {
     glow("Dash_UI_Dim", 0.10f, 0.13f, 0.17f);
 }
 
+constexpr double kEyeOverCushion = 0.66;
+
 struct CabinPlan {
     const Body& b; const Design& d; const HalfMesh& hm;
     double f; int theme, look;
@@ -138,7 +140,7 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
     p.hp = hp;
     p.yFloor = D.y_sill + (p.van ? 0.20 : 0.075);   // a van's cabin sits on top of the front wheels
     p.zCowl = D.z_cowl; p.yBelt = D.y_belt_f;
-    p.zToe = p.zCowl - 0.20; p.zDashF = p.zCowl - 0.02; p.zDash = p.zCowl - 0.47;
+    p.zToe = p.zCowl - 0.20; p.zDashF = p.zCowl - 0.02;
     double hf = p.zCowl - (style == "supercar" ? 1.0 : 1.10);
     if (hm.st.z_B) {
         const double lead = D.form ? std::clamp(p.zCowl - *hm.st.z_B - 0.92, 0.10, 0.265) : 0.10;
@@ -159,12 +161,21 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
         if (hf - hr < need) { hf = std::min(hf + 0.06, hr + need); rear = hf - hr > need - 0.005; }
     }
     p.zHpF = hf; p.zHpR = hr; p.rear = rear;
+    p.zDash = p.zCowl - std::clamp(p.zCowl - hf - 0.63, 0.36, 0.47);      // a seat close to the screen gets a shallower dash, not a wheel in its lap
     p.xDrv = std::min(0.37, 0.5 * p.xin(hf, p.yBelt - 0.05));
     if (D.form && (p.van || D.open_bed || style == "offroad" || style == "suv")) {
         // Raise the seat with the belt line only where there is headroom.
         const double reserve = p.top(p.xDrv, hf - 0.22) - p.yFloor - hp - 1.015;
         hp += std::clamp(reserve, 0.0, 0.085);
         p.hp = hp;
+    }
+    {   // what the driver sees decides the height of the seat: eyes 66 cm over the cushion, a head under the cloth, the road
+        // over the dash, and the dials not deep below it. Eyes and dash first, comfort second.
+        const double dash = D.y_cowl - 0.015, roof = p.top(p.xDrv, hf - 0.02) - 0.0405 - 0.100;
+        const double hdr = p.top(p.xDrv, D.z_hdr) - 0.065 - std::max(0.0, D.z_hdr - hf + 0.02) * 0.16;      // 9 degrees of sky under the header
+        double e = p.yFloor + hp + kEyeOverCushion;
+        e = std::min(e, dash + 0.345); e = std::max(e, std::min(dash + 0.200, e + 0.07)); e = std::min({e, roof, hdr});
+        hp = std::max(0.075, e - kEyeOverCushion - p.yFloor); p.hp = hp;
     }
     p.yCush = p.yFloor + hp;
     p.zFloorR = rear ? hr - 0.42 : hf - 0.45;
@@ -217,6 +228,7 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
     }
     return pp;
 }
+double cabinEye(const CabinPlan& p) { return p.yCush + kEyeOverCushion; }
 void cabinSeat(const CabinPlan& p, double* x, double* y, double* z) { *x = p.xDrv; *y = p.yCush; *z = p.zHpF; }
 
 // ------------------------------------------------------------------ upholstered shells
@@ -1593,10 +1605,16 @@ static void roofFittings(const CabinPlan& p, Msh& m) {   // console, visors, mir
         button(p, m, shifted(c, 0, -0.030, 0.0215), 0.040, 0.016, T.gloss, T.white, 5);
         lathe(m, shifted(c, 0, 0.020, 0.0215), {{0.011, 0}, {0.011, 0.0025}, {0.009, 0.0035}, {0, 0.003}}, p.n(16, 6), {T.gloss});
     }
-    for (int s : {1, -1}) {   // visors: padded flaps on a rod, hinged at the outer corner
-        double x = s * p.xDrv, zv = zh - 0.105;
-        Chart c = under(x, zv);
-        const double wv = 0.36, hv = 0.150;
+    for (int s : {1, -1}) {   // visors: padded flaps on a rod, folded up against the cloth; where the roof falls away to its side they stay on its flat part
+        const double hv = p.top(p.xDrv, zh) - (p.yCush + kEyeOverCushion) < 0.23 ? 0.120 : 0.150, zv = zh - 0.037 - 0.5 * hv, xi = 0.105, drop = 0.014;
+        double xo = xi + 0.36; auto low = [&](double x) { return std::min(p.top(x, zv - 0.5 * hv), p.top(x, zv + 0.5 * hv)); };
+        while (xo > xi + 0.20 && low(xi) - low(xo) > drop + 0.10 * (xo - xi)) xo -= 0.01;
+        const double wv = xo - xi;
+        // the plane through three points under the cloth, lowered until no point of the flap touches it
+        const V A{xi, p.top(xi, zv), zv}, B{xo, p.top(xo, zv), zv}; const double gz = (p.top(xi, zv + 0.5 * hv) - p.top(xi, zv - 0.5 * hv)) / hv, gx = (B.y - A.y) / (xo - xi);
+        double y0 = 1e9; for (int i = 0; i <= 6; ++i) for (int k = 0; k <= 4; ++k) { const double x = xi + (xo - xi) * i / 6, z = zv + hv * (k / 4.0 - 0.5); y0 = std::min(y0, p.top(x, z) - gx * (x - 0.5 * (xi + xo)) - gz * (z - zv)); }
+        const V o{s * 0.5 * (xi + xo), y0 - 0.0405, zv}, ax = unit(V{1, s * gx, 0}), az = unit(V{0, gz, 1}); const V dn = unit(cross(ax, az)) * (cross(ax, az).y > 0 ? -1.0 : 1.0);
+        Chart c([=](double a, double b, double h) { return o + ax * a + az * b + dn * h; });
         plate(m, c, rrect(wv, hv, 0.028, cn), 0.0030, 0.0210, 0.008, p.n(3, 1), T.head, T.head, 0.0010, p.n(2, 1), true);
         if (p.fine) { auto o = rrect(wv - 0.020, hv - 0.020, 0.020, 5); line(m, c, o, 0.0016, 0.0222, T.plastic, true); }
         std::vector<V> r; for (double a : {-0.5, 0.0, 0.5}) r.push_back(c(a * (wv + 0.024), 0.5 * hv - 0.012, 0.011)); tube(m, r, 0.0048, p.n(8, 4), T.plastic);
@@ -1606,7 +1624,9 @@ static void roofFittings(const CabinPlan& p, Msh& m) {   // console, visors, mir
         double z = zh + 0.095, yb = p.top(0, z) - 0.012; V o{0, yb - 0.085, z - 0.055};
         tube(m, spline({{0, yb, z}, {0, yb - 0.035, z - 0.012}, o + V{0, 0.0, 0.012}}, p.n(4, 1)), 0.0085, p.n(10, 4), T.plastic, false, 1);
         plate(m, plane({0, yb + 0.001, z}, {-1, 0, 0}, {0, 0.55, 0.83}), rrect(0.050, 0.060, 0.014, cn), -0.004, 0.012, 0.005, 1, T.plastic, T.plastic, 0, 0, true);
-        Chart c = plane(o, unit({-1, 0, -0.20}), unit({0, 1, -0.12}));
+        // turned so that the driver sees the road behind in it: its face looks half way between the eyes and straight back
+        const V eye{p.xDrv, p.yCush + kEyeOverCushion, p.zHpF - 0.02}, nm = unit(unit(eye - o) + unit(V{0, 0.022, -1})), sx = unit(cross(V{0, 1, 0}, nm));
+        Chart c = plane(o, sx, unit(cross(nm, sx)));
         auto ol = rpoly({{0.112, -0.026, 0.026}, {0.118, 0.022, 0.022}, {0.0, 0.034, 0.25}, {-0.118, 0.022, 0.022}, {-0.112, -0.026, 0.026}, {0.0, -0.031, 0.25}}, p.n(6, 2));
         plate(m, c, ol, -0.012, 0.0100, 0.006, p.n(3, 1), T.plastic, T.gloss, 0, 0);
         pillow(m, plane(c(0, 0, -0.012), c(-1, 0, 0) - c(0, 0, 0), c(0, 1, 0) - c(0, 0, 0)), 0.112, 0.027, 0.017, 0.35, 0.6, p.n(20, 8), p.n(8, 4), T.plastic, 0);   // half sizes: twice as large it swallowed the mirror

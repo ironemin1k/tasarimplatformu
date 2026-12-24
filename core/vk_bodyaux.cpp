@@ -1182,7 +1182,7 @@ AuxResult buildAux(const Body& b, const HalfMesh& hm, const MatLookup& mat, doub
     // ---- interior (vk_cabin)
     {
         auto plan = planCabin(b, hm, c.mat, lodScale);
-        cabinSeat(*plan, &R.cabin.x_drv, &R.cabin.y_cf, &R.cabin.z_hp_f);
+        cabinSeat(*plan, &R.cabin.x_drv, &R.cabin.y_cf, &R.cabin.z_hp_f); R.cabin.y_eye = cabinEye(*plan);
         R.interior = buildCabin(*plan);
     }
 
@@ -1222,7 +1222,7 @@ AuxResult buildAux(const Body& b, const HalfMesh& hm, const MatLookup& mat, doub
         R.sockets.push_back(Socket{name, {float(x), float(y), float(z)}});
     };
     sk("SKT_COM", 0.0, d.rf + 0.14, 0.05 * d.WB);
-    sk("SKT_Camera_Driver", R.cabin.x_drv, R.cabin.y_cf + 0.70, R.cabin.z_hp_f - 0.02);
+    sk("SKT_Camera_Driver", R.cabin.x_drv, R.cabin.y_eye, R.cabin.z_hp_f - 0.02);
     sk("SKT_Camera_Hood", 0.0, d.y_cowl + 0.08, d.z_cowl + 0.12);
     sk("SKT_Light_Headlamp_L", hl[0] - 0.05 * hn[0], hl[1] - 0.05 * hn[1], hl[2] - 0.05 * hn[2]);
     sk("SKT_Light_Headlamp_R", -(hl[0] - 0.05 * hn[0]), hl[1] - 0.05 * hn[1], hl[2] - 0.05 * hn[2]);

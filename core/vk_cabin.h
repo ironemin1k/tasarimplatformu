@@ -22,6 +22,7 @@ struct CabinPlan;   // seating position, dash and door dimensions shared by the 
 // lodScale: 1 = full detail, 1.5, 2.2, 3.4 for the lower levels. b and hm must outlive the plan.
 std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, const std::function<int(const char*)>& mat, double lodScale);
 void cabinSeat(const CabinPlan& p, double* x_drv, double* y_cushion, double* z_hip);   // for the camera socket
+double cabinEye(const CabinPlan& p);                                                 // height of the driver's eyes
 
 Part buildCabin(const CabinPlan& p);             // "Interior": all that is fixed to the body (uses parallelTasks)
 
