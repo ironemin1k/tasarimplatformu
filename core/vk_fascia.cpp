@@ -266,6 +266,13 @@ std::vector<Material> fasciaMaterials() {
     return M;
 }
 
+static std::mutex g_lostMtx; static std::vector<std::pair<const FasciaDesign*, std::string>> g_lost;
+static void noteLost(const FasciaDesign* own, const char* what) { if (!own) return; std::lock_guard<std::mutex> g(g_lostMtx); if (g_lost.size() < 4096) g_lost.push_back({own, what}); }
+std::vector<std::string> takeLostOpenings(const FasciaDesign* own) {
+    std::lock_guard<std::mutex> g(g_lostMtx); std::vector<std::string> r;
+    for (size_t i = 0; i < g_lost.size();) if (g_lost[i].first == own) { r.push_back(g_lost[i].second); g_lost.erase(g_lost.begin() + long(i)); } else ++i;
+    return r;
+}
 bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int matBase, const PanelMats& pm, std::vector<Part>& out, std::vector<std::array<float, 3>>* pipes) {
     const Fascia& D = fit.own ? *fit.own : pick(rear, design);
     const EndGuide& g = *fit.guide;
@@ -290,12 +297,13 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
         if (yt - yb < 0.050f) continue;          // the grille reaches down to the lip: no room here
         std::vector<P2> c; float r;
         if (metres && h.r == kRound) {
-            const float rad = h.c[1][0] * grow, cx = h.c[0][0], cy = h.c[0][1];
+            const float rad = h.c[1][0] * grow, cx = std::min(h.c[0][0], xMax - rad), cy = std::max(h.c[0][1], yb + rad + 0.012f);      // whole on the sheet that faces this way
             for (int i = 0; i < 20; ++i) { float t = 6.2831853f * (i + 0.5f) / 20; c.push_back({cx + rad * std::cos(t), cy + rad * std::sin(t)}); }
             r = 6 * rad;
         } else if (metres) {
             float y0 = 1e9f, y1 = -1e9f;
-            for (auto& q : h.c) { c.push_back({std::max(-xMax, std::min(xMax, q[0])), std::max(yb, std::min(yt, q[1]))}); y0 = std::min(y0, c.back()[1]); y1 = std::max(y1, c.back()[1]); }
+            const float in = side && hx > xMax ? std::min(hx - xMax, std::max(0.f, lx - fit.grilleHalf - 0.030f)) : 0;      // an opening drawn past the corner moves in as a whole, up to the grille
+            for (auto& q : h.c) { c.push_back({std::max(-xMax, std::min(xMax, q[0] - in)), std::max(yb, std::min(yt, q[1]))}); y0 = std::min(y0, c.back()[1]); y1 = std::max(y1, c.back()[1]); }
             if (y1 - y0 < 0.012f) continue;
             r = h.r * (y1 - y0);
         } else if (h.r == kRound) {
@@ -381,8 +389,10 @@ bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int m
             for (size_t i = 0; i < all.size();) {
                 const size_t n = i + 1 < all.size() && std::fabs(midX(all[i])) > 0.02f && std::fabs(midX(all[i]) + midX(all[i + 1])) < 1e-3f ? 2 : 1;     // left and right stay a pair
                 GrilleMount t = m; t.open = best.open; t.open.insert(t.open.end(), all.begin() + long(i), all.begin() + long(i + n)); i += n;
-                bool fits = false; Part copy;
-                for (int k = 0; k < 8 && !fits; ++k) { if (k) for (size_t j = 0; j < n; ++j) shrink(t.open[t.open.size() - 1 - j], 0.965f); openingCuts(t); t.ok = true; copy = cover; std::string w; fits = cutBodyForGrille(copy, t, &w); if (!fits && std::getenv("DBG_LAMP")) std::fprintf(stderr, "CUT hole %zu try %d: %s\n", i, k, w.c_str()); if (k == 7 && !fits && std::getenv("DBG_LAMP")) std::fprintf(stderr, "CUT lost\n"); }
+                bool fits = false; Part copy; std::string why;
+                for (int k = 0; k < 8 && !fits; ++k) { if (k) for (size_t j = 0; j < n; ++j) shrink(t.open[t.open.size() - 1 - j], 0.965f); openingCuts(t); t.ok = true; copy = cover; std::string w; fits = cutBodyForGrille(copy, t, &w); why = w; }
+                if (!fits) { const auto& c = all[i - n].c; float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; for (auto& q : c) { x0 = std::min(x0, q[0]); x1 = std::max(x1, q[0]); y0 = std::min(y0, q[1]); y1 = std::max(y1, q[1]); }
+                    char b[200]; std::snprintf(b, sizeof(b), "%s tampon, x %.3f..%.3f y %.3f..%.3f: %s", rear ? "arka" : "ön", x0, x1, y0, y1, why.c_str()); noteLost(fit.own, b); }
                 if (fits) { best = std::move(t); done = std::move(copy); }
             }
             if (!best.open.empty()) { m = std::move(best); m.ok = true; cover = std::move(done); }

@@ -18,11 +18,12 @@ front 1 none 0 0 0.008 0.005
 strip 0.60 0.085 0.036 chrome 0.02
 rear 1 none 0 0 0.008 0.005
 strip 0.60 0.085 0.036 chrome 0.02
-round sidem pipe gloss steel 0.004 dark 0.10 0.4505 0.38 0.026
+round sidem pipe gloss steel 0.004 dark 0.10 0.4505 0.41 0.024
 tail 0.62 0 0.115 0.6 0 0
 disc red chrome 0.5 0.5 0.47
 ring light 0.5 0.5 0.37 0.14
-dot brake 0.5 0.5 0.17
+ring brake 0.5 0.5 0.21 0.08
+dot white 0.5 0.5 0.12
 tyre white
 alt grille
 grille 0.35 0.125 0.475 diamond bright 0.01 0.018 0.003 bright 0.07
@@ -31,9 +32,10 @@ grillebay 0.6 0.1 0.95
 alt tail
 tail 0.52 0.4 0.075 0.62 0 0
 unit red chrome 0,0,0.026 0.46,0,0.026 0.46,1,0.026 0,1,0.026
-block light 0.09 0.38 0.20 0.80
+block white 0.38 0.44 0.20 0.80
+block light 0.05 0.35 0.20 0.80
 unit red chrome 0.54,0,0.026 1,0,0.026 1,1,0.026 0.54,1,0.026
-block reflect 0.61 0.78 0.20 0.80
+block brake 0.61 0.78 0.20 0.80
 block amber 0.80 0.93 0.20 0.80
 # ---- what chance decides
 pick wheel 13 12 16

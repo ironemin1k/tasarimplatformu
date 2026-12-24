@@ -33,5 +33,6 @@ struct FasciaFit {
 // false: the openings could not be cut (the cover is then left closed)
 // cuts the design into `cover` and appends its parts; pipes: ends of the exhausts (left side)
 bool buildFascia(bool rear, int design, const FasciaFit& fit, Part& cover, int matBase, const PanelMats& pm, std::vector<Part>& out, std::vector<std::array<float, 3>>* pipes);
+std::vector<std::string> takeLostOpenings(const FasciaDesign* own);      // openings of a drawn bumper that could not be cut since the last call (for the tests)
 
 }  // namespace vg

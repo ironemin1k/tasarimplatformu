@@ -4,6 +4,7 @@
 #include "../core/vehgen.h"
 #include "../core/vk_taillamp.h"
 #include "../core/vk_lamp.h"
+#include "../core/vk_pages.h"
 #include "dent.h"
 #include <chrono>
 #include <algorithm>
@@ -20,26 +21,16 @@ using namespace vg;
 #ifndef VG_BASELINE
 static int checkRecipes(const Kit& kit) {
     int failures = 0;
-    auto unsafePackage = [](const Spec& s, int design) {
-        return s.geti(P_GRILLE)==24 ||
-               (design==7 && s.geti(P_TAILLAMP)==2) ||
-               (design==17 && s.geti(P_GRILLE)==20) ||
-               (design==18 && s.geti(P_BUMPER_F)==13) ||
-               ((design==5 || design==16) && s.geti(P_GRILLE)==21 && s.geti(P_BUMPER_F)==5) ||
-               ((design==6 || design==24 || design==25) && s.geti(P_SIDE_FORM)==2);
-    };
     for (int i = 0; i < designCount(); ++i) {
         const Spec ref = designSpec(kit,i);
-        if (unsafePackage(ref,i)) ++failures;
         std::set<std::array<int,5>> fronts;
         std::set<int> wheels, mirrors;
         for (unsigned seed = 0; seed < 256; ++seed) {
             Spec s = randomSpec(kit,seed,i);
-            if (unsafePackage(s,i)) ++failures;
             if (i == 24) {
                 const auto suv = randomSpec(kit,seed,25);
-                if (s.get(P_WHEELBASE) >= suv.get(P_WHEELBASE) || s.get(P_ROOF) >= suv.get(P_ROOF) ||
-                    s.geti(P_CABIN) == suv.geti(P_CABIN)) ++failures;
+                const Drawing *a = drawn(s), *b = drawn(suv);      // the smaller one is smaller
+                if (!a || !b || a->form.WB >= b->form.WB || a->form.H >= b->form.H || a->form.L >= b->form.L) ++failures;
             }
             const int st = s.geti(P_STYLE), mi = s.geti(P_MIRROR), sp = s.geti(P_SPOILER);
             const bool gate = st==5 || st==6 || st==7 || st==9 || st==10;
@@ -50,7 +41,12 @@ static int checkRecipes(const Kit& kit) {
                 ((st==7 || commercial) && s.geti(P_HOOD_MOD)) ||
                 s.geti(P_WHEEL)>=kitWheelCount(kit) || saveSpec(s)!=saveSpec(randomSpec(kit,seed,i))) ++failures;
             for (int slot=0; slot<MS_COUNT; ++slot) {
-                int n=kitModCount(kit,slot), id=s.geti(modSlotParam(slot));
+                int n=kitModCount(kit,slot), id=s.geti(modSlotParam(slot)), part=-1;
+                for (int t=0;t<PG_PARTS;++t) if (pageParam(t)==modSlotParam(slot)) part=t;
+                if (part>=0) {      // a random car wears the parts it was drawn with
+                    if (!activePage(s) || ownPart(id)<0 || ownPart(id)>=pageAlternatives(s.geti(P_PAGE),part)) ++failures;
+                    continue;
+                }
                 const bool genTail=slot==MS_TAILLAMP && id>=tailLampGenFirst() && id<tailLampGenFirst()+tailLampGenStyles()*tailLampGenPerStyle();
                 if (id<0 || (id>=n && !genTail && !(slot==MS_HEADLAMP && id==n && !s.lamp.empty()))) ++failures;
             }

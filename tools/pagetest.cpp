@@ -5,6 +5,7 @@
 //   pagetest valtorre.vkit [lod] [mixtures per page] [first page] [last page]
 #include "../core/vehgen.h"
 #include "../core/vk_pages.h"
+#include "../core/vk_fascia.h"
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -28,7 +29,7 @@ int main(int argc, char** argv) {
         std::mt19937 rng(unsigned(p) * 7919u);
         for (int k = 0; k < mix; ++k) { Job j{p, {0, 0, 0, 0, 0}, "karışık"}; for (int t = 0; t < PG_PARTS; ++t) { j.alt[t] = int(rng() % unsigned(pageAlternatives(p, t))); j.what += " " + std::to_string(j.alt[t] + 1); } jobs.push_back(j); }
     }
-    std::atomic<size_t> next{0}; std::atomic<int> bad{0}, moved{0}; std::mutex mx;
+    std::atomic<size_t> next{0}; std::atomic<int> bad{0}, moved{0}, lost{0}; std::mutex mx;
     auto work = [&] {
         for (size_t i; (i = next++) < jobs.size();) {
             const Job& j = jobs[i]; Spec s;
@@ -41,6 +42,7 @@ int main(int argc, char** argv) {
             const Drawing* d = drawn(s);
             const bool noLamp = !lamp, noTail = !tail, noGrille = d && d->hasGrille && !d->grille.o.empty() && !grille;
             const bool shifted = lamp && !err.empty();
+            if (d) for (const FasciaDesign* f : {&d->front, &d->rear}) for (auto& w : takeLostOpenings(f)) { ++lost; std::lock_guard<std::mutex> g(mx); std::printf("DELİK %-12s %s | %s\n", pageNames()[j.page], j.what.c_str(), w.c_str()); }
             if (noLamp || noTail || noGrille) ++bad; else if (shifted) ++moved; else continue;
             std::lock_guard<std::mutex> g(mx);
             std::printf("%s %-12s %s%s%s%s %s\n", noLamp || noTail || noGrille ? "HATA" : "not ", pageNames()[j.page], j.what.c_str(), noLamp ? " | far yok" : "", noTail ? " | stop yok" : "", noGrille ? " | ızgara yok" : "", err.c_str());
@@ -48,6 +50,6 @@ int main(int argc, char** argv) {
     };
     std::vector<std::thread> th; for (unsigned k = 0; k < std::max(1u, std::thread::hardware_concurrency()); ++k) th.emplace_back(work);
     for (auto& t : th) t.join();
-    std::printf("%zu araç: %d hatalı, %d farı yer değiştirdi, %d okunamayan satır\n", jobs.size(), bad.load(), moved.load(), pageFaults());
-    return bad || pageFaults() ? 1 : 0;
+    std::printf("%zu araç: %d hatalı, %d farı yer değiştirdi, %d tampon açıklığı kesilemedi, %d okunamayan satır\n", jobs.size(), bad.load(), moved.load(), lost.load(), pageFaults());
+    return bad || lost || pageFaults() ? 1 : 0;
 }

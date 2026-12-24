@@ -19,11 +19,12 @@ front 1 none 0 0 0.008 0.005
 strip 0.60 0.085 0.036 chrome 0.02
 rear 1 none 0 0 0.008 0.005
 strip 0.60 0.085 0.036 chrome 0.02
-round sidem pipe gloss steel 0.004 dark 0.10 0.5217 0.38 0.026
+round sidem pipe gloss steel 0.004 dark 0.10 0.5217 0.41 0.024
 tail 0.42 0.3 0.12 0.74 0 0
 unit red chrome 0,0,0.006 0.38,0,0.006 0.38,1,0.006 0,1,0.006
+block white 0.03 0.10 0.12 0.50
 block light 0.03 0.35 0.56 0.88
-block reflect 0.03 0.35 0.12 0.50
+block reflect 0.12 0.35 0.12 0.50
 unit red chrome 0.45,0,0.006 0.69,0,0.006 0.69,1,0.006 0.45,1,0.006
 block brake 0.475 0.665 0.12 0.88
 unit red chrome 0.73,0,0.006 1,0,0.006 1,1,0.006 0.73,1,0.006
@@ -40,15 +41,17 @@ grillebay 0.62 0.15 0.945
 alt tail
 tail 0.52 0.4 0.1 0.74 0 0
 unit red chrome 0,0,0.026 0.46,0,0.026 0.46,1,0.026 0,1,0.026
-block light 0.09 0.38 0.20 0.80
+block white 0.38 0.44 0.20 0.80
+block light 0.05 0.35 0.20 0.80
 unit red chrome 0.54,0,0.026 1,0,0.026 1,1,0.026 0.54,1,0.026
-block reflect 0.61 0.78 0.20 0.80
+block brake 0.61 0.78 0.20 0.80
 block amber 0.80 0.93 0.20 0.80
 alt tail
 tail 0.5 0 0.13 0.74 0 0
 disc red tray 0.24 0.5 0.47
 ring light 0.24 0.5 0.37 0.10
-dot brake 0.24 0.5 0.20
+ring brake 0.24 0.5 0.24 0.09
+dot white 0.24 0.5 0.13
 disc red tray 0.76 0.5 0.47
 ring light 0.76 0.5 0.37 0.10
 dot amber 0.76 0.5 0.20

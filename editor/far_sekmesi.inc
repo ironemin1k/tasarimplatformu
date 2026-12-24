@@ -422,6 +422,9 @@ static void tabLamp() {
         for (int i = 0; i < LLED_COUNT; ++i) led[i] = lampLedName(i);
         int f = L.spec.finish, l = L.spec.led;
         if (chips("fin", fin, LFI_COUNT, &f)) { lampPushUndo(); L.spec.finish = f; lampChanged(false); }
+        {   const char* bez[LBZ_COUNT]; for (int i = 0; i < LBZ_COUNT; ++i) bez[i] = lampBezelName(i);
+            ImGui::TextUnformatted("Far içinin kalıbı"); int b = L.spec.bezel;
+            if (chips("bez", bez, LBZ_COUNT, &b)) { lampPushUndo(); L.spec.bezel = b; lampChanged(false); } }
         if (chips("led", led, LLED_COUNT, &l)) { lampPushUndo(); L.spec.led = l; lampChanged(false); }
         static const char* tin[LTN_COUNT]; for (int i = 0; i < LTN_COUNT; ++i) tin[i] = lampTintName(i);
         int t = L.spec.tint;

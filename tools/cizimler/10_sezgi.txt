@@ -29,8 +29,9 @@ strip 0.86 0.036 0.010 trim 0.02
 round sidem pipe gloss steel 0.004 dark 0.10 0.4185 0.335 0.028
 tail 0.42 0.3 0.12 0.79 0 0
 unit red chrome 0,0,0.006 0.38,0,0.006 0.38,1,0.006 0,1,0.006
+block white 0.03 0.10 0.12 0.50
 block light 0.03 0.35 0.56 0.88
-block reflect 0.03 0.35 0.12 0.50
+block reflect 0.12 0.35 0.12 0.50
 unit red chrome 0.45,0,0.006 0.69,0,0.006 0.69,1,0.006 0.45,1,0.006
 block brake 0.475 0.665 0.12 0.88
 unit red chrome 0.73,0,0.006 1,0,0.006 1,1,0.006 0.73,1,0.006
@@ -67,7 +68,8 @@ alt tail
 tail 0.5 0 0.12 0.79 0 0
 disc red tray 0.24 0.5 0.47
 ring light 0.24 0.5 0.37 0.10
-dot brake 0.24 0.5 0.20
+ring brake 0.24 0.5 0.24 0.09
+dot white 0.24 0.5 0.13
 disc red tray 0.76 0.5 0.47
 ring light 0.76 0.5 0.37 0.10
 dot amber 0.76 0.5 0.20

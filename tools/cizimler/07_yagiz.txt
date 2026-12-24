@@ -31,8 +31,9 @@ round sidem pipe gloss steel 0.004 dark 0.10 0.524 0.41 0.048
 round sidem pipe gloss steel 0.004 dark 0.10 0.66 0.41 0.048
 tail 0.42 0.3 0.115 0.85 1 0
 unit red chrome 0,0,0.006 0.38,0,0.006 0.38,1,0.006 0,1,0.006
+block white 0.03 0.10 0.12 0.50
 block light 0.03 0.35 0.56 0.88
-block reflect 0.03 0.35 0.12 0.50
+block reflect 0.12 0.35 0.12 0.50
 unit red chrome 0.45,0,0.006 0.69,0,0.006 0.69,1,0.006 0.45,1,0.006
 block brake 0.475 0.665 0.12 0.88
 unit red chrome 0.73,0,0.006 1,0,0.006 1,1,0.006 0.73,1,0.006
@@ -74,10 +75,11 @@ hole midm fins gloss frame 0.12 0.005 0.1 0.007 dark 0.08 -0.3426,0.33 0.3426,0.
 round sidem pipe gloss steel 0.004 dark 0.10 0.4736 0.395 0.046
 round sidem pipe gloss steel 0.004 dark 0.10 0.6046 0.395 0.046
 relief sidem 0.016 0.018 0.018 no 0 0 none 0 0.665,0.37 1.0076,0.39 1.0076,0.6 0.7658,0.57
-hole sidem blades gloss frame 0.12 0.005 0.05 0.006 dark 0.045 0.7658,0.41 0.8262,0.415 0.8464,0.55 0.8061,0.545
+hole sidem blades gloss frame 0.16 0.005 0.05 0.006 dark 0.045 0.7104,0.425 0.8061,0.43 0.8313,0.535 0.7708,0.53
 alt tail
 tail 0.4 0.85 0.12 0.85 1 0
 unit red tray 0,0.10,0.012 0.40,0.05,0.012 0.40,0.95,0.012 0.03,0.98,0.012
+block white 0.13 0.30 0.32 0.40
 loop light 0.0065 0.07,0.24 0.35,0.20 0.35,0.78 0.09,0.80
 block brake 0.14 0.29 0.42 0.58
 unit red tray 0.46,0.05,0.012 0.98,0,0.012 1,0.90,0.012 0.46,0.95,0.012

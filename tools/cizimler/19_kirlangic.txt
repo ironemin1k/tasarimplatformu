@@ -28,7 +28,8 @@ hole sidem reflector gloss frame 0.4 0.002 0.022 0.0045 dark 0.018 0.5596,0.46 0
 tail 0.5 0 0.115 0.745 0 0
 disc red tray 0.24 0.5 0.47
 ring light 0.24 0.5 0.37 0.10
-dot brake 0.24 0.5 0.20
+ring brake 0.24 0.5 0.24 0.09
+dot white 0.24 0.5 0.13
 disc red tray 0.76 0.5 0.47
 ring light 0.76 0.5 0.37 0.10
 dot amber 0.76 0.5 0.20
@@ -51,17 +52,20 @@ hole sidem fins gloss frame 0.18 0.005 0.03 0.005 dark 0.05 0.6202,0.2218 0.7414
 alt tail
 tail 0.52 0.4 0.085 0.75 0 0
 unit red chrome 0,0,0.026 0.46,0,0.026 0.46,1,0.026 0,1,0.026
-block light 0.09 0.38 0.20 0.80
+block white 0.38 0.44 0.20 0.80
+block light 0.05 0.35 0.20 0.80
 unit red chrome 0.54,0,0.026 1,0,0.026 1,1,0.026 0.54,1,0.026
-block reflect 0.61 0.78 0.20 0.80
+block brake 0.61 0.78 0.20 0.80
 block amber 0.80 0.93 0.20 0.80
 alt tail
 tail 0.3 0.9 0.06 0.755 0 0 across
 unit red tray 0,0.12,0.012 0.44,0.08,0.012 0.44,0.92,0.012 0,0.92,0.012
+bar white 0.005 0.06,0.24 0.20,0.23
 bar light 0.009 0.03,0.55 0.42,0.53
 unit red tray 0.48,0.08,0.012 0.98,0.02,0.012 1,0.90,0.012 0.48,0.92,0.012
 bar light 0.009 0.50,0.53 0.955,0.50
-bar brake 0.005 0.52,0.22 0.90,0.20
+bar brake 0.005 0.52,0.22 0.70,0.21
+bar amber 0.005 0.74,0.21 0.92,0.20
 # ---- what chance decides
 pick wheel 27 24 14 10
 pick cabin 8 2

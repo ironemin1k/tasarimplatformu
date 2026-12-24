@@ -30,6 +30,7 @@ round sidem pipe gloss steel 0.004 dark 0.10 0.5217 0.37 0.048
 round sidem pipe gloss steel 0.004 dark 0.10 0.6571 0.37 0.048
 tail 0.4 0.85 0.11 0.8 0 0
 unit red tray 0,0.10,0.012 0.40,0.05,0.012 0.40,0.95,0.012 0.03,0.98,0.012
+block white 0.13 0.30 0.32 0.40
 loop light 0.0065 0.07,0.24 0.35,0.20 0.35,0.78 0.09,0.80
 block brake 0.14 0.29 0.42 0.58
 unit red tray 0.46,0.05,0.012 0.98,0,0.012 1,0.90,0.012 0.46,0.95,0.012
@@ -60,16 +61,10 @@ alt grille
 grille 0.42 0.215 0.4 horiz bright 0.011 0.026 0.006 bright 0.09
 mouth 0.3 -0.72,-1 0.72,-1 1,0.55 0.95,1 -0.95,1 -1,0.55
 grillebay 0.62 0.1 0.8
-alt front
-front 0 split 0.16 2 0.015 0.009
-seam 0.6
-hole midm horiz gloss frame 0.22 0.005 0.022 0.005 dark 0.06 -0.5016,0.2 0.5016,0.2 0.5618,0.3 0.5016,0.325 -0.5016,0.325 -0.5618,0.3
-relief sidem 0.02 0.018 0.022 no 0 0 none 0 0.622,0.18 1.0033,0.19 1.0033,0.43 0.7023,0.4
-hole sidem fins gloss frame 0.18 0.005 0.03 0.005 dark 0.05 0.6672,0.215 0.7976,0.23 0.8126,0.35 0.7023,0.34
-clear parts
 alt tail
 tail 0.36 0.85 0.1 0.8 0 0
 unit red tray 0,0.16,0.012 0.40,0.08,0.012 0.40,0.92,0.012 0.02,0.98,0.012
+block white 0.26 0.37 0.44 0.58
 bar light 0.0075 0.04,0.74 0.37,0.70
 bar brake 0.006 0.05,0.34 0.36,0.30
 unit red tray 0.46,0.07,0.012 0.98,0,0.012 1,0.86,0.012 0.46,0.93,0.012
@@ -79,7 +74,8 @@ alt tail
 tail 0.5 0 0.128 0.8 0 0
 disc red tray 0.24 0.5 0.47
 ring light 0.24 0.5 0.37 0.10
-dot brake 0.24 0.5 0.20
+ring brake 0.24 0.5 0.24 0.09
+dot white 0.24 0.5 0.13
 disc red tray 0.76 0.5 0.47
 ring light 0.76 0.5 0.37 0.10
 dot amber 0.76 0.5 0.20
