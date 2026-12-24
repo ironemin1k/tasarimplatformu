@@ -38,6 +38,13 @@ struct DamageOptions {
 };
 std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& o = DamageOptions());
 
+// Available upward hub travel in metres at a fixed steering angle (+Y rotation).
+// Precompute on the intact physics mesh. The stepped envelope enclosing the
+// rotating tread can stop early at rounded shoulders. Returns zero on overlap or
+// missing wheel/tyre data. No camber, flex or suspension linkage motion.
+float wheelBumpLimit(const VehicleMesh& m, int wheel, float steerRadians,
+                     float maxTravel = 0.100f, float margin = 0.003f);
+
 // One state per simulated car. No allocations on the physics thread after construction.
 // Feed each constraint's total reaction impulse once per solver step (not the whole hit
 // impulse to every bolt). Remove the constraint on Broken or Detached. Children stay

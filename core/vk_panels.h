@@ -55,6 +55,6 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& plan, const PanelMats& m
 void repaint(Part& p, const std::function<double(double, double, double)>& f, const PanelMats& mats, int material);
 
 // what stands behind the covers once they are off: crash beams on their boxes, radiator, fan and the upper carrier
-Part crashStructure(const EndGuide& front, const EndGuide& rear, const PanelSeams& s, int matAlu, int matBlack, int lod);
+Part crashStructure(const EndGuide& front, const EndGuide& rear, const PanelSeams& s, int matAlu, int matBlack, int lod, double rearTyreInside);
 
 }  // namespace vg

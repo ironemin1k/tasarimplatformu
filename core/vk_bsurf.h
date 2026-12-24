@@ -118,6 +118,12 @@ struct Design {
     DefaultMods default_mods{};
     std::string desc;
     double tuck_f = 0, tuck_r = 0;
+    // Travel in body coordinates. The generated road stance adds at least
+    // 50 mm minus the nominal arch gap to the clearance of low-slung forms.
+    double bumpTravel(int axle) const {
+        const double gap = axle ? Rar - rr : Raf - rf;
+        return form ? 0.100 - (gap < 0.050 ? 0.050 - gap : 0.0) : 0.050;
+    }
     // runtime shape vocabulary (the defaults leave the Blender generator's surface untouched)
     double face = 0;                     // worked bumper faces: a crisp shelf and recessed corners beside the middle (0..1)
     double hood_line = 0;                // pair of sharp lines that run over the bonnet to the grille (0..1.5)

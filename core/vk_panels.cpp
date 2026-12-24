@@ -380,7 +380,7 @@ void repaint(Part& p, const std::function<double(double, double, double)>& fn, c
     B.finish(p);
 }
 
-Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, int alu, int black, int lod) {
+Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, int alu, int black, int lod, double rearTyreInside) {
     Builder B;
     auto face = [&](int m, D3 a, D3 b, D3 c, D3 d, D3 out) {       // flat quad, wound to look along `out`
         D3 n = unit(cross(b - a, c - a)); if (dot(n, out) < 0) { std::swap(b, d); n = n * -1; }
@@ -422,6 +422,8 @@ Part crashStructure(const EndGuide& F, const EndGuide& R, const PanelSeams& s, i
         beam(g, sgn, end ? 0.34f : 0.40f, y, end ? 0.125 : 0.125, sec, alu);
         g.at(0.62f, float((y - yb) / (yt - yb)), a, n);
         double z0 = a[2] - 0.17, x = std::min(0.46, double(a[0]));
+        // On short tails the 62 mm rail flange can land alongside a wide tyre.
+        if (end) x = std::min(x, std::max(0.16, rearTyreInside - 0.075));
         for (float phi = 1; phi >= 0; phi -= 0.02f) for (double dy : {-0.065, 0.0, 0.065}) {      // behind the skin at its corners too: noses fall away downwards and outwards
             float c[3], d[3]; g.at(phi, float(std::max(0.0, std::min(1.0, (y + dy - yb) / (yt - yb)))), c, d);
             if (c[0] > x - 0.08 && c[0] < x + 0.08) z0 = std::min(z0, double(c[2]) - 0.060);

@@ -627,7 +627,7 @@ void buildLiners(Ctx& c, PartBuilder& out) {
         // Keep the outer lip on the painted arch. Above the shoulder, the liner
         // steps up behind it so that spring compression doesn't hit a flat roof.
         const double r = axle == 0 ? d.rf : d.rr, arch = axle == 0 ? d.Raf : d.Rar;
-        const double lift = std::max(0.0, r + 0.063 - arch);
+        const double lift = std::max(0.0, r + d.bumpTravel(axle) + 0.013 - arch);
         for (int side = 1; side >= -1; side -= 2) {
             PolyMesh m;
             std::vector<int> outer, shoulder, inner;
@@ -635,8 +635,9 @@ void buildLiners(Ctx& c, PartBuilder& out) {
                 double z = zy.first, y = zy.second;
                 double xo = Xb(b, std::min(std::max(z, b.z_rc), b.z_fc), std::max(y, b.y_low(z))) - 0.012;
                 outer.push_back(m.addV({side * xo, y, z}));
-                const double yi = y + lift * std::clamp((y - r) / (0.55 * arch), 0.0, 1.0);
-                shoulder.push_back(m.addV({side * (xo - 0.014), yi, z}));
+                const double yi = y >= r ? y + lift : y;
+                const double xs = std::min(xo - 0.008, Xb(b, std::clamp(z, b.z_rc, b.z_fc), std::max(yi, b.y_low(z))) - 0.015);
+                shoulder.push_back(m.addV({side * xs, yi, z}));
                 inner.push_back(m.addV({side * x_in, yi, z}));
             }
             for (size_t k = 0; k + 1 < pts.size(); ++k) {

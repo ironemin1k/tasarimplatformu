@@ -449,13 +449,20 @@ void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
     };
     lay(f.shoulder, 1.0, true);
     d.f_shoulder.build(zs, ys, 0.085, 480);
+    lay(f.valley, 1.0, false);
+    { const double kF = 1.0 + 0.9 * g(P_FENDER_F), kR = 1.0 + 0.9 * g(P_FENDER_R);
+      for (size_t i = 0; i < zs.size(); ++i) { const double s = d.zF - zs[i], t = soft01(s / d.WB); ys[i] = ys[i] * (kF + (kR - kF) * t) + (0.035 * g(P_FENDER_F) * std::exp(-s * s / 0.16) + 0.030 * g(P_FENDER_R) * std::exp(-(s - d.WB) * (s - d.WB) / 0.18)); } }
+    d.f_valley.build(zs, ys, 0.10, 480);
     {   // the shoulder keeps clear of both wheel openings whatever the sliders did
         const double q = 2.0 + 1.4 * d.arch_trap;
         for (int a = 0; a < 2; ++a) {
             const double zh = a ? d.zR : d.zF, r = a ? d.rr : d.rf, R = a ? d.Rar : d.Raf; double lack = 0;
             for (int k = -20; k <= 20; ++k) {
                 const double u = k / 20.0, arch = r + R * std::pow(std::max(0.0, 1 - std::pow(std::fabs(u), q)), 1 / q);
-                lack = std::max(lack, arch + 0.052 - d.f_shoulder.at(zh + u * R));
+                // The liner also passes under the low centre of a scalloped bonnet.
+                const double z = zh + u * R;
+                const double crown = std::max(0.052, d.bumpTravel(a) - (R-r) + 0.032);
+                lack = std::max(lack, arch + crown + std::max(0.0, d.f_valley.at(z) - 0.015) - d.f_shoulder.at(z));
             }
             if (lack > 0) for (size_t i = 0; i < d.f_shoulder.v.size(); ++i) { const double u = (d.f_shoulder.x0 + d.f_shoulder.step * double(i) - zh) / 0.62; d.f_shoulder.v[i] += 1.12 * lack * std::exp(-u * u * u * u); }
         }
@@ -464,10 +471,6 @@ void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
         const double lack = f.chin + 0.5 * (d.y_sill - base.sill_y) + 0.30 - d.f_shoulder.at(d.z_nose);
         if (lack > 0) for (size_t i = 0; i < d.f_shoulder.v.size(); ++i) d.f_shoulder.v[i] += lack * soft01((d.f_shoulder.x0 + d.f_shoulder.step * double(i) - d.zF + 0.35) / (d.FOH + 0.35));
     }
-    lay(f.valley, 1.0, false);
-    { const double kF = 1.0 + 0.9 * g(P_FENDER_F), kR = 1.0 + 0.9 * g(P_FENDER_R);
-      for (size_t i = 0; i < zs.size(); ++i) { const double s = d.zF - zs[i], t = soft01(s / d.WB); ys[i] = ys[i] * (kF + (kR - kF) * t) + (0.035 * g(P_FENDER_F) * std::exp(-s * s / 0.16) + 0.030 * g(P_FENDER_R) * std::exp(-(s - d.WB) * (s - d.WB) / 0.18)); } }
-    d.f_valley.build(zs, ys, 0.10, 480);
     {
         P p = f.plan; for (auto& q : p) q[1] = d.w_base - q[1] * (q[0] < 0 ? 1.0 - 0.8 * g(P_NOSE_W) + 0.7 * g(P_PLAN_TAPER) : q[0] > f.WB ? 1.0 - 0.8 * g(P_TAIL_W) + 0.7 * g(P_PLAN_TAPER) : 1.0 + 0.8 * g(P_SCULPT));
         lay(p, 1.0, false); d.f_plan.build(zs, ys, 0.11, 480);

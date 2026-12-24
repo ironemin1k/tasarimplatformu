@@ -6,7 +6,32 @@
 
 using namespace vg;
 
-static bool clearance(const VehicleMesh& m, const WheelInstance& hub, int design) {
+// A plate wider than the tyre, with no vertex over the tread. The nearest
+// point is in the middle of an edge after clipping to the tread width.
+static bool travelTest() {
+    VehicleMesh m{};
+    m.wheels[0].front = true;
+    if (wheelBumpLimit(m,0,0) || wheelBumpLimit(m,-1,0) || wheelBumpLimit(m,4,0)) return false;
+    m.materials.resize(1);
+    m.materials[0].name = "Tyre_Rubber";
+    m.wheel.resize(1);
+    m.wheel[0].verts = {{{-0.1f,0.3f,0}}, {{0.1f,0.3f,0}}, {{0.1f,0,0.3f}}};
+    m.wheel[0].indices = {0,1,2};
+    m.wheel[0].submeshes = {{0,0,3}};
+    m.parts.resize(1);
+    auto& plate = m.parts[0];
+    plate.verts = {{{-1,0.36f,-1}}, {{1,0.36f,-1}}, {{1,0.36f,1}}};
+    plate.indices = {0,1,2};
+    if (std::abs(wheelBumpLimit(m,0,0) - 0.057f) > 1e-5f ||
+        wheelBumpLimit(m,0,0,0.04f) != 0.04f || wheelBumpLimit(m,0,0,0.1f,-0.1f)) return false;
+    for (auto& v : plate.verts) v.pos[1] = 0.29f;
+    if (wheelBumpLimit(m,0,0)) return false;
+    for (auto& v : plate.verts) v.pos[1] = -0.40f;
+    return wheelBumpLimit(m,0,0) == 0.1f;
+}
+
+static bool clearance(const VehicleMesh& m, int wheelIndex, int design) {
+    const auto& hub = m.wheels[wheelIndex];
     isect::Soup soup;
     const int body = soup.addObject("body"), tyre = soup.addObject("tyre");
     std::vector<const char*> names;
@@ -28,7 +53,7 @@ static bool clearance(const VehicleMesh& m, const WheelInstance& hub, int design
     float extent = 0;
     for (const auto& t : rubber) for (auto v : t.v)
         extent = std::max(extent, std::sqrt(v.x*v.x + v.z*v.z));
-    extent = std::max(extent, (hub.front ? m.wheelRadius : m.wheelRadiusRear) + 0.05f) + 0.005f;
+    extent = std::max(extent, (hub.front ? m.wheelRadius : m.wheelRadiusRear) + 0.10f) + 0.005f;
     for (const auto& p : m.parts) for (size_t i = 0; i < p.indices.size(); i += 3) {
         isect::Tri t;
         t.obj = body;
@@ -47,8 +72,15 @@ static bool clearance(const VehicleMesh& m, const WheelInstance& hub, int design
     }
     if (names.empty()) return false;
     struct Pose { int degrees, mm; };
-    const Pose poses[] = {{0,0}, {15,0}, {-30,0}, {30,0}, {0,50}, {30,50}, {-30,50}};
+    std::vector<Pose> poses = {{0,0}, {15,0}, {-30,0}, {30,0}, {0,50}, {30,50}, {-30,50}, {0,100}};
     bool ok = true;
+    if (hub.front) for (int deg : {-30,30}) {
+        const float limit = wheelBumpLimit(m,wheelIndex,deg * 0.017453293f);
+        if (!(limit >= 0.05f && limit <= 0.10f)) {
+            std::printf("S%02d wheel %d, %d deg travel %.4f m\n",design,wheelIndex,deg,limit);
+            ok = false;
+        } else poses.push_back({deg,int(1000*limit)});
+    }
     for (auto pose : poses) {
         if (!hub.front && pose.degrees) continue;
         soup.tris.resize(names.size());
@@ -121,19 +153,21 @@ int main(int argc, char** argv) {
     GenOptions o;
     o.runtimeBody = true;
     int failures = 0;
+    if (!travelTest()) { std::puts("wheel travel geometry"); ++failures; }
     for (int i = 0; i < designCount(); ++i) {
         o.lod = 1;
         const auto spec = randomSpec(*kit,20261223,i);
         const auto m = assemble(*kit,spec,o);
         int wheels = 0;
-        for (const auto& w : m.wheels) {
+        for (int k = 0; k < 4; ++k) {
+            const auto& w = m.wheels[k];
             wheels |= 1 << ((w.front ? 0 : 2) + (w.leftSide ? 0 : 1));
-            if (!clearance(m,w,i)) ++failures;
+            if (!clearance(m,k,i)) ++failures;
         }
         if (wheels != 15 || !lights(m)) { std::printf("S%02d wheels or lights\n", i); ++failures; }
         if (i == 0 || i == 8 || i == 17 || i == 22 || i == 24 || i == 25) {
             const double kg = mass(m);
-            size_t lod2Detail = 0;
+            size_t lod2Detail = 0, lod2Total = 0;
             for (int lod : {0,2,3}) {
                 o.lod = lod;
                 const auto other = assemble(*kit,spec,o);
@@ -143,7 +177,8 @@ int main(int argc, char** argv) {
                 size_t detail = 0;
                 for (const auto& p : other.parts)
                     if (p.name.rfind("Bumper_F_",0) == 0 || p.name.rfind("Bumper_R_",0) == 0) detail += p.indices.size();
-                if (lod == 2) lod2Detail = detail;
+                if (lod == 2) { lod2Detail = detail; lod2Total = other.triangleCount(); }
+                if (lod == 3 && other.triangleCount() >= lod2Total) { std::printf("S%02d traffic mesh\n",i); ++failures; }
                 if (lod == 3 && (!detail || detail > lod2Detail)) { std::printf("S%02d bumper detail\n",i); ++failures; }
             }
             if (i == 0) {

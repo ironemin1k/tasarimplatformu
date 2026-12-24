@@ -463,7 +463,8 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             skin(rear ? builder("Bed", PK_STATIC, zero) : body, m, 'S', mJamb);
         }
         // the tub: the opening's own outline carried down to the floor
-        const double yf = std::max(d.rr + d.Rar + 0.02, d.y_sill + 0.30);
+        // Keep the deck above the top of the rear wheel tubs at full bump.
+        const double yf = std::max(d.rr + std::max(d.Rar, d.rr + d.bumpTravel(1)) + 0.02, d.y_sill + 0.30);
         std::unordered_map<uint64_t, int> cnt;
         auto ek = [](int a, int c) { return (uint64_t(uint32_t(std::min(a, c))) << 32) | uint32_t(std::max(a, c)); };
         vector<char> gateV(P.size(), 0);
@@ -1265,11 +1266,12 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         // the cabin keeps clear of the wheel envelope (tyre, its travel and steering): what reaches into it is pushed
         // in towards the centre line, fading out over 5 cm so nothing tears (kitbuild carves the kit cabins the same way)
         const float envR[2] = {float(d.rf), float(d.rr)}, reach[2] = {float(steerReach(d)), float(0.5 * d.twr + 0.03)};
+        const float travel[2] = {float(d.bumpTravel(0)), float(d.bumpTravel(1))};
         // large flat pieces (shelf, floor, dash) can span a wheel with no vertex near it: cut them fine there first
         splitEdges(aux.interior, 0.045f, [&](const float* A, const float* C) {
             for (int k = 0; k < 4; ++k) {
                 const float* h = B->hubs[k];
-                float side = h[0] > 0 ? 1.f : -1.f, R = envR[k / 2] + 0.11f, xIn = std::fabs(h[0]) - reach[k / 2];
+                float side = h[0] > 0 ? 1.f : -1.f, R = envR[k / 2] + travel[k / 2] + 0.065f, xIn = std::fabs(h[0]) - reach[k / 2];
                 if (std::max(side * A[0], side * C[0]) < xIn) continue;
                 float ey = C[1] - A[1], ez = C[2] - A[2], l2 = ey * ey + ez * ez;
                 float t = l2 > 1e-12f ? std::min(1.f, std::max(0.f, ((h[1] - A[1]) * ey + (h[2] - A[2]) * ez) / l2)) : 0.f;
@@ -1283,8 +1285,10 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
             for (int k = 0; k < 4; ++k) {
                 const float* h = B->hubs[k];
                 if ((h[0] > 0) != (v.pos[0] > 0)) continue;
-                float R = envR[k / 2] + 0.06f, xIn = std::fabs(h[0]) - reach[k / 2];
-                float dy = v.pos[1] - h[1], dz = v.pos[2] - h[2], rad = std::sqrt(dy * dy + dz * dz);
+                float R = envR[k / 2] + 0.015f, xIn = std::fabs(h[0]) - reach[k / 2];
+                float dy = v.pos[1] - h[1], dz = v.pos[2] - h[2];
+                dy -= std::clamp(dy, 0.f, travel[k / 2]);
+                const float rad = std::sqrt(dy * dy + dz * dz);
                 if (rad > R + 0.05f || ax <= xIn) continue;
                 float t = std::min(1.f, std::max(0.f, (R + 0.05f - rad) / 0.05f));
                 float w = t * t * (3.f - 2.f * t);
@@ -1298,7 +1302,8 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         add(std::move(aux.underbody), KC_UNDERBODY);
         {
             auto& m = matAt;
-            if (B->seams.ok) add(crashStructure(B->endF, B->endR, B->seams, m("Alu_Satin"), m("Plastic_Black_Satin"), lod), KC_UNDERBODY);
+            const double rearTyreInside = std::abs(B->hubs[2][0]) - 0.5 * d.twr;
+            if (B->seams.ok) add(crashStructure(B->endF, B->endR, B->seams, m("Alu_Satin"), m("Plastic_Black_Satin"), lod, rearTyreInside), KC_UNDERBODY);
             mark("crash");
             add(buildEngine(body, hm, B->endR, B->seams, m, kLodScale[lod]), KC_UNDERBODY);
             mark("engine");

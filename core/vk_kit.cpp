@@ -1345,20 +1345,29 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
         break;
     }
     if (opt.runtimeBody && !opt.keepRest && !opt.recipeBase && opt.lod > 0) {      // not during a slider drag: there speed counts
+        auto trafficSheet = [](const Part& p) {
+            return p.name == "Body" || p.name == "Bed" || p.name == "Tailgate" || p.name.rfind("Door_", 0) == 0 ||
+                   p.name.rfind("Bumper_Cover_", 0) == 0 || p.name.rfind("Fender_", 0) == 0;
+        };
         std::vector<Part*> ps;
         for (auto* l : {&out.parts, &out.wheel, &out.wheelRear}) for (auto& p : *l) {
-            bool skin = false;      // painted panels up close: a coarser mesh would show in the reflections
+            bool skin = p.name == "Bed";      // painted panels up close: a coarser mesh would show in the reflections
             for (const char* n : {"Body", "Door_", "Hood", "Trunk", "Tailgate", "Bumper_Cover", "Fender", "Mirror", "Spoiler", "Engine_Cover"}) skin = skin || p.name.rfind(n, 0) == 0;
-            // The body generator already samples the outer skin 3.4x more
-            // coarsely at LOD3. A second 4.5 mm decimation there collapsed
-            // bonnet ridges into long triangles and broke moving reflections.
-            if (!skin) ps.push_back(&p);
+            // Only large, densely tessellated sheets get a second pass at
+            // traffic distance. Keep bonnet ridges, wings and mirrors intact.
+            if (!skin || (opt.lod >= 3 && trafficSheet(p))) ps.push_back(&p);
         }
         std::sort(ps.begin(), ps.end(), [](const Part* a, const Part* b) { return a->indices.size() > b->indices.size(); });     // the large ones first: they decide how long this takes
         static const float err[4] = {0, 0.0003f, 0.0010f, 0.0045f}, nw[4] = {0, 0.004f, 0.006f, 0.012f};
         const int l = std::min(3, opt.lod);
         gen::parallelTasks(int(ps.size()), [&](int i) {
             Part& p = *ps[size_t(i)];
+            if (trafficSheet(p)) {
+                // Lock cut borders, penalise changes of surface normal and
+                // keep the geometric error below a millimetre on paint.
+                thinOut(p, 0.00025f, 0.048f);
+                return;
+            }
             // Limit error on narrow painted returns. Frames, patterns and
             // trim can follow the normal LOD schedule all the way to LOD3.
             const bool lip = p.name == "Bumper_F_Bay" || p.name == "Bumper_R_Bay" || p.name == "Bay_Grille";

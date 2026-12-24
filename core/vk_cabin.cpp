@@ -1461,7 +1461,9 @@ static void sills(const CabinPlan& p, Msh& m) {
 static void lining(const CabinPlan& p, Msh& m) {
     const auto& T = p.m; const HalfMesh& h = p.hm; const Design& D = p.d;
     const size_t nv = h.P.size(), nt = h.T.size();
-    double zr = D.is_hatch ? D.z_tail + (p.van ? 0.16 : 0.24) : D.open_bed ? -1e9 : std::min(p.zFloorR, D.z_blb - 0.22);
+    // A pickup's box has its own painted lining. Extending cabin trim into
+    // the load bed would fold it through the floor over the rear wheels.
+    double zr = D.open_bed ? D.z_split : D.is_hatch ? D.z_tail + (p.van ? 0.16 : 0.24) : std::min(p.zFloorR, D.z_blb - 0.22);
     if (D.style == "supercar" || D.style == "rear_engine")      // the engine bay is not lined
         for (size_t t = 0; t < nt; ++t) if (h.L[t] == LB_TRUNK) for (int q : h.T[t]) zr = std::max(zr, h.P[size_t(q)].z + 0.010);
     std::vector<char> use(nt, 0); std::vector<unsigned char> edge(nv, 0);   // 1 glass, 2 shut line
