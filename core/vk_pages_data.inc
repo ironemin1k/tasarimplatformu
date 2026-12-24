@@ -1,7 +1,7 @@
 // written by tools/cizim_gom.py from tools/cizimler/*.txt - change the pages there
 {"Kasırga", 0, R"~(form 22
-f noseEdge 0.9 noseBow 0.17 noseTop 0.026 tailTop 0.02
-curve shoulder -1.06,0.5163 -0.88,0.5906 -0.7,0.6513 -0.42,0.78 -0.02,0.85 0.4,0.82 0.95,0.785 1.6,0.83 2.25,0.945 2.68,0.975 3.1,0.93 3.528,0.865
+f rf 0.345 rr 0.362 noseEdge 0.9 noseBow 0.17 noseTop 0.026 tailTop 0.02
+curve shoulder -1.06,0.504 -0.88,0.5723 -0.7,0.6272 -0.42,0.7468 -0.3,0.7639 -0.02,0.809 0.3,0.79 0.4,0.7842 0.95,0.7564 1.6,0.8007 2.25,0.9091 2.37,0.9163 2.67,0.934 3.1,0.8976 3.528,0.8428
 curve valley -1.06,0.012 -0.74,0.0042 -0.5,0.08 0,0.115 0.45,0.05 1.4,0 2.6,0.07 3.2,0.03 3.528,0.006
 curve plan -0.72,0.06 -0.32,0.037 0,0.032 0.5,0.05 1.2,0.07 1.8,0.03 2.65,0 3.2,0.05
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -14,7 +14,7 @@ lgroup projector low line 1 1 1 0 0.24 0.44 0 0.0259 0 0.013
 lgroup matrix high line 3 1 1 0 0.52 0.80 0 0.0096 0 0.013
 lgroup strip drl edge 1 1 0 0 0.02 0.52 0 0.0048 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.60 0.90 0 0.0038 0 0.0125
-lampat 0.6469 0.4463 0.4063 0.222 17
+lampat 0.6469 0.434 0.4063 0.222 17
 lampedge 0.004
 grille none
 front 0 split 0.12 2 0.012 0.007
@@ -43,7 +43,7 @@ lline -0.1995,-0.0247 0.1615,-0.0361 0.2033,0 0.1843,0.0361 -0.2033,0.0256
 lgroup matrix low line 5 1 0 0 0.10 0.72 -0.15 0.0104 0 0.013
 lgroup strip drl edge 1 1 0 0 0.54 0.985 0 0.0042 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.95 0 0.0034 0 0.013
-lampat 0.6385 0.4463 0.4229 0.1892 16
+lampat 0.6385 0.434 0.4229 0.1892 16
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -53,7 +53,7 @@ lline -0.171,-0.018 -0.045,-0.0414 0.1485,-0.0504 0.1854,-0.0072 0.1674,0.0468 -
 lgroup cell low line 3 1 0 0 0.10 0.70 -0.1 0.0149 0 0.013
 lgroup strip drl edge 1 1 0 0 0.40 0.985 0 0.0045 0 0.0125
 lgroup strip turn line 1 1 0 0 0.74 0.93 -0.2 0.0038 0 0.013
-lampat 0.6598 0.4463 0.3804 0.1806 16
+lampat 0.6598 0.434 0.3804 0.1806 16
 lampedge 0.004
 alt front
 front 0 split 0.14 2 0.012 0.007
@@ -93,8 +93,8 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Lodos", 1, R"~(form 18
-f WB 2.84 H 1.365 noseEdge 0.94 noseBow 0.12 noseTop 0.03 noseFace 0.63
-curve shoulder -0.86,0.7369 -0.68,0.7781 -0.5,0.8119 -0.2,0.895 0.2,0.93 0.9,0.932 1.6,0.94 2.3,0.975 2.9,1.01 3.4,0.995 4,0.955
+f rf 0.356 rr 0.358 H 1.35 WB 2.84 noseEdge 0.94 noseBow 0.12 noseTop 0.03 noseFace 0.63
+curve shoulder -0.86,0.7258 -0.68,0.76 -0.5,0.7867 -0.3,0.8342 -0.2,0.8607 0,0.8758 0.2,0.8957 0.3,0.8972 0.9,0.906 1.6,0.9163 2.3,0.9465 2.54,0.9589 2.84,0.9738 3.4,0.9697 4,0.937
 curve valley -0.86,-0.016 -0.54,-0.0056 -0.3,0.014 0.4,0.01 1,0 2.9,0.03 3.5,0.015 4,0.004
 curve plan -0.52,0.05 -0.32,0.0315 0,0.02 0.6,0.02 1.4,0.02 2.2,0.01 2.9,0 3.38,0.034
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -106,7 +106,7 @@ lline -0.1862,-0.0196 -0.049,-0.0451 0.1617,-0.0549 0.2019,-0.0078 0.1823,0.051 
 lgroup cell both line 4 1 0 0 0.08 0.74 0 0.0137 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.56 0 0.0047 0 0.0125
 lgroup strip turn line 1 1 0 0 0.78 0.94 0 0.0039 0 0.013
-lampat 0.5856 0.6669 0.4188 0.1523 8
+lampat 0.5856 0.6558 0.4188 0.1523 8
 lampedge 0.004
 grille 0.41 0.235 0.53 horiz gloss 0.011 0.026 0.006 bright 0.08
 mouth 0.13 -0.96,-1 0.96,-1 1,-0.4 0.82,1 -0.82,1 -1,-0.4
@@ -140,7 +140,7 @@ lgroup cell low line 2 1 0 0 0.12 0.46 0 0.0153 0 0.013
 lgroup crystal drl line 5 1 0 0 0.56 0.92 0 0.0087 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.40 0 0.0041 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.56 0.92 0 0.0041 0 0.0125
-lampat 0.5644 0.6669 0.4611 0.147 8
+lampat 0.5644 0.6558 0.4611 0.147 8
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -150,7 +150,7 @@ lline -0.2009,-0.0216 0.0588,-0.0451 0.1764,-0.0196 0.2205,0.0588 0.1921,0.0686 
 lgroup projector low line 2 1 1 0 0.16 0.50 0 0.0235 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.60 0 0.0045 0 0.0125
 lgroup strip turn line 1 1 0 0 0.62 0.90 0 0.0041 0 0.013
-lampat 0.5771 0.6669 0.4358 0.169 8
+lampat 0.5771 0.6558 0.4358 0.169 8
 lampedge 0.004
 alt grille
 grille 0.42 0.225 0.535 hex gloss 0.01 0.03 0.004 dark 0.08
@@ -212,7 +212,7 @@ vary crease 0.25
 vary swage 0.25
 colours modern)~"},
 {"Karayel", 2, R"~(form 3
-f L 4.965 W 1.868 H 1.47 WB 2.975 FOH 0.865 rf 0.355 rr 0.355 wf 0.245 wr 0.265 rimf 0.75 rimr 0.75 cowl 0.46 hdr 1.28 rhdr 2.58 blb 3.42 peak 0.1 roofArc 0.042 kRhdr 0.27 kHdr 0.17 cPillar 0.2 dloLean 0.45 line 0.8 swage 0.45 crease 0.2 taperR 0.08 noseFace 0.66 noseBow 0.105 noseTop 0.03 noseEdge 0.95
+f rf 0.362 rr 0.362 L 4.965 W 1.868 H 1.47 WB 2.975 FOH 0.865 wf 0.245 wr 0.265 rimf 0.75 rimr 0.75 cowl 0.46 hdr 1.28 rhdr 2.58 blb 3.42 peak 0.1 roofArc 0.042 kRhdr 0.27 kHdr 0.17 cPillar 0.2 dloLean 0.45 line 0.8 swage 0.45 crease 0.2 taperR 0.08 noseFace 0.66 noseBow 0.105 noseTop 0.03 noseEdge 0.95
 curve shoulder -0.865,0.762 -0.68,0.796 -0.48,0.832 -0.18,0.88 0.2,0.916 0.8,0.936 1.5,0.95 2.25,0.976 2.95,1.012 3.45,1.022 3.85,1.016 4.1,1.006
 curve valley -0.865,-0.026 -0.5,-0.01 -0.2,0.008 0.3,0.01 0.9,0 2.7,0 3.3,0.006 4.1,0
 curve plan -0.52,0.048 -0.35,0.028 0,0.012 0.6,0.016 1.5,0.016 2.3,0.008 2.97,0 3.5,0.028
@@ -323,8 +323,8 @@ vary crease 0.25
 vary swage 0.25
 colours modern)~"},
 {"Alaca", 3, R"~(form 19
-f noseEdge 1
-curve shoulder -0.755,0.7171 -0.575,0.7418 -0.395,0.7621 -0.05,0.83 0.45,0.865 1.1,0.88 1.8,0.895 2.5,0.925 3.1,0.935 3.678,0.925
+f rf 0.318 rr 0.318 noseEdge 1
+curve shoulder -0.755,0.7112 -0.575,0.7314 -0.395,0.747 -0.3,0.7633 -0.05,0.8109 0.3,0.837 0.45,0.8481 1.1,0.8657 1.8,0.8765 2.4,0.8975 2.5,0.9011 2.7,0.9031 3.1,0.9142 3.678,0.9111
 curve valley -0.755,-0.01 -0.435,-0.0035 1,0 6,0
 curve plan -0.415,0.03 -0.32,0.0205 0,0.012 0.6,0.008 1.6,0.004 2.7,0 3.1,0.014
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -336,7 +336,7 @@ lline -0.18,-0.0608 0.172,-0.0608 0.18,-0.0196 0.18,0.0608 -0.184,0.0608
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0431 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.0392 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0118 0 0.013
-lampat 0.5492 0.6471 0.3916 0.159 2
+lampat 0.5492 0.6412 0.3916 0.159 2
 lampedge 0.016
 grille 0.27 0.095 0.655 horiz bright 0.009 0.02 0.007 dark 0.05
 mouth 0.1 -1,-1 1,-1 1,1 -1,1
@@ -365,7 +365,7 @@ lline -0.165,-0.0551 0.15,-0.0589 0.19,-0.0019 0.172,0.057 -0.172,0.0551
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0418 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.038 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0114 0 0.013
-lampat 0.5506 0.6471 0.3888 0.1488 2
+lampat 0.5506 0.6412 0.3888 0.1488 2
 lampedge 0.016
 alt grille
 grille 0.25 0.115 0.65 vert bright 0.01 0.022 0.005 bright 0.05
@@ -397,8 +397,8 @@ vary wheelbase 0.010
 vary rear_overhang 0.02
 colours classic)~"},
 {"Kuzgun", 4, R"~(form 17
-f noseEdge 0.75 noseBow 0.17 noseTop 0.034 tailTop 0.03
-curve shoulder -1.01,0.6186 -0.83,0.6791 -0.65,0.7286 -0.42,0.815 -0.05,0.868 0.4,0.868 1,0.862 1.65,0.885 2.25,0.93 2.65,0.915 3.05,0.845 3.509,0.72
+f rf 0.345 rr 0.364 noseEdge 0.75 noseBow 0.17 noseTop 0.034 tailTop 0.03
+curve shoulder -1.01,0.6066 -0.83,0.661 -0.65,0.7044 -0.42,0.7831 -0.3,0.7962 -0.05,0.8287 0.3,0.832 0.4,0.835 1,0.8471 1.65,0.8804 2.15,0.9244 2.25,0.932 2.45,0.9246 2.65,0.9169 3.05,0.8465 3.509,0.7211
 curve valley -1.01,0.01 -0.69,0.0035 -0.1,0.078 0.35,0.04 1,0 2.4,0.03 2.9,0.01 3.5,0
 curve plan -0.67,0.07 -0.32,0.0425 -0.1,0.04 0.4,0.042 1.1,0.044 1.75,0.018 2.45,0 2.95,0.04
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -410,7 +410,7 @@ lline -0.1564,-0.0306 -0.1012,-0.0632 0.0736,-0.0632 0.1656,-0.0204 0.184,0.0408
 lgroup projector low line 1 1 3 0 0.20 0.42 0 0.0276 0 0.013
 lgroup bowl high line 1 1 0 0 0.52 0.76 0 0.0276 0 0.013
 lgroup strip turn edge 1 1 0 0 0.30 0.66 0 0.0055 0 0.0135
-lampat 0.6239 0.5486 0.3422 0.2088 16
+lampat 0.6239 0.5366 0.3422 0.2088 16
 lampedge 0.004
 grille none
 front 0 split 0.13 2 0.014 0.008
@@ -442,7 +442,7 @@ lgroup projector low line 1 1 1 0 0.24 0.44 0 0.0248 0 0.013
 lgroup matrix high line 3 1 1 0 0.52 0.80 0 0.0092 0 0.013
 lgroup strip drl edge 1 1 0 0 0.02 0.52 0 0.0046 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.60 0.90 0 0.0037 0 0.0125
-lampat 0.6304 0.5486 0.3391 0.2037 10
+lampat 0.6304 0.5366 0.3391 0.2037 10
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -452,7 +452,7 @@ lline -0.1564,-0.03 -0.1012,-0.062 0.0736,-0.062 0.1656,-0.02 0.184,0.04 0.1104,
 lgroup projector low line 2 1 1 0 0.20 0.62 0 0.0212 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.0 0 0.0039 0 0.0125
 lgroup strip turn line 1 1 0 0 0.72 0.92 0 0.0039 0 0.013
-lampat 0.6239 0.5486 0.3423 0.2064 16
+lampat 0.6239 0.5366 0.3423 0.2064 16
 lampedge 0.004
 alt front
 front 0 split 0.14 2 0.012 0.007
@@ -498,8 +498,8 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Boran", 5, R"~(form 5
-f noseEdge 0.88 noseBow 0.15 noseTop 0.036 noseFace 0.58 H 1.31 WB 2.86
-curve shoulder -0.905,0.6911 -0.725,0.7488 -0.545,0.7961 -0.25,0.905 0.08,0.945 0.6,0.925 1.25,0.905 2,0.94 2.75,1.03 3.15,1.02 3.6,0.965 3.976,0.92
+f rf 0.362 rr 0.368 H 1.29 noseEdge 0.88 noseBow 0.15 noseTop 0.036 noseFace 0.58 WB 2.86
+curve shoulder -0.905,0.6711 -0.725,0.717 -0.545,0.7524 -0.3,0.8267 0,0.8688 0.3,0.8767 0.6,0.8725 1.25,0.8685 2,0.8994 2.56,0.9627 2.75,0.983 2.86,0.9789 3.15,0.9776 3.6,0.9313 3.976,0.8934
 curve valley -0.905,0.006 -0.585,0.0021 -0.4,0.045 0.05,0.06 0.7,0.018 1.6,0 2.8,0.05 3.5,0.02 3.976,0.008
 curve plan -0.565,0.058 -0.32,0.0359 0,0.026 0.6,0.032 1.4,0.048 2.1,0.026 2.85,0 3.4,0.045
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -512,15 +512,15 @@ lgroup projector low line 1 1 1 0 0.24 0.44 0 0.027 0 0.013
 lgroup matrix high line 3 1 1 0 0.52 0.80 0 0.01 0 0.013
 lgroup strip drl edge 1 1 0 0 0.02 0.52 0 0.005 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.60 0.90 0 0.004 0 0.0125
-lampat 0.6318 0.6211 0.3665 0.2192 10
+lampat 0.6318 0.6011 0.3665 0.2192 10
 lampedge 0.004
 grille 0.475 0.23 0.375 hex gloss 0.01 0.03 0.004 dark 0.09
 mouth 0.16 -0.72,-1 0.72,-1 1,0.55 0.95,1 -0.95,1 -1,0.55
 grillebay 0.66 0.1 0.8
-front 0 split 0.13 2 0.014 0.008
+front 0 split 0.16 2 0.014 0.008
 seam 0.6
-relief sidem 0.016 0.02 0.02 no 0 0 frame 0 0.602,0.1665 0.8748,0.172 0.8748,0.59 0.8026,0.59 0.6822,0.403
-hole sidem fins gloss frame 0.1 0.003 0.038 0.005 dark 0.07 0.6471,0.2105 0.8347,0.227 0.8447,0.5295 0.8076,0.535 0.7173,0.381
+relief sidem 0.014 0.022 0.016 no 0 0 none 0 0.5769,0.1698 0.8879,0.183 0.8879,0.5625 0.602,0.469
+hole sidem horiz gloss frame 0.1 0.004 0.04 0.007 dark 0.075 0.612,0.205 0.8407,0.2226 0.8508,0.4965 0.6421,0.4162
 rear 0 split 0.40 0.70 0.012 0.007
 relief midm 0.03 0.02 0.014 no 0 0 frame 0 -0.5819,0.274 0.5819,0.274 0.627,0.34 0.5869,0.442 -0.5869,0.442 -0.627,0.34
 hole midm fins gloss frame 0.12 0.005 0.085 0.007 dark 0.1 -0.3311,0.288 0.3311,0.288 0.2909,0.415 -0.2909,0.415
@@ -544,7 +544,7 @@ lline -0.205,-0.022 0.06,-0.046 0.18,-0.02 0.225,0.06 0.196,0.07 0.04,0.03 -0.20
 lgroup projector low line 2 1 1 0 0.16 0.50 0 0.024 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.60 0 0.0046 0 0.0125
 lgroup strip turn line 1 1 0 0 0.62 0.90 0 0.0042 0 0.013
-lampat 0.5972 0.6211 0.4356 0.1984 12
+lampat 0.5972 0.6011 0.4356 0.1984 12
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -554,7 +554,7 @@ lline -0.1862,-0.0196 -0.049,-0.0451 0.1617,-0.0549 0.2019,-0.0078 0.1823,0.051 
 lgroup cell low line 3 1 0 0 0.10 0.70 -0.1 0.0162 0 0.013
 lgroup strip drl edge 1 1 0 0 0.40 0.985 0 0.0049 0 0.0125
 lgroup strip turn line 1 1 0 0 0.74 0.93 -0.2 0.0041 0 0.013
-lampat 0.6073 0.6211 0.4154 0.1766 13
+lampat 0.6073 0.6011 0.4154 0.1766 13
 lampedge 0.004
 alt grille
 grille 0.47 0.24 0.375 horiz gloss 0.01 0.026 0.006 dark 0.09
@@ -604,7 +604,7 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Martı", 6, R"~(form 14
-f L 4.3 W 1.79 H 1.455 WB 2.66 FOH 0.85 rf 0.332 rr 0.332 wf 0.225 wr 0.225 rimf 0.74 rimr 0.74 noseTop 0.032 noseEdge 0.95 noseFace 0.66 noseBow 0.105 line 0.85 swage 0.55
+f rf 0.342 rr 0.342 L 4.3 W 1.79 H 1.455 WB 2.66 FOH 0.85 wf 0.225 wr 0.225 rimf 0.74 rimr 0.74 noseTop 0.032 noseEdge 0.95 noseFace 0.66 noseBow 0.105 line 0.85 swage 0.55
 curve shoulder -0.85,0.782 -0.64,0.822 -0.44,0.862 -0.18,0.905 0.2,0.936 0.8,0.95 1.5,0.966 2.2,0.996 2.8,1.012 3.45,1.008
 curve valley -0.85,-0.022 -0.5,-0.008 -0.15,0.004 0.5,0 6,0
 curve plan -0.53,0.046 -0.32,0.0293 0,0.018 0.5,0.016 1.3,0.012 2,0.006 2.6,0 3.02,0.02
@@ -728,8 +728,8 @@ vary crease 0.25
 vary swage 0.25
 colours modern)~"},
 {"Yağız", 7, R"~(form 20
-f noseEdge 1 noseBow 0.075 noseTop 0.026 noseFace 0.76
-curve shoulder -0.935,0.7958 -0.755,0.8316 -0.575,0.8608 -0.2,0.935 0.2,0.958 0.9,0.955 1.6,0.955 2.2,0.995 2.72,1.045 3.2,1.04 3.853,1.01
+f rf 0.362 rr 0.364 H 1.35 noseEdge 1 noseBow 0.075 noseTop 0.026 noseFace 0.76
+curve shoulder -0.935,0.7856 -0.755,0.8155 -0.575,0.8389 -0.3,0.8844 -0.2,0.903 0,0.9122 0.2,0.926 0.3,0.9267 0.9,0.9292 1.6,0.9275 2.2,0.9604 2.42,0.979 2.72,1.0046 3.2,1.0077 3.853,0.9878
 curve valley -0.935,-0.012 -0.615,-0.0042 -0.4,0.014 0.4,0.016 1,0 2.7,0.045 3.3,0.03 3.853,0.01
 curve plan -0.595,0.036 -0.32,0.0238 0,0.016 0.6,0.026 1.4,0.04 2,0.02 2.72,0 3.3,0.018
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -741,16 +741,16 @@ lline -0.192,-0.0192 -0.0384,-0.023 -0.0096,-0.0595 0.1728,-0.0595 0.1978,0.0192
 lgroup projector low line 2 1 1 0 0.20 0.62 0 0.0221 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.0 0 0.004 0 0.0125
 lgroup strip turn line 1 1 0 0 0.72 0.92 0 0.004 0 0.013
-lampat 0.5754 0.7258 0.4192 0.1449 2
+lampat 0.5754 0.7156 0.4192 0.1449 2
 lampedge 0.024
 grille 0.44 0.15 0.715 hex gloss 0.01 0.03 0.004 dark 0.08
 mouth 0.13 -0.97,-1 0.97,-1 1,0.2 0.975,1 -0.975,1 -1,0.2
 grillebay 0.62 0.15 0.945
-front 0 split 0.14 2 0.012 0.007
+front 0 split 0.13 2 0.014 0.008
 seam 0.755
-hole midm hex gloss frame 0.1 0.005 0.026 0.0036 dark 0.075 -0.4232,0.2353 0.4232,0.2353 0.5038,0.46 -0.5038,0.46
-relief sidem 0.014 0.018 0.018 no 0 0 frame 0 0.5441,0.1918 0.8746,0.199 0.8746,0.75 0.791,0.75 0.6549,0.4818
-hole sidem blades gloss frame 0.1 0.003 0.052 0.007 dark 0.07 0.5794,0.2425 0.8313,0.2642 0.8444,0.6775 0.801,0.6847 0.6902,0.4527
+hole midm horiz gloss frame 0.16 0.004 0.024 0.005 dark 0.08 -0.4635,0.2353 0.4635,0.2353 0.5643,0.3367 0.5038,0.46 -0.5038,0.46 -0.5643,0.3367
+relief sidem 0.022 0.018 0.022 no 0 0 none 0 0.6247,0.199 0.8917,0.2135 0.8917,0.6485 0.7053,0.5615
+hole sidem fins gloss frame 0.16 0.004 0.036 0.005 dark 0.07 0.66,0.2498 0.8414,0.2787 0.8545,0.5543 0.7255,0.4962
 rear 0 split 0.40 0.70 0.012 0.007
 relief midm 0.03 0.02 0.014 no 0 0 frame 0 -0.5844,0.314 0.5844,0.314 0.6298,0.38 0.5895,0.482 -0.5895,0.482 -0.6298,0.38
 hole midm fins gloss frame 0.12 0.005 0.085 0.007 dark 0.1 -0.3325,0.328 0.3325,0.328 0.2922,0.455 -0.2922,0.455
@@ -776,7 +776,7 @@ lgroup projector low line 1 1 3 0 0.26 0.44 0 0.026 0 0.013
 lgroup matrix high line 3 1 0 0 0.52 0.74 0 0.0105 0 0.013
 lgroup strip drl edge 1 1 0 0 0.24 0.80 0 0.0056 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.94 0 0.004 0 0.013
-lampat 0.5582 0.7258 0.4537 0.1031 2
+lampat 0.5582 0.7156 0.4537 0.1031 2
 lampedge 0.024
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -786,18 +786,18 @@ lline -0.1568,-0.0493 0.1425,-0.0527 0.1805,-0.0017 0.1634,0.051 -0.1634,0.0493
 lgroup projector low line 1 1 3 0 0.20 0.42 0 0.0255 0 0.013
 lgroup bowl high line 1 1 0 0 0.52 0.76 0 0.0255 0 0.013
 lgroup strip turn edge 1 1 0 0 0.30 0.66 0 0.0051 0 0.0135
-lampat 0.6001 0.7258 0.3697 0.1309 1
+lampat 0.6001 0.7156 0.3697 0.1309 1
 lampedge 0.022
 alt grille
 grille 0.46 0.185 0.7 horiz gloss 0.01 0.03 0.008 dark 0.08
 mouth 0.13 -0.96,-1 0.96,-1 1,-0.4 0.82,1 -0.82,1 -1,-0.4
 grillebay 0.62 0.15 0.945
 alt front
-front 0 split 0.13 2 0.014 0.008
+front 0 split 0.14 2 0.012 0.007
 seam 0.755
-hole midm horiz gloss frame 0.16 0.004 0.024 0.005 dark 0.08 -0.4635,0.2353 0.4635,0.2353 0.5643,0.3367 0.5038,0.46 -0.5038,0.46 -0.5643,0.3367
-relief sidem 0.022 0.018 0.022 no 0 0 none 0 0.6247,0.199 0.8917,0.2135 0.8917,0.6485 0.7053,0.5615
-hole sidem fins gloss frame 0.16 0.004 0.036 0.005 dark 0.07 0.66,0.2498 0.8414,0.2787 0.8545,0.5543 0.7255,0.4962
+hole midm hex gloss frame 0.1 0.005 0.026 0.0036 dark 0.075 -0.4232,0.2353 0.4232,0.2353 0.5038,0.46 -0.5038,0.46
+relief sidem 0.014 0.018 0.018 no 0 0 frame 0 0.5441,0.1918 0.8746,0.199 0.8746,0.75 0.791,0.75 0.6549,0.4818
+hole sidem blades gloss frame 0.1 0.003 0.052 0.007 dark 0.07 0.5794,0.2425 0.8313,0.2642 0.8444,0.6775 0.801,0.6847 0.6902,0.4527
 alt rear
 rear 0 split 0.40 0.70 0.012 0.007
 relief midm 0.03 0.02 0.014 no 0 0 frame 0 -0.5844,0.314 0.5844,0.314 0.6298,0.38 0.5895,0.482 -0.5895,0.482 -0.6298,0.38
@@ -980,8 +980,8 @@ pick window_trim 0 1
 vary rear_overhang 0.02
 colours modern)~"},
 {"Sezgi", 10, R"~(form 19
-f noseEdge 1 H 1.33 noseFace 0.74
-curve shoulder -0.755,0.7121 -0.575,0.7396 -0.395,0.7621 -0.05,0.83 0.45,0.865 1.1,0.88 1.8,0.895 2.5,0.925 3.1,0.935 3.678,0.925
+f rf 0.318 rr 0.318 noseEdge 1 H 1.33 noseFace 0.74
+curve shoulder -0.755,0.7062 -0.575,0.7291 -0.395,0.747 -0.3,0.7633 -0.05,0.8109 0.3,0.837 0.45,0.8481 1.1,0.8657 1.8,0.8765 2.4,0.8975 2.5,0.9011 2.7,0.9031 3.1,0.9142 3.678,0.9111
 curve valley -0.755,-0.008 -0.435,-0.0028 1,0 6,0
 curve plan -0.415,0.034 -0.32,0.0227 0,0.012 0.6,0.008 1.6,0.004 2.7,0 3.1,0.014
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -993,7 +993,7 @@ lline -0.18,-0.0682 0.172,-0.0682 0.18,-0.022 0.18,0.0682 -0.184,0.0682
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.044 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.04 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.012 0 0.013
-lampat 0.5484 0.6421 0.3932 0.1801 3
+lampat 0.5484 0.6362 0.3932 0.1801 3
 lampedge 0.016
 grille 0.27 0.105 0.66 horiz gloss 0.008 0.024 0.007 dark 0.05
 mouth 0.1 -0.97,-1 0.97,-1 1,0.2 0.975,1 -0.975,1 -1,0.2
@@ -1022,7 +1022,7 @@ lline -0.1786,-0.0252 -0.047,-0.058 0.1551,-0.0706 0.1936,-0.0101 0.1748,0.0655 
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0414 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.0376 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0113 0 0.013
-lampat 0.5432 0.6421 0.4037 0.1619 3
+lampat 0.5432 0.6362 0.4037 0.1619 3
 lampedge 0.016
 alt grille
 grille 0.26 0.115 0.655 diamond satin 0.008 0.022 0.004 dark 0.05
@@ -1064,8 +1064,8 @@ vary wheelbase 0.010
 vary rear_overhang 0.02
 colours sport)~"},
 {"İnci", 11, R"~(form 21
-f noseEdge 0.75
-curve shoulder -0.955,0.5987 -0.775,0.662 -0.595,0.7137 -0.3,0.81 0.05,0.85 0.55,0.85 1.2,0.85 1.85,0.892 2.45,0.955 2.85,0.965 3.25,0.95 3.559,0.93
+f rf 0.328 rr 0.332 noseEdge 0.75
+curve shoulder -0.955,0.5895 -0.775,0.6476 -0.595,0.6943 -0.3,0.7822 0,0.8134 0.3,0.8222 0.55,0.8238 1.2,0.8269 1.85,0.8598 2.25,0.8961 2.45,0.9149 2.55,0.9163 2.85,0.9291 3.25,0.9216 3.559,0.9074
 curve valley -0.955,0.006 -0.635,0.0021 -0.35,0.026 0.1,0.032 0.6,0.008 1.5,0 2.5,0.045 3.1,0.02 3.559,0.004
 curve plan -0.615,0.062 -0.32,0.0381 0,0.02 0.5,0.026 1.25,0.04 1.9,0.02 2.52,0 3,0.046
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -1077,7 +1077,7 @@ lline -0.1666,-0.0285 -0.1078,-0.0589 0.0784,-0.0589 0.1764,-0.019 0.196,0.038 0
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0418 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.038 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0114 0 0.013
-lampat 0.5913 0.5287 0.3675 0.1975 14
+lampat 0.5913 0.5195 0.3675 0.1975 14
 lampedge 0.004
 grille none
 front 0 thin 0 0 0.020 0.010
@@ -1104,7 +1104,7 @@ lline -0.1617,-0.0494 0.0294,-0.057 0.1617,0 0.2009,0.076 0.1568,0.0817 -0.098,0
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0418 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.038 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0114 0 0.013
-lampat 0.5932 0.5287 0.3635 0.2056 9
+lampat 0.5932 0.5195 0.3635 0.2056 9
 lampedge 0.004
 alt front
 front 0 split 0.13 2 0.014 0.008
@@ -1140,8 +1140,8 @@ vary wheelbase 0.010
 vary rear_overhang 0.02
 colours sport)~"},
 {"Şimşek", 12, R"~(form 1
-f noseEdge 0.95 noseBow 0.135 noseTop 0.022
-curve shoulder -1,0.536 -0.82,0.602 -0.64,0.656 -0.4,0.752 -0.05,0.812 0.35,0.818 0.95,0.815 1.65,0.85 2.25,0.915 2.7,0.935 3.1,0.925 3.46,0.905
+f rf 0.342 rr 0.358 noseEdge 0.95 noseBow 0.135 noseTop 0.022
+curve shoulder -1,0.5302 -0.82,0.5932 -0.64,0.6442 -0.4,0.7363 -0.3,0.7518 -0.05,0.793 0.3,0.7999 0.95,0.8026 1.65,0.8381 2.25,0.9014 2.62,0.9165 2.7,0.9205 3.1,0.9135 3.46,0.8968
 curve valley -1,0.006 -0.68,0.0021 0,0.048 0.5,0.02 1.6,0 2.6,0.03 3.46,0.02
 curve plan -0.66,0.052 -0.32,0.0326 0,0.03 0.55,0.035 1.2,0.04 1.8,0.015 2.62,0 3.2,0.03
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -1153,7 +1153,7 @@ lline -0.1748,-0.0184 -0.046,-0.0423 0.1518,-0.0515 0.1895,-0.0074 0.1711,0.0478
 lgroup matrix low line 5 1 0 0 0.10 0.72 -0.15 0.0101 0 0.013
 lgroup strip drl edge 1 1 0 0 0.54 0.985 0 0.004 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.95 0 0.0033 0 0.013
-lampat 0.6192 0.466 0.3915 0.1674 13
+lampat 0.6192 0.4602 0.3915 0.1674 13
 lampedge 0.004
 grille none
 front 0 split 0.12 2 0.012 0.007
@@ -1184,7 +1184,7 @@ lgroup projector low line 1 1 3 0 0.26 0.44 0 0.026 0 0.013
 lgroup matrix high line 3 1 0 0 0.52 0.74 0 0.0105 0 0.013
 lgroup strip drl edge 1 1 0 0 0.24 0.80 0 0.0056 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.94 0 0.004 0 0.013
-lampat 0.5909 0.466 0.4481 0.1782 13
+lampat 0.5909 0.4602 0.4481 0.1782 13
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -1194,7 +1194,7 @@ lline -0.18,-0.027 0.018,-0.0468 0.18,-0.0405 0.1962,0.0144 0.18,0.045 -0.1845,0
 lgroup cell low line 3 1 0 0 0.10 0.70 -0.1 0.0149 0 0.013
 lgroup strip drl edge 1 1 0 0 0.40 0.985 0 0.0045 0 0.0125
 lgroup strip turn line 1 1 0 0 0.74 0.93 -0.2 0.0038 0 0.013
-lampat 0.6141 0.466 0.4019 0.1703 12
+lampat 0.6141 0.4602 0.4019 0.1703 12
 lampedge 0.004
 alt front
 front 0 split 0.14 2 0.012 0.007
@@ -1240,8 +1240,8 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Poyraz", 13, R"~(form 2
-f noseEdge 0.92 noseBow 0.13 noseTop 0.034 noseFace 0.6
-curve shoulder -0.87,0.6935 -0.69,0.7403 -0.51,0.7785 -0.2,0.872 0.15,0.905 0.7,0.905 1.35,0.898 2.05,0.93 2.7,0.985 3.1,0.975 3.5,0.94 3.87,0.905
+f rf 0.362 rr 0.366 H 1.29 noseEdge 0.92 noseBow 0.13 noseTop 0.034 noseFace 0.6
+curve shoulder -0.87,0.6847 -0.69,0.7259 -0.51,0.7586 -0.3,0.8155 -0.2,0.8447 0,0.8616 0.15,0.8772 0.3,0.8786 0.7,0.8828 1.35,0.8813 2.05,0.9103 2.505,0.9469 2.7,0.9622 2.805,0.9589 3.1,0.9545 3.5,0.9235 3.87,0.8921
 curve valley -0.87,-0.01 -0.55,-0.0035 -0.35,0.022 0.1,0.03 0.8,0.01 1.6,0 2.7,0.04 3.4,0.025 3.87,0.01
 curve plan -0.53,0.056 -0.32,0.0348 0,0.028 0.55,0.03 1.3,0.042 2,0.022 2.75,0 3.25,0.04
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -1254,7 +1254,7 @@ lgroup cell low line 2 1 0 0 0.12 0.46 0 0.0147 0 0.013
 lgroup crystal drl line 5 1 0 0 0.56 0.92 0 0.0083 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.40 0 0.0039 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.56 0.92 0 0.0039 0 0.0125
-lampat 0.5909 0.6235 0.4381 0.1638 9
+lampat 0.5909 0.6147 0.4381 0.1638 9
 lampedge 0.004
 grille 0.4 0.26 0.52 vert bright 0.014 0.034 0.007 bright 0.09
 mouth 0.13 -0.8,-1 0.8,-1 1,0.45 0.94,1 -0.94,1 -1,0.45
@@ -1286,7 +1286,7 @@ lline -0.17,-0.0285 -0.11,-0.0589 0.08,-0.0589 0.18,-0.019 0.2,0.038 0.12,0.0627
 lgroup projector low line 2 1 1 0 0.20 0.62 0 0.0218 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.0 0 0.004 0 0.0125
 lgroup strip turn line 1 1 0 0 0.72 0.92 0 0.004 0 0.013
-lampat 0.616 0.6235 0.3781 0.1918 12
+lampat 0.616 0.6147 0.3781 0.1918 12
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -1296,7 +1296,7 @@ lline -0.1862,-0.0196 -0.049,-0.0451 0.1617,-0.0549 0.2019,-0.0078 0.1823,0.051 
 lgroup projector low line 2 1 0 0 0.20 0.56 -0.2 0.0225 0 0.013
 lgroup strip drl edge 1 1 0 0 0.53 0.985 0 0.0051 0 0.0125
 lgroup strip turn line 1 1 0 0 0.66 0.92 -0.3 0.0041 0 0.013
-lampat 0.6011 0.6235 0.4178 0.1597 10
+lampat 0.6011 0.6147 0.4178 0.1597 10
 lampedge 0.004
 alt grille
 grille 0.43 0.25 0.52 diamond bright 0.013 0.032 0.004 dark 0.09
@@ -1351,7 +1351,7 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours modern)~"},
 {"Meridyen", 14, R"~(form 3
-f L 4.775 W 1.848 H 1.425 WB 2.88 FOH 0.835 rf 0.346 rr 0.346 wf 0.245 wr 0.265 rimf 0.76 rimr 0.76 gap 0.026 cowl 0.42 hdr 1.25 rhdr 2.5 blb 3.36 peak 0.1 roofArc 0.04 kRhdr 0.3 kHdr 0.17 cPillar 0.18 dloLean 0.55 line 0.85 swage 0.6 crease 0.22 undercut 0.06 bulge 0.022 taperR 0.09 deckInset 0.13 tumble 26 noseFace 0.62 noseBow 0.12 prow 0.018 prowW 0.6 noseTop 0.03 noseEdge 0.95 tailTop 0.014 tailBow 0.09
+f rf 0.356 rr 0.356 L 4.775 W 1.848 H 1.425 WB 2.88 FOH 0.835 wf 0.245 wr 0.265 rimf 0.76 rimr 0.76 gap 0.026 cowl 0.42 hdr 1.25 rhdr 2.5 blb 3.36 peak 0.1 roofArc 0.04 kRhdr 0.3 kHdr 0.17 cPillar 0.18 dloLean 0.55 line 0.85 swage 0.6 crease 0.22 undercut 0.06 bulge 0.022 taperR 0.09 deckInset 0.13 tumble 26 noseFace 0.62 noseBow 0.12 prow 0.018 prowW 0.6 noseTop 0.03 noseEdge 0.95 tailTop 0.014 tailBow 0.09
 curve shoulder -0.835,0.738 -0.62,0.78 -0.42,0.822 -0.18,0.862 0.2,0.894 0.8,0.912 1.5,0.928 2.2,0.955 2.88,0.988 3.35,0.998 3.7,0.996 3.94,0.988
 curve valley -0.84,-0.022 -0.55,-0.006 -0.2,0.012 0.3,0.012 0.9,0 2.6,0 3.2,0.006 3.94,0
 curve plan -0.52,0.05 -0.35,0.03 0,0.012 0.55,0.018 1.4,0.018 2.2,0.008 2.88,0 3.35,0.026
@@ -1506,8 +1506,8 @@ pick rim_color 0 0
 vary rear_overhang 0.02
 colours classic)~"},
 {"Meltem", 16, R"~(form 5
-f noseEdge 0.78 noseBow 0.165 noseTop 0.04 noseFace 0.55 tailTop 0.02
-curve shoulder -0.905,0.6861 -0.725,0.7466 -0.545,0.7961 -0.25,0.905 0.08,0.945 0.6,0.925 1.25,0.905 2,0.94 2.75,1.03 3.15,1.02 3.6,0.965 3.976,0.92
+f rf 0.36 rr 0.366 H 1.345 noseEdge 0.78 noseBow 0.165 noseTop 0.04 noseFace 0.55 tailTop 0.02
+curve shoulder -0.905,0.669 -0.725,0.7193 -0.545,0.7587 -0.3,0.8353 0,0.8784 0.3,0.8853 0.6,0.8796 1.25,0.8722 2,0.9038 2.642,0.9763 2.75,0.9879 2.942,0.9809 3.15,0.9796 3.6,0.9333 3.976,0.8956
 curve valley -0.905,0.01 -0.585,0.0035 -0.4,0.045 0.05,0.06 0.7,0.018 1.6,0 2.8,0.05 3.5,0.02 3.976,0.008
 curve plan -0.565,0.066 -0.32,0.0403 0,0.026 0.6,0.032 1.4,0.048 2.1,0.026 2.85,0 3.4,0.045
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -1519,15 +1519,15 @@ lline -0.1734,-0.0294 -0.1122,-0.0608 0.0816,-0.0608 0.1836,-0.0196 0.204,0.0392
 lgroup projector low line 2 1 1 0 0.16 0.50 0 0.0235 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.60 0 0.0045 0 0.0125
 lgroup strip turn line 1 1 0 0 0.62 0.90 0 0.0041 0 0.013
-lampat 0.6143 0.6161 0.3815 0.2035 14
+lampat 0.6143 0.599 0.3815 0.2035 14
 lampedge 0.004
 grille 0.46 0.2 0.385 horiz bright 0.011 0.024 0.005 bright 0.09
 mouth 0.42 -0.9,-1 0.9,-1 1,0.1 0.95,1 -0.95,1 -1,0.1
 grillebay 0.62 0.1 0.8
-front 0 split 0.13 2 0.014 0.008
+front 0 split 0.16 2 0.014 0.008
 seam 0.6
-relief sidem 0.016 0.02 0.02 no 0 0 frame 0 0.602,0.165 0.8748,0.17 0.8748,0.55 0.8026,0.55 0.6822,0.38
-hole sidem fins gloss frame 0.1 0.003 0.038 0.005 dark 0.07 0.6471,0.205 0.8347,0.22 0.8447,0.495 0.8076,0.5 0.7173,0.36
+relief sidem 0.014 0.022 0.016 no 0 0 none 0 0.5769,0.168 0.8879,0.18 0.8879,0.525 0.602,0.44
+hole sidem horiz gloss frame 0.1 0.004 0.04 0.007 dark 0.075 0.612,0.2 0.8407,0.216 0.8508,0.465 0.6421,0.392
 rear 0 split 0.40 0.70 0.012 0.007
 relief midm 0.03 0.02 0.014 no 0 0 frame 0 -0.5819,0.274 0.5819,0.274 0.627,0.34 0.5869,0.442 -0.5869,0.442 -0.627,0.34
 hole midm fins gloss frame 0.12 0.005 0.085 0.007 dark 0.1 -0.3311,0.288 0.3311,0.288 0.2909,0.415 -0.2909,0.415
@@ -1551,7 +1551,7 @@ lline -0.165,-0.052 0.03,-0.06 0.165,0 0.205,0.08 0.16,0.086 -0.1,0.022
 lgroup projector low line 1 1 3 0 0.20 0.42 0 0.03 0 0.013
 lgroup bowl high line 1 1 0 0 0.52 0.76 0 0.03 0 0.013
 lgroup strip turn edge 1 1 0 0 0.30 0.66 0 0.006 0 0.0135
-lampat 0.6251 0.6161 0.3698 0.2133 9
+lampat 0.6251 0.599 0.3698 0.2133 9
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -1562,7 +1562,7 @@ lgroup cell low line 2 1 0 0 0.12 0.46 0 0.0142 0 0.013
 lgroup crystal drl line 5 1 0 0 0.56 0.92 0 0.0081 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.40 0 0.0038 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.56 0.92 0 0.0038 0 0.0125
-lampat 0.6142 0.6161 0.3816 0.1997 14
+lampat 0.6142 0.599 0.3816 0.1997 14
 lampedge 0.004
 alt grille
 grille 0.42 0.215 0.4 horiz bright 0.011 0.026 0.006 bright 0.09
@@ -1661,8 +1661,8 @@ pick rim_color 0 0
 vary rear_overhang 0.015
 colours classic)~"},
 {"Akıncı", 18, R"~(form 7
-f W 1.79 noseEdge 0.98
-curve shoulder -0.905,0.7759 -0.725,0.8172 -0.545,0.8509 -0.2,0.925 0.2,0.955 0.8,0.975 1.5,0.99 2.2,1.022 2.75,1.055 3.2,1.062 3.69,1.05
+f rf 0.338 rr 0.338 W 1.79 noseEdge 0.98
+curve shoulder -0.905,0.7616 -0.725,0.7943 -0.545,0.8196 -0.3,0.8606 -0.2,0.8805 0,0.8923 0.2,0.9105 0.3,0.9154 0.8,0.9371 1.5,0.9499 2.2,0.9679 2.35,0.9739 2.65,0.987 2.75,0.9956 3.2,1.0147 3.69,1.0159
 curve valley -0.905,-0.012 -0.585,-0.0042 1,0 6,0
 curve plan -0.565,0.046 -0.32,0.0293 0,0.02 0.5,0.022 1.3,0.02 2,0.01 2.65,0 3.1,0.022
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -1674,7 +1674,7 @@ lline -0.196,-0.0126 -0.1372,-0.0546 0.147,-0.0546 0.2058,0.0189 0.1842,0.0578 -
 lgroup projector low line 2 1 1 0 0.16 0.50 0 0.0235 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.60 0 0.0045 0 0.0125
 lgroup strip turn line 1 1 0 0 0.62 0.90 0 0.0041 0 0.013
-lampat 0.5607 0.7059 0.4285 0.1703 6
+lampat 0.5607 0.6916 0.4285 0.1703 6
 lampedge 0.004
 grille 0.36 0.105 0.735 hex gloss 0.009 0.028 0.004 dark 0.06
 mouth 0.13 -0.97,-1 0.97,-1 1,0.2 0.975,1 -0.975,1 -1,0.2
@@ -1707,7 +1707,7 @@ lline -0.1568,-0.0551 0.1425,-0.0589 0.1805,-0.0019 0.1634,0.057 -0.1634,0.0551
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0418 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.038 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0114 0 0.013
-lampat 0.589 0.7059 0.372 0.1592 4
+lampat 0.589 0.6916 0.372 0.1592 4
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -1717,7 +1717,7 @@ lline -0.1862,-0.021 -0.049,-0.0483 0.1617,-0.0588 0.2019,-0.0084 0.1823,0.0546 
 lgroup cell low line 3 1 0 0 0.10 0.70 -0.1 0.0162 0 0.013
 lgroup strip drl edge 1 1 0 0 0.40 0.985 0 0.0049 0 0.0125
 lgroup strip turn line 1 1 0 0 0.74 0.93 -0.2 0.0041 0 0.013
-lampat 0.5702 0.7059 0.4196 0.1515 6
+lampat 0.5702 0.6916 0.4196 0.1515 6
 lampedge 0.004
 alt grille
 grille 0.36 0.125 0.725 horiz gloss 0.009 0.024 0.007 dark 0.06
@@ -1754,8 +1754,8 @@ vary wheelbase 0.010
 vary rear_overhang 0.02
 colours sport)~"},
 {"Kırlangıç", 19, R"~(form 8
-f noseEdge 0.72
-curve shoulder -0.905,0.56 -0.725,0.6205 -0.545,0.67 -0.3,0.77 0.02,0.812 0.45,0.798 1.05,0.795 1.7,0.84 2.3,0.918 2.65,0.92 3.05,0.895 3.38,0.865
+f rf 0.322 rr 0.328 noseEdge 0.72
+curve shoulder -0.905,0.5528 -0.725,0.6091 -0.545,0.6544 -0.3,0.7487 0,0.7857 0.3,0.7816 0.45,0.7774 1.05,0.7772 1.7,0.8148 2.125,0.8648 2.3,0.886 2.425,0.8856 2.65,0.8901 3.05,0.8714 3.38,0.8468
 curve valley -0.905,0.01 -0.585,0.0035 -0.35,0.04 0.05,0.055 0.5,0.012 1.4,0 2.4,0.045 3,0.02 3.38,0
 curve plan -0.565,0.068 -0.32,0.0414 0,0.02 0.5,0.032 1.2,0.048 1.8,0.024 2.4,0 2.86,0.05
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -1767,7 +1767,7 @@ lline -0.153,-0.0258 -0.099,-0.0533 0.072,-0.0533 0.162,-0.0172 0.18,0.0344 0.10
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0378 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.0344 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0103 0 0.013
-lampat 0.5779 0.49 0.3341 0.1908 17
+lampat 0.5779 0.4828 0.3341 0.1908 17
 lampedge 0.004
 grille none
 front 0 thin 0 0 0.020 0.010
@@ -1794,7 +1794,7 @@ lline -0.1452,-0.0458 0.0264,-0.0528 0.1452,0 0.1804,0.0704 0.1408,0.0757 -0.088
 lgroup projector low line 1 1 3 0 0.20 0.42 0 0.0264 0 0.013
 lgroup bowl high line 1 1 0 0 0.52 0.76 0 0.0264 0 0.013
 lgroup strip turn edge 1 1 0 0 0.30 0.66 0 0.0053 0 0.0135
-lampat 0.5873 0.49 0.3255 0.1959 10
+lampat 0.5873 0.4828 0.3255 0.1959 10
 lampedge 0.004
 alt front
 front 0 split 0.13 2 0.014 0.008
@@ -1996,8 +1996,8 @@ pick interior 0 1
 vary rear_overhang 0.01
 colours work)~"},
 {"Yıldırım", 23, R"~(form 12
-f noseEdge 0.9 noseBow 0.16 noseTop 0.026
-curve shoulder -0.93,0.5998 -0.75,0.6575 -0.57,0.7048 -0.3,0.82 0.02,0.872 0.5,0.866 1.15,0.858 1.9,0.895 2.55,0.972 2.95,0.975 3.3,0.955 3.563,0.938
+f rf 0.346 rr 0.358 H 1.255 noseEdge 0.9 noseBow 0.16 noseTop 0.026
+curve shoulder -0.93,0.5883 -0.75,0.6394 -0.57,0.6801 -0.3,0.7855 0,0.8304 0.3,0.834 0.5,0.834 1.15,0.8343 1.9,0.8667 2.41,0.923 2.55,0.9383 2.71,0.938 2.95,0.9434 3.3,0.9301 3.563,0.9186
 curve valley -0.93,0.004 -0.61,0.0014 -0.4,0.05 0,0.068 0.55,0.022 1.5,0 2.6,0.055 3.2,0.03 3.563,0.012
 curve plan -0.59,0.06 -0.32,0.037 0,0.026 0.5,0.04 1.3,0.05 2,0.024 2.7,0 3.16,0.024
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -2010,15 +2010,15 @@ lgroup projector low line 1 1 1 0 0.24 0.44 0 0.0262 0 0.013
 lgroup matrix high line 3 1 1 0 0.52 0.80 0 0.0097 0 0.013
 lgroup strip drl edge 1 1 0 0 0.02 0.52 0 0.0049 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.60 0.90 0 0.0039 0 0.0125
-lampat 0.5795 0.5298 0.4209 0.1995 13
+lampat 0.5795 0.5183 0.4209 0.1995 13
 lampedge 0.004
 grille 0.46 0.225 0.345 hex gloss 0.009 0.028 0.0038 dark 0.09
 mouth 0.15 -0.62,-1 0.62,-1 1,0.05 0.84,1 -0.84,1 -1,0.05
 grillebay 0.62 0.1 0.8
-front 0 split 0.13 2 0.014 0.008
+front 0 split 0.16 2 0.014 0.008
 seam 0.555
-relief sidem 0.016 0.02 0.02 no 0 0 frame 0 0.5857,0.1465 0.8511,0.152 0.8511,0.57 0.7809,0.57 0.6637,0.383
-hole sidem fins gloss frame 0.1 0.003 0.038 0.005 dark 0.07 0.6296,0.1905 0.8121,0.207 0.8219,0.5095 0.7858,0.515 0.6979,0.361
+relief sidem 0.014 0.022 0.016 no 0 0 none 0 0.5613,0.1498 0.8638,0.163 0.8638,0.5425 0.5857,0.449
+hole sidem horiz gloss frame 0.1 0.004 0.04 0.007 dark 0.075 0.5954,0.185 0.818,0.2026 0.8277,0.4765 0.6247,0.3962
 rear 0 split 0.40 0.70 0.012 0.007
 relief midm 0.03 0.02 0.014 no 0 0 frame 0 -0.5661,0.264 0.5661,0.264 0.6101,0.33 0.571,0.432 -0.571,0.432 -0.6101,0.33
 hole midm fins gloss frame 0.12 0.005 0.085 0.007 dark 0.1 -0.3221,0.278 0.3221,0.278 0.2831,0.405 -0.2831,0.405
@@ -2043,7 +2043,7 @@ lgroup projector low line 1 1 3 0 0.26 0.44 0 0.0247 0 0.013
 lgroup matrix high line 3 1 0 0 0.52 0.74 0 0.01 0 0.013
 lgroup strip drl edge 1 1 0 0 0.24 0.80 0 0.0053 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.94 0 0.0038 0 0.013
-lampat 0.5843 0.5298 0.4114 0.1892 12
+lampat 0.5843 0.5183 0.4114 0.1892 12
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -2053,7 +2053,7 @@ lline -0.21,-0.026 0.17,-0.038 0.214,0 0.194,0.038 -0.214,0.027
 lgroup cell both line 4 1 0 0 0.08 0.74 0 0.014 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.56 0 0.0048 0 0.0125
 lgroup strip turn line 1 1 0 0 0.78 0.94 0 0.004 0 0.013
-lampat 0.5666 0.5298 0.4468 0.1848 14
+lampat 0.5666 0.5183 0.4468 0.1848 14
 lampedge 0.004
 alt grille
 grille 0.46 0.215 0.345 horiz gloss 0.009 0.024 0.006 dark 0.09
@@ -2099,7 +2099,7 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Ada", 24, R"~(form 15
-f L 4.42 W 1.815 H 1.575 WB 2.66 FOH 0.865 rf 0.362 rr 0.362 cowl 0.24 hdr 1.02 rhdr 3.02 blb 3.4 noseTop 0.032 noseFace 0.7 noseBow 0.095 noseEdge 0.95
+f rf 0.372 rr 0.372 L 4.42 W 1.815 H 1.575 WB 2.66 FOH 0.865 cowl 0.24 hdr 1.02 rhdr 3.02 blb 3.4 noseTop 0.032 noseFace 0.7 noseBow 0.095 noseEdge 0.95
 curve shoulder -0.865,0.925 -0.65,0.96 -0.45,0.995 -0.2,1.03 0.25,1.058 0.9,1.066 1.65,1.08 2.3,1.108 2.85,1.112 3.555,1.104
 curve valley -0.87,-0.022 -0.5,-0.008 -0.1,0 6,0
 curve plan -0.54,0.046 -0.32,0.0293 0,0.015 0.6,0.014 1.4,0.012 2.2,0.005 2.78,0 3.3,0.022

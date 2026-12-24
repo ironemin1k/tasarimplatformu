@@ -11,7 +11,7 @@
   X(PFNGLATTACHSHADERPROC, AttachShader) X(PFNGLLINKPROGRAMPROC, LinkProgram) X(PFNGLGETPROGRAMIVPROC, GetProgramiv) \
   X(PFNGLGETPROGRAMINFOLOGPROC, GetProgramInfoLog) X(PFNGLUSEPROGRAMPROC, UseProgram) X(PFNGLGETUNIFORMLOCATIONPROC, GetUniformLocation) \
   X(PFNGLUNIFORM1IPROC, Uniform1i) X(PFNGLUNIFORM1FPROC, Uniform1f) X(PFNGLUNIFORM2FPROC, Uniform2f) X(PFNGLUNIFORM3FPROC, Uniform3f) \
-  X(PFNGLUNIFORM4FPROC, Uniform4f) X(PFNGLUNIFORM3FVPROC, Uniform3fv) X(PFNGLUNIFORMMATRIX4FVPROC, UniformMatrix4fv) \
+  X(PFNGLUNIFORM4FPROC, Uniform4f) X(PFNGLUNIFORM3FVPROC, Uniform3fv) X(PFNGLUNIFORM4FVPROC, Uniform4fv) X(PFNGLUNIFORMMATRIX4FVPROC, UniformMatrix4fv) \
   X(PFNGLGENTEXTURESPROC, GenTextures) X(PFNGLBINDTEXTUREPROC, BindTexture) X(PFNGLTEXIMAGE2DPROC, TexImage2D) \
   X(PFNGLTEXPARAMETERIPROC, TexParameteri) X(PFNGLGENERATEMIPMAPPROC, GenerateMipmap) X(PFNGLACTIVETEXTUREPROC, ActiveTexture) \
   X(PFNGLGENFRAMEBUFFERSPROC, GenFramebuffers) X(PFNGLBINDFRAMEBUFFERPROC, BindFramebuffer) \
@@ -26,7 +26,7 @@
   X(PFNGLDELETEFRAMEBUFFERSPROC, DeleteFramebuffers) X(PFNGLDELETERENDERBUFFERSPROC, DeleteRenderbuffers) \
   X(PFNGLDELETEPROGRAMPROC, DeleteProgram) X(PFNGLDELETESHADERPROC, DeleteShader) X(PFNGLGETERRORPROC, GetError) \
   X(PFNGLPIXELSTOREIPROC, PixelStorei) X(PFNGLDEPTHFUNCPROC, DepthFunc) X(PFNGLCOLORMASKPROC, ColorMask) \
-  X(PFNGLPOLYGONOFFSETPROC, PolygonOffset) X(PFNGLREADBUFFERPROC, ReadBuffer) X(PFNGLDRAWBUFFERSPROC, DrawBuffers) \
+  X(PFNGLPOLYGONOFFSETPROC, PolygonOffset) X(PFNGLSCISSORPROC, Scissor) X(PFNGLREADBUFFERPROC, ReadBuffer) X(PFNGLDRAWBUFFERSPROC, DrawBuffers) \
   X(PFNGLBLENDFUNCSEPARATEPROC, BlendFuncSeparate) X(PFNGLTEXPARAMETERFPROC, TexParameterf) X(PFNGLCLEARDEPTHPROC, ClearDepth) \
   X(PFNGLGETINTEGERVPROC, GetIntegerv) X(PFNGLDRAWBUFFERPROC, DrawBuffer) X(PFNGLGETSTRINGPROC, GetString) \
   X(PFNGLTEXIMAGE2DMULTISAMPLEPROC, TexImage2DMultisample) X(PFNGLGENQUERIESPROC, GenQueries) X(PFNGLBEGINQUERYPROC, BeginQuery) \
@@ -63,6 +63,7 @@ bool vglLoad(void* (*getProc)(const char*));
 #define glUniform3f vglUniform3f
 #define glUniform4f vglUniform4f
 #define glUniform3fv vglUniform3fv
+#define glUniform4fv vglUniform4fv
 #define glUniformMatrix4fv vglUniformMatrix4fv
 #define glGenTextures vglGenTextures
 #define glBindTexture vglBindTexture
@@ -104,6 +105,7 @@ bool vglLoad(void* (*getProc)(const char*));
 #define glDepthFunc vglDepthFunc
 #define glColorMask vglColorMask
 #define glPolygonOffset vglPolygonOffset
+#define glScissor vglScissor
 #define glReadBuffer vglReadBuffer
 #define glDrawBuffers vglDrawBuffers
 #define glBlendFuncSeparate vglBlendFuncSeparate

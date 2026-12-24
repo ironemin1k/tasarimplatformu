@@ -1,8 +1,8 @@
 #! Poyraz | 13
 # ---- body
 form 2
-f noseEdge 0.92 noseBow 0.13 noseTop 0.034 noseFace 0.6
-curve shoulder -0.87,0.6935 -0.69,0.7403 -0.51,0.7785 -0.2,0.872 0.15,0.905 0.7,0.905 1.35,0.898 2.05,0.93 2.7,0.985 3.1,0.975 3.5,0.94 3.87,0.905
+f rf 0.362 rr 0.366 H 1.29 noseEdge 0.92 noseBow 0.13 noseTop 0.034 noseFace 0.6
+curve shoulder -0.87,0.6847 -0.69,0.7259 -0.51,0.7586 -0.3,0.8155 -0.2,0.8447 0,0.8616 0.15,0.8772 0.3,0.8786 0.7,0.8828 1.35,0.8813 2.05,0.9103 2.505,0.9469 2.7,0.9622 2.805,0.9589 3.1,0.9545 3.5,0.9235 3.87,0.8921
 curve valley -0.87,-0.01 -0.55,-0.0035 -0.35,0.022 0.1,0.03 0.8,0.01 1.6,0 2.7,0.04 3.4,0.025 3.87,0.01
 curve plan -0.53,0.056 -0.32,0.0348 0,0.028 0.55,0.03 1.3,0.042 2,0.022 2.75,0 3.25,0.04
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -16,7 +16,7 @@ lgroup cell low line 2 1 0 0 0.12 0.46 0 0.0147 0 0.013
 lgroup crystal drl line 5 1 0 0 0.56 0.92 0 0.0083 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.40 0 0.0039 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.56 0.92 0 0.0039 0 0.0125
-lampat 0.5909 0.6235 0.4381 0.1638 9
+lampat 0.5909 0.6147 0.4381 0.1638 9
 lampedge 0.004
 grille 0.4 0.26 0.52 vert bright 0.014 0.034 0.007 bright 0.09
 mouth 0.13 -0.8,-1 0.8,-1 1,0.45 0.94,1 -0.94,1 -1,0.45
@@ -48,7 +48,7 @@ lline -0.17,-0.0285 -0.11,-0.0589 0.08,-0.0589 0.18,-0.019 0.2,0.038 0.12,0.0627
 lgroup projector low line 2 1 1 0 0.20 0.62 0 0.0218 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.0 0 0.004 0 0.0125
 lgroup strip turn line 1 1 0 0 0.72 0.92 0 0.004 0 0.013
-lampat 0.616 0.6235 0.3781 0.1918 12
+lampat 0.616 0.6147 0.3781 0.1918 12
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -58,7 +58,7 @@ lline -0.1862,-0.0196 -0.049,-0.0451 0.1617,-0.0549 0.2019,-0.0078 0.1823,0.051 
 lgroup projector low line 2 1 0 0 0.20 0.56 -0.2 0.0225 0 0.013
 lgroup strip drl edge 1 1 0 0 0.53 0.985 0 0.0051 0 0.0125
 lgroup strip turn line 1 1 0 0 0.66 0.92 -0.3 0.0041 0 0.013
-lampat 0.6011 0.6235 0.4178 0.1597 10
+lampat 0.6011 0.6147 0.4178 0.1597 10
 lampedge 0.004
 alt grille
 grille 0.43 0.25 0.52 diamond bright 0.013 0.032 0.004 dark 0.09

@@ -1,8 +1,8 @@
 #! Şimşek | 12
 # ---- body
 form 1
-f noseEdge 0.95 noseBow 0.135 noseTop 0.022
-curve shoulder -1,0.536 -0.82,0.602 -0.64,0.656 -0.4,0.752 -0.05,0.812 0.35,0.818 0.95,0.815 1.65,0.85 2.25,0.915 2.7,0.935 3.1,0.925 3.46,0.905
+f rf 0.342 rr 0.358 noseEdge 0.95 noseBow 0.135 noseTop 0.022
+curve shoulder -1,0.5302 -0.82,0.5932 -0.64,0.6442 -0.4,0.7363 -0.3,0.7518 -0.05,0.793 0.3,0.7999 0.95,0.8026 1.65,0.8381 2.25,0.9014 2.62,0.9165 2.7,0.9205 3.1,0.9135 3.46,0.8968
 curve valley -1,0.006 -0.68,0.0021 0,0.048 0.5,0.02 1.6,0 2.6,0.03 3.46,0.02
 curve plan -0.66,0.052 -0.32,0.0326 0,0.03 0.55,0.035 1.2,0.04 1.8,0.015 2.62,0 3.2,0.03
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -15,7 +15,7 @@ lline -0.1748,-0.0184 -0.046,-0.0423 0.1518,-0.0515 0.1895,-0.0074 0.1711,0.0478
 lgroup matrix low line 5 1 0 0 0.10 0.72 -0.15 0.0101 0 0.013
 lgroup strip drl edge 1 1 0 0 0.54 0.985 0 0.004 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.95 0 0.0033 0 0.013
-lampat 0.6192 0.466 0.3915 0.1674 13
+lampat 0.6192 0.4602 0.3915 0.1674 13
 lampedge 0.004
 grille none
 front 0 split 0.12 2 0.012 0.007
@@ -46,7 +46,7 @@ lgroup projector low line 1 1 3 0 0.26 0.44 0 0.026 0 0.013
 lgroup matrix high line 3 1 0 0 0.52 0.74 0 0.0105 0 0.013
 lgroup strip drl edge 1 1 0 0 0.24 0.80 0 0.0056 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.94 0 0.004 0 0.013
-lampat 0.5909 0.466 0.4481 0.1782 13
+lampat 0.5909 0.4602 0.4481 0.1782 13
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -56,7 +56,7 @@ lline -0.18,-0.027 0.018,-0.0468 0.18,-0.0405 0.1962,0.0144 0.18,0.045 -0.1845,0
 lgroup cell low line 3 1 0 0 0.10 0.70 -0.1 0.0149 0 0.013
 lgroup strip drl edge 1 1 0 0 0.40 0.985 0 0.0045 0 0.0125
 lgroup strip turn line 1 1 0 0 0.74 0.93 -0.2 0.0038 0 0.013
-lampat 0.6141 0.466 0.4019 0.1703 12
+lampat 0.6141 0.4602 0.4019 0.1703 12
 lampedge 0.004
 alt front
 front 0 split 0.14 2 0.012 0.007

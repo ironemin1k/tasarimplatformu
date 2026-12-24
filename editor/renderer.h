@@ -90,4 +90,8 @@ private:
     void partMatrix(const GPUPart& p, const RenderSettings& rs, float* m) const;
     void uploadPart(GPUPart& g, const vg::Part& p);
     void freeParts();
+    // the panes of the mirrors, found when a car is loaded; their picture is drawn only when somebody sits in it
+    struct Pane { float c[3] = {}, n[3] = {}, hw = 0, hh = 0; int part = 0; bool inner = false; };
+    std::vector<Pane> panes_; unsigned paneFBO_ = 0, paneTex_ = 0;
+    void findPanes(const vg::VehicleMesh& m);
 };

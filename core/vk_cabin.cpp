@@ -194,6 +194,11 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
     p.tilt = p.theme == TH_UPRIGHT ? 0.52 : 0.40;
     double yw = std::min(p.yCush + 0.37, p.yDash - 0.055);
     p.wheel = {p.xDrv, yw, p.zDash - 0.225};
+    if (p.look == LK_PANORAMA || p.look == LK_HYPER) {     // the instruments are read over the rim here: it stands so low that its top ends at the lower edge of the glass
+        const double cs = std::cos(p.tilt), sn = std::sin(p.tilt), hy = p.look == LK_HYPER, r = hy ? 0.80 * 0.170 : 0.92 * 0.184, ye = p.yCush + kEyeOverCushion, ze = hf - 0.02, zd = p.zDash - (hy ? 0.045 : 0.024);
+        const double edge = p.yDash + (hy ? 0.012 - 0.049 : 0.030 - 0.061) + 0.010, zt = p.wheel.z + sn * r, yt = ye + (edge - ye) * (zt - ze) / (zd - ze);
+        p.wheel.y = std::clamp(yt - cs * (r + 0.016) - 0.012, std::max(yw - 0.085, p.yCush + 0.255), yw);
+    }
 
     // ---- door openings, measured on the panel itself in 24 slices
     const int labs[2] = {LB_DOOR_F, LB_DOOR_R};
@@ -1663,7 +1668,7 @@ static void roofFittings(const CabinPlan& p, Msh& m) {   // console, visors, mir
         lathe(m, shifted(c, 0, 0.020, 0.0215), {{0.011, 0}, {0.011, 0.0025}, {0.009, 0.0035}, {0, 0.003}}, p.n(16, 6), {T.gloss});
     }
     for (int s : {1, -1}) {   // visors: padded flaps on a rod, folded up against the cloth; where the roof falls away to its side they stay on its flat part
-        const double hv = p.top(p.xDrv, zh) - (p.yCush + kEyeOverCushion) < 0.23 ? 0.120 : 0.150, zv = zh - 0.037 - 0.5 * hv, xi = 0.105, drop = 0.014;
+        const double hv = p.top(p.xDrv, zh) - (p.yCush + kEyeOverCushion) < 0.23 ? 0.098 : 0.150, zv = zh - 0.037 - 0.5 * hv, xi = 0.105, drop = 0.014;
         double xo = xi + 0.36; auto low = [&](double x) { return std::min(p.top(x, zv - 0.5 * hv), p.top(x, zv + 0.5 * hv)); };
         while (xo > xi + 0.20 && low(xi) - low(xo) > drop + 0.10 * (xo - xi)) xo -= 0.01;
         const double wv = xo - xi;
@@ -1736,6 +1741,19 @@ static void pillarAndBelt(const CabinPlan& p, Msh& m) {
             plate(m, s, rrect(0.024, 0.062, 0.005, p.n(4, 1)), -0.002, 0.0030, 0.0010, 1, T.metal, T.metal);
             tube(m, spline({s(0.004, 0.018, 0.002), s(0.003, 0.017, 0.0055), s(-0.003, 0.0, 0.0060), s(0.003, -0.017, 0.0055), s(0.004, -0.018, 0.002)}, p.n(3, 1)), 0.0034, p.n(8, 4), T.chrome);
             for (int e : {1, -1}) lathe(m, shifted(s, 0, e * 0.024), {{0.0050, 0.002}, {0.0050, 0.0048}, {0.0036, 0.0058}, {0, 0.0058}}, p.n(10, 5), {T.metal});
+        }
+    }
+    if (!p.four && f < 3) {   // two doors: a padded moulding goes on from the door along the foot of the quarter glass, over the joint of post, wall and lining
+        const double z1 = p.door[0].z0 + 0.037, z0 = std::max(z1 - 0.62, p.rear ? p.zHpR - 0.30 : p.zHpF - 0.41);
+        if (z1 - z0 > 0.12) {
+            const int n = p.n((z1 - z0) / 0.04, 3); std::vector<V> pt; double xLast = 1e9;
+            for (int i = 0; i <= n; ++i) {
+                const double z = mix(z1, z0, double(i) / n), y = p.b.y_e(z) - 0.003;
+                double x = std::min({p.skin(z, y + 0.02), p.skin(z, y - 0.02), p.b.x_e(z)}) - 0.040;
+                x = std::min(x, p.doorAt(p.door[0], p.door[0].xg, std::max(z, p.door[0].z0)) - 0.026); x = std::min(x, xLast + 0.004); xLast = x;
+                pt.push_back({x, y, z});
+            }
+            sweep(m, pt, {0, 1, 0}, rrect(0.030, 0.072, 0.012, p.n(4, 1)), [](int) { return 1.0; }, T.leather2, false, 1);
         }
     }
     if (f > 3) return;

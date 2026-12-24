@@ -939,7 +939,7 @@ void cdtFill(const Loop& loop, double h, std::vector<D2>& pts, std::vector<std::
 
 // ---------------------------------------------------------------- materials
 enum LM : int { M_HOUSING, M_REFLECTOR, M_SHROUD, M_CHROME, M_BLACK, M_FRIT, M_GLASS, M_GLASS_PROJ, M_GLASS_CRYSTAL,
-                M_DRL, M_LOW, M_HIGH, M_TURN, M_PAINT, M_LINER, M_BEZEL, M_OPTIC, M_COUNT };
+                M_DRL, M_LOW, M_HIGH, M_TURN, M_PAINT, M_LINER, M_BEZEL, M_OPTIC, M_REFLECTOR_MID, M_REFLECTOR_DIM, M_COUNT };
 
 std::vector<Material> lampMaterials(const LampSpec& s) {
     auto mk = [](const char* n, float r, float g, float b, float met, float rough, float cc = 0, float opac = 1, uint32_t flags = 0, int role = R_NONE) {
@@ -971,7 +971,12 @@ std::vector<Material> lampMaterials(const LampSpec& s) {
     M[M_TURN].base[0] = 0.60f; M[M_TURN].base[1] = 0.56f; M[M_TURN].base[2] = 0.50f;      // off, a light guide of today looks milky; only the light is amber
     // the bowl and the projector's lens carry the light of the bulb they surround
     auto lit = [&](int i, float r, float g, float b, float k) { M[i].flags |= MF_EMISSIVE | MF_LIGHT_HEAD; M[i].emissive[0] = r; M[i].emissive[1] = g; M[i].emissive[2] = b; M[i].emissiveStrength = k; };
-    lit(M_REFLECTOR, li == 2 ? 1.0f : 0.96f, li == 2 ? 0.86f : 0.95f, li == 2 ? 0.66f : 0.98f, 0.42f);
+    lit(M_REFLECTOR, li == 2 ? 1.0f : 0.96f, li == 2 ? 0.86f : 0.95f, li == 2 ? 0.66f : 0.98f, 0.50f);
+    // the facets of a big bowl throw the light different ways: from any one place some are full of it and some nearly dark
+    for (int k : {0, 1}) {
+        M[size_t(M_REFLECTOR_MID + k)] = M[M_REFLECTOR]; M[size_t(M_REFLECTOR_MID + k)].name = k ? "Lamp_Reflector_Dim" : "Lamp_Reflector_Mid";
+        M[size_t(M_REFLECTOR_MID + k)].emissiveStrength = k ? 0.025f : 0.13f;
+    }
     lit(M_GLASS_PROJ, 0.95f, 0.97f, 1.0f, 0.50f);
     M[M_PAINT] = mk("Body_Paint", 0.010f, 0.032f, 0.029f, 0.55f, 0.30f, 1.0f, 1, MF_PAINT, R_PAINT);
     M[M_LINER] = mk("Bay_Liner", 0.018f, 0.018f, 0.020f, 0, 0.75f);
@@ -1540,6 +1545,17 @@ struct Builder {
     // ---------------------------------------------------------- parts
     struct Part_ { std::vector<Box> boxes; std::function<void(std::vector<Piece>&)> build; bool ok = false; };
 
+    // sixteen sectors in four rings, each one facet of the reflector
+    static void facets(Mesh& M, D3 c, double R) {
+        static const int step[4][8] = {{0, 1, 0, 1, 0, 1, 0, 1}, {1, 2, 0, 2, 1, 2, 0, 2}, {2, 1, 2, 0, 2, 1, 2, 1}, {1, 2, 1, 2, 2, 0, 2, 2}};
+        for (size_t i = 0; i < M.t.size(); ++i) {
+            double y = 0, z = 0; for (int k : M.t[i]) { y += M.v[size_t(k)].y / 3; z += M.v[size_t(k)].z / 3; }
+            const double r = std::hypot(y - c.y, z - c.z) / R; if (r > 0.985) continue;      // the rim stays whole
+            const int ring = std::min(3, int(4 * r)), sector = int(std::floor((std::atan2(y - c.y, z - c.z) / (2 * PI) + 1.0) * 16)) % 16;
+            const int e = step[ring][(sector + 3 * ring) % 8];
+            if (e) M.mat[i] = M_REFLECTOR_MID + e - 1;
+        }
+    }
     static std::vector<D2> shellProfile(const std::vector<D2>& front, double thick = 0.0015) {
         std::vector<D2> p = front;
         for (size_t i = front.size() - 1; i >= 1; --i) p.push_back({front[i].a - thick, front[i].b + (front[i].b > 0 ? thick : 0)});
@@ -1602,7 +1618,9 @@ struct Builder {
         P.build = [=](std::vector<Piece>& out) {
             D3 c{cx, y, z};
             std::vector<D2> prof; for (int j = 0; j <= 16; ++j) prof.push_back({-D + D * (j / 16.0) * (j / 16.0), R * j / 16.0});
-            out.push_back({"Headlamp_Bowls_L", lathe(shellProfile(prof), c, 64, M_REFLECTOR)});
+            Mesh bowl = lathe(shellProfile(prof), c, 64, M_REFLECTOR);
+            facets(bowl, c, R);
+            out.push_back({"Headlamp_Bowls_L", std::move(bowl)});
             double fx = -D + F, br = 0.14 * R;
             std::vector<D2> bulb;
             for (int j = 12; j >= 0; --j) bulb.push_back({fx - br * std::cos(PI * j / 12), (j == 0 || j == 12) ? 0.0 : br * std::sin(PI * j / 12)});

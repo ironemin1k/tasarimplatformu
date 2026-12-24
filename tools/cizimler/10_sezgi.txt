@@ -1,8 +1,8 @@
 #! Sezgi | 10
 # ---- body
 form 19
-f noseEdge 1 H 1.33 noseFace 0.74
-curve shoulder -0.755,0.7121 -0.575,0.7396 -0.395,0.7621 -0.05,0.83 0.45,0.865 1.1,0.88 1.8,0.895 2.5,0.925 3.1,0.935 3.678,0.925
+f rf 0.318 rr 0.318 noseEdge 1 H 1.33 noseFace 0.74
+curve shoulder -0.755,0.7062 -0.575,0.7291 -0.395,0.747 -0.3,0.7633 -0.05,0.8109 0.3,0.837 0.45,0.8481 1.1,0.8657 1.8,0.8765 2.4,0.8975 2.5,0.9011 2.7,0.9031 3.1,0.9142 3.678,0.9111
 curve valley -0.755,-0.008 -0.435,-0.0028 1,0 6,0
 curve plan -0.415,0.034 -0.32,0.0227 0,0.012 0.6,0.008 1.6,0.004 2.7,0 3.1,0.014
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -15,7 +15,7 @@ lline -0.18,-0.0682 0.172,-0.0682 0.18,-0.022 0.18,0.0682 -0.184,0.0682
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.044 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.04 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.012 0 0.013
-lampat 0.5484 0.6421 0.3932 0.1801 3
+lampat 0.5484 0.6362 0.3932 0.1801 3
 lampedge 0.016
 grille 0.27 0.105 0.66 horiz gloss 0.008 0.024 0.007 dark 0.05
 mouth 0.1 -0.97,-1 0.97,-1 1,0.2 0.975,1 -0.975,1 -1,0.2
@@ -44,7 +44,7 @@ lline -0.1786,-0.0252 -0.047,-0.058 0.1551,-0.0706 0.1936,-0.0101 0.1748,0.0655 
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0414 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.0376 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0113 0 0.013
-lampat 0.5432 0.6421 0.4037 0.1619 3
+lampat 0.5432 0.6362 0.4037 0.1619 3
 lampedge 0.016
 alt grille
 grille 0.26 0.115 0.655 diamond satin 0.008 0.022 0.004 dark 0.05

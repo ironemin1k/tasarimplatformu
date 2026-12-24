@@ -14,7 +14,8 @@ using namespace gen::cab;
 namespace {
 
 enum TM { T_RED, T_CLEAR, T_SMOKE, T_FRAME, T_TRAY, T_CHROME, T_LIGHT, T_BRAKE, T_REFLECT, T_AMBER, T_WHITE,
-          T_RED_DARK, T_SMOKE_DARK, T_GLOSS, T_GUNMETAL, T_CARBON, T_BODY, T_CHROME_DARK, T_RED_CHROME, T_COUNT };
+          T_RED_DARK, T_SMOKE_DARK, T_GLOSS, T_GUNMETAL, T_CARBON, T_BODY, T_CHROME_DARK, T_RED_CHROME,
+          T_LIGHT_MID, T_LIGHT_SOFT, T_BRAKE_MID, T_BRAKE_SOFT, T_COUNT };      // a lit block is brightest over its bulb and falls off to its edges
 enum ElKind { E_BAR, E_BLOCK, E_ROUND, E_RING, E_PIPE, E_FIN };
 // Coordinates of outlines and elements: x 0 inner .. 1 outer end, y 0 .. 1 of the lamp's height; radii and widths in metres.
 // E_PIPE: a light guide, a round acrylic rod floating over the tray (w: diameter, closed: a loop).
@@ -860,7 +861,13 @@ struct Builder {
         sheet(m, nx + 1, ny + 1, [&](int i, int k) {
             const double h = 0.0021 + 0.0018*(i%2) + 0.0023*(k%2);
             return S.point(mix(x0, x1, double(i) / nx), mix(y0, y1, double(k) / ny), h);
-        }, [&](int, int) { return mat; });
+        }, [&](int i, int k) {
+            if ((mat != T_LIGHT && mat != T_BRAKE) || f > 1.8 || ny < 4) return mat;
+            // bulbs stand behind it, one for every 9 cm: full light over them, half and a fifth further out; neighbouring facets differ by one step
+            const int bulbs = std::max(1, int((x1 - x0) / 0.09 + 0.5)); const double u = (i + 0.5) / nx * bulbs, a = 2 * (u - std::floor(u)) - 1, b = 2 * (k + 0.5) / ny - 1;
+            const int step = std::min(2, int(1.35 * std::sqrt(a * a + 0.7 * b * b) + ((i + k) % 2 ? 0.62 : 0.0)));
+            return step == 0 ? mat : (mat == T_LIGHT ? T_LIGHT_MID : T_BRAKE_MID) + step - 1;
+        });
         orient(f0);
     }
 };
@@ -1121,6 +1128,11 @@ std::vector<Material> tailLampMaterials() {
     mk(T_BODY, "Tail_Body_Colour", 0.3f, 0.3f, 0.3f, 0.5f, 0.3f, 1, 1, MF_PAINT); M[T_BODY].role = R_PAINT;
     mk(T_CHROME_DARK, "Tail_Chrome_Dark", 0.34f, 0.35f, 0.37f, 1, 0.10f, 0, 1, 0);
     mk(T_RED_CHROME, "Tail_Red_Chrome", 0.30f, 0.008f, 0.007f, 0.80f, 0.24f, 0, 1, 0);
+    for (int k : {0, 1}) {
+        const float e = k ? 0.11f : 0.36f, b = k ? 0.62f : 0.80f;
+        mk(T_LIGHT_MID + k, k ? "Tail_Light_Soft" : "Tail_Light_Mid", 0.62f * b, 0.016f * b, 0.011f * b, 0.25f, 0.20f, 0.6f, 1, MF_LIGHT_TAIL); glow(T_LIGHT_MID + k, e, 0.018f * e, 0.009f * e);
+        mk(T_BRAKE_MID + k, k ? "Tail_Brake_Soft" : "Tail_Brake_Mid", 0.46f * b, 0.010f * b, 0.008f * b, 0.30f, 0.20f, 0.6f, 1, MF_LIGHT_BRAKE | MF_LIGHT_TAIL); glow(T_BRAKE_MID + k, e, 0.014f * e, 0.007f * e);
+    }
     return M;
 }
 

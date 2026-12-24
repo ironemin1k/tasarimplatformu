@@ -971,9 +971,9 @@ static void bottomBar(float W, float H) {
     ImGui::SetNextWindowPos(ImVec2(left + bw * 0.5f, H - 14 * A.ui), 0, ImVec2(0.5f, 1.0f));
     ImGui::SetNextWindowSize(ImVec2(0, 0));
     ImGui::Begin("##bottom", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
-    static const char* envs[] = {"Stüdyo", "Açık hava", "Gece"};
+    static const char* envs[] = {"Stüdyo", "Açık hava", "Gece", "Dağ yolu"};
     int e = A.rs.env;
-    if (chips("env", envs, 3, &e)) A.rs.env = e;
+    if (chips("env", envs, 4, &e)) A.rs.env = e;
     ImGui::SameLine(0, 18 * A.ui);
     auto toggle = [&](const char* n, bool* v) {
         ImGui::SameLine(0, 6 * A.ui);
