@@ -1442,6 +1442,15 @@ static void floorPan(const CabinPlan& p, Msh& m) {
         sheet(m, n + 1, k + 1, [&](int i, int j) { P2 q = c.at(c.L() * i / n); double w = std::min(xt, p.side(q.x, q.y) + 0.02); return V{w * (2.0 * j / k - 1), q.y, q.x}; }, [&](int, int) { return T.carpet; });
         m.towards(f0, {0, 0.4, -1});
     }
+    // where the toe board has to keep clear of the wheel and the floor is wider, a kick panel closes the corner beside it
+    if (const double zk1 = std::min(p.zToe + 0.012, p.d.zF - p.d.Raf - 0.02); zk1 > p.zToe - 0.10 && xt < p.side(zk1, p.yFloor + 0.05) + 0.02) {
+        const int n = p.n(8, 3);
+        for (int s : {1, -1}) {
+            const size_t f0 = m.F.size();
+            sheet(m, n + 1, 3, [&](int i, int j) { const double y = mix(p.yFloor - 0.028, p.yDashB + 0.10, double(i) / n), x1 = std::max(xt, p.side(zk1, y) + 0.02); return V{s * mix(xt - 0.03, x1, 0.5 * j), y, zk1}; }, [&](int, int) { return T.carpet; });
+            m.towards(f0, {0, 0, -1});
+        }
+    }
     // ---- mats with a raised, stitched edge
     auto mat = [&](double x0, double x1, double z0, double z1, bool toe) {
         const double r = 0.05; auto o = rrect(x1 - x0, z1 - z0, r, p.n(5, 2));

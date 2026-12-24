@@ -67,7 +67,7 @@ static const Seat kSeats[] = {{'1', 0, -6, 62, 0, 0, 0}, {'2', 68, -10, 66, 0, 0
                               {'8', 0, -6, 64, 0, 0.02f, -0.80f}, {'9', 0, -10, 66, 1e9f, 0.02f, -0.30f}};
 
 int main(int argc, char** argv) {
-    std::vector<std::string> pages; float cam[6]; bool hasCam = false; int body = -2;
+    std::vector<std::string> pages; float cam[6]; bool hasCam = false, hasLook = false; float look[2]; int body = -2;
     if (argc < 6) { std::fprintf(stderr, "toplu_cekim kit prefix seed count views [w h]\n"); return 1; }
     const std::string prefix = argv[2], views = argv[5];
     uint32_t seed = uint32_t(std::strtoul(argv[3], nullptr, 10)); const int count = std::atoi(argv[4]);
@@ -81,6 +81,7 @@ int main(int argc, char** argv) {
         else if (o == "--set") sets.push_back(val()); else if (o == "--doors") rs.doors = float(std::atof(val()));
         else if (o == "--fov") fov = float(std::atof(val())); else if (o == "--spec") text = true; else if (o == "--page") { std::ifstream f(val()); std::stringstream b; b << f.rdbuf(); pages.push_back(b.str()); }
         else if (o == "--cam" && a + 6 < argc) { for (float& c : cam) c = float(std::atof(argv[++a])); hasCam = true; }
+        else if (o == "--look" && a + 2 < argc) { for (float& c : look) c = float(std::atof(argv[++a])); hasLook = true; }      // view D: from the driver's eye, turn and tilt in degrees
         else if (o == "--class") body = std::atoi(val());
         else if (o == "--frames") frames = std::atoi(val());
     }
@@ -123,7 +124,8 @@ int main(int argc, char** argv) {
                 if (v == 'G') { c.target[0] = 0; c.target[1] -= 0.10f; }
             }
             if (v == 'C' && hasCam) { c.yaw = cam[0]; c.pitch = cam[1]; c.dist = cam[2]; for (int k = 0; k < 3; ++k) c.target[k] = cam[3 + k]; ok = true; }
-            for (auto& q : kSeats) if (q.id == v) {
+            std::vector<Seat> seats(std::begin(kSeats), std::end(kSeats)); if (hasLook) seats.push_back({'D', look[0], look[1], fov > 0 ? fov : 62.f, 0, 0, 0});
+            for (auto& q : seats) if (q.id == v) {
                 const float t = q.turn * 3.14159265f / 180, u = q.tilt * 3.14159265f / 180, D = 0.6f;
                 c.yaw = 3.14159265f + t; c.pitch = -u; c.dist = D; c.fov = q.fov; ok = true;
                 const float d[3] = {std::cos(c.pitch) * std::sin(c.yaw), std::sin(c.pitch), std::cos(c.pitch) * std::cos(c.yaw)};
