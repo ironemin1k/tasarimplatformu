@@ -858,7 +858,7 @@ struct Builder {
         const int ny = f > 1.8 ? 2 : 2 * std::max(1, int((y1 - y0) / (pitch*f)));
         const size_t f0 = m.F.size();
         sheet(m, nx + 1, ny + 1, [&](int i, int k) {
-            const double h = 0.0016 + 0.0022*(i%2) + 0.0026*(k%2);
+            const double h = 0.0021 + 0.0018*(i%2) + 0.0023*(k%2);
             return S.point(mix(x0, x1, double(i) / nx), mix(y0, y1, double(k) / ny), h);
         }, [&](int, int) { return mat; });
         orient(f0);
@@ -1182,7 +1182,7 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit, const TailDes
     bool round = true; for (auto& u : L.u) round &= u.round;
     double lim = fit.gateX > 0 ? S.arcOfX(fit.gateX) : 0;
     const bool tall = L.tall && lim > 0 && !fit.bed;      // the upright lamp stands beside the tailgate
-    if (tall && last - lim > 0.075) { F.a0 = lim + 0.016; F.a1 = std::min(last, F.a0 + 0.152); }
+    if (tall && last - lim > 0.075) { F.a0 = lim + (own ? 0.016 : 0.012); F.a1 = std::min(last, F.a0 + 0.152); }
     if (fit.bed && lim > 0) { F.a0 = lim + 0.012; F.a1 = std::max(F.a0 + 0.055, std::min(last, F.a0 + 0.105)); F.h = std::min(0.98 * room, std::max(F.h, 0.24)); F.y0 = yTop - F.h; }
     // A pickup has only a narrow fixed strip beside its drop gate. Round
     // units must fit horizontally too, otherwise the skin lookup clamps their tips.

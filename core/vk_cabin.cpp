@@ -1625,7 +1625,7 @@ static void lining(const CabinPlan& p, Msh& m) {
         auto foot = [&](int i) { auto [it, isNew] = back.insert({i, 0}); if (isNew) { it->second = r.v(Q[size_t(i)]); const V t = in[i]; const double l = len(t); r.v(at[size_t(i)] + (Q[size_t(i)] - at[size_t(i)]) * 0.04 + t * (l > 1e-9 ? 0.0025 / l : 0)); } return it->second; };
         std::vector<std::array<int, 2>> rims; for (auto& [e, n] : side) if (n == 1) rims.push_back({e.first, e.second}); else if (n == 2) rims.push_back({e.second, e.first});
         for (auto& e : rims) { const int a = e[0], b = e[1]; if (at[size_t(a)].x < 1e-6 && at[size_t(b)].x < 1e-6) continue; const int i = foot(a), k = foot(b); r.tri(i, k, k + 1, T.rubber); r.tri(i, k + 1, i + 1, T.rubber); }
-        m.shade(100); r.shade(100); m.add(r); return;
+        m.shade(100); r.shade(60); m.add(r); return;
     }
     m.shade(70);   // smooth all over; only an edge that turns right back keeps its two sides apart
 }
