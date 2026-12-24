@@ -192,7 +192,8 @@ const std::vector<Family>& families() {
         /* ITALIAN */    {{5, 2, 21}, {{5, 23, 2, 5, 16}, {14, 23, 5, 5, 16}, {5, 9, 2, 5, 11}, {14, 19, 5, 1, 14}}, {0, 1}, {17, 20, 22, 23}, {0, 0, 1}, {0, 0, 3}, {0}, {1, 2}, {2}, {1}},
         // Hidden lamps scale with the available grille cut, which is too narrow on this form.
         /* CLASSIC_V8 */ {{6}, {{1, 3, 15, 13, 12}, {1, 22, 15, 13, 3}, {1, 3, 15, 13, 3}, {0, 3, 15, 13, 12}}, {2}, {8, 14, 15}, {0}, {0, 1, 4}, {0}, {5}, {1}, {1}},
-        /* RALLY */      {{7, 3}, {{16, 1, 7, 3, 8}, {9, 1, 7, 7, 0}, {16, 12, 13, 3, 11}}, {0}, {9, 10, 11, 22}, {1, 2, 2}, {1}, {0, 1}, {3, 2}, {3}, {1}},
+        // The deep splitter folds back into the rally car's short nose at traffic detail.
+        /* RALLY */      {{7, 3}, {{16, 1, 7, 3, 8}, {9, 1, 7, 7, 0}, {16, 12, 7, 3, 11}}, {0}, {9, 10, 11, 22}, {1, 2, 2}, {1}, {0, 1}, {3, 2}, {3}, {1}},
         /* WAGON */      {{9}, {{2, 22, 8, 8, 5}, {3, 18, 8, 8, 5}, {4, 22, 9, 8, 5}}, {3}, {1, 15, 16}, {0}, {0}, {0, 5}, {3}, {1}, {1}},
         /* TRAIL */      {{10}, {{0, 5, 4, 4, 3}, {2, 2, 4, 4, 5}, {2, 5, 4, 4, 6}}, {4}, {7, 12, 18}, {0}, {0}, {0, 7}, {4, 9}, {4, 5}, {2, 3, 4}},
         /* SHORT_TRAIL */{{11, 10}, {{2, 5, 4, 4, 5}, {0, 2, 4, 4, 5}, {3, 5, 4, 4, 3}}, {4}, {7, 12, 18}, {0}, {0}, {0}, {9, 4}, {5}, {3, 4}},
@@ -242,7 +243,28 @@ Spec randomSpec(const Kit& kit, uint32_t seed, int index) {
         s.set(P_RIDE, std::max(s.get(P_RIDE), 0.050f - gap));
     for (int p:{P_BOX,P_BELT,P_TUMBLE,P_RAKE,P_DASH_AXLE,P_WS_RAKE,P_RW_RAKE,P_NOSE_H,P_DECK_H,P_NOSE_CURVE,P_TAIL_CURVE,P_ROOF_CROWN,P_CPILLAR}) vary(p,0.28f);
     for (int p:{P_ARCH_SPREAD,P_FENDER_R,P_FENDER_F,P_FLARE_F,P_FLARE_R,P_FACE,P_HOOD_LINE,P_CREASE,P_SWAGE,P_DLO_KICK}) vary(p,0.34f);
+    // Preserve the daylight opening as the roof and belt vary. A higher
+    // roof carries part of the shoulder up with it, especially on the van.
+    const bool upright = theme==TRAIL || theme==SHORT_TRAIL || theme==VAN || theme==TRUCK;
+    const float roof = s.get(P_ROOF);
+    const float shoulder = theme==TRAIL ? 0.62f : theme==VAN ? 0.48f : theme==TRUCK ? 0.24f :
+                           theme==SHORT_TRAIL ? 0.14f : theme==CITY || theme==CROSSOVER ? -0.20f : 0.f;
+    s.set(P_BELT, shoulder + 0.52f*s.get(P_BELT) + 1.8f*roof);
+    s.set(P_WS_RAKE, 0.62f*s.get(P_WS_RAKE));
+    s.set(P_RW_RAKE, 0.60f*s.get(P_RW_RAKE));
+    s.set(P_DLO_KICK, (upright ? 0.35f : 0.64f)*s.get(P_DLO_KICK));
+    if (upright) {
+        s.set(P_CPILLAR, 0.50f*s.get(P_CPILLAR));
+        s.set(P_BOX, 0.40f*s.get(P_BOX)-0.15f);
+        s.seti(P_SIDE_STRIP,theme==VAN ? 1 : 3);
+    }
     const bool shallow = theme==CITY || theme==CROSSOVER || theme==FAMILY_SUV;
+    // The base flank already has an upper crease and a rising lower swage.
+    // Keep the unpressed variants light instead of cutting a second outline.
+    if (!s.geti(P_SIDE_FORM) && (shallow || theme==EXECUTIVE || theme==FASTSEDAN)) {
+        s.set(P_CREASE,0.36f + 0.58f*s.get(P_CREASE));
+        s.set(P_SWAGE,0.29f + 0.56f*s.get(P_SWAGE));
+    }
     s.set(P_SIDE_DEPTH,(shallow ? -0.75f : -0.45f)+rng.spread(shallow ? 0.18f : 0.30f));
     s.set(P_HEAD_SIZE,(pack.head<4 ? 0.3f : 0.45f)+rng.spread(0.30f)); vary(P_HEAD_SLANT,0.25f);
     s.set(P_HEAD_Y,0.70f+rng.spread(0.25f));
@@ -278,7 +300,12 @@ Spec randomSpec(const Kit& kit, uint32_t seed, int index) {
     if (designed) {
         int era=ls.era; const float u=rng.unit();
         if (u<0.15f) era=std::max(1,era-1); else if (u>0.88f) era=std::min(4,era+1);
-        s.lamp=saveLamp(designLamp(lampSeed,era,ls.build));
+        LampSpec lamp=designLamp(lampSeed,era,ls.build);
+        // Carry the bonnet edge across a modern saloon or hatch instead
+        // of fitting a single round lens into its wide headlight bay.
+        if (lamp.family==LF_YUVARLAK && (theme==CITY || theme==EXECUTIVE || theme==FASTSEDAN))
+            lamp=designLamp(lampSeed,4,ls.build);
+        s.lamp=saveLamp(lamp);
         s.seti(P_HEADLAMP,kitModCount(kit,MS_HEADLAMP));
     }
     if (rng.unit()<0.75f) {

@@ -24,6 +24,7 @@ static int checkRecipes(const Kit& kit) {
         return s.geti(P_GRILLE)==24 ||
                (design==7 && s.geti(P_TAILLAMP)==2) ||
                (design==17 && s.geti(P_GRILLE)==20) ||
+               (design==18 && s.geti(P_BUMPER_F)==13) ||
                ((design==5 || design==16) && s.geti(P_GRILLE)==21 && s.geti(P_BUMPER_F)==5) ||
                ((design==6 || design==24 || design==25) && s.geti(P_SIDE_FORM)==2);
     };

@@ -288,34 +288,42 @@ struct PartBuilder {
     }
 };
 
-// body_builder.door_handle: a slim flush dome that follows the flank, 1.2 mm clear of the sheet
-Mesh doorHandle(const Body& b, double z0, double y0, int side) {
-    const int RI = 8, SE = 40;
-    vector<Vec3> V;
+// Pressed pull and a wider satin surround. Each ring follows the sheet,
+// including its curvature through the belt crease.
+Mesh doorHandle(const Body& b, double z0, double y0, int side, int SE, vector<int>& materials, int grip, int bezel) {
+    struct Ring { double length, height, rise; };
+    constexpr Ring profile[] = {
+        {0,0,0.023}, {0.064,0.010,0.022}, {0.086,0.014,0.019},
+        {0.090,0.016,0.013}, {0.092,0.016,0.0055},
+        {0.104,0.026,0.004}, {0.108,0.029,0.0012}
+    };
+    constexpr int RI = int(std::size(profile)) - 1;
+    Mesh m;
     for (int i = 0; i <= RI; ++i) {
-        double r = std::sin(0.5 * kPi * i / RI), c = std::cos(0.5 * kPi * i / RI);
-        for (int k = 0; k < SE; ++k) {
+        const auto& r = profile[i];
+        for (int k = 0; k < (i ? SE : 1); ++k) {
             double a = 2.0 * kPi * k / SE, ca = std::cos(a), sa = std::sin(a);
-            double qz = 0.095 * r * std::copysign(std::pow(std::fabs(ca), 0.62), ca);
-            double qy = 0.0145 * r * std::copysign(std::pow(std::fabs(sa), 0.80), sa);
-            double h = 0.0012 + 0.0125 * std::pow(c, 0.8);
+            double qz = r.length * std::copysign(std::pow(std::fabs(ca), 0.46), ca);
+            double qy = r.height * std::copysign(std::pow(std::fabs(sa), 0.76), sa);
+            double h = r.rise;
             double z = z0 + qz, y = y0 + qy, e = 0.002;
             double xz = (b.X(z + e, y) - b.X(z - e, y)) / (2 * e), xy = (b.X(z, y + e) - b.X(z, y - e)) / (2 * e);
             Vec3 n = vunit({1.0, -xy, -xz});
-            V.push_back(vadd({b.X(z, y), y, z}, vmul(n, h)));
+            m.P.push_back(vadd({b.X(z, y), y, z}, vmul(n, h)));
         }
     }
-    vector<std::array<int, 3>> F;
-    for (int i = 0; i < RI; ++i)
+    for (int i = 0; i < RI; ++i) {
+        const int material = i < 4 ? grip : bezel;
         for (int k = 0; k < SE; ++k) {
-            int p = i * SE + k, o = i * SE + (k + 1) % SE;
-            if (i) F.push_back({p, o, o + SE});
-            F.push_back({p, o + SE, p + SE});
+            const int p = 1 + i * SE + k, o = 1 + i * SE + (k + 1) % SE;
+            if (i) {
+                m.F.push_back({p - SE, o - SE, o});
+                materials.push_back(material);
+            }
+            m.F.push_back({i ? p - SE : 0, o, p});
+            materials.push_back(material);
         }
-    Mesh m;
-    m.P.push_back(V[0]);
-    for (size_t i = size_t(SE); i < V.size(); ++i) m.P.push_back(V[i]);
-    for (auto f : F) m.F.push_back({std::max(f[0] - SE + 1, 0), std::max(f[1] - SE + 1, 0), std::max(f[2] - SE + 1, 0)});
+    }
     if (side < 0) for (auto& p : m.P) p.x = -p.x;
     double out = 0;
     for (auto& f : m.F) out += vcross(vsub(m.P[size_t(f[1])], m.P[size_t(f[0])]), vsub(m.P[size_t(f[2])], m.P[size_t(f[0])])).x * side;
@@ -609,10 +617,13 @@ vector<GenPart> buildExterior(const Body& b, const HalfMesh& hm, const std::vect
             PartBuilder& door = builder(name, PK_DOOR, {side * xh, yh, zmax - 0.01});
             panel(door, {dd.lab}, mode, mCard);
             glass(door, dd.gl, dd.fr, dd.lab == LB_DOOR_R ? mRear : mSide, mode);
-            double zr = ((four && std::string(dd.base) == "Door_F") ? *hm.st.z_B : hm.st.z_dr) + 0.155;
-            Mesh hnd = doorHandle(b, zr, b.y_e(zr) - 0.105, side);
-            int hm_ = (d.style == "sedan" || d.style == "fastback") ? mChrome : mPaint;
-            addMesh(door, hnd, vector<int>(hnd.F.size(), hm_));
+            const double zr = ((four && dd.lab == LB_DOOR_F) ? *hm.st.z_B : hm.st.z_dr) + 0.17;
+            const double drop = d.open_bed || d.style == "van" || d.style == "offroad" ? 0.135 : 0.112;
+            const int grip = (d.style == "sedan" || d.style == "fastback" || d.style == "van") ? mChrome : mPaint;
+            const int segments = lodScale < 1.3 ? 32 : lodScale < 2 ? 20 : lodScale < 3 ? 12 : 8;
+            vector<int> materials;
+            Mesh hnd = doorHandle(b, zr, b.y_e(zr) - drop, side, segments, materials, grip, mat("Plastic_Black_Satin"));
+            addMesh(door, hnd, materials);
             if (cabin) todo[&door].push_back([&door, cabin, side, k = dd.lab == LB_DOOR_R] { CabinMesh c = buildDoorCard(*cabin, k, side); door.addMesh({std::move(c.P), std::move(c.N), std::move(c.F)}, c.mat); });
         }
     }

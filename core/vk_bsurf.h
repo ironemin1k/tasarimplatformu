@@ -152,6 +152,12 @@ struct Design {
     double chin_f = 0.025, chin_r = 0.025;   // how far the ends tuck in below the bumper
     // body forms (vk_form): the lines of the car are drawn, not derived
     bool form = false;
+    bool uprightCab() const { return form && (open_bed || style == "offroad" || style == "van"); }
+    // The steel post, trim and belt anchor follow the same slope as the glass.
+    double postZ(double z, double y) const {
+        if (!form || y <= y_belt_f) return z;
+        return z - (y - y_belt_f) * (uprightCab() ? 0.055 : 0.135);
+    }
     FormCurve f_shoulder, f_valley, f_plan;      // over z: height of the shoulder, how far the middle of bonnet and deck lies below it, half width without flares
     FormCurve f_nose, f_tail;                    // over the height of the end face (0..1): how far it stands back from the foremost point
     double blister = 0;                      // share of the flare that rings the wheel opening; the rest swells the whole fender up to the shoulder

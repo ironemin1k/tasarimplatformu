@@ -959,9 +959,14 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
         foot(sWH); if (!isHatch && !D.open_bed) foot(sBH);
     }
     mark("distances");
-    const double kc = 0.03, a_belt = 0.006, a_glass = D.soft ? 0.011 : a_belt;   // on one line with the door's upper edge the glass would get teeth
+    const bool utility = D.uprightCab();
+    // Raise the moving door edge with the glass. Leaving the belt cut at its
+    // old height would suspend a thin strip of metal across the open door.
+    const double kc = utility ? 0.055 : 0.03, a_belt = utility ? 0.027 : 0.006;
+    const double a_glass = D.soft ? a_belt + 0.005 : a_belt;
+    const double header = utility ? 0.082 : 0.050;
     auto F1 = [&](auto fn) { return fmap(N, fn); };
-    auto Gws = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(sW[i] - 0.045, sWy[i] - 0.050, kc), sWH[i] - 0.012, kc); }));
+    auto Gws = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(sW[i] - (utility ? 0.060 : 0.045), sWy[i] - header, kc), sWH[i] - 0.012, kc); }));
     auto Gbk = std::make_shared<Field>(F1([&](size_t i) { return smin(smin(sB[i] - 0.040, sBy[i] - 0.050, kc), sBH[i] - 0.012, kc); }));
     Field Gs = F1([&](size_t i) { return smin(sR[i] - (D.soft ? D.rail : 0.030), sBelt[i] - a_glass, kc); });
     if (D.soft) {     // where pillar and belt close in on each other the glass ends in a round corner, not in a needle
@@ -980,7 +985,7 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     std::optional<double> z_B = st.z_B;
     double zinMin = 1e300; bool anyIn = false;
     for (size_t i = 0; i < N; ++i) if (Gs[i] > FRIT) { anyIn = true; zinMin = std::min(zinMin, Z[i]); }
-    bool has_q = anyIn && (z_dr - zinMin) > 0.15;
+    bool has_q = anyIn && (z_dr - zinMin) > (D.form ? 0.205 : 0.15);
     struct Piece { int lab; std::optional<double> za, zb; };
     vector<Piece> pieces;
     if (z_B) {
@@ -993,8 +998,15 @@ void topFeatures(const Body& b, Chart& chart, const Stations& st, const Mesher& 
     auto Gp = std::make_shared<vector<std::pair<int, Field>>>();
     for (auto& pc : pieces) {
         Field g = Gs;
-        if (pc.za) for (size_t i = 0; i < N; ++i) g[i] = smin(g[i], Z[i] - *pc.za, 0.012);
-        if (pc.zb) for (size_t i = 0; i < N; ++i) g[i] = smin(g[i], *pc.zb - Z[i], 0.012);
+        // Reserve actual sheet between panes. A ceramic border alone comes
+        // away with the window when the glass shatters or a door detaches.
+        const double post = !D.form ? 0 : utility ? 0.040 : D.gate_rear ? 0.024 : 0.014;
+        const double corner = utility ? 0.045 : D.form ? 0.026 : 0.012;
+        auto divider = [&](double z, size_t i) {
+            return D.postZ(z, std::max(Hh[i], std::min(yw[i], Gt[i])));
+        };
+        if (pc.za) for (size_t i = 0; i < N; ++i) g[i] = smin(g[i], Z[i] - divider(*pc.za,i) - post, corner);
+        if (pc.zb) for (size_t i = 0; i < N; ++i) g[i] = smin(g[i], divider(*pc.zb,i) - Z[i] - post, corner);
         Gp->push_back({pc.lab, std::move(g)});
     }
     const double s_side = 0.060, s_front = 0.035 - 0.022 * D.nose_edge, s_rear = 0.035;
@@ -1485,7 +1497,7 @@ Stations stations(const Body& b) {
     if (D.style == "van") {   // the front doors sit over the wheels, a sliding door behind them
         st.z_df = std::min(D.z_cowl - 0.06, b.zF + 0.62 * D.Raf);
         if (D.doors >= 4) {
-            st.z_B = std::min(st.z_df - 0.98, b.zF - D.Raf - 0.42);
+            st.z_B = std::min(st.z_df - (D.form ? 1.27 : 0.98), b.zF - D.Raf - 0.42);
             st.z_dr = std::max(b.zR + 0.45 * D.Rar, *st.z_B - 1.20);
         } else {
             st.z_dr = std::min(st.z_df - 1.02, b.zF - D.Raf - 0.42);
@@ -1494,6 +1506,11 @@ Stations stations(const Body& b) {
     if (D.open_bed) {   // the cab ends at the bed
         st.z_dr = std::max(D.z_split + 0.10, D.doors >= 4 ? -1e9 : st.z_df - 1.25);
         if (D.doors >= 4) st.z_B = st.z_df - 0.53 * (st.z_df - st.z_dr);
+    }
+    if (D.form && st.z_B && D.style != "van") {
+        // Preserve rear door room when the wheelbase is shortened.
+        const double room = st.z_df - st.z_dr;
+        if (room > 0.0) *st.z_B = st.z_df - std::clamp(1.28, 0.52 * room, 0.575 * room);
     }
     st.y_db = D.y_sill + 0.07;
     return st;

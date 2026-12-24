@@ -140,7 +140,10 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
     p.zCowl = D.z_cowl; p.yBelt = D.y_belt_f;
     p.zToe = p.zCowl - 0.20; p.zDashF = p.zCowl - 0.02; p.zDash = p.zCowl - 0.47;
     double hf = p.zCowl - (style == "supercar" ? 1.0 : 1.10);
-    if (hm.st.z_B) hf = std::max(hf, *hm.st.z_B + 0.10);
+    if (hm.st.z_B) {
+        const double lead = D.form ? std::clamp(p.zCowl - *hm.st.z_B - 0.92, 0.10, 0.265) : 0.10;
+        hf = std::max(hf, *hm.st.z_B + lead);
+    }
     if (style == "pickup")   // a very short cab: the front seats move up until their backrests clear the cab's rear glass
         while (hf < p.zCowl - 0.86 && p.top(0.45, hf - 0.40) - 0.065 < p.yFloor + hp + 0.62) hf += 0.02;
     bool rear = style != "supercar";
@@ -157,6 +160,12 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
     }
     p.zHpF = hf; p.zHpR = hr; p.rear = rear;
     p.xDrv = std::min(0.37, 0.5 * p.xin(hf, p.yBelt - 0.05));
+    if (D.form && (p.van || D.open_bed || style == "offroad" || style == "suv")) {
+        // Raise the seat with the belt line only where there is headroom.
+        const double reserve = p.top(p.xDrv, hf - 0.22) - p.yFloor - hp - 1.015;
+        hp += std::clamp(reserve, 0.0, 0.085);
+        p.hp = hp;
+    }
     p.yCush = p.yFloor + hp;
     p.zFloorR = rear ? hr - 0.42 : hf - 0.45;
     if (D.is_hatch && style != "fastback" && style != "fastback_gt") p.zFloorR = D.z_tail + 0.30;
@@ -289,7 +298,9 @@ static SeatSize fitSeat(const CabinPlan& p, double x, double zh, double yc, doub
         while (lim > 0.40 && p.top(lim, zt) < yt + 0.02) lim -= 0.005;
         if (lim < xo) { double q = xo - lim, in = std::min(q, std::max(0.0, x - 0.5 * w - 0.03)); x -= in; w -= std::min(0.12, 2.0 * (q - in)); }
     }
-    double r = roof(x, zh - 0.15), hb = std::max(0.42, std::min(rear ? 0.62 : 0.66, r - 0.12 - yc)), rec = (rear ? 25.0 : 22.0) * PI / 180;
+    const bool upright = p.d.uprightCab();
+    const double rec = (upright ? (rear ? 18.0 : 16.0) : (rear ? 25.0 : 22.0)) * PI / 180;
+    double r = roof(x, zh - 0.15), hb = std::max(0.42, std::min(rear ? 0.62 : 0.66, r - 0.12 - yc));
     auto clear = [&](double h, bool rest) {
         double t = h + (rest ? 0.19 : 0.0), zc = zh - 0.06 - t * std::sin(rec), y = yc + t * std::cos(rec), hw = 0.5 * (rest ? std::min(0.27, w * 0.55) : w);
         for (double dx : {-hw, 0.0, hw}) for (double dz : {-0.10, 0.0}) if (y + 0.015 > roof(x + dx, zc + dz) + 0.01) return false;
@@ -1626,17 +1637,20 @@ static void pillarAndBelt(const CabinPlan& p, Msh& m) {
         std::vector<double> ys; for (int i = 0; i <= n; ++i) ys.push_back(mix(y0, yTop, double(i) / n));
         sheet(m, n + 1, int(pr.size()), [&](int i, int j) {
             double y = ys[size_t(i)], ye = p.b.y_e(zp), up = ramp(ye - 0.10, ye + 0.04, y), w = mix(0.090, 0.074, up), dep = mix(0.055, 0.026, up);
-            double x = p.skin(zp, y) - mix(0.020, 0.014, up);
+            const double z = D.postZ(zp, y);
+            double x = p.skin(z, y) - mix(0.020, 0.014, up);
             if (y > ye - 0.16) x = std::min(x, mix(x, p.doorAt(p.door[0], p.door[0].xg, zp) - 0.004, ramp(ye - 0.16, ye - 0.02, y) * (1 - ramp(ye, ye + 0.05, y))));
             double hd = y > yTop - 0.10 ? 0.02 * ramp(yTop - 0.10, yTop, y) : 0;
-            return V{x - dep * pr[size_t(j)].y - 0.4 * hd, y, zp + (w + 2 * hd) * pr[size_t(j)].x}; },
+            return V{x - dep * pr[size_t(j)].y - 0.4 * hd, y, z + (w + 2 * hd) * pr[size_t(j)].x}; },
             [&](int i, int) { return ys[size_t(i)] > p.b.y_e(zp) - 0.02 ? T.head : T.plastic; });
         m.towards(f0, {-1, 0, 0});
         // the outer face between the two doors, seen when they are open: a steel post with a flange on either side, and the latch strikers
         auto post = [&](double u, double y, double out) {
-            const double ye = p.b.y_e(zp), up = ramp(ye - 0.10, ye + 0.04, y), w = mix(0.090, 0.074, up), hd = y > yTop - 0.10 ? 0.02 * ramp(yTop - 0.10, yTop, y) : 0; double x = p.skin(zp, y) - mix(0.020, 0.014, up);
+            const double ye = p.b.y_e(zp), up = ramp(ye - 0.10, ye + 0.04, y), w = mix(0.090, 0.074, up), hd = y > yTop - 0.10 ? 0.02 * ramp(yTop - 0.10, yTop, y) : 0;
+            const double z = D.postZ(zp, y);
+            double x = p.skin(z, y) - mix(0.020, 0.014, up);
             if (y > ye - 0.16) x = std::min(x, mix(x, p.doorAt(p.door[0], p.door[0].xg, zp) - 0.004, ramp(ye - 0.16, ye - 0.02, y) * (1 - ramp(ye, ye + 0.05, y))));
-            return V{x - 0.4 * hd + out, y, zp + (w + 2 * hd) * u};
+            return V{x - 0.4 * hd + out, y, z + (w + 2 * hd) * u};
         };
         static const double pu[][2] = {{-0.5, 0}, {-0.40, 0.0005}, {-0.34, 0.0050}, {0.34, 0.0050}, {0.40, 0.0005}, {0.5, 0}};
         f0 = m.F.size(); sheet(m, n + 1, 6, [&](int i, int j) { return post(pu[j][0], ys[size_t(i)], pu[j][1]); }, [&](int, int j) { return j == 0 || j == 4 ? T.rubber : T.plastic; }); m.towards(f0, {1, 0, 0});
@@ -1651,7 +1665,12 @@ static void pillarAndBelt(const CabinPlan& p, Msh& m) {
     // ---- belt: D-ring, band down to the reel, tongue plate, lower anchor
     double ya = std::min({p.yCush + 0.60, yTop - 0.10, p.b.y_e(zp) + 0.36}); if (ya < p.b.y_e(zp) + 0.05) ya = p.b.y_e(zp) + 0.05;
     double inX = p.four ? 0.050 : 0.036;
-    auto P = [&](double y, double off) { double x = p.skin(zp, y); double ye = p.b.y_e(zp); if (y < ye + 0.03) x = std::min(x, p.doorAt(p.door[0], p.door[0].xg, zp) + 0.012); return V{x - inX - off, y, zp}; };
+    auto P = [&](double y, double off) {
+        const double z = p.four ? D.postZ(zp, y) : zp;
+        double x = p.skin(z, y);
+        if (y < p.b.y_e(zp) + 0.03) x = std::min(x, p.doorAt(p.door[0], p.door[0].xg, zp) + 0.012);
+        return V{x - inX - off, y, z};
+    };
     V a = P(ya, 0.012), k = P(p.b.y_e(zp) - 0.02, 0.018), e = P(p.yFloor + 0.20, 0.012);
     const std::vector<P2> web = {{0.0235, -0.0008}, {0.0235, 0.0008}, {-0.0235, 0.0008}, {-0.0235, -0.0008}};
     auto band = [&](std::vector<V> c, V up) { sweep(m, spline(c, p.n(6, 2)), up, web, [](int) { return 1.0; }, T.belt, false, 1); };

@@ -2,6 +2,7 @@
 #include "../core/vehgen.h"
 #include "../core/vk_damage.h"
 #include "isect.h"
+#include <algorithm>
 #include <cstdio>
 
 using namespace vg;
@@ -99,6 +100,62 @@ static bool clearance(const VehicleMesh& m, int wheelIndex, int design) {
     return ok;
 }
 
+// Intersect the actual transparent triangles with a horizontal line through
+// both panes. Separate bounding boxes can overlap on a raked B-pillar.
+struct WindowSpan {
+    float lo = 1e6f, hi = -1e6f;
+    void add(float v) { lo = std::min(lo,v); hi = std::max(hi,v); }
+    float width() const { return hi - lo; }
+};
+
+static WindowSpan windowSpan(const VehicleMesh& m, const char* name, float height = -1) {
+    WindowSpan span;
+    for (const auto& p : m.parts) if (p.name == name) {
+        for (const auto& sm : p.submeshes) {
+            const auto& mat = m.materials.at(sm.material).name;
+            if (mat != "Glass_Side" && mat != "Glass_Privacy") continue;
+            for (auto i = sm.firstIndex; i < sm.firstIndex + sm.indexCount; i += 3) {
+                for (int k = 0; k < 3; ++k) {
+                    const auto& a = p.verts[p.indices[i+k]].pos;
+                    if (height < 0) { span.add(a[1]); continue; }
+                    const auto& b = p.verts[p.indices[i+(k+1)%3]].pos;
+                    if ((a[1] <= height) == (b[1] <= height)) continue;
+                    span.add(a[2] + (height-a[1]) * (b[2]-a[2]) / (b[1]-a[1]));
+                }
+            }
+        }
+    }
+    return span;
+}
+
+static bool cabinGlass(const VehicleMesh& m, int design) {
+    const bool van = design == 9;
+    const bool tall = van || design == 8 || design == 21;
+    for (const auto side : {"_L","_R"}) {
+        const auto front = std::string("Door_F") + side;
+        const auto rear = std::string("Door_R") + side;
+        const auto f = windowSpan(m,front.c_str()), r = windowSpan(m,rear.c_str());
+        const float height = m.bmax[1] - m.bmin[1];
+        if (f.width() < 0.16f || f.width() > height * 0.36f) return false;
+        const bool four = std::any_of(m.parts.begin(),m.parts.end(),[&](const Part& p){ return p.name == rear; });
+        if (tall && !four) return false;
+        if (!four) continue;
+        const float lo = std::max(f.lo,r.lo), hi = std::min(f.hi,r.hi);
+        if (hi - lo < 0.20f || r.width() > height * 0.36f) return false;
+        for (float t : {0.35f,0.50f,0.65f}) {
+            const float y = lo + t * (hi - lo);
+            const auto a = windowSpan(m,front.c_str(),y), b = windowSpan(m,rear.c_str(),y);
+            const float gap = a.lo - b.hi; // two ceramic borders plus the post
+            if (a.width() < 0.38f || b.width() < 0.30f || gap < (tall ? 0.12f : 0.075f) || gap > 0.18f) {
+                std::printf("S%02d%s glass at %.3f m, front %.3f rear %.3f post + frit %.3f\n",
+                            design,side,y,a.width(),b.width(),gap);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 static bool lights(const VehicleMesh& m, bool hidden = false) {
     int signals = 0, beams = 0;
     for (const auto& p : m.parts) {
@@ -165,6 +222,7 @@ int main(int argc, char** argv) {
             if (!clearance(m,k,i)) ++failures;
         }
         if (wheels != 15 || !lights(m)) { std::printf("S%02d wheels or lights\n", i); ++failures; }
+        if (!cabinGlass(m,i)) { std::printf("S%02d cabin glass\n", i); ++failures; }
         if (i == 0 || i == 8 || i == 17 || i == 22 || i == 24 || i == 25) {
             const double kg = mass(m);
             size_t lod2Detail = 0, lod2Total = 0;

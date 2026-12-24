@@ -1,5 +1,7 @@
 # Rastgele araçlarda sürüş ve model kontrolü
 
+Bu sayfadaki ölçüler `34f36ce` sürümüne aittir. [Sonraki kabin ve gövde değişikliklerini karşılaştırın.](../kabin/README.md)
+
 Karşılaştırmanın başlangıcı `2fb4302`. Aynı `valtorre.vkit` ile 26 sınıfın her birinde `randomSpec(kit, 20261223, sınıf)` çalıştırıldı. Her tarif dört görüntü ayrıntı düzeyinde üretildi. [104 satırlık ölçüm tablosu](olcum.csv) aynı sınıf ve tohumun önceki ve yeni sonuçlarını eşleştiriyor. Rastgele üretim kuralları değiştiği için bazı tariflerin parçaları da değişti.
 
 ## Aynı tohumun görüntüleri
