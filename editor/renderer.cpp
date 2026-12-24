@@ -95,14 +95,16 @@ vec3 envStudio(vec3 d) {
     float strip = smoothstep(1.55, 2.15, y) * smoothstep(2.50, 2.34, y), above = smoothstep(2.3, 2.5, y) * smoothstep(5.2, 2.4, y);
     vec3 tint = k == t.x ? vec3(0.95, 0.975, 1.0) : (p.z > 0.0 ? vec3(1.0, 0.965, 0.92) : vec3(0.88, 0.94, 1.0));
     float amp = k == t.x ? 1.0 : 0.30;   // no light strip on the end walls: a bonnet seen from the front mirrors them at a flat angle and turned white
-    return 0.022 + tint * amp * side * (0.70 * wash * (1.0 - above) + (k == t.x ? 7.5 : 0.0) * strip + 0.16 * above);
+    // a wide low box on each end wall, below what a bonnet mirrors: it draws the nose and the tail, also in dark paint
+    float low = k == t.x ? 0.0 : smoothstep(0.10, 0.85, y) * smoothstep(1.95, 1.45, y) * smoothstep(5.2, 2.6, abs(p.x));
+    return 0.022 + tint * (amp * side * (0.70 * wash * (1.0 - above) + (k == t.x ? 7.5 : 0.0) * strip + 0.16 * above) + 0.95 * low);
 }
 // what the camera sees behind the car: a dark cove with a glow that stays behind the subject
 vec3 studioBackdrop(vec3 d, vec3 view) {
     vec2 h = normalize(d.xz + 1e-5), v = normalize(view.xz + 1e-5);
     float az = acos(clamp(dot(h, v), -1.0, 1.0)), y = max(d.y, 0.0);
     float glow = exp(-az * az * 5.5) * exp(-pow(y * 4.2, 1.4));
-    return vec3(0.014, 0.015, 0.0175) + vec3(0.135, 0.142, 0.160) * glow;
+    return vec3(0.026, 0.028, 0.032) + vec3(0.205, 0.215, 0.238) * glow;
 }
 
 const vec3 kSunDir = vec3(0.5919, 0.4520, 0.6673);
@@ -1079,7 +1081,7 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
     // ---- light of the three places
     struct Place { float dir[3], col[3], spec, spread, pool, floor[3], floorRough, mirror, exposure; };
     static const Place places[3] = {
-        {{0.10f, 0.985f, 0.14f}, {0.35f, 0.345f, 0.335f}, 0.f, 60.f, 7.0f, {0.056f, 0.057f, 0.060f}, 0.16f, 1.0f, 1.26f},     // studio: the softboxes do the work
+        {{0.10f, 0.985f, 0.14f}, {0.35f, 0.345f, 0.335f}, 0.f, 60.f, 7.0f, {0.085f, 0.087f, 0.092f}, 0.16f, 1.0f, 1.26f},     // studio: the softboxes do the work
         {{0.5919f, 0.4520f, 0.6673f}, {5.4f, 4.65f, 3.7f}, 1.f, 4.f, 0.f, {0.125f, 0.121f, 0.115f}, 0.46f, 0.26f, 0.80f},      // Toscana, late afternoon
         {{-0.12f, 0.96f, 0.25f}, {0.55f, 0.62f, 0.75f}, 0.4f, 22.f, 7.0f, {0.035f, 0.035f, 0.038f}, 0.20f, 0.75f, 1.35f}};    // night street
     const Place& pl = places[rs.env >= 0 && rs.env < 3 ? rs.env : 0];

@@ -228,6 +228,7 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
     }
     return pp;
 }
+double cabinFloor(const CabinPlan& p) { return p.yFloor; }
 double cabinEye(const CabinPlan& p) { return p.yCush + kEyeOverCushion; }
 void cabinSeat(const CabinPlan& p, double* x, double* y, double* z) { *x = p.xDrv; *y = p.yCush; *z = p.zHpF; }
 
@@ -1569,17 +1570,64 @@ static void lining(const CabinPlan& p, Msh& m) {
         for (size_t i = 0; i < vs.size(); ++i) if (bad[i]) Q[i] = it ? h.P[vs[i]] + (Q[i] - h.P[vs[i]]) * 0.8 : Q0[i];
     }
     for (size_t i = 0; i < vs.size(); ++i) if (h.P[vs[i]].x < 1e-6) Q[i].x = 0;
-    for (auto& tq : tr) {
-        int v[3]; for (int k = 0; k < 3; ++k) v[k] = id[size_t(tq[size_t(k)])];
-        V c = (h.P[size_t(tq[0])] + h.P[size_t(tq[1])] + h.P[size_t(tq[2])]) * (1.0 / 3);
-        double ye = p.b.y_e(c.z);
-        double lo = std::min({h.P[size_t(tq[0])].y, h.P[size_t(tq[1])].y, h.P[size_t(tq[2])].y});
-        const bool foot = (c.z > p.zCowl - 0.20 && c.y < D.y_cowl + 0.05) || (!D.is_hatch && c.z < D.z_blb + 0.08 && c.y < D.y_belt_r + 0.06);   // dark around the feet of the screens
-        const bool shut = (edge[size_t(tq[0])] | edge[size_t(tq[1])] | edge[size_t(tq[2])]) & 2 && c.y < ye + 0.07;      // the narrow bits by the door shut line are dark, like the seal
-        int mt = lo > ye - 0.012 ? (foot || (D.soft && shut) ? T.plastic : T.head) : c.y > p.yFloor + 0.16 ? T.leather2 : T.carpet;
-        m.tri(v[0], v[2], v[1], mt);
+    // One material meets the next along a clean line: the triangles are cut there. Handed out whole they left teeth.
+    std::vector<V> at; for (size_t i : vs) at.push_back(h.P[i]);      // the point on the sheet
+    for (auto& tq : tr) for (int& q : tq) q = id[size_t(q)];
+    auto cut = [&](auto value, auto wanted) {
+        std::vector<double> f(at.size()); for (size_t i = 0; i < f.size(); ++i) { f[i] = value(i); if (std::fabs(f[i]) < 0.0012) f[i] = 0; }
+        std::map<std::pair<int, int>, int> mid; std::vector<Tri> out; out.reserve(tr.size() + 64);
+        auto cross0 = [&](int a, int b) {
+            if (a > b) std::swap(a, b);
+            auto [it, isNew] = mid.insert({{a, b}, int(at.size())});
+            if (isNew) {
+                const double t = f[size_t(a)] / (f[size_t(a)] - f[size_t(b)]);
+                V q = Q[size_t(a)] + (Q[size_t(b)] - Q[size_t(a)]) * t, s = at[size_t(a)] + (at[size_t(b)] - at[size_t(a)]) * t;
+                Q.push_back(q); at.push_back(s);
+            }
+            return it->second;
+        };
+        for (auto& tq : tr) {
+            double s[3]; for (int k = 0; k < 3; ++k) s[k] = f[size_t(tq[size_t(k)])];
+            if (std::min({s[0], s[1], s[2]}) >= 0 || std::max({s[0], s[1], s[2]}) <= 0 || !wanted(tq)) { out.push_back(tq); continue; }
+            int k = 0; while (k < 3 && !(s[k] * s[(k + 1) % 3] <= 0 && s[k] * s[(k + 2) % 3] < 0)) ++k;      // the corner alone on its side
+            if (k == 3) { k = 0; while (k < 3 && !(s[(k + 1) % 3] * s[(k + 2) % 3] < 0 && s[k] == 0)) ++k; if (k == 3) { out.push_back(tq); continue; }
+                const int a = tq[size_t(k)], b = tq[size_t((k + 1) % 3)], c = tq[size_t((k + 2) % 3)], n = cross0(b, c); out.push_back({a, b, n}); out.push_back({a, n, c}); continue; }
+            const int a = tq[size_t(k)], b = tq[size_t((k + 1) % 3)], c = tq[size_t((k + 2) % 3)];
+            if (s[(k + 1) % 3] == 0) { const int n = cross0(a, c); out.push_back({a, b, n}); out.push_back({n, b, c}); continue; }
+            const int n1 = cross0(a, b), n2 = cross0(a, c);
+            out.push_back({a, n1, n2}); out.push_back({n1, b, c}); out.push_back({n1, c, n2});
+        }
+        tr.swap(out);
+    };
+    auto mean = [&](const Tri& q) { return (Q[size_t(q[0])] + Q[size_t(q[1])] + Q[size_t(q[2])]) * (1.0 / 3); };      // by the panel's own height: that is the line one sees
+    if (p.f < 3) {
+        auto all = [](const Tri&) { return true; };
+        cut([&](size_t i) { return Q[i].y - p.b.y_e(Q[i].z) + 0.012; }, all);
+        cut([&](size_t i) { return Q[i].y - p.yFloor - 0.16; }, all);
+        cut([&](size_t i) { return Q[i].z - p.zCowl + 0.20; }, [&](const Tri& q) { return mean(q).y < D.y_cowl + 0.10; });
+        cut([&](size_t i) { return Q[i].y - D.y_cowl - 0.05; }, [&](const Tri& q) { return mean(q).z > p.zCowl - 0.21; });
+        if (!D.is_hatch) {
+            cut([&](size_t i) { return Q[i].z - D.z_blb - 0.08; }, [&](const Tri& q) { return mean(q).y < D.y_belt_r + 0.11; });
+            cut([&](size_t i) { return Q[i].y - D.y_belt_r - 0.06; }, [&](const Tri& q) { return mean(q).z < D.z_blb + 0.09; });
+        }
     }
-    m.shade(p.f < 3 ? 100 : 70);   // smooth all over; only an edge that turns right back keeps its two sides apart
+    for (auto& tq : tr) {
+        const V c = mean(tq); const double ye = p.b.y_e(c.z);
+        const bool foot = (c.z > p.zCowl - 0.20 && c.y < D.y_cowl + 0.05) || (!D.is_hatch && c.z < D.z_blb + 0.08 && c.y < D.y_belt_r + 0.06);   // dark around the feet of the screens
+        const int mt = c.y > ye - 0.012 ? (foot ? T.plastic : T.head) : c.y > p.yFloor + 0.16 ? T.leather2 : T.carpet;
+        m.tri(tq[0], tq[2], tq[1], mt);
+    }
+    if (p.f < 3) {   // the panel's rim turns back to the sheet in black rubber: between the two one saw a line of body paint
+        std::map<std::pair<int, int>, int> side; for (auto& tq : tr) for (int k = 0; k < 3; ++k) { const int a = tq[size_t(k)], b = tq[size_t((k + 1) % 3)]; side[{std::min(a, b), std::max(a, b)}] += a < b ? 1 : 2; }
+        // its foot lies a little under the panel, clear of the wall of the seam
+        std::map<int, V> in; for (auto& tq : tr) for (int k = 0; k < 3; ++k) { const int a = tq[size_t(k)]; V& t = in[a]; t = t + (at[size_t(tq[size_t((k + 1) % 3)])] - at[size_t(a)]) + (at[size_t(tq[size_t((k + 2) % 3)])] - at[size_t(a)]); }
+        std::map<int, int> back; Msh r;
+        auto foot = [&](int i) { auto [it, isNew] = back.insert({i, 0}); if (isNew) { it->second = r.v(Q[size_t(i)]); const V t = in[i]; const double l = len(t); r.v(at[size_t(i)] + (Q[size_t(i)] - at[size_t(i)]) * 0.04 + t * (l > 1e-9 ? 0.0025 / l : 0)); } return it->second; };
+        std::vector<std::array<int, 2>> rims; for (auto& [e, n] : side) if (n == 1) rims.push_back({e.first, e.second}); else if (n == 2) rims.push_back({e.second, e.first});
+        for (auto& e : rims) { const int a = e[0], b = e[1]; if (at[size_t(a)].x < 1e-6 && at[size_t(b)].x < 1e-6) continue; const int i = foot(a), k = foot(b); r.tri(i, k, k + 1, T.rubber); r.tri(i, k + 1, i + 1, T.rubber); }
+        m.shade(100); r.shade(100); m.add(r); return;
+    }
+    m.shade(70);   // smooth all over; only an edge that turns right back keeps its two sides apart
 }
 
 // Cloth under the roof, falling to the side trims at its edges.

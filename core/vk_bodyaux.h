@@ -40,7 +40,7 @@ struct AuxResult {
     std::vector<Socket> sockets;     // SKT_COM, SKT_Camera_Driver, SKT_Camera_Hood, SKT_Light_Headlamp_L/R,
                                      // SKT_Light_Taillamp_L/R, SKT_Exhaust_0_L_Out / R_Out
     float hubs[4][3];                // FL FR RL RR (engine coords)
-    struct Cabin { double x_drv, y_cf, z_hp_f, y_eye = 0; } cabin;   // the build_interior 'ii' values the sockets use
+    struct Cabin { double x_drv, y_cf, z_hp_f, y_eye = 0, y_floor = 0; } cabin;   // the build_interior 'ii' values the sockets use
 };
 
 // lodScale: 1 = full detail (the Python), up to ~3.4; coarsens the segment counts of round shapes roughly

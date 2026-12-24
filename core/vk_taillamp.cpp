@@ -14,7 +14,7 @@ using namespace gen::cab;
 namespace {
 
 enum TM { T_RED, T_CLEAR, T_SMOKE, T_FRAME, T_TRAY, T_CHROME, T_LIGHT, T_BRAKE, T_REFLECT, T_AMBER, T_WHITE,
-          T_RED_DARK, T_SMOKE_DARK, T_GLOSS, T_GUNMETAL, T_CARBON, T_BODY, T_CHROME_DARK, T_COUNT };
+          T_RED_DARK, T_SMOKE_DARK, T_GLOSS, T_GUNMETAL, T_CARBON, T_BODY, T_CHROME_DARK, T_RED_CHROME, T_COUNT };
 enum ElKind { E_BAR, E_BLOCK, E_ROUND, E_RING, E_PIPE, E_FIN };
 // Coordinates of outlines and elements: x 0 inner .. 1 outer end, y 0 .. 1 of the lamp's height; radii and widths in metres.
 // E_PIPE: a light guide, a round acrylic rod floating over the tray (w: diameter, closed: a loop).
@@ -787,7 +787,8 @@ struct Builder {
         const bool ret = !simple && f < 2.0 && lip > 0.0018;
         // The frame's inner edge rises to meet the lens where no metallised return stands inside it.
         stack({out, out, mid, inset(o, -0.0004), o}, {-0.0030, 0.0022, 0.0034, 0.0034, ret || simple ? 0.0008 : 0.0056}, {T_FRAME, T_FRAME, T_FRAME, T_FRAME, T_FRAME}, false, 0);
-        stack({o}, {0.0008}, {tray}, true, 0.0008);
+        // a bright reflector behind a red cover is red: the glass alone tints too little to hide the chrome
+        stack({o}, {0.0008}, {tray == T_CHROME && lens == T_RED ? int(T_RED_CHROME) : tray}, true, 0.0008);
         if (simple) return;
         // Stepped metallised return and a raised, curved polycarbonate cover.
         // Keep the wall outside the emitters even on narrow split lenses.
@@ -1119,6 +1120,7 @@ std::vector<Material> tailLampMaterials() {
     mk(T_CARBON, "Tail_Carbon", 0.030f, 0.031f, 0.034f, 0.25f, 0.30f, 1, 1, 0);
     mk(T_BODY, "Tail_Body_Colour", 0.3f, 0.3f, 0.3f, 0.5f, 0.3f, 1, 1, MF_PAINT); M[T_BODY].role = R_PAINT;
     mk(T_CHROME_DARK, "Tail_Chrome_Dark", 0.34f, 0.35f, 0.37f, 1, 0.10f, 0, 1, 0);
+    mk(T_RED_CHROME, "Tail_Red_Chrome", 0.30f, 0.008f, 0.007f, 0.80f, 0.24f, 0, 1, 0);
     return M;
 }
 

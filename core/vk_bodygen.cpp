@@ -1251,6 +1251,10 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
             sideP = P; sideIn = in;
         }
     }
+    if (!d.open_bed) for (auto& g : skin) if (g.name == "Tailgate") {      // a tailgate is trimmed inside: from the seats its frame stood round the glass in body colour
+        const int paint = matAt("Door_Jamb_Paint"), cover = matAt("Dash_Plastic");
+        if (paint >= 0 && cover >= 0) for (auto& sm : g.mesh.submeshes) if (int(sm.material) == paint) sm.material = decltype(sm.material)(cover);
+    }
     for (auto& g : skin) {
         KPart kp;
         kp.name = g.name; kp.kind = g.kind; kp.category = KC_EXTERIOR;
@@ -1282,13 +1286,16 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         mark("seams");
         // the cabin keeps clear of the wheel envelope (tyre, its travel and steering): what reaches into it is pushed
         // in towards the centre line, fading out over 5 cm so nothing tears (kitbuild carves the kit cabins the same way)
-        const float envR[2] = {float(d.rf), float(d.rr)}, reach[2] = {float(steerReach(d)), float(0.5 * d.twr + 0.03)};
-        const float travel[2] = {float(d.bumpTravel(0)), float(d.bumpTravel(1))};
+        // The envelope is the wheel arch liner itself: its outline lifted by the spring travel, square below the hub, and its
+        // inner wall. The lining lies over it as one smooth hump; when it stopped short, the liner showed through in teeth.
+        const float archR[2] = {float(d.Raf) + 0.020f, float(d.Rar) + 0.020f}, reach[2] = {float(steerReach(d)) + 0.016f, float(0.5 * d.twr + 0.07) + 0.016f};
+        const float travel[2] = {float(std::max(0.0, d.rf + d.bumpTravel(0) + 0.013 - d.Raf)), float(std::max(0.0, d.rr + d.bumpTravel(1) + 0.013 - d.Rar))};
+        const float archP = float(2.0 + 1.4 * d.arch_trap);
         // large flat pieces (shelf, floor, dash) can span a wheel with no vertex near it: cut them fine there first
-        splitEdges(aux.interior, 0.045f, [&](const float* A, const float* C) {
+        splitEdges(aux.interior, lod < 2 ? 0.024f : 0.045f, [&](const float* A, const float* C) {
             for (int k = 0; k < 4; ++k) {
                 const float* h = B->hubs[k];
-                float side = h[0] > 0 ? 1.f : -1.f, R = envR[k / 2] + travel[k / 2] + 0.065f, xIn = std::fabs(h[0]) - reach[k / 2];
+                float side = h[0] > 0 ? 1.f : -1.f, R = 1.12f * archR[k / 2] + travel[k / 2] + 0.065f, xIn = std::fabs(h[0]) - reach[k / 2];
                 if (std::max(side * A[0], side * C[0]) < xIn) continue;
                 float ey = C[1] - A[1], ez = C[2] - A[2], l2 = ey * ey + ez * ez;
                 float t = l2 > 1e-12f ? std::min(1.f, std::max(0.f, ((h[1] - A[1]) * ey + (h[2] - A[2]) * ez) / l2)) : 0.f;
@@ -1302,16 +1309,39 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
             for (int k = 0; k < 4; ++k) {
                 const float* h = B->hubs[k];
                 if ((h[0] > 0) != (v.pos[0] > 0)) continue;
-                float R = envR[k / 2] + 0.015f, xIn = std::fabs(h[0]) - reach[k / 2];
-                float dy = v.pos[1] - h[1], dz = v.pos[2] - h[2];
-                dy -= std::clamp(dy, 0.f, travel[k / 2]);
-                const float rad = std::sqrt(dy * dy + dz * dz);
+                const float R = archR[k / 2], xIn = std::fabs(h[0]) - reach[k / 2];
+                if (ax <= xIn) continue;
+                const float dy = std::max(0.f, v.pos[1] - h[1] - travel[k / 2]), dz = std::fabs(v.pos[2] - h[2]);
+                if (dy > R + 0.05f || dz > R + 0.05f) continue;
+                const float rad = archP < 2.01f ? std::sqrt(dy * dy + dz * dz) : std::pow(std::pow(dy, archP) + std::pow(dz, archP), 1.f / archP);
                 if (rad > R + 0.05f || ax <= xIn) continue;
+                if (rad > R - 0.018f && float(body.X(v.pos[2], v.pos[1])) - ax < 0.006f) continue;      // the foot of the lining's rim stays on the sheet: a door edge ends beside the wheel
                 float t = std::min(1.f, std::max(0.f, (R + 0.05f - rad) / 0.05f));
                 float w = t * t * (3.f - 2.f * t);
                 ax -= w * (ax - xIn);
             }
             v.pos[0] = std::copysign(ax, v.pos[0]);
+        }
+        // The sheet is open where the wheel arch is, and so is the lining: a cover on the liner's inner wall, flush with the hump round it
+        if (!d.open_bed && d.style != "supercar") {
+            const int seatSide = matAt("Leather_Secondary"), carpet = matAt("Carpet"); auto& I = aux.interior; const int n = lod == 0 ? 28 : lod == 1 ? 18 : 10;
+            const float yFloor = float(d.y_sill) + 0.02f, R = archR[1] + 0.012f, ySplit = float(aux.cabin.y_floor) + 0.16f;
+            for (int k = 2; k < 4; ++k) {
+                const float* h = B->hubs[k]; const float side = h[0] > 0 ? 1.f : -1.f, x = side * (std::fabs(h[0]) - reach[1] - 0.0015f);
+                for (int row = 0; row < 2; ++row) {
+                    const uint32_t v0 = uint32_t(I.verts.size()), i0 = uint32_t(I.indices.size());
+                    for (int i = 0; i <= n; ++i) {
+                        const float c = -std::cos(3.14159265f * float(i) / float(n)), top = h[1] + travel[1] + R * std::pow(std::max(0.f, 1.f - std::pow(std::fabs(c), archP)), 1.f / archP);
+                        const float ya = row ? ySplit : yFloor, yb = row ? std::max(top, ySplit) : ySplit;
+                        for (float y : {ya, yb}) { Vertex v{}; v.pos[0] = x; v.pos[1] = y; v.pos[2] = h[2] + R * c; v.nrm[0] = -side; I.verts.push_back(v); }
+                    }
+                    for (int i = 0; i < n; ++i) {
+                        const uint32_t a = v0 + uint32_t(2 * i), q[6] = {a, a + 2, a + 3, a, a + 3, a + 1};
+                        for (int t = 0; t < 6; t += 3) { I.indices.push_back(q[t]); I.indices.push_back(q[side > 0 ? t + 1 : t + 2]); I.indices.push_back(q[side > 0 ? t + 2 : t + 1]); }
+                    }
+                    I.submeshes.push_back({row ? seatSide : carpet, i0, uint32_t(I.indices.size()) - i0});
+                }
+            }
         }
         mark("envelope");
         press(aux.interior, sideP, std::max(lod, 2), sideIn); press(aux.underbody, sideP, std::max(lod, 2), sideIn);      // cabin lining and wheel arch liners

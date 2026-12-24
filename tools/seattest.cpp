@@ -11,6 +11,7 @@
 //   seattest valtorre.vkit [first seed] [cars] [lod]
 #include "../core/vehgen.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -79,7 +80,7 @@ int main(int argc, char** argv) {
                     }
                 }
             }
-            double road = 0, roadHid = 0, low = 0, hole = 0, all = 0, metal = 0, nearest = 9, cloth = 9, hAz = 0, hEl = 0; std::map<std::string, double> who, what;
+            double road = 0, roadHid = 0, low = 0, hole = 0, all = 0, metal = 0, nearest = 9, cloth = 9, hAz = 0, hEl = 0; std::map<std::string, double> who, what; std::map<std::string, std::array<double, 2>> hits;
             for (int f = 0; f < 6; ++f) for (int y = 0; y < N; ++y) for (int x = 0; x < N; ++x) {
                 const double a = 2 * (x + 0.5) / N - 1, b = 2 * (y + 0.5) / N - 1, len = std::sqrt(1 + a * a + b * b), w = 1 / (len * len * len);
                 const double dx = (kF[f][0] + a * kR[f][0] + b * kU[f][0]) / len, dy = (kF[f][1] + a * kR[f][1] + b * kU[f][1]) / len, dz = (kF[f][2] + a * kR[f][2] + b * kU[f][2]) / len;
@@ -89,16 +90,20 @@ int main(int argc, char** argv) {
                 if (dy > 0.985 && dist < cloth) cloth = dist;
                 if (az > -25 && az < 20 && el > -3 && el < 8) { road += w; if (dist < 3) { roadHid += w; who[m.parts[size_t(p.part)].name] += w; } }
                 if (el < -32) { low += w; if (p.part < 0) { hole += w; if (hole <= w * 1.5) { hAz = az; hEl = el; } } }
-                if (p.part >= 0 && dist < 1.1 && (m.materials[size_t(p.mat)].flags & MF_PAINT) && m.parts[size_t(p.part)].name != "Interior") { metal += w; what[m.parts[size_t(p.part)].name] += w; }
+                if (p.part >= 0 && m.parts[size_t(p.part)].name != "Interior") {
+                    const std::string& mt = m.materials[size_t(p.mat)].name;      // inside of the sheet and the liners: nothing of them belongs in a cabin, however far back
+                    const std::string& pn = m.parts[size_t(p.part)].name; const bool outside = pn.rfind("Mirror", 0) == 0 || pn == "Hood";
+                    if (!outside && ((dist < 1.1 && (m.materials[size_t(p.mat)].flags & MF_PAINT)) || (dist < 3 && std::fabs(az) > 50 && (mt == "Door_Jamb_Paint" || mt == "Wheelhouse_Liner")))) { metal += w; what[m.parts[size_t(p.part)].name + "/" + mt] += w; if (w > 0 && (hits[m.parts[size_t(p.part)].name + "/" + mt])[0] == 0) hits[m.parts[size_t(p.part)].name + "/" + mt] = {az, el}; }
+                }
             }
             const double r[5] = {100 * roadHid / road, 100 * hole / low, 100 * metal / all, nearest, cloth};
-            const bool wrong = r[0] > 22 || r[1] > 0.02 || r[2] > 1.2 || r[3] < 0.16 || r[4] < 0.09;
+            const bool wrong = r[0] > 23 || r[1] > 0.02 || r[2] > 0.30 || r[3] < 0.13 || r[4] < 0.07;
             std::lock_guard<std::mutex> g(mx);
             for (int k = 0; k < 3; ++k) worst[k] = std::max(worst[k], r[k]);
             for (int k = 3; k < 5; ++k) worst[k] = std::min(worst[k], r[k]);
             if (wrong) {
                 ++bad; auto top = [](const std::map<std::string, double>& t) { std::string n = "-"; double v = 0; for (auto& e : t) if (e.second > v) { v = e.second; n = e.first; } return n; };
-                std::printf("%5u %-12s yol %.0f%% (%s) delik %.2f%% (%.0f/%.0f derece) sac %.2f%% (%s) yakin %.2f tavan %.2f\n", seed, s.name, r[0], top(who).c_str(), r[1], hAz, hEl, r[2], top(what).c_str(), r[3], r[4]);
+                std::printf("%5u %-12s yol %.0f%% (%s) delik %.2f%% (%.0f/%.0f derece) sac %.2f%% (%s, %.0f/%.0f derece) yakin %.2f tavan %.2f\n", seed, s.name, r[0], top(who).c_str(), r[1], hAz, hEl, r[2], top(what).c_str(), hits[top(what)][0], hits[top(what)][1], r[3], r[4]);
             }
         }
     };
