@@ -26,6 +26,19 @@ jobs:
           if (!(Test-Path "test/Araç tasarım platformu/araclar/Valtorre Sferza.vveh")) { throw "export self test failed" }
           if (!(Test-Path "test/Araç tasarım platformu/ci_far.png")) { throw "headlamp workshop did not produce a screenshot" }
           if (!(Get-ChildItem "test/Araç tasarım platformu/araclar/farlar" -Filter *.vfar)) { throw "headlamp save self test failed" }
+      - name: Run the exe this build made (all self tests, before it replaces the committed one)
+        shell: pwsh
+        run: |
+          $dir = "test-yeni/Araç tasarım platformu"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item build/Release/AracStudyosu.exe $dir
+          Copy-Item valtorre.vkit $dir
+          $exe = Resolve-Path "$dir/AracStudyosu.exe"
+          $sh = Start-Process -FilePath $exe -ArgumentList "--shot","ci_yeni.png","--size","1600","900","--seed","1001","--gen","--surucu" -Wait -PassThru -WorkingDirectory (Split-Path $exe)
+          if ($sh.ExitCode -ne 0 -or !(Test-Path "$dir/ci_yeni.png")) { throw "new editor did not produce a screenshot: $($sh.ExitCode)" }
+          $st = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru -WorkingDirectory (Split-Path $exe)
+          if ($st.ExitCode -ne 0) { throw "self test of the new exe failed: $($st.ExitCode)" }
+          Get-ChildItem -Recurse "test-yeni" | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -34,6 +47,7 @@ jobs:
             build/Release/AracStudyosu.exe
             test/**/ci_editor.png
             test/**/ci_far.png
+            test-yeni/**/ci_yeni.png
   linux:
     runs-on: ubuntu-latest
     steps:
