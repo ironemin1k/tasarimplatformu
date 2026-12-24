@@ -26,6 +26,8 @@ struct Page {
 };
 const char* const kPart[PG_PARTS] = {"lamp", "grille", "front", "rear", "tail"};
 
+int g_faults = 0;
+void fault(int i, const std::string& what) { ++g_faults; std::fprintf(stderr, "%s: %s\n", kSource[i].name, what.c_str()); }
 const Page& pageAt(int page) {
     static const std::vector<Page> P = [] {
         std::vector<Page> P(size_t(kPages) + 1);
@@ -37,7 +39,7 @@ const Page& pageAt(int page) {
                 if (k == "alt") { std::string q; w >> q; for (int t = 0; t < PG_PARTS; ++t) if (q == kPart[t]) { p.alt[t].emplace_back(); to = &p.alt[t].back(); } continue; }
                 if (k == "pick" || k == "vary") {
                     PageChoice c{0, {}, 0}; std::string id; w >> id; while (c.param < P_COUNT && id != paramInfo(c.param).id) ++c.param;
-                    if (c.param == P_COUNT) { std::fprintf(stderr, "%s: '%s'?\n", kSource[i].name, id.c_str()); continue; }
+                    if (c.param == P_COUNT) { fault(i, "'" + id + "'?"); continue; }
                     if (k == "vary") w >> c.d; else for (int v; w >> v;) c.v.push_back(v);
                     p.choices.push_back(std::move(c)); continue;
                 }
@@ -60,7 +62,7 @@ std::shared_ptr<const Drawing> compose(int page, const int alt[PG_PARTS], int ke
     for (int t = 0; t < PG_PARTS; ++t) if (alt[t] > 0 && size_t(alt[t]) <= p.alt[t].size()) text += p.alt[t][size_t(alt[t]) - 1];
     Spec s; std::string err;
     auto D = std::make_shared<Drawing>();
-    if (readDrawing(text, s, &err)) *D = *s.drawing; else std::fprintf(stderr, "%s: %s\n", kSource[page - 1].name, err.c_str());
+    if (readDrawing(text, s, &err)) *D = *s.drawing; else fault(page - 1, err);
     D->lamp = s.lamp;
     if (!(keep & 1)) { D->hasLampBox = D->hasLampBay = false; D->lampEdge = -1; D->lamp.clear(); }
     if (!(keep & 2)) D->hasGrille = D->hasGrilleBay = false;
@@ -74,6 +76,7 @@ std::shared_ptr<const Drawing> compose(int page, const int alt[PG_PARTS], int ke
 }  // namespace
 
 int pageCount() { return kPages + 1; }
+int pageFaults() { return g_faults; }
 const char* const* pageNames() {
     static const std::vector<const char*> N = [] { std::vector<const char*> n{"Yok (tablolardan)"}; for (auto& s : kSource) n.push_back(s.name); return n; }();
     return N.data();
@@ -108,7 +111,7 @@ bool pageSpec(int page, Spec& out) {
     if (page <= 0 || page > kPages) return false;
     const Page& p = pageAt(page);
     Spec s = out; std::string err;
-    if (!readDrawing(p.base, s, &err)) { std::fprintf(stderr, "%s: %s\n", kSource[page - 1].name, err.c_str()); return false; }
+    if (!readDrawing(p.base, s, &err)) { fault(page - 1, err); return false; }
     s.drawing = nullptr; s.lamp.clear();
     s.seti(P_PAGE, page); s.seti(P_FORM, p.form); s.seti(P_FORM_B, 0);
     for (int t = 0; t < PG_PARTS; ++t) s.seti(pageParam(t), 255);

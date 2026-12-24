@@ -16,7 +16,7 @@ lgroup cell low line 2 1 0 0 0.12 0.46 0 0.0147 0 0.013
 lgroup crystal drl line 5 1 0 0 0.56 0.92 0 0.0083 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.40 0 0.0039 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.56 0.92 0 0.0039 0 0.0125
-lampat 0.5909 0.69 0.4381 0.1638 9
+lampat 0.5909 0.6235 0.4381 0.1638 9
 lampedge 0.004
 grille 0.4 0.26 0.52 vert bright 0.014 0.034 0.007 bright 0.09
 mouth 0.13 -0.8,-1 0.8,-1 1,0.45 0.94,1 -0.94,1 -1,0.45
@@ -45,7 +45,7 @@ lline -0.17,-0.0285 -0.11,-0.0589 0.08,-0.0589 0.18,-0.019 0.2,0.038 0.12,0.0627
 lgroup projector low line 2 1 1 0 0.20 0.62 0 0.0218 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.0 0 0.004 0 0.0125
 lgroup strip turn line 1 1 0 0 0.72 0.92 0 0.004 0 0.013
-lampat 0.616 0.69 0.3781 0.1918 12
+lampat 0.616 0.6235 0.3781 0.1918 12
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -55,7 +55,7 @@ lline -0.1862,-0.0196 -0.049,-0.0451 0.1617,-0.0549 0.2019,-0.0078 0.1823,0.051 
 lgroup projector low line 2 1 0 0 0.20 0.56 -0.2 0.0225 0 0.013
 lgroup strip drl edge 1 1 0 0 0.53 0.985 0 0.0051 0 0.0125
 lgroup strip turn line 1 1 0 0 0.66 0.92 -0.3 0.0041 0 0.013
-lampat 0.6011 0.69 0.4178 0.1597 10
+lampat 0.6011 0.6235 0.4178 0.1597 10
 lampedge 0.004
 alt grille
 grille 0.43 0.25 0.52 diamond bright 0.013 0.032 0.004 dark 0.09

@@ -857,7 +857,7 @@ struct Builder {
         const int ny = f > 1.8 ? 2 : 2 * std::max(1, int((y1 - y0) / (pitch*f)));
         const size_t f0 = m.F.size();
         sheet(m, nx + 1, ny + 1, [&](int i, int k) {
-            const double h = 0.0021 + 0.0015*(i%2) + 0.0019*(k%2);
+            const double h = 0.0016 + 0.0022*(i%2) + 0.0026*(k%2);
             return S.point(mix(x0, x1, double(i) / nx), mix(y0, y1, double(k) / ny), h);
         }, [&](int, int) { return mat; });
         orient(f0);
@@ -1106,9 +1106,9 @@ std::vector<Material> tailLampMaterials() {
     mk(T_FRAME, "Tail_Frame", 0.012f, 0.012f, 0.013f, 0, 0.22f, 0.8f, 1, 0);
     mk(T_TRAY, "Tail_Tray", 0.050f, 0.012f, 0.012f, 0.3f, 0.30f, 0, 1, 0);
     mk(T_CHROME, "Tail_Chrome", 0.72f, 0.72f, 0.74f, 1, 0.12f, 0, 1, 0);
-    mk(T_LIGHT, "Tail_Light", 0.85f, 0.035f, 0.022f, 0, 0.25f, 0.5f, 1, MF_LIGHT_TAIL); glow(T_LIGHT, 1.0f, 0.020f, 0.010f);
-    mk(T_BRAKE, "Tail_Brake", 0.72f, 0.020f, 0.014f, 0, 0.25f, 0.5f, 1, MF_LIGHT_BRAKE | MF_LIGHT_TAIL); glow(T_BRAKE, 1.0f, 0.015f, 0.008f);
-    mk(T_REFLECT, "Tail_Reflector", 0.78f, 0.016f, 0.014f, 0.35f, 0.18f, 1, 1, 0);
+    mk(T_LIGHT, "Tail_Light", 0.62f, 0.016f, 0.011f, 0.25f, 0.20f, 0.6f, 1, MF_LIGHT_TAIL); glow(T_LIGHT, 1.0f, 0.020f, 0.010f);
+    mk(T_BRAKE, "Tail_Brake", 0.46f, 0.010f, 0.008f, 0.30f, 0.20f, 0.6f, 1, MF_LIGHT_BRAKE | MF_LIGHT_TAIL); glow(T_BRAKE, 1.0f, 0.015f, 0.008f);
+    mk(T_REFLECT, "Tail_Reflector", 0.50f, 0.010f, 0.009f, 0.45f, 0.18f, 1, 1, 0);
     mk(T_AMBER, "Tail_Turn", 0.80f, 0.26f, 0.010f, 0.2f, 0.20f, 0.8f, 1, MF_LIGHT_INDICATOR); glow(T_AMBER, 1.0f, 0.42f, 0.04f);
     mk(T_WHITE, "Tail_Reverse", 0.74f, 0.74f, 0.76f, 0.5f, 0.16f, 0.8f, 1, MF_LIGHT_REVERSE); glow(T_WHITE, 1.0f, 0.97f, 0.92f);
     // finishes a lamp can be given (the looks below): smoked lenses, gloss black, gun metal, carbon, body colour, dark chrome

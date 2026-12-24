@@ -15,7 +15,7 @@ lline -0.153,-0.0258 -0.099,-0.0533 0.072,-0.0533 0.162,-0.0172 0.18,0.0344 0.10
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0378 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.0344 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0103 0 0.013
-lampat 0.5779 0.69 0.3341 0.1908 17
+lampat 0.5779 0.49 0.3341 0.1908 17
 lampedge 0.004
 grille none
 front 0 thin 0 0 0.020 0.010
@@ -26,12 +26,12 @@ rear 0 thin 0.30 0.80 0.016 0.008
 round sidem pipe gloss steel 0.004 dark 0.10 0.4663 0.33 0.036
 hole sidem reflector gloss frame 0.4 0.002 0.022 0.0045 dark 0.018 0.5596,0.46 0.7461,0.466 0.7461,0.494 0.5596,0.486
 tail 0.5 0 0.115 0.745 0 0
-disc red chrome 0.24 0.5 0.47
-ring light 0.24 0.5 0.36 0.008
-dot brake 0.24 0.5 0.15
-disc red chrome 0.76 0.5 0.47
-ring light 0.76 0.5 0.36 0.008
-dot amber 0.76 0.5 0.15
+disc red tray 0.24 0.5 0.47
+ring light 0.24 0.5 0.37 0.10
+dot brake 0.24 0.5 0.20
+disc red tray 0.76 0.5 0.47
+ring light 0.76 0.5 0.37 0.10
+dot amber 0.76 0.5 0.20
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
 lshape yumusaklik 0.0095
@@ -40,7 +40,7 @@ lline -0.1452,-0.0458 0.0264,-0.0528 0.1452,0 0.1804,0.0704 0.1408,0.0757 -0.088
 lgroup projector low line 1 1 3 0 0.20 0.42 0 0.0264 0 0.013
 lgroup bowl high line 1 1 0 0 0.52 0.76 0 0.0264 0 0.013
 lgroup strip turn edge 1 1 0 0 0.30 0.66 0 0.0053 0 0.0135
-lampat 0.5873 0.69 0.3255 0.1959 10
+lampat 0.5873 0.49 0.3255 0.1959 10
 lampedge 0.004
 alt front
 front 0 split 0.16 2 0.015 0.009
@@ -50,10 +50,11 @@ relief sidem 0.02 0.018 0.022 no 0 0 none 0 0.5782,0.1885 0.9326,0.198 0.9326,0.
 hole sidem fins gloss frame 0.18 0.005 0.03 0.005 dark 0.05 0.6202,0.2218 0.7414,0.236 0.7554,0.35 0.6528,0.3405
 alt tail
 tail 0.52 0.4 0.085 0.75 0 0
-unit red chrome 0,0,0.036 0.64,0,0.036 0.64,1,0.036 0,1,0.036
-block light 0.08 0.56 0.20 0.80
-unit red chrome 0.70,0,0.036 1,0,0.036 1,1,0.036 0.70,1,0.036
-block amber 0.76 0.94 0.24 0.76
+unit red chrome 0,0,0.026 0.46,0,0.026 0.46,1,0.026 0,1,0.026
+block light 0.09 0.38 0.20 0.80
+unit red chrome 0.54,0,0.026 1,0,0.026 1,1,0.026 0.54,1,0.026
+block reflect 0.61 0.78 0.20 0.80
+block amber 0.80 0.93 0.20 0.80
 alt tail
 tail 0.3 0.9 0.06 0.755 0 0 across
 unit red tray 0,0.12,0.012 0.44,0.08,0.012 0.44,0.92,0.012 0,0.92,0.012

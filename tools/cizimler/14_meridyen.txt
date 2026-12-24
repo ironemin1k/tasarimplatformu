@@ -15,7 +15,7 @@ lline -0.2,-0.03 0.02,-0.052 0.2,-0.045 0.218,0.016 0.2,0.05 -0.205,0.04
 lgroup projector low line 2 1 1 0 0.16 0.50 0 0.024 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.60 0 0.0046 0 0.0125
 lgroup strip turn line 1 1 0 0 0.62 0.90 0 0.0042 0 0.013
-lampat 0.5731 0.69 0.4478 0.1532 7
+lampat 0.5731 0.668 0.4478 0.1532 7
 lampedge 0.004
 grille 0.355 0.245 0.58 horiz gloss 0.012 0.024 0.006 bright 0.07
 mouth 0.13 -0.8,-1 0.8,-1 1,0.45 0.94,1 -0.94,1 -1,0.45
@@ -47,7 +47,7 @@ lgroup projector low line 1 1 1 0 0.24 0.44 0 0.0265 0 0.013
 lgroup matrix high line 3 1 1 0 0.52 0.80 0 0.0098 0 0.013
 lgroup strip drl edge 1 1 0 0 0.02 0.52 0 0.0049 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.60 0.90 0 0.0039 0 0.0125
-lampat 0.5797 0.69 0.4407 0.1499 5
+lampat 0.5797 0.668 0.4407 0.1499 5
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -57,7 +57,7 @@ lline -0.2,-0.012 -0.14,-0.052 0.15,-0.052 0.21,0.018 0.188,0.055 -0.202,0.036
 lgroup cell both line 4 1 0 0 0.08 0.74 0 0.014 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.56 0 0.0048 0 0.0125
 lgroup strip turn line 1 1 0 0 0.78 0.94 0 0.004 0 0.013
-lampat 0.5817 0.69 0.4366 0.1657 6
+lampat 0.5817 0.668 0.4366 0.1657 6
 lampedge 0.004
 alt grille
 grille 0.4 0.235 0.585 hex gloss 0.01 0.03 0.004 dark 0.07

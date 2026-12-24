@@ -15,7 +15,7 @@ lline -0.1564,-0.0306 -0.1012,-0.0632 0.0736,-0.0632 0.1656,-0.0204 0.184,0.0408
 lgroup projector low line 1 1 3 0 0.20 0.42 0 0.0276 0 0.013
 lgroup bowl high line 1 1 0 0 0.52 0.76 0 0.0276 0 0.013
 lgroup strip turn edge 1 1 0 0 0.30 0.66 0 0.0055 0 0.0135
-lampat 0.6239 0.69 0.3422 0.2088 16
+lampat 0.6239 0.5486 0.3422 0.2088 16
 lampedge 0.004
 grille none
 front 0 split 0.16 2 0.015 0.009
@@ -42,7 +42,7 @@ lgroup projector low line 1 1 1 0 0.24 0.44 0 0.0248 0 0.013
 lgroup matrix high line 3 1 1 0 0.52 0.80 0 0.0092 0 0.013
 lgroup strip drl edge 1 1 0 0 0.02 0.52 0 0.0046 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.60 0.90 0 0.0037 0 0.0125
-lampat 0.6304 0.69 0.3391 0.2037 10
+lampat 0.6304 0.5486 0.3391 0.2037 10
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -52,7 +52,7 @@ lline -0.1564,-0.03 -0.1012,-0.062 0.0736,-0.062 0.1656,-0.02 0.184,0.04 0.1104,
 lgroup projector low line 2 1 1 0 0.20 0.62 0 0.0212 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.0 0 0.0039 0 0.0125
 lgroup strip turn line 1 1 0 0 0.72 0.92 0 0.0039 0 0.013
-lampat 0.6239 0.69 0.3423 0.2064 16
+lampat 0.6239 0.5486 0.3423 0.2064 16
 lampedge 0.004
 alt front
 front 0 split 0.20 2 0.014 0.008

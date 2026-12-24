@@ -6,7 +6,7 @@ curve shoulder -0.905,1.0502 -0.725,1.0777 -0.545,1.1002 0,1.158 0.6,1.175 1.6,1
 curve valley -0.905,-0.014 -0.585,-0.0049 1,0 6,0
 curve plan -0.565,0.03 -0.32,0.0205 0,0.01 0.8,0.006 2,0 3.9,0.006
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set cabin 4 wheel 7 mirror 4 tyre 3 arch_trim 2 paint_r 0.33 paint_g 0.35 paint_b 0.37 finish 1
+set cabin 4 wheel 7 mirror 4 arch_trim 2 paint_r 0.33 paint_g 0.35 paint_b 0.37 finish 1
 # ---- first design
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
 lshape yumusaklik 0.0095
@@ -16,9 +16,9 @@ lgroup projector low line 1 1 3 0 0.26 0.44 0 0.0255 0 0.013
 lgroup matrix high line 3 1 0 0 0.52 0.74 0 0.0103 0 0.013
 lgroup strip drl edge 1 1 0 0 0.24 0.80 0 0.0055 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.94 0 0.0039 0 0.013
-lampat 0.6391 0.69 0.3818 0.1662 2
+lampat 0.6391 0.9802 0.3818 0.1662 2
 lampedge 0.004
-grille 0.46 0.3 0.88 horiz gloss 0.018 0.07 0.024 dark 0.08
+grille 0.46 0.34 0.865 horiz gloss 0.018 0.07 0.024 dark 0.08
 mouth 0.13 -0.62,-1 0.62,-1 1,0.05 0.84,1 -0.84,1 -1,0.05
 grillebay 0.62 0.15 0.945
 front 1 skid 0.62 2 0.010 0.007
@@ -43,14 +43,14 @@ lline -0.196,-0.022 -0.0392,-0.0264 -0.0098,-0.0682 0.1764,-0.0682 0.2019,0.022 
 lgroup cell both line 4 1 0 0 0.08 0.74 0 0.0137 0 0.013
 lgroup strip drl edge 1 1 0 0 0.0 0.56 0 0.0047 0 0.0125
 lgroup strip turn line 1 1 0 0 0.78 0.94 0 0.0039 0 0.013
-lampat 0.6162 0.69 0.4276 0.1616 2
+lampat 0.6162 0.9802 0.4276 0.1616 2
 lampedge 0.004
 alt grille
-grille 0.46 0.29 0.885 hex gloss 0.018 0.048 0.007 dark 0.08
+grille 0.46 0.33 0.87 hex gloss 0.018 0.048 0.007 dark 0.08
 mouth 0.13 -0.96,-1 0.96,-1 1,-0.4 0.82,1 -0.82,1 -1,-0.4
 grillebay 0.62 0.15 0.945
 alt grille
-grille 0.46 0.3 0.88 horiz bright 0.018 0.08 0.03 bright 0.08
+grille 0.46 0.34 0.865 horiz bright 0.018 0.08 0.03 bright 0.08
 mouth 0.13 -0.8,-1 0.8,-1 1,0.45 0.94,1 -0.94,1 -1,0.45
 grillebay 0.62 0.15 0.945
 alt front

@@ -2,7 +2,7 @@
 # ---- body
 form 10
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set cabin 9 wheel 12 mirror 3 tyre 3 arch_trim 2 roof_rack 1 paint_r 0.20 paint_g 0.23 paint_b 0.12 finish 2
+set cabin 9 wheel 12 mirror 3 arch_trim 2 roof_rack 1 paint_r 0.20 paint_g 0.23 paint_b 0.12 finish 2
 # ---- first design
 lamp serbest gunmetal warm clear 0.003 0.14 0.03 0.6
 lshape yumusaklik 0.02
@@ -10,13 +10,14 @@ lbezel smooth
 lline 0.0988,0.0156 0.0891,0.0454 0.0707,0.0707 0.0454,0.0891 0.0156,0.0988 -0.0156,0.0988 -0.0454,0.0891 -0.0707,0.0707 -0.0891,0.0454 -0.0988,0.0156 -0.0988,-0.0156 -0.0891,-0.0454 -0.0707,-0.0707 -0.0454,-0.0891 -0.0156,-0.0988 0.0156,-0.0988 0.0454,-0.0891 0.0707,-0.0707 0.0891,-0.0454 0.0988,-0.0156
 lgroup bowl low line 1 1 1 0 0.5 0.5 0 0.086 0 0.013
 lampat 0.665 0.985 0.225 0.225 0
-grille 0.42 0.2 0.985 horiz satin 0.016 0.04 0.012 trim 0.06
+grille 0.42 0.2 0.985 horiz satin 0.016 0.04 0.012 dark 0.06
 mouth 0.12 -1,-1 1,-1 1,1 -1,1
 grillebay 0.62 0.15 0.945
 front 1 none 2 2 0.008 0.005
 strip 0.52 0.150 0.045 trim 0.02
 round sidem fog satin trim 0.006 dark 0.045 0.5998 0.6 0.045
 rear 1 none 2 2 0.008 0.005
+plate 0.78
 strip 0.50 0.130 0.040 trim 0.02
 tail 0.8 0.1 0.26 0.98 0 0 tall
 unit red chrome 0,0,0.006 1,0,0.006 1,0.62,0.006 0,0.62,0.006
@@ -26,6 +27,7 @@ unit clear chrome 0,0.66,0.006 1,0.66,0.006 1,0.80,0.006 0,0.80,0.006
 block white 0.18 0.82 0.69 0.77
 unit red chrome 0,0.84,0.006 1,0.84,0.006 1,1,0.006 0,1,0.006
 block amber 0.16 0.84 0.87 0.97
+tyre gravel
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
 lshape yumusaklik 0.0095
@@ -36,11 +38,11 @@ lgroup bowl high line 1 1 0 0 0.52 0.76 0 0.024 0 0.013
 lgroup strip turn edge 1 1 0 0 0.30 0.66 0 0.0048 0 0.0135
 lampat 0.6577 0.985 0.3146 0.2019 0
 alt grille
-grille 0.42 0.2 0.985 vert satin 0.016 0.044 0.012 trim 0.06
+grille 0.42 0.2 0.985 vert satin 0.016 0.044 0.012 dark 0.06
 mouth 0.12 -1,-1 1,-1 1,1 -1,1
 grillebay 0.62 0.15 0.945
 alt grille
-grille 0.42 0.2 0.985 mesh satin 0.016 0.03 0.005 trim 0.06
+grille 0.42 0.2 0.985 diamond satin 0.016 0.03 0.005 dark 0.06
 mouth 0.12 -1,-1 1,-1 1,1 -1,1
 grillebay 0.62 0.15 0.945
 alt tail
@@ -54,7 +56,6 @@ pick wheel 12 18 19 7
 pick cabin 9 3
 pick roof_rack 1 0
 pick rim_color 1 0 3
-pick snorkel 0 1
 pick spare 1
 vary rear_overhang 0.01
 colours work

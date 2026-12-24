@@ -8,14 +8,14 @@ curve plan -0.615,0.062 -0.32,0.0381 0,0.02 0.5,0.026 1.25,0.04 1.9,0.02 2.52,0 
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
 set doors 1 cabin 8 wheel 24 mirror 0 paint_r 0.04 paint_g 0.20 paint_b 0.22 finish 1
 # ---- first design
-lamp serbest chrome warm clear 0.003 0.15 0.16 0.9
+lamp serbest titan warm clear 0.003 0.15 0.16 0.9
 lshape yumusaklik 0.0095
 lbezel smooth
 lline -0.1666,-0.0285 -0.1078,-0.0589 0.0784,-0.0589 0.1764,-0.019 0.196,0.038 0.1176,0.0627 -0.0784,0.0494 -0.1617,0.019
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0418 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.038 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0114 0 0.013
-lampat 0.5913 0.69 0.3675 0.1975 14
+lampat 0.5913 0.5287 0.3675 0.1975 14
 lampedge 0.004
 grille none
 front 0 thin 0 0 0.020 0.010
@@ -26,12 +26,12 @@ rear 0 thin 0.30 0.80 0.016 0.008
 round sidem pipe gloss steel 0.004 dark 0.10 0.4799 0.35 0.036
 hole sidem reflector gloss frame 0.4 0.002 0.022 0.0045 dark 0.018 0.5759,0.48 0.7678,0.486 0.7678,0.514 0.5759,0.506
 tail 0.5 0 0.12 0.8 0 0
-disc red chrome 0.24 0.5 0.47
-ring light 0.24 0.5 0.36 0.008
-dot brake 0.24 0.5 0.15
-disc red chrome 0.76 0.5 0.47
-ring light 0.76 0.5 0.36 0.008
-dot amber 0.76 0.5 0.15
+disc red tray 0.24 0.5 0.47
+ring light 0.24 0.5 0.37 0.10
+dot brake 0.24 0.5 0.20
+disc red tray 0.76 0.5 0.47
+ring light 0.76 0.5 0.37 0.10
+dot amber 0.76 0.5 0.20
 alt lamp
 lamp serbest gunmetal warm clear 0.003 0.15 0.16 0.9
 lshape yumusaklik 0.0095
@@ -40,7 +40,7 @@ lline -0.1617,-0.0494 0.0294,-0.057 0.1617,0 0.2009,0.076 0.1568,0.0817 -0.098,0
 lgroup bowl low line 1 1 1 0 0.14 0.44 0 0.0418 0 0.013
 lgroup bowl high line 1 1 0 0 0.48 0.72 0 0.038 0 0.013
 lgroup strip turn line 1 1 0 0 0.84 0.96 0 0.0114 0 0.013
-lampat 0.5932 0.69 0.3635 0.2056 9
+lampat 0.5932 0.5287 0.3635 0.2056 9
 lampedge 0.004
 alt front
 front 0 split 0.16 2 0.015 0.009
@@ -50,10 +50,11 @@ relief sidem 0.02 0.018 0.022 no 0 0 none 0 0.5951,0.2015 0.9598,0.212 0.9598,0.
 hole sidem fins gloss frame 0.18 0.005 0.03 0.005 dark 0.05 0.6383,0.2383 0.763,0.254 0.7774,0.38 0.6718,0.3695
 alt tail
 tail 0.52 0.4 0.09 0.8 0 0
-unit red chrome 0,0,0.036 0.64,0,0.036 0.64,1,0.036 0,1,0.036
-block light 0.08 0.56 0.20 0.80
-unit red chrome 0.70,0,0.036 1,0,0.036 1,1,0.036 0.70,1,0.036
-block amber 0.76 0.94 0.24 0.76
+unit red chrome 0,0,0.026 0.46,0,0.026 0.46,1,0.026 0,1,0.026
+block light 0.09 0.38 0.20 0.80
+unit red chrome 0.54,0,0.026 1,0,0.026 1,1,0.026 0.54,1,0.026
+block reflect 0.61 0.78 0.20 0.80
+block amber 0.80 0.93 0.20 0.80
 alt tail
 tail 0.4 0.85 0.11 0.8 0 0
 unit red tray 0,0.10,0.012 0.40,0.05,0.012 0.40,0.95,0.012 0.03,0.98,0.012

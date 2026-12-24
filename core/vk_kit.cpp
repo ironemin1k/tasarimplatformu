@@ -884,10 +884,10 @@ VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
                 std::string why, first;
                 int lampTries = 0;
                 const bool placed = ll.box != nullptr;      // a drawn lamp keeps its size and comes down from under the bonnet's edge
-                const bool hung = placed && ll.edge >= 0;   // ... or, hung from that edge, in from the corner of the nose
-                for (; !cutBodyForLamp(p, lamp, &why) && lampTries < (hung ? 40 : placed ? 28 : 9); ++lampTries) {
+                const float hungEdge = ll.edge; const bool hung = placed && hungEdge >= 0;   // ... or, hung from that edge, in from the corner of the nose
+                for (; !cutBodyForLamp(p, lamp, &why) && lampTries < (hung ? 60 : placed ? 28 : 9); ++lampTries) {
                     if (first.empty()) first = why;
-                    if (hung) { ll.inwards += 0.003f; if (lampTries % 4 == 3) ll.shrink *= 0.985f; lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll); continue; }
+                    if (hung) { ll.edge = hungEdge + 0.010f * float((lampTries + 1) % 3); if (lampTries % 3 == 2) ll.inwards += 0.004f; if (lampTries % 9 == 8) ll.shrink *= 0.98f; lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll); continue; }
                     ll.shrink *= placed ? 0.997f : 0.983f; if (lampTries > 0) ll.drop += placed ? 0.004f : 0.003f;
                     lamp = mountLamp(lamp.build, B.bays[BAY_HEADLAMP], ll);
                 }

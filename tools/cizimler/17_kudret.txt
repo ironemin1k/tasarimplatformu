@@ -2,17 +2,17 @@
 # ---- body
 form 6
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
-set doors 1 cabin 5 wheel 21 mirror 2 window_trim 1 stripe 0 paint_r 0.03 paint_g 0.12 paint_b 0.30 finish 1
+set doors 1 cabin 5 wheel 21 mirror 2 window_trim 1 paint_r 0.03 paint_g 0.12 paint_b 0.30 finish 1
 # ---- first design
 lamp serbest gunmetal warm clear 0.003 0.14 0.03 0.6
 lshape yumusaklik 0.02
 lbezel smooth
-lline -0.0111,0.0122 -0.0186,0.0354 -0.033,0.0552 -0.0527,0.0695 -0.0759,0.077 -0.1003,0.077 -0.1236,0.0695 -0.1433,0.0552 -0.1576,0.0354 -0.1652,0.0122 -0.1652,-0.0122 -0.1576,-0.0354 -0.1433,-0.0552 -0.1236,-0.0695 -0.1003,-0.077 -0.0759,-0.077 -0.0527,-0.0695 -0.033,-0.0552 -0.0186,-0.0354 -0.0111,-0.0122
-lline 0.1652,0.0122 0.1576,0.0354 0.1433,0.0552 0.1236,0.0695 0.1003,0.077 0.0759,0.077 0.0527,0.0695 0.033,0.0552 0.0186,0.0354 0.0111,0.0122 0.0111,-0.0122 0.0186,-0.0354 0.033,-0.0552 0.0527,-0.0695 0.0759,-0.077 0.1003,-0.077 0.1236,-0.0695 0.1433,-0.0552 0.1576,-0.0354 0.1652,-0.0122
-lgroup bowl high line 1 1 1 0 0.5 0.5 0 0.064 0 0.013
-lgroup bowl low line 1 1 1 1 0.5 0.5 0 0.064 0 0.013
-lampat 0.66 0.69 0.3573 0.181 0
-grille 0.42 0.15 0.69 horiz bright 0.012 0.024 0.006 trim 0.07
+lline -0.0194,0.0117 -0.0267,0.034 -0.0405,0.053 -0.0595,0.0668 -0.0818,0.0741 -0.1052,0.0741 -0.1275,0.0668 -0.1465,0.053 -0.1603,0.034 -0.1676,0.0117 -0.1676,-0.0117 -0.1603,-0.034 -0.1465,-0.053 -0.1275,-0.0668 -0.1052,-0.0741 -0.0818,-0.0741 -0.0595,-0.0668 -0.0405,-0.053 -0.0267,-0.034 -0.0194,-0.0117
+lline 0.1676,0.0117 0.1603,0.034 0.1465,0.053 0.1275,0.0668 0.1052,0.0741 0.0818,0.0741 0.0595,0.0668 0.0405,0.053 0.0267,0.034 0.0194,0.0117 0.0194,-0.0117 0.0267,-0.034 0.0405,-0.053 0.0595,-0.0668 0.0818,-0.0741 0.1052,-0.0741 0.1275,-0.0668 0.1465,-0.053 0.1603,-0.034 0.1676,-0.0117
+lgroup bowl high line 1 1 1 0 0.5 0.5 0 0.061 0 0.013
+lgroup bowl low line 1 1 1 1 0.5 0.5 0 0.061 0 0.013
+lampat 0.655 0.69 0.362 0.175 0
+grille 0.42 0.15 0.69 horiz bright 0.012 0.024 0.006 dark 0.07
 mouth 0.1 -1,-1 1,-1 1,1 -1,1
 grillebay 0.62 0.15 0.945
 front 1 none 0 0 0.008 0.005
@@ -21,38 +21,40 @@ rear 1 none 0 0 0.008 0.005
 strip 0.60 0.085 0.036 chrome 0.02
 round sidem pipe gloss steel 0.004 dark 0.10 0.5217 0.38 0.026
 tail 0.42 0.3 0.12 0.74 0 0
-unit red chrome 0,0,0.006 0.27,0,0.006 0.27,1,0.006 0,1,0.006
-block light 0.03 0.24 0.10 0.90
-unit red chrome 0.33,0,0.006 0.60,0,0.006 0.60,1,0.006 0.33,1,0.006
-block brake 0.36 0.57 0.10 0.90
-unit red chrome 0.66,0,0.006 1,0,0.006 1,1,0.006 0.66,1,0.006
-block amber 0.70 0.96 0.10 0.90
+unit red chrome 0,0,0.006 0.38,0,0.006 0.38,1,0.006 0,1,0.006
+block light 0.03 0.35 0.56 0.88
+block reflect 0.03 0.35 0.12 0.50
+unit red chrome 0.45,0,0.006 0.69,0,0.006 0.69,1,0.006 0.45,1,0.006
+block brake 0.475 0.665 0.12 0.88
+unit red chrome 0.73,0,0.006 1,0,0.006 1,1,0.006 0.73,1,0.006
+block amber 0.755 0.97 0.12 0.88
+tyre letters
 alt grille
-grille 0.42 0.15 0.69 vert bright 0.012 0.026 0.005 trim 0.07
+grille 0.42 0.15 0.69 vert bright 0.012 0.026 0.005 dark 0.07
 mouth 0.1 -1,-1 1,-1 1,1 -1,1
 grillebay 0.62 0.15 0.945
 alt grille
-grille 0.42 0.15 0.69 mesh bright 0.012 0.022 0.004 trim 0.07
+grille 0.42 0.15 0.69 diamond bright 0.012 0.022 0.004 dark 0.07
 mouth 0.1 -1,-1 1,-1 1,1 -1,1
 grillebay 0.62 0.15 0.945
 alt tail
 tail 0.52 0.4 0.1 0.74 0 0
-unit red chrome 0,0,0.036 0.64,0,0.036 0.64,1,0.036 0,1,0.036
-block light 0.08 0.56 0.20 0.80
-unit red chrome 0.70,0,0.036 1,0,0.036 1,1,0.036 0.70,1,0.036
-block amber 0.76 0.94 0.24 0.76
+unit red chrome 0,0,0.026 0.46,0,0.026 0.46,1,0.026 0,1,0.026
+block light 0.09 0.38 0.20 0.80
+unit red chrome 0.54,0,0.026 1,0,0.026 1,1,0.026 0.54,1,0.026
+block reflect 0.61 0.78 0.20 0.80
+block amber 0.80 0.93 0.20 0.80
 alt tail
 tail 0.5 0 0.13 0.74 0 0
-disc red chrome 0.24 0.5 0.47
-ring light 0.24 0.5 0.36 0.008
-dot brake 0.24 0.5 0.15
-disc red chrome 0.76 0.5 0.47
-ring light 0.76 0.5 0.36 0.008
-dot amber 0.76 0.5 0.15
+disc red tray 0.24 0.5 0.47
+ring light 0.24 0.5 0.37 0.10
+dot brake 0.24 0.5 0.20
+disc red tray 0.76 0.5 0.47
+ring light 0.76 0.5 0.37 0.10
+dot amber 0.76 0.5 0.20
 # ---- what chance decides
 pick wheel 21 16 13
 pick hood_mod 0 2 1
-pick stripe 0 1 2
 pick interior 0 1 2
 pick rim_color 0 0
 vary rear_overhang 0.015
