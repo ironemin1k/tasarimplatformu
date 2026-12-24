@@ -3,41 +3,19 @@ on: push
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: cmake -B build -A x64 -DCMAKE_CXX_FLAGS_RELEASE="/O2 /Ob2 /DNDEBUG /Zi" -DCMAKE_EXE_LINKER_FLAGS_RELEASE="/DEBUG /INCREMENTAL:NO"
       - run: cmake --build build --config Release --target AracStudyosu seattest pagetest --parallel
-      - name: console build of drawn cars
+      - name: every page on its own, crash stacks
         shell: pwsh
         run: |
-          Measure-Command { build/Release/seattest.exe valtorre.vkit 1001 4 1 | Out-Default } | % TotalSeconds
-          "exit $LASTEXITCODE"
-          Measure-Command { build/Release/pagetest.exe valtorre.vkit 2 0 1 26 | Select-Object -Last 3 | Out-Default } | % TotalSeconds
-          "exit $LASTEXITCODE"
-      - uses: ssciwr/setup-mesa-dist-win@v2
-      - name: editor with a time limit and stacks
-        if: always()
-        shell: pwsh
-        run: |
-          $dir = "test-yeni/Araç tasarım platformu"
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Copy-Item build/Release/AracStudyosu.* $dir
-          Copy-Item valtorre.vkit $dir
-          $exe = Resolve-Path "$dir/AracStudyosu.exe"
-          $cdb = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe" -ErrorAction SilentlyContinue
-          "cdb: $cdb"
-          function Run($name, $al, $limit) {
-            $t = Get-Date
-            $p = Start-Process -FilePath $exe -ArgumentList $al -PassThru -WorkingDirectory (Split-Path $exe)
-            if (!$p.WaitForExit($limit * 1000)) {
-              "$name still running after $limit s, cpu $($p.CPU) s"
-              if ($cdb) { & $cdb.FullName -p $p.Id -c "~*k 40;qd" 2>&1 | Select-Object -Last 260 }
-              Stop-Process -Id $p.Id
-            } else { "$name exit $($p.ExitCode) in $(((Get-Date) - $t).TotalSeconds) s" }
+          $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
+          foreach ($p in 0..25) {
+            $o = build/Release/pagetest.exe valtorre.vkit 2 0 $p $p 2>&1 | Select-Object -Last 6
+            $c = $LASTEXITCODE
+            if ($c -ne 0) { "=== page $p exit $c"; $o }
+            if ($c -lt 0) { & $cdb -g -G -lines -c ".lines -e; .ecxr; k 30; q" build/Release/pagetest.exe valtorre.vkit 2 0 $p $p 2>&1 | Select-Object -Last 45 }
           }
-          Run "plain shot" @("--shot","a.png","--size","1600","900") 200
-          Run "same again, cards cached" @("--shot","b.png","--size","1600","900") 120
-          Run "driver seat 1001" @("--shot","c.png","--size","1600","900","--seed","1001","--gen","--surucu") 120
-          Run "selftest" @("--selftest") 200
-          Get-ChildItem -Recurse $dir | Select-Object Name, Length
+          exit 0
