@@ -1,0 +1,40 @@
+#! Zarif | 15
+# ---- body
+form 4
+set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
+set doors 1 cabin 5 wheel 13 mirror 2 window_trim 1 tyre 2 paint_r 0.36 paint_g 0.02 paint_b 0.02 finish 0
+# ---- first design
+lamp serbest gunmetal warm clear 0.003 0.14 0.03 0.6
+lshape yumusaklik 0.02
+lbezel smooth
+lline 0.0909,0.0144 0.082,0.0418 0.0651,0.0651 0.0418,0.082 0.0144,0.0909 -0.0144,0.0909 -0.0418,0.082 -0.0651,0.0651 -0.082,0.0418 -0.0909,0.0144 -0.0909,-0.0144 -0.082,-0.0418 -0.0651,-0.0651 -0.0418,-0.082 -0.0144,-0.0909 0.0144,-0.0909 0.0418,-0.082 0.0651,-0.0651 0.082,-0.0418 0.0909,-0.0144
+lgroup bowl low line 1 1 1 0 0.5 0.5 0 0.078 0 0.013
+lampat 0.6 0.64 0.209 0.209 0
+grille 0.33 0.135 0.475 horiz bright 0.01 0.02 0.004 bright 0.07
+o 28 0.5
+grillebay 0.6 0.1 0.95
+front 1 none 0 0 0.008 0.005
+strip 0.60 0.085 0.036 chrome 0.02
+rear 1 none 0 0 0.008 0.005
+strip 0.60 0.085 0.036 chrome 0.02
+round sidem pipe gloss steel 0.004 dark 0.10 0.4505 0.38 0.026
+tail 0.62 0 0.115 0.6 0 0
+disc red chrome 0.5 0.5 0.47
+ring light 0.5 0.5 0.36 0.006
+dot brake 0.5 0.5 0.16
+alt grille
+grille 0.35 0.125 0.475 mesh bright 0.01 0.018 0.003 bright 0.07
+o 28 0.5
+grillebay 0.6 0.1 0.95
+alt tail
+tail 0.52 0.4 0.075 0.62 0 0
+unit red chrome 0,0,0.036 0.64,0,0.036 0.64,1,0.036 0,1,0.036
+block light 0.08 0.56 0.20 0.80
+unit red chrome 0.70,0,0.036 1,0,0.036 1,1,0.036 0.70,1,0.036
+block amber 0.76 0.94 0.24 0.76
+# ---- what chance decides
+pick wheel 13 12 16
+pick interior 1 2 0
+pick rim_color 0 0
+vary rear_overhang 0.02
+colours classic

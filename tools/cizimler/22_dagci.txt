@@ -1,0 +1,44 @@
+#! Dağcı | 22
+# ---- body
+form 11
+set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
+set doors 1 cabin 9 wheel 18 mirror 3 tyre 3 arch_trim 2 paint_r 0.62 paint_g 0.36 paint_b 0.05 finish 0
+# ---- first design
+lamp serbest gunmetal warm clear 0.003 0.14 0.03 0.6
+lshape yumusaklik 0.02
+lbezel smooth
+lline 0.0909,0.0144 0.082,0.0418 0.0651,0.0651 0.0418,0.082 0.0144,0.0909 -0.0144,0.0909 -0.0418,0.082 -0.0651,0.0651 -0.082,0.0418 -0.0909,0.0144 -0.0909,-0.0144 -0.082,-0.0418 -0.0651,-0.0651 -0.0418,-0.082 -0.0144,-0.0909 0.0144,-0.0909 0.0418,-0.082 0.0651,-0.0651 0.082,-0.0418 0.0909,-0.0144
+lgroup bowl low line 1 1 1 0 0.5 0.5 0 0.078 0 0.013
+lampat 0.56 0.945 0.209 0.209 0
+grille 0.38 0.16 0.945 vert satin 0.012 0.048 0.016 trim 0.06
+mouth 0.3 -1,-1 1,-1 1,1 -1,1
+grillebay 0.62 0.15 0.945
+front 1 none 2 2 0.008 0.005
+strip 0.52 0.150 0.045 trim 0.02
+round sidem fog satin trim 0.006 dark 0.045 0.5998 0.62 0.045
+rear 1 none 2 2 0.008 0.005
+strip 0.50 0.130 0.040 trim 0.02
+tail 0.8 0.1 0.24 0.95 0 0 tall
+unit red chrome 0,0,0.006 1,0,0.006 1,0.62,0.006 0,0.62,0.006
+block brake 0.16 0.84 0.06 0.26
+block light 0.16 0.84 0.32 0.56
+unit clear chrome 0,0.66,0.006 1,0.66,0.006 1,0.80,0.006 0,0.80,0.006
+block white 0.18 0.82 0.69 0.77
+unit red chrome 0,0.84,0.006 1,0.84,0.006 1,1,0.006 0,1,0.006
+block amber 0.16 0.84 0.87 0.97
+alt grille
+grille 0.38 0.16 0.945 horiz satin 0.012 0.036 0.01 trim 0.06
+mouth 0.2 -1,-1 1,-1 1,1 -1,1
+grillebay 0.62 0.15 0.945
+alt tail
+tail 0.8 0.1 0.26 0.95 0 0 tall
+unit red tray 0,0.02,0.006 1,0,0.006 1,1,0.006 0,0.98,0.006
+loop light 0.008 0.20,0.10 0.80,0.10 0.80,0.90 0.20,0.90
+bar brake 0.008 0.50,0.20 0.50,0.62
+block amber 0.36 0.64 0.70 0.82
+# ---- what chance decides
+pick wheel 18 12 19 7
+pick rim_color 1 0 3
+pick interior 0 1
+vary rear_overhang 0.01
+colours work

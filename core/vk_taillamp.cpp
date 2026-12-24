@@ -864,7 +864,15 @@ struct Builder {
     }
 };
 
-struct Frame { double a0, a1, y0, h; P2 operator()(P2 p) const { return {a0 + (a1 - a0) * p.x, y0 + h * p.y}; } };
+struct Frame {
+    double a0, a1, y0, h;
+    double g0 = 0, g1 = 0, m0 = 0, m1 = 0;      // g1 > g0: the gap between two chambers, share g0..g1 of the drawing, lies at m0..m1 on the car
+    double at(double x) const {
+        if (g1 <= g0) return a0 + (a1 - a0) * x;
+        return x <= g0 ? a0 + (m0 - a0) * x / g0 : x < g1 ? m0 + (m1 - m0) * (x - g0) / (g1 - g0) : m1 + (a1 - m1) * (x - g1) / (1 - g1);
+    }
+    P2 operator()(P2 p) const { return {at(p.x), y0 + h * p.y}; }
+};
 
 std::vector<P2> unitOutline(const Unit& u, const Frame& F, double fine) {
     std::vector<P2> o; const int nf = std::max(2, int(6 / fine));
@@ -1187,7 +1195,20 @@ std::vector<Part> buildTailLamps(int kind, const TailLampFit& fit, const TailDes
     // The lid's shut line never runs through a chamber: it falls in the gap between two chambers, or past the lamp's
     // end. Real lamps split between wing and lid do so where their housings part. The lamp moves sideways the least
     // it must; where nothing within reach keeps a chamber whole, it stays as it was.
-    if (lim > 0 && !fit.bed && !tall && !round) {
+    // A drawn lamp keeps its two ends and lays the gap between two of its chambers on the shut line: one part on the
+    // wing, one on the lid, as they are made.
+    if (own && lim > 0 && !fit.bed && !tall && !round && L.u.size() > 1 && last - lim > 0.055) {
+        const double clear = 0.0068 + 0.0045 + 0.001; double best = 1e9;
+        std::vector<std::pair<double, double>> e; for (auto& u : L.u) { double lo = 1e9, hi = -1e9; for (auto& q : u.o) { lo = std::min(lo, q.x); hi = std::max(hi, q.x); } e.push_back({lo, hi}); }
+        F.a1 = std::max(F.a1, std::min(last, lim + clear + 0.045)); F.a0 = std::max(0.05, std::min(F.a0, lim - clear - 0.060));
+        const double want = (lim - F.a0) / (F.a1 - F.a0);
+        for (auto& a : e) {      // a gap: every chamber ends before it or begins after it
+            double g0 = a.second, g1 = 1e9; bool ok = g0 < 0.98; for (auto& b : e) if (b.second > g0 + 1e-6) g1 = std::min(g1, b.first);
+            ok = ok && g1 > g0 + 1e-4 && g1 < 1e8;
+            if (ok && std::fabs(0.5 * (g0 + g1) - want) < best) { best = std::fabs(0.5 * (g0 + g1) - want); F.g0 = g0; F.g1 = g1; F.m0 = lim - clear; F.m1 = lim + clear; }
+        }
+    }
+    if (lim > 0 && !fit.bed && !tall && !round && F.g1 <= F.g0) {
         std::vector<std::pair<double, double>> ext;      // each chamber's sideways reach on the skin
         for (auto& u : L.u) { double lo = 1e9, hi = -1e9; for (auto& q : unitOutline(u, F, f)) { lo = std::min(lo, q.x); hi = std::max(hi, q.x); } ext.push_back({lo, hi}); }
         const double clear = 0.0068 + 0.0045 + 0.002;      // the gap each half keeps, its wall, and a little air

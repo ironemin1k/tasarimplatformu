@@ -1,0 +1,75 @@
+#! Doruk | 8
+# ---- body
+form 16
+f W 1.88 noseEdge 1
+curve shoulder -0.905,1.0502 -0.725,1.0777 -0.545,1.1002 0,1.158 0.6,1.175 1.6,1.18 2.4,1.2 3.3,1.205 4.455,1.2
+curve valley -0.905,-0.014 -0.585,-0.0049 1,0 6,0
+curve plan -0.565,0.03 -0.32,0.0205 0,0.01 0.8,0.006 2,0 3.9,0.006
+set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
+set cabin 4 wheel 7 mirror 4 tyre 3 arch_trim 2 paint_r 0.33 paint_g 0.35 paint_b 0.37 finish 1
+# ---- first design
+lamp serbest black cold clear 0.004 0.17 0.16 0.9
+lshape yumusaklik 0.0095
+lbezel steps
+lline -0.1617,-0.0638 0.147,-0.0682 0.1862,-0.0022 0.1686,0.066 -0.1686,0.0638
+lgroup projector low line 1 1 3 0 0.26 0.44 0 0.0255 0 0.013
+lgroup matrix high line 3 1 0 0 0.52 0.74 0 0.0103 0 0.013
+lgroup strip drl edge 1 1 0 0 0.24 0.80 0 0.0055 0 0.0125
+lgroup strip turn line 1 1 0 0 0.80 0.94 0 0.0039 0 0.013
+lampat 0.6391 0.69 0.3818 0.1662 2
+lampedge 0.004
+grille 0.46 0.3 0.88 horiz gloss 0.018 0.07 0.024 dark 0.08
+mouth 0.13 -0.62,-1 0.62,-1 1,0.05 0.84,1 -0.84,1 -1,0.05
+grillebay 0.62 0.15 0.945
+front 1 skid 0.62 2 0.010 0.007
+seam 0.985
+hole midm horiz satin trim 0.14 0.005 0.03 0.01 dark 0.05 -0.4087,0.45 0.4087,0.45 0.4496,0.56 -0.4496,0.56
+round sidem fog satin trim 0.007 dark 0.045 0.7152 0.516 0.045
+rear 1 skid 2 2 0.008 0.005
+hole midm none satin trim 0.1 0.005 0.022 0.0045 dark 0.02 -0.2861,0.51 0.2861,0.51 0.2861,0.6 -0.2861,0.6
+tail 0.8 0.1 0.3 1.0 0 0 tall
+unit red chrome 0,0,0.006 1,0,0.006 1,0.62,0.006 0,0.62,0.006
+block brake 0.16 0.84 0.06 0.26
+block light 0.16 0.84 0.32 0.56
+unit clear chrome 0,0.66,0.006 1,0.66,0.006 1,0.80,0.006 0,0.80,0.006
+block white 0.18 0.82 0.69 0.77
+unit red chrome 0,0.84,0.006 1,0.84,0.006 1,1,0.006 0,1,0.006
+block amber 0.16 0.84 0.87 0.97
+alt lamp
+lamp serbest black cold clear 0.004 0.17 0.16 0.9
+lshape yumusaklik 0.0095
+lbezel fine
+lline -0.196,-0.022 -0.0392,-0.0264 -0.0098,-0.0682 0.1764,-0.0682 0.2019,0.022 0.1862,0.0616 -0.1999,0.0506
+lgroup cell both line 4 1 0 0 0.08 0.74 0 0.0137 0 0.013
+lgroup strip drl edge 1 1 0 0 0.0 0.56 0 0.0047 0 0.0125
+lgroup strip turn line 1 1 0 0 0.78 0.94 0 0.0039 0 0.013
+lampat 0.6162 0.69 0.4276 0.1616 2
+lampedge 0.004
+alt grille
+grille 0.46 0.29 0.885 hex gloss 0.018 0.048 0.007 dark 0.08
+mouth 0.13 -0.96,-1 0.96,-1 1,-0.4 0.82,1 -0.82,1 -1,-0.4
+grillebay 0.62 0.15 0.945
+alt grille
+grille 0.46 0.3 0.88 horiz bright 0.018 0.08 0.03 bright 0.08
+mouth 0.13 -0.8,-1 0.8,-1 1,0.45 0.94,1 -0.94,1 -1,0.45
+grillebay 0.62 0.15 0.945
+alt front
+front 0 skid 0.44 2 0.012 0.008
+seam 0.985
+hole midm hex satin trim 0.16 0.005 0.028 0.0045 dark 0.055 -0.4496,0.4335 0.4496,0.4335 0.5109,0.5435 -0.5109,0.5435
+relief sidem 0.02 0.02 0.018 no 0 0 trim 0 0.613,0.45 1.0217,0.461 1.0217,0.736 0.6948,0.703
+hole sidem fog satin trim 0.3 0.006 0.022 0.0045 dark 0.045 0.6948,0.5105 0.7918,0.5215 0.8021,0.5875 0.705,0.5765
+alt tail
+tail 0.8 0.1 0.32 1.0 0 0 tall
+unit red tray 0,0.02,0.006 1,0,0.006 1,1,0.006 0,0.98,0.006
+loop light 0.008 0.20,0.10 0.80,0.10 0.80,0.90 0.20,0.90
+bar brake 0.008 0.50,0.20 0.50,0.62
+block amber 0.36 0.64 0.70 0.82
+# ---- what chance decides
+pick wheel 7 18 19 6
+pick rim_color 0 1 1
+pick interior 0 1
+pick arch_trim 2 1
+pick bright 0 1 2
+vary rear_overhang 0.015
+colours work

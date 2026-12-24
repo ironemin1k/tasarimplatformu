@@ -1,0 +1,69 @@
+#! Kervan | 9
+# ---- body
+form 13
+f noseEdge 0.95 W 1.92
+curve shoulder -0.905,0.9098 -0.725,0.9593 -0.545,0.9998 0,1.09 0.6,1.105 1.5,1.11 2.6,1.11 3.999,1.11
+curve valley -0.905,-0.014 -0.585,-0.0049 1,0 6,0
+curve plan -0.565,0.052 -0.32,0.0326 -0.1,0.018 0.4,0.004 1.2,0 2.6,0 3.4,0.012
+set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
+set cabin 4 wheel 3 mirror 5 paint_r 0.72 paint_g 0.73 paint_b 0.74 finish 1
+# ---- first design
+lamp serbest black cold clear 0.004 0.17 0.16 0.9
+lshape yumusaklik 0.0095
+lbezel steps
+lline -0.204,-0.0144 -0.1428,-0.0624 0.153,-0.0624 0.2142,0.0216 0.1918,0.066 -0.206,0.0432
+lgroup projector low line 2 1 0 0 0.20 0.56 -0.2 0.0235 0 0.013
+lgroup strip drl edge 1 1 0 0 0.53 0.985 0 0.0053 0 0.0125
+lgroup strip turn line 1 1 0 0 0.66 0.92 -0.3 0.0043 0 0.013
+lampat 0.6137 0.69 0.4426 0.2095 10
+lampedge 0.004
+grille 0.42 0.175 0.7 horiz bright 0.011 0.034 0.01 dark 0.07
+mouth 0.13 -0.96,-1 0.96,-1 1,-0.4 0.82,1 -0.82,1 -1,-0.4
+grillebay 0.62 0.15 0.945
+front 1 rubber 0.80 2 0.010 0.006
+seam 0.8
+hole midm horiz satin trim 0.18 0.005 0.024 0.008 dark 0.05 -0.4591,0.304 0.4591,0.304 0.48,0.421 -0.48,0.421
+round sidem fog satin trim 0.006 dark 0.045 0.7513 0.369 0.042
+rear 1 rubber 0.86 2 0.010 0.006
+hole sidem reflector gloss frame 0.4 0.002 0.022 0.0045 dark 0.018 0.6261,0.5 0.8348,0.506 0.8348,0.534 0.6261,0.526
+tail 0.8 0.1 0.4 1.02 0 0 tall
+unit red tray 0,0.02,0.006 1,0,0.006 1,1,0.006 0,0.98,0.006
+loop light 0.008 0.20,0.10 0.80,0.10 0.80,0.90 0.20,0.90
+bar brake 0.008 0.50,0.20 0.50,0.62
+block amber 0.36 0.64 0.70 0.82
+alt lamp
+lamp serbest black cold clear 0.004 0.17 0.16 0.9
+lshape yumusaklik 0.0095
+lbezel smooth
+lline -0.165,-0.0667 0.15,-0.0713 0.19,-0.0023 0.172,0.069 -0.172,0.0667
+lgroup projector low line 2 1 1 0 0.20 0.62 0 0.023 0 0.013
+lgroup strip drl edge 1 1 0 0 0.0 0.0 0 0.0042 0 0.0125
+lgroup strip turn line 1 1 0 0 0.72 0.92 0 0.0042 0 0.013
+lampat 0.6335 0.69 0.3931 0.2063 8
+lampedge 0.004
+alt grille
+grille 0.42 0.2 0.7 horiz bright 0.012 0.04 0.013 bright 0.07
+mouth 0.13 -0.8,-1 0.8,-1 1,0.45 0.94,1 -0.94,1 -1,0.45
+grillebay 0.62 0.15 0.945
+alt front
+front 0 thin 0 0 0.014 0.008
+seam 0.8
+hole midm horiz gloss frame 0.26 0.005 0.02 0.006 dark 0.06 -0.4904,0.2585 0.4904,0.2585 0.553,0.3625 -0.553,0.3625
+relief sidem 0.022 0.016 0.02 no 0 0 none 0 0.6261,0.239 1.0435,0.252 1.0435,0.629 0.7513,0.603
+hole sidem blades gloss frame 0.16 0.004 0.045 0.006 dark 0.05 0.6991,0.278 0.8087,0.2975 0.8348,0.5575 0.7774,0.5445
+alt tail
+tail 0.8 0.1 0.4 1.02 0 0 tall
+unit red chrome 0,0,0.006 1,0,0.006 1,0.62,0.006 0,0.62,0.006
+block brake 0.16 0.84 0.06 0.26
+block light 0.16 0.84 0.32 0.56
+unit clear chrome 0,0.66,0.006 1,0.66,0.006 1,0.80,0.006 0,0.80,0.006
+block white 0.18 0.82 0.69 0.77
+unit red chrome 0,0.84,0.006 1,0.84,0.006 1,1,0.006 0,1,0.006
+block amber 0.16 0.84 0.87 0.97
+# ---- what chance decides
+pick wheel 3 6 20
+pick rim_color 0 0 8
+pick interior 0 1 1
+pick window_trim 0 1
+vary rear_overhang 0.02
+colours modern
