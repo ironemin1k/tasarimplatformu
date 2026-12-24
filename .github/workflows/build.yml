@@ -6,16 +6,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -B build -A x64 -DCMAKE_CXX_FLAGS_RELEASE="/O2 /Ob2 /DNDEBUG /Zi" -DCMAKE_EXE_LINKER_FLAGS_RELEASE="/DEBUG /INCREMENTAL:NO"
-      - run: cmake --build build --config Release --target AracStudyosu seattest pagetest --parallel
-      - name: every page on its own, crash stacks
+      - run: cmake -B build -A x64
+      - run: cmake --build build --config Release --target pagetest --parallel
+      - name: dump
         shell: pwsh
         run: |
-          $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
-          foreach ($p in 0..25) {
-            $o = build/Release/pagetest.exe valtorre.vkit 2 0 $p $p 2>&1 | Select-Object -Last 6
-            $c = $LASTEXITCODE
-            if ($c -ne 0) { "=== page $p exit $c"; $o }
-            if ($c -lt 0) { & $cdb -g -G -lines -c ".lines -e; .ecxr; k 30; q" build/Release/pagetest.exe valtorre.vkit 2 0 $p $p 2>&1 | Select-Object -Last 45 }
-          }
+          $env:VG_DESIGN = "1"; $env:VG_END = "1"
+          build/Release/pagetest.exe valtorre.vkit 2 0 3 3 2>&1 | Select-Object -First 130
           exit 0

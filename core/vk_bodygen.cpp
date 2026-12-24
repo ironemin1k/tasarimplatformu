@@ -691,6 +691,10 @@ PanelSeams measureSeams(const Body& b, const HalfMesh& hm, const BayPatch& tail,
 
 EndGuide endGuide(const EndChart& ec) {
     EndGuide g; g.np = 41; g.nt = 33;
+    if (std::getenv("VG_END")) {
+        std::fprintf(stderr, "END %d z_end %.9g z_tip %.9g y_bot %.9g r_top %.9g r_bot %.9g rake %.9g bow %.9g face %.9g prow %.9g step %.9g chin %.9g t %.9g %.9g fit %.9g yl %.9g ye %.9g ytc %.9g slope %.9g phic %.9g S %.9g pk %.9g %.9g\n", ec.sgn, ec.z_end, ec.z_tip, ec.y_bot_c, ec.r_top, ec.r_bot, ec.rake, ec.bow, ec.face, ec.prow, ec.step, ec.chin, ec.t_step[0], ec.t_step[1], ec.fit, ec.yl_end, ec.ye_end, ec.y_top_c, ec.top_slope, ec.phi_c, ec.S_ref, ec.pk_d, ec.pk_h);
+        for (int i = 0; i <= 4; ++i) for (int j = 0; j <= 2; ++j) { const Vec3 p = ec.points(i / 4.0, j / 2.0); std::fprintf(stderr, "  p %d %d  %.9g %.9g %.9g\n", i, j, p.x, p.y, p.z); }
+    }
     vector<Vec3> P(size_t(g.np * g.nt));
     parallelTasks(g.nt, [&](int j) { for (int i = 0; i < g.np; ++i) P[size_t(j * g.np + i)] = ec.points(double(i) / (g.np - 1), double(j) / (g.nt - 1)); });
     for (int j = 0; j < g.nt; ++j) for (int i = 0; i < g.np; ++i) {
@@ -700,6 +704,8 @@ EndGuide endGuide(const EndChart& ec) {
         if (n.x < 0 && i <= g.np / 3) n = vmul(n, -1);
         g.P.push_back({float(p.x), float(p.y), float(p.z * ec.sgn)}); g.N.push_back({float(n.x), float(n.y), float(n.z * ec.sgn)});
     }
+    if (std::getenv("VG_END")) for (int j = 0; j < 33; j += 16) for (int i = 0; i < 41; i += 8) { auto& q = g.P[size_t(j * 41 + i)]; auto& r = g.N[size_t(j * 41 + i)]; std::fprintf(stderr, "  g %d %d  %.7g %.7g %.7g  n %.7g %.7g %.7g\n", i, j, q[0], q[1], q[2], r[0], r[1], r[2]); }
+    if (std::getenv("VG_END")) for (int i = 0; i <= 5; ++i) { float a[3], n[3]; g.at(i / 5.f, 0.5f, a, n); std::fprintf(stderr, "  at %d  %.7g %.7g %.7g  n %.7g %.7g %.7g\n", i, a[0], a[1], a[2], n[0], n[1], n[2]); }
     return g;
 }
 
