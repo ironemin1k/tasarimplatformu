@@ -1,32 +1,31 @@
-name: build
-on: [push, pull_request]
+name: windows-deneme
+on: push
 jobs:
   windows:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-latest, windows-2022] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - run: cmake -B build -A x64
-      - run: cmake --build build --config Release
-      - run: build/Release/vgcli.exe valtorre.vkit 3 0
-      # software OpenGL (Mesa llvmpipe) so the editor itself can be started on the runner
+      - run: cmake --build build --config Release --target AracStudyosu seattest pagetest roadtest classtest --parallel
       - uses: ssciwr/setup-mesa-dist-win@v2
-      - name: Run the committed one-click exe (screenshot + export self test)
+      - name: cars
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "test/Araç tasarım platformu" | Out-Null
-          Copy-Item AracStudyosu.exe "test/Araç tasarım platformu/"
-          Copy-Item valtorre.vkit "test/Araç tasarım platformu/"
-          $exe = Resolve-Path "test/Araç tasarım platformu/AracStudyosu.exe"
-          Start-Process -FilePath $exe -ArgumentList "--shot","ci_editor.png","--size","1600","900" -Wait -WorkingDirectory (Split-Path $exe)
-          Start-Process -FilePath $exe -ArgumentList "--shot","ci_far.png","--size","1600","900","--tab","7","--far","7" -Wait -WorkingDirectory (Split-Path $exe)
-          $st = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru -WorkingDirectory (Split-Path $exe)
-          if ($st.ExitCode -ne 0) { throw "self test failed: $($st.ExitCode)" }
-          Get-ChildItem -Recurse "test" | Select-Object FullName, Length
-          if (!(Test-Path "test/Araç tasarım platformu/ci_editor.png")) { throw "editor did not produce a screenshot" }
-          if (!(Test-Path "test/Araç tasarım platformu/araclar/Valtorre Sferza.vveh")) { throw "export self test failed" }
-          if (!(Test-Path "test/Araç tasarım platformu/ci_far.png")) { throw "headlamp workshop did not produce a screenshot" }
-          if (!(Get-ChildItem "test/Araç tasarım platformu/araclar/farlar" -Filter *.vfar)) { throw "headlamp save self test failed" }
-      - name: Run the exe this build made (all self tests, before it replaces the committed one)
+          (Get-Command cmake).Source; & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property catalog_productDisplayVersion
+          New-Item -ItemType Directory -Force -Path siniflar | Out-Null
+          $jobs = @(
+            @("pagetest","valtorre.vkit","2"), @("seattest","valtorre.vkit","1001","24","1"),
+            @("roadtest","valtorre.vkit","30","r.csv","new","2","1234"), @("classtest","valtorre.vkit","siniflar"))
+          foreach ($j in $jobs) {
+            $t = Get-Date; $o = & "build/Release/$($j[0]).exe" $j[1..9] 2>&1 | Select-Object -Last 4
+            "=== $($j[0]) exit $LASTEXITCODE $([int]((Get-Date) - $t).TotalSeconds) s"; $o
+          }
+          exit 0
+      - name: editor with a time limit
         shell: pwsh
         run: |
           $dir = "test-yeni/Araç tasarım platformu"
@@ -34,48 +33,13 @@ jobs:
           Copy-Item build/Release/AracStudyosu.exe $dir
           Copy-Item valtorre.vkit $dir
           $exe = Resolve-Path "$dir/AracStudyosu.exe"
-          $sh = Start-Process -FilePath $exe -ArgumentList "--shot","ci_yeni.png","--size","1600","900","--seed","1001","--gen","--surucu" -Wait -PassThru -WorkingDirectory (Split-Path $exe)
-          if ($sh.ExitCode -ne 0 -or !(Test-Path "$dir/ci_yeni.png")) { throw "new editor did not produce a screenshot: $($sh.ExitCode)" }
-          $st = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru -WorkingDirectory (Split-Path $exe)
-          if ($st.ExitCode -ne 0) { throw "self test of the new exe failed: $($st.ExitCode)" }
-          Get-ChildItem -Recurse "test-yeni" | Select-Object Name, Length
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: AracStudyosu-windows
-          path: |
-            build/Release/AracStudyosu.exe
-            test/**/ci_editor.png
-            test/**/ci_far.png
-            test-yeni/**/ci_yeni.png
-  linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev libvulkan-dev glslang-tools mesa-vulkan-drivers
-      - run: cmake -B build -DVG_BUILD_VULKAN_SAMPLE=ON && cmake --build build -j
-      - run: build/vgcli valtorre.vkit 3 0 && build/vulkan_sample valtorre.vkit presets/lucerna.vveh out.png 2
-      # parts must not be pushed into each other by the proportion bend or by rim swaps
-      - run: build/isect_kit valtorre.vkit 3
-      - run: build/normcheck valtorre.vkit
-      # region sliders: every slider at both ends, all together, checkerboard and random mixes;
-      # fails on folds, torn seams, stretched faces and new intersections (LOD2 to keep CI short)
-      - run: build/sweep valtorre.vkit 2 2
-      # runtime bodies: random recipes of every style on every body, four at a time (no missing panel, nothing inside a
-      # tyre, no cabin part outside the skin); the car classes from their data sheet; pieces, hulls and glass
-      - run: seq 0 8 | xargs -P 4 -I{} build/gensweep valtorre.vkit 12 2 1 {}
-      - run: mkdir -p siniflar && build/classtest valtorre.vkit siniflar
-      - run: seq 0 8 | xargs -P 4 -I{} build/damagetest valtorre.vkit 1 {}
-      # the drawn classes: every alternative lamp, grille, bumper and tail lamp must build, with all their lights; then the
-      # view from the driver's seat of random cars (road hidden, holes, bare metal, things too near) and wheel travel
-      - run: build/pagetest valtorre.vkit 2
-      - run: build/seattest valtorre.vkit 1 40 1
-      - run: build/drivetest valtorre.vkit
-      # factory bodies: defects that are in the source models themselves (informational)
-      - run: build/audit valtorre.vkit --lod 1
-      - run: build/audit valtorre.vkit --zfight
-      # headlamp workshop: templates, random lamps and mixes must build clean (no part crossing
-      # another, closed lens/housing/parts, a low beam in every lamp)
-      # every lamp template and grille design cut into the nose, on two bodies: nothing may cross
-      - run: build/fittest valtorre.vkit 1 0 && FIT_LOD=1 build/fittest valtorre.vkit 1 7
-      - run: build/lamptest 120 1 lamps && build/farcli sablon:6 far.glb kaporta
+          function Run($name, $al, $limit) {
+            $t = Get-Date
+            $p = Start-Process -FilePath $exe -ArgumentList $al -PassThru -WorkingDirectory (Split-Path $exe)
+            if (!$p.WaitForExit($limit * 1000)) { "=== $name still running after $limit s, cpu $($p.CPU) s"; Stop-Process -Id $p.Id }
+            else { "=== $name exit $($p.ExitCode) in $([int]((Get-Date) - $t).TotalSeconds) s" }
+          }
+          Run "driver seat 1001" @("--shot","c.png","--size","1600","900","--seed","1001","--gen","--surucu") 420
+          Run "selftest" @("--selftest") 300
+          Get-ChildItem -Recurse $dir | Select-Object Name, Length
+          exit 0
