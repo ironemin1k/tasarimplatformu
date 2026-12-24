@@ -1,28 +1,28 @@
 # Valtorre Araç Stüdyosu
 
-**Gövde → Yeni tasarım** bölümünde 26 sınıftan birini seçip **Rastgele araç üret** düğmesini kullanın. Aynı sınıf ve tohumla **Tekrar üret** aynı tarifi açar. **Parçalar** sekmesinden hasar önizlemesini, dörtlü sinyali ve geri vites lambasını açabilirsiniz.
+**Gövde → Yeni tasarım** bölümünde 26 tasarım kart olarak duruyor. Birine tıklayın ya da **Rastgele araç üret** düğmesine basın: her tasarım gövdesi, farı, ızgarası, tamponları, stopu ve kabiniyle bir bütün olarak çizildi; rastgelelik yalnızca birbirine uyan seçenekler, renkler ve küçük ölçü farkları arasında seçiyor. **Sürücü** düğmesi kamerayı sürücünün gözüne koyar, fareyle etrafa bakılır.
 
-[Güncel test raporu, önceki sürümle görsel karşılaştırma, 12 örnek araç ve Vulkan ölçümleri](docs/qa/README.md)
+![Art arda 24 rastgele araç, seçilmeden](docs/qa/cizilmis-araclar/rastgele-24-on.jpg)
 
-**Farlar:** rastgele araçlar ön farını dönemine ve gövdesine göre altın oranla tasarlanan bir fardan, stopunu 8 ailede 224 üretilen tasarımdan alıyor; farların içinde gerçek farlardaki gibi şekilli bir iç maske var. [Görseller ve ölçümler](docs/qa/far-cesitlilik/README.md)
+![Aynı araçların sürücü koltuğundan görünüşü](docs/qa/cizilmis-araclar/surucu-24.jpg)
 
-![Altı rastgele aracın ön farı](docs/qa/far-cesitlilik/on_farlar.png)
+[Bu sürümün görselleri, önce/sonra, ölçümler ve hâlâ eksik olanlar](docs/qa/cizilmis-araclar/README.md) · [Önceki sürümlerin raporu ve Vulkan ölçümleri](docs/qa/README.md)
 
-**Elle çizilen araçlar:** bir araç artık tablolardan seçilmek yerine bir sayfa metinle çizilebilir: gövde çizgileri, ızgara, tamponlar, far, stop, jant, arma ve üstüne takılan parçalar (ek far, kanat, panjur, bavul, ip...). `vg::readDrawing(metin, spec, &hata)` çizimi tarife ekler, `vg::assemble` ona göre kurar. Metinde yazmayan her şey tarifin sayılarından gelir. Komutların listesi [core/vk_drawing.cpp](core/vk_drawing.cpp) ve [core/vk_extras.cpp](core/vk_extras.cpp) başında. Çizim `.vveh` dosyasına kaydedilmez, oyun kendi metnini taşır.
+**Elle çizilen araçlar:** bir araç artık tablolardan seçilmek yerine bir sayfa metinle çizilebilir: gövde çizgileri, ızgara, tamponlar, far, stop, jant, arma ve üstüne takılan parçalar (ek far, kanat, panjur, bavul, ip...). `vg::readDrawing(metin, spec, &hata)` çizimi tarife ekler, `vg::assemble` ona göre kurar. Metinde yazmayan her şey tarifin sayılarından gelir. Komutların listesi [core/vk_drawing.cpp](core/vk_drawing.cpp) ve [core/vk_extras.cpp](core/vk_extras.cpp) başında. Stüdyoyla gelen 26 tasarım da böyle metinlerdir ([tools/cizimler](tools/cizimler), `python3 tools/cizim_gom.py` ile çekirdeğe girer); tarif onları numarasıyla taşır. Kendi yazdığınız çizim `.vveh` dosyasına kaydedilmez, oyun kendi metnini taşır.
 
-Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 100 bayt** olur (kendi çizdiği far varsa 100–250 bayt daha). Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 14,6 MB) kurar.
+Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 135 bayt** olur (kendi çizdiği far varsa 100–250 bayt daha). Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 14,6 MB) kurar.
 
-![Aynı üreticiden 24 araç sınıfı, ilk 12: hiper spor, kupe, sedan, GT, hatchback, muscle, pikap, minibüs...](docs/img/siniflar.png)
+![26 tasarım, ilk 13: Kasırga, Lodos, Karayel, Alaca, Kuzgun, Boran, Martı, Yağız, Doruk, Kervan, Sezgi, İnci, Şimşek](docs/img/siniflar.png)
 
-![Diğer 12: kama hiper spor, büyük GT, spor sedan, uzun burunlu klasik, klasik muscle, ralli sedanı, wagon, arazi...](docs/img/siniflar2.png)
+![Diğer 13: Poyraz, Meridyen, Zarif, Meltem, Kudret, Akıncı, Kırlangıç, Göçebe, Yayla, Dağcı, Yıldırım, Ada, Kardelen](docs/img/siniflar2.png)
 
-![İlk 12 sınıf önden](docs/img/siniflar_on.png)
+![İlk 13 tasarım önden](docs/img/siniflar_on.png)
 
-![Diğer 12 sınıf önden](docs/img/siniflar2_on.png)
+![Diğer 13 tasarım önden](docs/img/siniflar2_on.png)
 
-![İlk 12 sınıf arkadan](docs/img/siniflar_arka.png)
+![İlk 13 tasarım arkadan](docs/img/siniflar_arka.png)
 
-![Diğer 12 sınıf arkadan](docs/img/siniflar2_arka.png)
+![Diğer 13 tasarım arkadan](docs/img/siniflar2_arka.png)
 
 ![15 ön tampon: her biri saca preslenmiş kendi kıvrımları, cepleri ve hava kanallarıyla](docs/img/tamponlar.png)
 
@@ -94,7 +94,7 @@ Gövde artık hazır bir modeli bükerek değil, C++ üreticisiyle (`core/vk_bsu
 - **Aynı tarif, aynı araç:** Oyun arabayı değil tarifini taşır, bu yüzden üretim her çalıştırmada bit bit aynı sonucu verir. `tools/reptest` aynı tarifleri karışık sırada, aynı anda ve önbellekli / önbelleksiz kurup karşılaştırır.
 - **İki renk boya:** cam altı çizgisinin üstü ikinci renk.
 
-`tools/classtest.cpp` 24 araç sınıfını yalnızca dış ölçülerinden kurar ve sonucu ölçer: hepsinde sapma 1,5 cm ya da daha az. Ölçüler genel bilgiden yazıldı, üretici kataloğundan doğrulanmadı; hiçbir gerçek aracın geometrisi kullanılmadı. `classtest valtorre.vkit klasör` bu 24 tarifi `.vveh` olarak yazar, editörde açılır.
+`tools/classtest.cpp` 26 araç sınıfını yalnızca dış ölçülerinden kurar ve sonucu ölçer: hepsinde sapma 1,5 cm ya da daha az. Ölçüler genel bilgiden yazıldı, üretici kataloğundan doğrulanmadı; hiçbir gerçek aracın geometrisi kullanılmadı. `classtest valtorre.vkit klasör` bu 26 tarifi `.vveh` olarak yazar, editörde açılır.
 
 ## Sürüm 3: bölge bölge düzenleme
 
@@ -263,7 +263,7 @@ Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerek
 
 | | Boyut |
 |---|---|
-| `.vveh` araç tarifi | **yaklaşık 100 bayt** (kendi çizilmiş far varsa +100–250 bayt) |
+| `.vveh` araç tarifi | **yaklaşık 135 bayt** (kendi çizilmiş far varsa +100–250 bayt) |
 | `valtorre.vkit` ortak kütüphane | **14,6 MB** (9 gövde + 12 jant (12 jant daha kodda) + 30 modül, her biri 4 LOD, 17 far şablonu ve 26 ızgara kodda, oyunla bir kez gelir) |
 | `.vmesh` pişmiş araç (Lucerna, LOD0) | 2,2 MB (kütüphaneyi kullanmak istemeyen motorlar için) |
 
@@ -278,7 +278,7 @@ Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerek
 
 Bu tablo hazır gövde yolu içindir (`runtimeBody = false`). Tariften üretimde aynı bilgisayarda LOD0 0,46–0,6 sn, LOD2 0,18–0,25 sn. Süre, kütüphane belleğe açıldıktan sonra aracın kurulması (çözme, far ve ızgaranın sacta kesilmesi, bükme, boyama), fabrika hâlinde. Bölge sürgüleri kullanılınca alanın hesabı ve üçgen bölme eklenir. Kütüphanenin açılması bir kez, ~35 ms. LOD2'den itibaren iç mekân, LOD3'te alt takım düşer.
 
-550 araçlık bir garaj tarif olarak yaklaşık 50 KB tutar.
+550 araçlık bir garaj tarif olarak yaklaşık 75 KB tutar.
 
 ## Oyuna entegrasyon (Vulkan / C++)
 
@@ -386,8 +386,11 @@ build/sweep valtorre.vkit [rastgele ayar sayısı] [lod] [tohum] [--csv sonuc.cs
 build/audit valtorre.vkit [gövde#] [--lod n] [--csv sonuc.csv]
 build/fittest valtorre.vkit [rastgele far] [gövde#]        # FIT_LOD=1 ile LOD1
 build/gensweep valtorre.vkit [araç] [lod] [tohum] [gövde#]  # rastgele tarifler, bütün tarzlar
-build/classtest valtorre.vkit [tarif klasörü]              # ölçüsünden 24 araç sınıfı
+build/classtest valtorre.vkit [tarif klasörü]              # ölçüsünden 26 araç sınıfı
 build/poketest valtorre.vkit araç.vveh ...                 # sacın dışına taşan iç parçalar; --pick: görüntüdeki noktada hangi parça var
+build/pagetest valtorre.vkit [lod]                         # 26 tasarımın bütün seçenekleri kuruluyor mu, ışıkları tam mı
+build/seattest valtorre.vkit [ilk tohum] [araç] [lod]      # sürücü yerinden: kapanan yol, delik, çıplak sac, yakın parça
+build/toplu_cekim valtorre.vkit cikti_ 1 24 fr1            # yalnızca Linux: rastgele araçların toplu fotoğrafı
 build/damagetest valtorre.vkit [lod] [gövde#]              # parçalar, çarpışma gövdeleri, cam kırıkları
 ```
 
@@ -405,7 +408,7 @@ Kökteki `AracStudyosu.exe`, MSVC ile statik çalışma zamanıyla derlenmiş s�
 
 ## Kapsam ve önceki sürümlerde yapılan denemeler
 
-Aşağıdaki taramalar ve altı çekirdekli bilgisayardaki hız tablosu geçmiş sürümlere aittir. Güncel sonuçlar için [editör, hasar ve Vulkan raporuna](docs/qa/README.md) bakın. Yeni sürümde 26 tasarım profili var. Bunların 24'ü ölçü tablosuyla sınanıyor.
+Aşağıdaki taramalar ve altı çekirdekli bilgisayardaki hız tablosu geçmiş sürümlere aittir. Güncel sonuçlar için [editör, hasar ve Vulkan raporuna](docs/qa/README.md) bakın. Yeni sürümde 26 tasarım profili var. Hepsi ölçü tablosuyla sınanıyor.
 
 Hazır olanlar:
 - Prosedürel üretilen 9 gövde (sedan, fastback, GT, süper spor, hatchback, SUV, arazi), tek parça analitik yüzeyden; kapılar, kaput ve bagaj kapağı menteşe ekseniyle açılıyor, altında kapalı motor bölmesi ve bagaj havuzu var. Hatchback ve SUV'larda bagaj kapağı camla birlikte tampona kadar iner.
@@ -416,18 +419,18 @@ Hazır olanlar:
 - Far atölyesi stüdyonun içinde: gerçek ölçülü şablonlar, şekil sürgüleri, serbest çizim, iç parça grupları.
 
 Henüz AAA seviyesinde olmayanlar:
-- 24 araç sınıfı ölçüleri 1,5 cm içinde tutuyor (`classtest`) ve her sınıfın kendi ön ve arka yüzü var. Bunlar sınıf, belirli bir markanın kopyası değil; ölçüler bir kaynaktan doğrulanmadı.
-- 24 sınıf dört detay seviyesinde parçalanma testinden hatasız geçiyor (`damagetest valtorre.vkit 0 araç.vveh`); far, ızgara ve tamponlar 9 gövdede 2511 araçta (LOD1) 0 takılmayan, 0 kesişen (`fittest`).
+- 26 araç sınıfı ölçüleri 1,5 cm içinde tutuyor (`classtest`) ve her sınıfın kendi ön ve arka yüzü var. Bunlar sınıf, belirli bir markanın kopyası değil; ölçüler bir kaynaktan doğrulanmadı.
+- 26 sınıf dört detay seviyesinde parçalanma testinden hatasız geçiyor (`damagetest valtorre.vkit 0 araç.vveh`); far, ızgara ve tamponlar 9 gövdede 2511 araçta (LOD1) 0 takılmayan, 0 kesişen (`fittest`).
 - Ön ve arka tamponlar ile ön çamurluklar ayrı parça: parçalanmada kopuyor, altından çarpışma traversi, radyatör ve motor bölmesi görünüyor. Rüzgârlıklar araca göre üretiliyor (`core/vk_spoiler.*`).
 - Hız (6 çekirdek, `--bench 60`; premium kupe, minibüs, hiper spor, köşeli arazi, klasik muscle, köşeli wagon): sürüklerken 58–60 kare/sn; değişiklik ekrana ortalama 0,05–0,06 sn sonra geliyor; sürgü bırakılınca tam detay 1,3–2,4 sn sonra (önceki sürümde 0,8–1,25 sn idi, preslenmiş sac ve yeni kabinler yavaşlattı; hedef 0,15 sn, **tutmadı**). Bilgisayar başka işle meşgulken bu süreler iki katına çıkabiliyor. GPU kare süresi 1,3–1,5 ms. 24 sınıfta LOD0 0,59–1,34 milyon, LOD1 284–606 bin, LOD2 127–284 bin, LOD3 52–88 bin üçgen.
-- 9 kabin düzeni birbirinden belirgin ayrı, ama koltuk iskeleti ve kapı döşemesinin ana hatları ortak. Minibüsün bagaj kapağının içi gövde renginde.
-- **Arka yüzler** ön yüzler kadar ayrışmıyor: bagaj kapağı ve arka çamurluk yüzeyi birçok sınıfta sade ve birbirine yakın; ayıran stop, tampon ve egzoz. Bir sonraki en görünür eksik bu.
+- 9 kabin düzeni birbirinden belirgin ayrı, ama koltuk iskeleti ve kapı döşemesinin ana hatları ortak.
+- Gövde yüzeyleri ortak bir dil taşıyor: yan yüzeyler birbirine yakın, elektrikli tasarımların önü sade, klasik stoplar basit. Elle modellenmiş bir yarış oyunu aracının ayrıntısına ulaşmıyor. [Tam liste](docs/qa/cizilmis-araclar/README.md#hâlâ-eksik-olan)
 - Yan yüzey kıvrımları gövdenin kendi hattını izler, ama serbest çizilemez. Yakın planda bazı köşelerde yansıma hafifçe kırılıyor.
 - Kir ve çıkartma yok. Lastik yanağında yazı yok. Kütüphane bağlantı başına itkiyle kopma kararını ve cam durumunu yönetir. Sac deformasyonu ve ayrılan parçaların hareketi oyun motoruna aittir.
 - Modern far şablonlarının ölçüleri tahmini. Stop, tampon, ayna ve rüzgârlıklar hazır tasarımlardan araca göre üretiliyor; far gibi serbest çizilemiyor.
 - Çok uçta birleşen iki kıvrımda (ör. Corteo'da arka cam dibi) yakın planda tek tek iğne üçgenler var (gövde başına birkaç tane, çoğu 1 mm'den dar).
 - Editör ve Vulkan örneği farklı ışıklandırma kullanıyor. Oyunun kendi sahnesinde görünüm ayrıca doğrulanmalı.
-- Windows exe'si GitHub CI'da yazılımsal OpenGL ile açılıp kaydetme/fotoğraf testinden geçiyor; gerçek ekran kartında bu bilgisayarda denendi.
+- Windows exe'si GitHub CI'da yazılımsal OpenGL ile açılıp kaydetme/fotoğraf testinden geçiyor; çizilmiş tasarımların sürümü gerçek ekran kartında denenmedi.
 
 ## Lisanslar
 

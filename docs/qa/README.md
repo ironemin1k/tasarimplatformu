@@ -1,8 +1,10 @@
 # Araç Stüdyosu doğrulama raporu
 
+[Son sürüm: 26 çizilmiş tasarım, art arda 24 rastgele araç, sürücü görüşü, farlar ve ölçümler](cizilmis-araclar/README.md)
+
 [Ön ve arka farlarda çeşitlilik ve gerçekçilik: tasarlanan farlar, iç maske, 224 üretilen stop ve ölçümleri](far-cesitlilik/README.md)
 
-## Gövde işçiliği: arka yüz, kanat ağzı, iz genişliği (son sürüm)
+## Gövde işçiliği: arka yüz, kanat ağzı, iz genişliği (önceki sürüm)
 
 Bu sürüm çizilmiş kalıpların arka yüzüne, kanat ağzına ve iz genişliğine dokunur. Aşağıdaki ölçümler aynı makinede, bir önceki sürümle (8780e3a) yan yana alındı.
 
@@ -36,16 +38,16 @@ Gerçek araç taraması bulunamadı. TUM'un DrivAer verisi yalnız istekle veril
 
 | Kalıp | Ölçü kaynağı | Ön iz: önce → sonra (gerçek) | Arka iz: önce → sonra (gerçek) |
 |---|---|---|---|
-| Kama spor | Lamborghini Huracán | 1,532 → 1,602 (1,668) | 1,547 → 1,563 (1,620) |
-| Spor sedan | Alfa Romeo Giulia | 1,513 → 1,549 (1,550) | 1,527 → 1,547 (1,589) |
-| Uzun burun klasik | Jaguar E-Type | 1,361 → 1,270 (1,270) | 1,398 → 1,270 (1,270) |
-| İtalyan GT | Maserati GranTurismo | 1,528 → 1,583 (1,585) | 1,544 → 1,560 (1,560) |
-| Klasik muscle | Dodge Charger 1969 | 1,650 → 1,516 (1,516) | 1,642 → 1,504 (1,504) |
-| Hafif coupé | Mazda RX-7 | 1,417 → 1,459 (1,460) | 1,438 → 1,456 (1,460) |
-| Köşeli wagon | Volvo 240 | 1,463 → 1,430 (1,430) | 1,466 → 1,360 (1,360) |
+| Kama spor | ortadan motorlu V10 spor | 1,532 → 1,602 (1,668) | 1,547 → 1,563 (1,620) |
+| Spor sedan | orta sınıf spor sedan | 1,513 → 1,549 (1,550) | 1,527 → 1,547 (1,589) |
+| Uzun burun klasik | 1960'lar uzun burunlu kupe | 1,361 → 1,270 (1,270) | 1,398 → 1,270 (1,270) |
+| İtalyan GT | dört kişilik GT | 1,528 → 1,583 (1,585) | 1,544 → 1,560 (1,560) |
+| Klasik muscle | 1969 model büyük kupe | 1,650 → 1,516 (1,516) | 1,642 → 1,504 (1,504) |
+| Hafif coupé | hafif spor kupe | 1,417 → 1,459 (1,460) | 1,438 → 1,456 (1,460) |
+| Köşeli wagon | 1980'ler station | 1,463 → 1,430 (1,430) | 1,466 → 1,360 (1,360) |
 | Modern spor | Chevrolet Corvette C7 | 1,482 → 1,544 (1,600) | 1,508 → 1,526 (1,565) |
 
-Ölçüler metre. Kaynaklar: cars-data.com (Giulia, Corvette C7, Volvo 240), auto-data.net (Huracán, GranTurismo, RX-7, E-Type), ultimatespecs.com (Charger 1969). Kama ve modern sporda gerçek ize ulaşılamadı, çünkü daha geniş iz çamurluğu 5 cm'den fazla şişirmek demekti. Büyük GT, ralli sedan ve arazi kalıplarında iz verisi kullanılmadı. Kalıplar kurgusal Valtorre çizgisini korur; gerçek markaların biçimi kopyalanmadı, yalnızca iz genişliği alındı.
+Ölçüler metre. Kaynaklar: cars-data.com (Giulia, Corvette C7, 1980'ler station), auto-data.net (Huracán, GranTurismo, RX-7, E-Type), ultimatespecs.com (Charger 1969). Kama ve modern sporda gerçek ize ulaşılamadı, çünkü daha geniş iz çamurluğu 5 cm'den fazla şişirmek demekti. Büyük GT, ralli sedan ve arazi kalıplarında iz verisi kullanılmadı. Kalıplar kurgusal Valtorre çizgisini korur; gerçek markaların biçimi kopyalanmadı, yalnızca iz genişliği alındı.
 
 ![12 kıyas sınıfı, önden: üst üç sıra önce, alt üç sıra sonra](on-once-sonra.jpg)
 

@@ -48,10 +48,15 @@ jobs:
       # fails on folds, torn seams, stretched faces and new intersections (LOD2 to keep CI short)
       - run: build/sweep valtorre.vkit 2 2
       # runtime bodies: random recipes of every style on every body, four at a time (no missing panel, nothing inside a
-      # tyre, no cabin part outside the skin); the twelve car classes from their data sheet; pieces, hulls and glass
+      # tyre, no cabin part outside the skin); the car classes from their data sheet; pieces, hulls and glass
       - run: seq 0 8 | xargs -P 4 -I{} build/gensweep valtorre.vkit 12 2 1 {}
       - run: mkdir -p siniflar && build/classtest valtorre.vkit siniflar
       - run: seq 0 8 | xargs -P 4 -I{} build/damagetest valtorre.vkit 1 {}
+      # the drawn classes: every alternative lamp, grille, bumper and tail lamp must build, with all their lights; then the
+      # view from the driver's seat of random cars (road hidden, holes, bare metal, things too near) and wheel travel
+      - run: build/pagetest valtorre.vkit 2
+      - run: build/seattest valtorre.vkit 1 40 1
+      - run: build/drivetest valtorre.vkit
       # factory bodies: defects that are in the source models themselves (informational)
       - run: build/audit valtorre.vkit --lod 1
       - run: build/audit valtorre.vkit --zfight
