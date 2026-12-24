@@ -13,7 +13,7 @@ struct Camera {
 };
 
 struct RenderSettings {
-    int env = 0;            // 0 studio, 1 outdoor (Toscana afternoon), 2 night street
+    int env = 0;            // 0 studio, 1 outdoor (Toscana afternoon), 2 night street, 3 mountain road in the morning
     bool lightsOn = false;
     bool brake = false;
     bool reverse = false;

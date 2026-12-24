@@ -1,7 +1,7 @@
 // written by tools/cizim_gom.py from tools/cizimler/*.txt - change the pages there
 {"Kasırga", 0, R"~(form 22
 f gap 0.029 rimf 0.8 rimr 0.8 rf 0.345 rr 0.362 noseEdge 0.9 noseBow 0.17 noseTop 0.026 tailTop 0.02
-curve shoulder -1.06,0.5102 -0.88,0.5815 -0.7,0.6393 -0.42,0.7634 -0.3,0.7825 -0.02,0.8296 0.3,0.8086 0.4,0.8014 0.95,0.7662 1.6,0.8049 2.25,0.9098 2.37,0.9163 2.67,0.934 3.1,0.8976 3.528,0.8428
+curve shoulder -1.06,0.5081 -0.88,0.5784 -0.7,0.6353 -0.42,0.7579 -0.3,0.7763 -0.02,0.8227 0.3,0.8024 0.4,0.7957 0.95,0.7629 1.6,0.8035 2.25,0.9095 2.37,0.9163 2.67,0.934 3.1,0.8976 3.528,0.8428
 curve valley -1.06,0.012 -0.74,0.0042 -0.5,0.08 0,0.115 0.45,0.05 1.4,0 2.6,0.07 3.2,0.03 3.528,0.006
 curve plan -0.72,0.06 -0.32,0.037 0,0.032 0.5,0.05 1.2,0.07 1.8,0.03 2.65,0 3.2,0.05
 set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 0 side_depth -0.5 skirt 1 arch_trim 1 plate 0 rim_color 0
@@ -14,7 +14,7 @@ lgroup projector low line 1 1 1 0 0.24 0.44 0 0.0259 0 0.013
 lgroup matrix high line 3 1 1 0 0.52 0.80 0 0.0096 0 0.013
 lgroup strip drl edge 1 1 0 0 0.02 0.52 0 0.0048 0 0.0125
 lgroup strip turn edge 1 1 0 0 0.60 0.90 0 0.0038 0 0.0125
-lampat 0.6469 0.4402 0.4063 0.222 17
+lampat 0.6469 0.4381 0.4063 0.222 17
 lampedge 0.004
 grille none
 front 0 split 0.12 2 0.012 0.007
@@ -43,7 +43,7 @@ lline -0.1995,-0.0247 0.1615,-0.0361 0.2033,0 0.1843,0.0361 -0.2033,0.0256
 lgroup matrix low line 5 1 0 0 0.10 0.72 -0.15 0.0104 0 0.013
 lgroup strip drl edge 1 1 0 0 0.54 0.985 0 0.0042 0 0.0125
 lgroup strip turn line 1 1 0 0 0.80 0.95 0 0.0034 0 0.013
-lampat 0.6385 0.4402 0.4229 0.1892 16
+lampat 0.6385 0.4381 0.4229 0.1892 16
 lampedge 0.004
 alt lamp
 lamp serbest black cold clear 0.004 0.17 0.16 0.9
@@ -53,7 +53,7 @@ lline -0.171,-0.018 -0.045,-0.0414 0.1485,-0.0504 0.1854,-0.0072 0.1674,0.0468 -
 lgroup cell low line 3 1 0 0 0.10 0.70 -0.1 0.0149 0 0.013
 lgroup strip drl edge 1 1 0 0 0.40 0.985 0 0.0045 0 0.0125
 lgroup strip turn line 1 1 0 0 0.74 0.93 -0.2 0.0038 0 0.013
-lampat 0.6598 0.4402 0.3804 0.1806 16
+lampat 0.6598 0.4381 0.3804 0.1806 16
 lampedge 0.004
 alt front
 front 0 split 0.14 2 0.012 0.007
@@ -2105,7 +2105,7 @@ vary rear_overhang 0.02
 vary crease 0.2
 colours sport)~"},
 {"Ada", 24, R"~(form 15
-f rimf 0.74 rimr 0.74 rf 0.372 rr 0.372 L 4.42 W 1.815 H 1.575 WB 2.66 FOH 0.865 cowl 0.24 hdr 1.02 rhdr 3.02 blb 3.4 noseTop 0.032 noseFace 0.7 noseBow 0.095 noseEdge 0.95
+f gap 0.045 rimf 0.74 rimr 0.74 rf 0.372 rr 0.372 L 4.42 W 1.815 H 1.575 WB 2.66 FOH 0.865 cowl 0.24 hdr 1.02 rhdr 3.02 blb 3.4 noseTop 0.032 noseFace 0.7 noseBow 0.095 noseEdge 0.95
 curve shoulder -0.865,0.925 -0.65,0.96 -0.45,0.995 -0.2,1.03 0.25,1.058 0.9,1.066 1.65,1.08 2.3,1.108 2.85,1.112 3.555,1.104
 curve valley -0.87,-0.022 -0.5,-0.008 -0.1,0 6,0
 curve plan -0.54,0.046 -0.32,0.0293 0,0.015 0.6,0.014 1.4,0.012 2.2,0.005 2.78,0 3.3,0.022

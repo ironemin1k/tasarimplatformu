@@ -1572,11 +1572,19 @@ static void lining(const CabinPlan& p, Msh& m) {
             if (dot(n, w) <= 0.1 * len(n) * len(w)) for (size_t k : v) bad[k] = 1, any = true;
         }
         if (!any) break;
-        for (size_t i = 0; i < vs.size(); ++i) if (bad[i]) Q[i] = it ? h.P[vs[i]] + (Q[i] - h.P[vs[i]]) * 0.8 : Q0[i];
+        if (it == 0) { for (size_t i = 0; i < vs.size(); ++i) if (bad[i]) Q[i] = Q0[i]; continue; }
+        // the directions in which the points were set off are evened out among neighbours: a fan that crossed itself opens. Only then
+        // closer to the sheet, and never so close that the sheet's own turned edges come through the panel
+        sum.assign(vs.size(), V{0, 0, 0});
+        for (auto& tq : tr) for (int k = 0; k < 3; ++k) { const size_t a = size_t(id[size_t(tq[size_t(k)])]), c = size_t(id[size_t(tq[size_t((k + 1) % 3)])]); sum[a] = sum[a] + (Q[c] - h.P[vs[c]]); sum[c] = sum[c] + (Q[a] - h.P[vs[a]]); }
+        for (size_t i = 0; i < vs.size(); ++i) if (bad[i]) {
+            const V own = Q[i] - h.P[vs[i]]; const double l = len(own); const V dir = unit(own * (1 / std::max(1e-6, l)) + unit(sum[i]));
+            Q[i] = h.P[vs[i]] + dir * std::max(0.0085, l * 0.94);
+        }
     }
     for (size_t i = 0; i < vs.size(); ++i) if (h.P[vs[i]].x < 1e-6) Q[i].x = 0;
     // One material meets the next along a clean line: the triangles are cut there. Handed out whole they left teeth.
-    std::vector<V> at; for (size_t i : vs) at.push_back(h.P[i]);      // the point on the sheet
+    std::vector<V> at, way; for (size_t i : vs) at.push_back(h.P[i]), way.push_back(h.N[i] * -1.0);      // the point on the sheet
     for (auto& tq : tr) for (int& q : tq) q = id[size_t(q)];
     auto cut = [&](auto value, auto wanted) {
         std::vector<double> f(at.size()); for (size_t i = 0; i < f.size(); ++i) { f[i] = value(i); if (std::fabs(f[i]) < 0.0012) f[i] = 0; }
@@ -1587,7 +1595,7 @@ static void lining(const CabinPlan& p, Msh& m) {
             if (isNew) {
                 const double t = f[size_t(a)] / (f[size_t(a)] - f[size_t(b)]);
                 V q = Q[size_t(a)] + (Q[size_t(b)] - Q[size_t(a)]) * t, s = at[size_t(a)] + (at[size_t(b)] - at[size_t(a)]) * t;
-                Q.push_back(q); at.push_back(s);
+                const V w = unit(way[size_t(a)] + (way[size_t(b)] - way[size_t(a)]) * t); Q.push_back(q); at.push_back(s); way.push_back(w);
             }
             return it->second;
         };
@@ -1630,7 +1638,11 @@ static void lining(const CabinPlan& p, Msh& m) {
         auto foot = [&](int i) { auto [it, isNew] = back.insert({i, 0}); if (isNew) { it->second = r.v(Q[size_t(i)]); const V t = in[i]; const double l = len(t); r.v(at[size_t(i)] + (Q[size_t(i)] - at[size_t(i)]) * 0.04 + t * (l > 1e-9 ? 0.0025 / l : 0)); } return it->second; };
         std::vector<std::array<int, 2>> rims; for (auto& [e, n] : side) if (n == 1) rims.push_back({e.first, e.second}); else if (n == 2) rims.push_back({e.second, e.first});
         for (auto& e : rims) { const int a = e[0], b = e[1]; if (at[size_t(a)].x < 1e-6 && at[size_t(b)].x < 1e-6) continue; const int i = foot(a), k = foot(b); r.tri(i, k, k + 1, T.rubber); r.tri(i, k + 1, i + 1, T.rubber); }
-        m.shade(100); r.shade(60); m.add(r); return;
+        std::map<std::array<double, 3>, V> facing; for (size_t i = 0; i < way.size(); ++i) facing[{Q[i].x, Q[i].y, Q[i].z}] = way[i];
+        m.shade(100);
+        // a wrinkle no wider than a fingernail may stay at a corner, but it has to be lit like the cloth round it: a facet that faced the sky shone white
+        for (size_t i = 0; i < m.P.size(); ++i) { const auto it = facing.find({m.P[i].x, m.P[i].y, m.P[i].z}); if (it != facing.end() && dot(m.N[i], it->second) < 0.5) m.N[i] = it->second; }
+        r.shade(60); m.add(r); return;
     }
     m.shade(70);   // smooth all over; only an edge that turns right back keeps its two sides apart
 }

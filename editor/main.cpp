@@ -1251,6 +1251,7 @@ int main(int argc, char** argv) {
     float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f; float cliTarget[3] = {0, -1, 0};
     int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f; bool shotLampFit = false;
     int shotLampFinish = -1, shotLampTint = -1;
+    A.rs.env = 3;            // the car is met out on the road; the studio is one press away
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--shot" && i + 1 < argc) shotPath = argv[++i];
