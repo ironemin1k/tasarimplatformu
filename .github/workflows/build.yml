@@ -26,7 +26,7 @@ jobs:
           if ($st.ExitCode -ne 0) { throw "self test failed: $($st.ExitCode)" }
           Get-ChildItem -Recurse "test" | Select-Object FullName, Length
           if (!(Test-Path "test/Araç tasarım platformu/ci_editor.png")) { throw "editor did not produce a screenshot" }
-          if (!(Test-Path "test/Araç tasarım platformu/araclar/Valtorre Sferza.vveh")) { throw "export self test failed" }
+          foreach ($kind in "*.vveh","*.vmesh","*.glb") { if (!(Get-ChildItem "test/Araç tasarım platformu/araclar" -Filter $kind)) { throw "export self test failed: no $kind" } }
           if (!(Test-Path "test/Araç tasarım platformu/ci_far.png")) { throw "headlamp workshop did not produce a screenshot" }
           if (!(Get-ChildItem "test/Araç tasarım platformu/araclar/farlar" -Filter *.vfar)) { throw "headlamp save self test failed" }
       - name: Run the exe this build made (all self tests, before it replaces the committed one)
