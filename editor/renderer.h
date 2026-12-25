@@ -13,7 +13,7 @@ struct Camera {
 };
 
 struct RenderSettings {
-    int env = 0;            // 0 studio, 1 outdoor (Toscana afternoon), 2 night street, 3 mountain road in the morning
+    int env = 0;            // 0 studio, 1 outdoor (Toscana afternoon), 2 night street, 3 mountain road in the morning, 4 scanned road (with its .vkit; else 3)
     bool lightsOn = false;
     bool brake = false;
     bool reverse = false;
@@ -68,6 +68,7 @@ private:
     vg::WheelInstance wheels_[4];
     std::vector<vg::Material> mats_;
     float bmin_[3] = {-1, 0, -2}, bmax_[3] = {1, 1.4f, 2};
+    float cabMin_[3] = {-0.7f, 0.9f, -1}, cabMax_[3] = {0.7f, 1.3f, 1};      // box of the windows
     unsigned progPBR_ = 0, progMirror_ = 0, progGround_ = 0, progShadow_ = 0, progContact_ = 0, progAO_ = 0, progAOBlur_ = 0, progEnvBake_ = 0,
              progPrefilter_ = 0, progSky_ = 0, progResolve_ = 0, progBright_ = 0, progBlur_ = 0, progPost_ = 0, progOut_ = 0;
     unsigned envCube_ = 0, envSpec_ = 0, brdfLUT_ = 0, quadVAO_ = 0, groundVAO_ = 0, groundVBO_ = 0;
@@ -85,6 +86,8 @@ private:
     enum Pass { P_DEPTH, P_OPAQUE, P_OPTICS, P_GLASS };   // P_DEPTH: opaque parts, depth only
     void ensureTargets(int w, int h);
     void bakeEnv(int env);
+    unsigned panoTex_ = 0; bool panoGone_ = false; float pano_[4] = {}, roadSun_[3] = {0, 1, 0}, roadLight_[3] = {}, roadSky_[3] = {}, roadLit_[3] = {};      // the scanned road
+    void loadRoad(); void roadUniforms(unsigned prog, const float* eye);
     void drawFrame(int w, int h, const Camera& cam, const RenderSettings& rs, int frame);
     void drawParts(unsigned prog, Pass pass, const RenderSettings& rs);
     void partMatrix(const GPUPart& p, const RenderSettings& rs, float* m) const;

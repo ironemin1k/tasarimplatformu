@@ -7,6 +7,9 @@ Every scan becomes two pictures that repeat without a seam:
   A  R, G: tangent space normal (y up)   B: roughness as a factor (its rough end = 1)
   B  dyed materials: R: tone (sqrt(brightness / mean / 2))   G: occlusion, 1024 at most;   wood: RGB: colour factor, coded the same way
 The material's own colour stays with the car: the scan only says where it is lighter, darker, rougher.
+One more record carries the studio's road (a Poly Haven panorama, CC0): wood = 2, size = its width, metres = height of the camera,
+A = the panorama without its sun, colour c = sqrt(x / (x + 1)), B = 12 f32: direction to the sun, light of the sun, light of the sky on flat
+ground, share of u where +z lies, 1 if u grows towards +x, 0. A game that brings its own surroundings can leave it out: --yolsuz
 Section at the end of the file: { str name, u8 wood, u16 size, f32 metres, u32 bytes A, A.jpg, u32 bytes B, B.jpg } * count, then
 "DOKU" u32 count, u32 offset of the section. Readers that do not know it never look there.
 Needs numpy and Pillow.
@@ -28,6 +31,9 @@ SCANS = [("leather_red_02",        2048, 0, 0.10),    # full grain leather: seat
          ("dirty_carpet",          1024, 0, 0.08),    # loop pile floor mats
          ("natural_walnut_veneer", 2048, 1, 0),       # figured walnut
          ("smoked_walnut_veneer",  1024, 1, 0)]       # straight walnut
+
+
+ROAD = ("derelict_airfield_01", 1.6, 0.5, 1)    # height of the camera, turn, mirrored: the runway lies along z and the sun stands before the car, on the side the first view shows
 
 
 def fetch(url, out):
@@ -67,8 +73,8 @@ def smooth(a, share):     # repeats at the edges
     return np.real(np.fft.ifft2(np.fft.fft2(a, axes=(0, 1)) * g[..., None], axes=(0, 1)))
 
 
-def jpg(a, q):
-    o = io.BytesIO(); Image.fromarray((a * 255 + 0.5).clip(0, 255).astype(np.uint8), "RGB").save(o, "JPEG", quality=q, subsampling=0, optimize=True, keep_rgb=True); return o.getvalue()
+def jpg(a, q, sub=0):     # sub: a photograph, colour stored coarser than light; else three independent channels
+    o = io.BytesIO(); Image.fromarray((a * 255 + 0.5).clip(0, 255).astype(np.uint8), "RGB").save(o, "JPEG", quality=q, subsampling=sub, optimize=True, keep_rgb=not sub); return o.getvalue()
 
 
 def prepare(name, size, wood, share, folder):
@@ -91,12 +97,48 @@ def prepare(name, size, wood, share, folder):
     return struct.pack("<B", len(t)) + t + struct.pack("<BHf", wood, size, metres) + struct.pack("<I", len(A)) + A + struct.pack("<I", len(B)) + B
 
 
+def hdr(path):
+    b = open(path, "rb").read(); i = b.index(b"\n\n") + 2; j = b.index(b"\n", i); t = b[i:j].split(); h, w = int(t[1]), int(t[3]); i = j + 1
+    d = np.frombuffer(b, np.uint8); out = np.empty((h, w, 4), np.uint8)
+    for y in range(h):
+        i += 4
+        for c in range(4):
+            x = 0
+            while x < w:
+                n = int(d[i]); i += 1
+                if n > 128: n -= 128; out[y, x:x + n, c] = d[i]; i += 1
+                else: out[y, x:x + n, c] = d[i:i + n]; i += n
+                x += n
+    return out[..., :3].astype(np.float32) * np.ldexp(np.float32(1), out[..., 3:].astype(np.int32) - 136)
+
+
+def road(folder):
+    name, height, turn, flip = ROAD; j = f"{folder}/meta/{name}.json"; o = f"{folder}/raw/{name}_8k.hdr"
+    if not os.path.exists(j): fetch("https://api.polyhaven.com/files/" + name, j)
+    f = json.load(open(j))["hdri"]["8k"]["hdr"]
+    if not (os.path.exists(o) and hashlib.md5(open(o, "rb").read()).hexdigest() == f["md5"]): fetch(f["url"], o)
+    a = hdr(o); h, w = a.shape[:2]
+    th, az = (np.arange(h) + 0.5) / h * np.pi, ((np.arange(w) + 0.5) / w - turn) * 2 * np.pi * (1 if flip else -1)
+    dw = (np.sin(th) * (np.pi / h) * (2 * np.pi / w)).astype(np.float32)[:, None]
+    y, x = np.unravel_index(a.sum(-1).argmax(), (h, w)); sun = np.array([np.sin(th[y]) * np.sin(az[x]), np.cos(th[y]), np.sin(th[y]) * np.cos(az[x])])
+    c = (np.sin(th)[:, None] * (np.sin(az) * sun[0] + np.cos(az) * sun[2])[None] + np.cos(th)[:, None] * sun[1]).astype(np.float32)
+    disc, ring = c > np.cos(np.radians(3.0)), (c > np.cos(np.radians(3.4))) & (c <= np.cos(np.radians(3.0)))
+    glow = a[ring].mean(0); light = ((a[disc] - glow) * np.broadcast_to(dw, (h, w))[disc][:, None]).sum(0)
+    a[disc] = glow; sky = (a[:h // 2] * (dw[:h // 2] * np.cos(th[:h // 2])[:, None])[..., None]).sum((0, 1))
+    A = jpg(np.sqrt(np.clip(a, 0, 14) / (np.clip(a, 0, 14) + 1)), 88, 2); B = np.array([*sun, *light, *sky, turn, flip, 0], "<f4").tobytes()
+    print(f"{name:24s} {w}  {len(A) // 1024} KB  sun {np.degrees(np.arcsin(sun[1])):.1f} deg up, {np.degrees(np.arctan2(sun[0], sun[2])):.0f} round, {light.round(2)}  sky {sky.round(2)}", flush=True)
+    t = ("road:" + name).encode()
+    return struct.pack("<B", len(t)) + t + struct.pack("<BHf", 2, w, height) + struct.pack("<I", len(A)) + A + struct.pack("<I", len(B)) + B
+
+
 def main():
-    kit = sys.argv[1]; folder = sys.argv[2] if len(sys.argv) > 2 else "dokular_ham"
+    away = "--yolsuz" in sys.argv; args = [a for a in sys.argv[1:] if a != "--yolsuz"]
+    kit = args[0]; folder = args[1] if len(args) > 1 else "dokular_ham"
     d = open(kit, "rb").read()
     if d[-12:-8] == b"DOKU": d = d[:struct.unpack("<I", d[-4:])[0]]
-    with concurrent.futures.ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool: out = b"".join(pool.map(prepare, *zip(*SCANS), [folder] * len(SCANS)))
-    open(kit, "wb").write(d + out + b"DOKU" + struct.pack("<II", len(SCANS), len(d)))
+    with concurrent.futures.ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+        last = None if away else pool.submit(road, folder); out = b"".join(pool.map(prepare, *zip(*SCANS), [folder] * len(SCANS))) + (last.result() if last else b"")
+    open(kit, "wb").write(d + out + b"DOKU" + struct.pack("<II", len(SCANS) + (not away), len(d)))
     print(f"{kit}: {len(d)} + {len(out) + 12} bytes")
 
 

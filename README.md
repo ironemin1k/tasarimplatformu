@@ -182,7 +182,7 @@ Sütun, ön cam ve kapı üstü birleşimlerinde görülen tırtıkların iki ne
 | **Tümü** | Bütün ayarlar |
 | **Far** | Far atölyesi: gerçek ölçülü şablonlar, şekil ve serbest çizim, iç parçalar (aşağıda) |
 
-Alt çubuk: Stüdyo / Açık hava / Gece / Dağ yolu ışığı, farlar, fren lambası, kapı-kaput-bagaj açma, döndürme, kamera açıları, 1920×1080 fotoğraf. Fare: araca tek tık bölge seçer, sol tuşla sürükle döndür, sağ tuş yükseklik, tekerlek yakınlaştır, çift tık sıfırla. Sürgü oynarken önizleme LOD2'de, bırakınca LOD0'da kurulur. `Ctrl+Z` / `Ctrl+Y` geri al / yinele, `Ctrl+S` kaydet.
+Alt çubuk: Stüdyo / Açık hava / Gece / Yol ışığı (Yol: taranmış gerçek bir pist ve onun ışığı), farlar, fren lambası, kapı-kaput-bagaj açma, döndürme, kamera açıları, 1920×1080 fotoğraf. Fare: araca tek tık bölge seçer, sol tuşla sürükle döndür, sağ tuş yükseklik, tekerlek yakınlaştır, çift tık sıfırla. Sürgü oynarken önizleme LOD2'de, bırakınca LOD0'da kurulur. `Ctrl+Z` / `Ctrl+Y` geri al / yinele, `Ctrl+S` kaydet.
 
 ## Far atölyesi (oyunun içinde, Blender'sız)
 
@@ -258,7 +258,7 @@ Eski Blender sürümü (`moduller_ornek/far_atolyesi/`) duruyor ama artık gerek
 | | Boyut |
 |---|---|
 | `.vveh` araç tarifi | **yaklaşık 135 bayt** (kendi çizilmiş far varsa +100–250 bayt) |
-| `valtorre.vkit` ortak kütüphane | **14,6 MB** (9 gövde + 12 jant (12 jant daha kodda) + 30 modül, her biri 4 LOD, 17 far şablonu ve 26 ızgara kodda, oyunla bir kez gelir) |
+| `valtorre.vkit` ortak kütüphane | **45,0 MB**, oyunla bir kez gelir: 14,9 MB geometri (9 gövde + 12 jant (12 jant daha kodda) + 30 modül, her biri 4 LOD; 17 far şablonu ve 26 ızgara kodda), 25,8 MB taranmış kabin malzemesi, 4,3 MB stüdyonun yolu (oyunda gerekmez) |
 | `.vmesh` pişmiş araç (Lucerna, LOD0) | 2,2 MB (kütüphaneyi kullanmak istemeyen motorlar için) |
 
 | Gövde | LOD0 | LOD1 | LOD2 | LOD3 |
@@ -332,7 +332,21 @@ vg::refinePanels(car, 0.03f);            // sac panelleri en uzun kenar 3 cm ola
 
 ### İnce yüzey dokuları (`core/vk_detail.h`)
 
-Deri, süet tavan, halı, torpido, lastik yanağı ve sırtı, delikli fren diski için hesaplanan normal + pürüzlülük + örtülme dokuları (512×512, dikişsiz). `vg::applyDetailUVs(car)` doku koordinatlarını yazar, `vg::detailTexture(vg::detailKind(malzeme))` pikselleri verir. `.glb` çıktısında gömülüdür, editör önizlemesi aynılarını kullanır.
+`vg::applyDetailUVs(car)` doku koordinatlarını yazar, `vg::detailTexture(vg::detailKind(malzeme))` pikselleri verir. Kit yüklendikten sonra çağrılmalı. `.glb` çıktısında gömülüdür, editör önizlemesi aynılarını kullanır.
+
+- **Taramadan gelenler** (1024 ya da 2048 piksel, dikişsiz): üç ayrı deri, süet, örgü tavan, kumaş, iki halı, iki ceviz kaplama. Torpido kabuğu ve sert plastik ayrı bir plastik taraması değil, deri taramalarının daha küçük ölçülüsü.
+- **Hesaplananlar** (512 piksel): lastik yanağı ve sırtı, delikli fren diski, karbon.
+
+Her doku iki resim: `px` normal, pürüzlülük ve örtülme; taranmış olanlarda ayrıca `tone` (`toneSize` 0 değilse). `tone`, malzemenin kendi renginin nerede açılıp koyulaştığını söyler: `renk = malzeme.rengi * 2 * c * c`. Böylece tek deri taraması her renkte kullanılıyor. `slope2` uzaktan görünmeyen kabartmanın pürüzlülüğe eklenecek payı.
+
+Taramalar `valtorre.vkit` dosyasının son bölümünde duruyor; eski okuyucular o bölümü görmez. `tools/kitbuild.cpp` ile yeni bir kit yapıldıktan sonra yeniden eklenir:
+
+```
+python3 tools/doku_hazirla.py valtorre.vkit [indirme klasörü]            # taramalar + stüdyonun yolu
+python3 tools/doku_hazirla.py valtorre.vkit [indirme klasörü] --yolsuz   # oyun için: yol olmadan, 4,3 MB küçük
+```
+
+Kaynak: Poly Haven, CC0 (atıf ve izin gerekmez, ticari kullanım serbest): leather_red_02, leather_white, fabric_leather_02, scuba_suede, cotton_jersey, poly_wool_herringbone, caban, dirty_carpet, natural_walnut_veneer, smoked_walnut_veneer; yol: derelict_airfield_01.
 
 `sample/vulkan_sample.cpp` tek tarifi veya aynı sahnede 12 ayrı sınıfı çalıştırır. Geometriyi GPU belleğine bir kez aktarır. Kamera turunda komut kaydından Vulkan işinin bitimine kadar geçen süreyi ölçer ve son görünümü PNG olarak yazar. Kare sayısından sonraki parametre ışık bayraklarının toplamını kabul eder. Örneğin 24 gündüz ve arka konum ışıklarını açar.
 

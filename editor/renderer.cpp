@@ -271,7 +271,27 @@ vec3 roadScene(vec3 o, vec3 d) {
     }
     return col;
 }
-vec3 envColor(vec3 d) { return uEnv == 3 ? roadScene(kRoomC, d) : uEnv == 1 ? envOutdoor(d) : (uEnv == 2 ? envNight(d) : envStudio(d)); }
+// A scanned road (Poly Haven, CC0): a panorama laid on the ground and on a dome round it, so that it moves as it should when the
+// camera does, and the paint mirrors the very trees that stand behind the car. Its own sun is taken out: the sun of the scene shines instead.
+uniform sampler2D uPano;
+uniform vec4 uPanoAt;            // height of the camera that saw it, radius of the dome, turn, width in texels (negative: mirrored)
+uniform vec3 uSkyPart, uSunPart; // what sky and sun give to the light on open ground
+float panoLod(vec3 D) { return max(0.0, log2(max(length(dFdx(D)), length(dFdy(D))) * abs(uPanoAt.w) / 6.2831853)); }
+vec3 panoLook(vec3 D, float lod) {
+    vec2 uv = vec2(uPanoAt.z + sign(-uPanoAt.w) * atan(D.x, D.z) / 6.2831853, acos(clamp(D.y, -1.0, 1.0)) / 3.14159265);
+    vec3 c = textureLod(uPano, uv, lod).rgb; c *= c; return c / (1.004 - c);
+}
+// where the ray meets the ground or the dome, seen from where the panorama was taken; hit.w: 1 on the ground
+vec3 panoDir(vec3 o, vec3 d, out vec4 hit) {
+    float R = uPanoAt.y; o.y = max(o.y, 0.0);
+    if (d.y < -1e-4) { vec3 p = o - d * (o.y / d.y); if (dot(p.xz, p.xz) < R * R) { hit = vec4(p, 1.0); return normalize(p - vec3(0.0, uPanoAt.x, 0.0)); } }
+    float b = dot(o, d); vec3 p = o + d * (sqrt(max(b * b - dot(o, o) + R * R, 0.0)) - b); hit = vec4(p, 0.0);
+    return normalize(p - vec3(0.0, uPanoAt.x, 0.0));
+}
+vec3 envColor(vec3 d) {
+    if (uEnv == 4) { vec4 h; return panoLook(panoDir(kRoomC, d, h), 2.0) * vec3(1.12, 1.0, 0.76); }      // the eye takes most of the sky's blue away
+    return uEnv == 3 ? roadScene(kRoomC, d) : uEnv == 1 ? envOutdoor(d) : (uEnv == 2 ? envNight(d) : envStudio(d));
+}
 )";
 
 const char* kQuadVS = R"(#version 330 core
@@ -376,6 +396,8 @@ vec3 beamAt(vec2 p) {   // head lamps on the road ahead, tail lamps behind
 vec3 floorLight(vec2 p, vec3 up, float sun) {
     return uFloorBase * (up * openAt(p) * poolAt(p) + uSunCol * uSunDir.y * sun / 3.14159 + beamAt(p));
 }
+// the scanned ground holds its own light: the car only takes from it
+vec3 groundShade(vec2 p, float sun) { return uSkyPart * openAt(p) + uSunPart * sun; }
 )";
 
 const char* kPBRVS = R"(#version 330 core
@@ -450,6 +472,14 @@ float aoAt() {
 // environment seen from P along R; below the horizon it is the floor, dark under the car
 vec3 envAt(vec3 P, vec3 R, float rough) {
     vec3 D = R;
+    if (uEnv == 4) {     // a clear mirror looks into the panorama itself, a dull one into the blurred cube
+        vec4 h; D = panoDir(P, R, h); float dull = smoothstep(0.14, 0.30, rough), px = panoLod(D); vec3 c = vec3(0.0);
+        if (dull < 1.0) c = panoLook(D, max(px, log2(1.0 + rough * rough * abs(uPanoAt.w) * 0.20))) * vec3(1.05, 1.0, 0.90);
+        if (dull > 0.0) c = mix(c, textureLod(uSpec, D, rough * uMaxLod).rgb, dull);
+        float e = 0.015 + 0.5 * rough; vec2 g = h.w > 0.5 ? h.xz : P.xz + R.xz * min(max(P.y, 0.0) / max(-R.y, 0.03), 40.0);
+        if (R.y < e) c *= mix(vec3(1.0), groundShade(g, shadowAt(vec3(g.x, 0.0, g.y), 8.0, 1)), smoothstep(e, -e, R.y));
+        return c;
+    }
     if (uEnv == 0) {
         vec3 t = (mix(kRoomMin, kRoomMax, step(0.0, R)) - P) / (R + vec3(equal(R, vec3(0.0))) * 1e-5);
         D = normalize(mix(R, normalize(P + R * max(min(t.x, min(t.y, t.z)), 0.0) - kRoomC), 1.0 - 0.7 * rough));
@@ -463,6 +493,16 @@ vec3 envAt(vec3 P, vec3 R, float rough) {
         c = mix(c, floorLight(h, vUp, uSunSpec > 0.0 ? shadowAt(vec3(h.x, 0.0, h.y), 8.0, 1) : 1.0), smoothstep(e, -e, R.y));
     }
     return c;
+}
+// what a surface inside the car mirrors for somebody who sits there: the world only through the windows, else roof lining and trim
+uniform vec3 uCabMin, uCabMax;       // the windows' box: sill to roof, screen to screen
+vec3 cabinAt(vec3 P, vec3 R, float rough, vec3 fill) {
+    vec3 c = clamp(P, vec3(uCabMin.x, uCabMin.y - 0.8, uCabMin.z) + 0.02, uCabMax - 0.02), t = (mix(vec3(uCabMin.x, -9.0, uCabMin.z), uCabMax, step(0.0, R)) - c) / (R + vec3(equal(R, vec3(0.0))) * 1e-5);
+    float k = min(t.x, min(t.y, t.z)), w = 0.03 + 0.5 * rough; vec3 h = c + R * k;
+    float open = smoothstep(uCabMin.y - w, uCabMin.y + w, h.y) * smoothstep(uCabMax.y + 0.4 * w, uCabMax.y - 0.06 - w, h.y);
+    float a = abs(h.z - mix(uCabMin.z, uCabMax.z, 0.47)); open *= mix(1.0, smoothstep(0.02, 0.05 + w, a), step(k, t.x) * step(t.x, k));      // the pillar between the doors
+    vec3 trim = fill * mix(0.10, 0.45, smoothstep(-0.1, 0.5, R.y));
+    return open > 0.0 ? mix(trim, envAt(P, R, rough), open) : trim;
 }
 void main() {
     vec3 N = normalize(vN), Ng = N;
@@ -558,7 +598,8 @@ void main() {
     irr = mix(irr, 0.5 * irr + 0.42 * vUp + 0.12, 0.75 * uInside);      // light from all windows at once
     irr = mix(irr, floorLight(vP.xz + N.xz * 0.5, vUp, uSunSpec > 0.0 ? 0.5 : 1.0), 0.5 * clamp(0.6 - N.y, 0.0, 1.0));
     float so = clamp(pow(nv + ao, exp2(-10.0 * rough - 1.0)) - 1.0 + ao, 0.0, 1.0);
-    vec3 envB = envAt(vP, R, rough);
+    bool cabin = uMatKind == 2 && uInside > 0.5; vec3 fill = 0.42 * vUp + 0.12;
+    vec3 envB = cabin ? cabinAt(vP, R, rough, fill) : envAt(vP, R, rough);
     if (uFlake > 0.0) envB = mix(envB, textureLod(uSpec, normalize(R + N), 0.72 * uMaxLod).rgb, 0.35);   // flakes are not level: a second, wide lobe
     vec3 col = (1.0 - F) * kdiff * irr * ao + envB * (F * brdf.x + brdf.y * (uCC > 0.5 && uMetal < 0.1 ? 0.0 : 1.0)) * so;
     // ---- sun or key light
@@ -591,8 +632,8 @@ void main() {
         float ccr = clamp(uCCR, 0.02, 1.0); ccr = pow(min(ccr * ccr * ccr * ccr + wide, 1.0), 0.25);
         // what the coat reflects at this angle and lobe width is exactly what the base loses
         vec2 b2 = texture(uLUT, vec2(nv, ccr)).rg; float Fc = (0.05 * b2.x + b2.y) * uCC;
-        Fc *= 1.0 - (uEnv == 3 ? 0.18 : 0.42) * smoothstep(0.10, 0.55, Fc);      // as through a polariser: a bonnet seen flat keeps its colour under a bright sky
-        vec3 cs = envAt(vP, R, ccr) * Fc * clamp(0.35 + ao, 0.0, 1.0);
+        Fc *= 1.0 - (uEnv == 4 ? 0.34 : uEnv == 3 ? 0.18 : 0.42) * smoothstep(0.10, 0.55, Fc);      // as through a polariser: a bonnet seen flat keeps its colour under a bright sky
+        vec3 cs = (cabin ? cabinAt(vP, R, ccr, fill) : envAt(vP, R, ccr)) * Fc * clamp(0.35 + ao, 0.0, 1.0);
         float ac = max(ccr * ccr, 0.0025);
         cs += uSunCol * uSunSpec * nl * sh * uCC * min(D_GGX(nh, ac) * (0.04 + 0.96 * fh) * 0.25 / max(max(nl, nv), 0.1), 80.0);
         col = col * (1.0 - Fc) * (1.0 - Fc) + cs;
@@ -712,7 +753,7 @@ void main() {
     // surface: polished concrete, stone slabs, damp asphalt. All detail fades before it gets smaller than a pixel.
     float fine = 1.0 - smoothstep(0.004, 0.03, px), n = fbm(p * 0.55), g = vnoise(p * 60.0) * fine + 0.5 * (1.0 - fine);
     float tone = 0.86 + 0.28 * n, gloss = 1.0; vec3 earth = vec3(1.0);
-    if (uEnv == 1 || uEnv == 3) {
+    if (uEnv == 1 || uEnv >= 3) {
         // asphalt: stones of about 8 mm in binder, worn paler where wheels run, one painted line for scale
         vec2 q = p / 0.008, c = floor(q); float md = 1.0, id = 0.0;
         float stone = 1.0 - smoothstep(0.004, 0.014, px);
@@ -739,14 +780,20 @@ void main() {
     } else gloss = 0.82 + 0.36 * n;
     float sun = shadowAt(vP, uShSpread, 24), open = openAt(p);
     vec3 col = floorLight(p, vUp, sun) * tone * earth;
+    if (uEnv == 4) {
+        vec4 h; vec3 D = panoDir(uCam, dir, h);
+        col = panoLook(D, panoLod(D)) * (h.w > 0.5 ? groundShade(p, sun) : vec3(1.0)) + uFloorBase * beamAt(p);
+        col *= mix(1.0, clamp(tone / 0.86, 0.5, 1.6), 0.70 * (1.0 - smoothstep(5.0, 7.0, abs(p.x))));     // the stones the panorama is too coarse for
+    }
     float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0) * (1.0 - 0.6 * uFloorRough);
     // reflected surroundings, then the car on top of them
     float lod = (uEnv == 0 ? 0.40 : uFloorRough) * uMaxLod; vec3 D = R;   // the softboxes only as a soft sheen
     if (uEnv == 0) { vec3 t = (mix(kRoomMin, kRoomMax, step(0.0, R)) - vP) / (R + vec3(equal(R, vec3(0.0))) * 1e-5); D = normalize(vP + R * max(min(t.x, min(t.y, t.z)), 0.0) - kRoomC); }
-    vec3 env = textureLod(uSpec, D, lod).rgb * mix(0.4 + 0.6 * open, 1.0, 0.3) * (uEnv == 0 ? 0.40 * poolAt(p * 0.8) : 1.0);
+    vec3 env = uEnv == 4 ? vec3(0.0) : textureLod(uSpec, D, lod).rgb * mix(0.4 + 0.6 * open, 1.0, 0.3) * (uEnv == 0 ? 0.40 * poolAt(p * 0.8) : 1.0);
     if (uMirror > 0.0) {
         vec4 m = mirrored(gl_FragCoord.xy / uRes, 0.25 * uRes.y / max(length(uCam - vP), 0.1) * 1.8);
-        if (uEnv == 3) m.rgb /= 1.0 + 0.8 * dot(m.rgb, vec3(0.3, 0.6, 0.1));      // dry road: the sun's glint in the paint must not lie on it as a bright spot
+        if (uEnv == 4) { col *= 1.0 - m.a * F * gloss; m.rgb *= 0.6; }
+        if (uEnv >= 3) m.rgb /= 1.0 + 0.8 * dot(m.rgb, vec3(0.3, 0.6, 0.1));      // dry road: the sun's glint in the paint must not lie on it as a bright spot
         env = env * (1.0 - m.a) + m.rgb;
     }
     col += env * F * gloss * uMirror;
@@ -761,6 +808,7 @@ void main() {
     }
     // far away the floor is the backdrop: no edge, no band
     if (uEnv == 0) col = mix(col, studioBackdrop(vec3(dir.x, 0.0, dir.z), uView), smoothstep(2.5, 12.0, d));
+    else if (uEnv == 4) ;
     else if (uEnv == 3) col = p.x < kWallX || p.x > kRailX + 0.6 ? roadScene(uCam, dir) : haze(col, length(uCam - vP));
     else col = mix(col, textureLod(uSpec, normalize(vec3(dir.x, -0.02, dir.z)), 1.0).rgb, uEnv == 1 ? smoothstep(12.0, 160.0, d) : smoothstep(10.0, 60.0, d));
     frag = vec4(min(col, vec3(64.0)), 1.0);
@@ -773,7 +821,11 @@ uniform vec3 uRayX, uRayY, uRayZ, uView, uEye; uniform samplerCube uSpec; unifor
 void main() {
     vec2 p = vUV * 2.0 - 1.0; vec3 d = normalize(uRayX * p.x + uRayY * p.y + uRayZ), c = vec3(0.0);
     if (uEnv == 0) c = studioBackdrop(d, uView);
-    else if (uEnv == 3) {   // drawn from where the camera stands, a touch out of focus
+    else if (uEnv == 4) {     // a touch out of focus, as behind a car in a photograph
+        vec3 T = normalize(cross(d, vec3(0, 1, 0))), B = cross(T, d); vec4 h; float lod = panoLod(panoDir(uEye, d, h));
+        int n = uFrame == 0 ? 1 : 2;
+        for (int i = 0; i < n; ++i) { float a = float(i + uFrame * 2) * 2.399963, r = sqrt(fract(float(i + uFrame * 2) * 0.618034)) * 0.0011; c += panoLook(panoDir(uEye, d + r * (cos(a) * T + sin(a) * B), h), lod) / float(n); }
+    } else if (uEnv == 3) {   // drawn from where the camera stands, a touch out of focus
         vec3 T = normalize(cross(d, vec3(0, 1, 0))), B = cross(T, d);
         int n = uFrame == 0 ? 1 : 2;      // one look while the view moves
         for (int i = 0; i < n; ++i) { float a = float(i + uFrame * 2) * 2.399963, r = sqrt(fract(float(i + uFrame * 2) * 0.618034)) * 0.0030; c += roadScene(uEye, d + r * (cos(a) * T + sin(a) * B)) / float(n); }
@@ -861,7 +913,7 @@ unsigned program(const std::string& vs, const std::string& fs, std::string* err)
     glDeleteShader(v); glDeleteShader(f);
     // every sampler keeps one texture unit for good
     static const struct { const char* name; int unit; } units[] = {
-        {"uSpec", 0}, {"uLUT", 1}, {"uShadow", 2}, {"uDetail", 3}, {"uContact", 4}, {"uAO", 5}, {"uRefl", 6}, {"uReflH", 7}, {"uPaneTex", 8}, {"uTone", 9},
+        {"uSpec", 0}, {"uLUT", 1}, {"uShadow", 2}, {"uDetail", 3}, {"uContact", 4}, {"uAO", 5}, {"uRefl", 6}, {"uReflH", 7}, {"uPaneTex", 8}, {"uTone", 9}, {"uPano", 10},
         {"uTex", 0}, {"uBloom", 1}, {"uBloom2", 2}, {"uDepth", 0}, {"uHeight", 0}, {"uEnvMap", 0}};
     glUseProgram(p);
     for (auto& u : units) { int l = glGetUniformLocation(p, u.name); if (l >= 0) glUniform1i(l, u.unit); }
@@ -895,6 +947,7 @@ unsigned mkFbo(unsigned color, unsigned depth, unsigned color2 = 0, unsigned typ
     if (color) glDrawBuffers(color2 ? 2 : 1, db); else { glDrawBuffer(GL_NONE); glReadBuffer(GL_NONE); }
     return f;
 }
+const float kRoadSunUp = 2.0f, kRoadGain[3] = {1.02f, 1.f, 0.94f};     // the scanned road: a clearer sun than the hazy one of the panorama
 const int kEnvMips = 7, kContactW = 128, kContactH = 256;
 } // namespace
 
@@ -965,6 +1018,36 @@ bool Renderer::init(std::string* err) {
     return true;
 }
 
+void Renderer::loadRoad() {      // once, when somebody first goes there
+    if (panoTex_ || panoGone_) return;
+    vg::RoadScan r; GLint most = 0; glGetIntegerv(GL_MAX_TEXTURE_SIZE, &most);
+    if (!vg::roadScan(r)) { panoGone_ = true; return; }
+    int skip = 1; while (r.w / skip > most) skip *= 2;
+    if (skip > 1) {
+        const int w = r.w / skip, h = r.h / skip; std::vector<uint8_t> q(size_t(w) * size_t(h) * 3);
+        for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) for (int k = 0; k < 3; ++k) q[(size_t(y) * w + x) * 3 + k] = r.px[(size_t(y) * skip * r.w + size_t(x) * skip) * 3 + k];
+        r.px.swap(q); r.w = w; r.h = h;
+    }
+    glGenTextures(1, &panoTex_); tex(10, GL_TEXTURE_2D, panoTex_);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, r.w, r.h, 0, GL_RGB, GL_UNSIGNED_BYTE, r.px.data());
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    texParams(GL_TEXTURE_2D, GL_LINEAR_MIPMAP_LINEAR, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glGenerateMipmap(GL_TEXTURE_2D); glActiveTexture(GL_TEXTURE0);
+    pano_[0] = r.eye; pano_[1] = 10.f; pano_[2] = r.turn; pano_[3] = r.flip > 0.5f ? -float(r.w) : float(r.w);
+    for (int k = 0; k < 3; ++k) {
+        const float g = kRoadGain[k], up = kRoadSunUp * r.sunLight[k] * r.sun[1], all = up + r.skyLight[k];
+        roadSun_[k] = r.sun[k]; roadLight_[k] = g * kRoadSunUp * r.sunLight[k]; roadSky_[k] = r.skyLight[k] / all; roadLit_[k] = up / all;
+    }
+}
+void Renderer::roadUniforms(unsigned p, const float* eye) {
+    if (!panoTex_) return;
+    const float far2 = eye ? std::sqrt(eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]) + 2.5f : 0.f;
+    glUniform4f(U(p, "uPanoAt"), pano_[0], std::max(pano_[1], far2), pano_[2], pano_[3]);
+    glUniform3fv(U(p, "uSkyPart"), 1, roadSky_); glUniform3fv(U(p, "uSunPart"), 1, roadLit_);
+    tex(10, GL_TEXTURE_2D, panoTex_);
+}
+
 void Renderer::setEnv(int env) { if (env != envBaked_) { bakeEnv(env); still_ = 0; } }
 
 void Renderer::bakeEnv(int env) {
@@ -981,7 +1064,7 @@ void Renderer::bakeEnv(int env) {
         }
     };
     glUseProgram(progEnvBake_);
-    glUniform1i(U(progEnvBake_, "uEnv"), env);
+    glUniform1i(U(progEnvBake_, "uEnv"), env); roadUniforms(progEnvBake_, nullptr);
     faces(progEnvBake_, envCube_, 0);
     tex(0, GL_TEXTURE_CUBE_MAP, envCube_);
     glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
@@ -1043,6 +1126,20 @@ void Renderer::setVehicle(const VehicleMesh& m) {
     setMaterials(m.materials);
     findPanes(m);
     std::memcpy(bmin_, m.bmin, 12); std::memcpy(bmax_, m.bmax, 12);
+    // the box of the windows
+    float sill = 0, n = 0; for (int k = 0; k < 3; ++k) { cabMin_[k] = 1e9f; cabMax_[k] = -1e9f; }
+    for (auto& p : m.parts) for (auto& sm : p.submeshes) {
+        const std::string& name = m.materials[size_t(sm.material)].name; const bool side = name == "Glass_Side";
+        if (!side && name != "Glass_Windscreen" && name != "Glass_Privacy") continue;
+        float low = 1e9f;
+        for (uint32_t i = 0; i < sm.indexCount; ++i) {
+            const float* q = p.verts[p.indices[sm.firstIndex + i]].pos; low = std::min(low, q[1]);
+            for (int k = 0; k < 3; ++k) { cabMin_[k] = std::min(cabMin_[k], q[k]); cabMax_[k] = std::max(cabMax_[k], q[k]); }
+        }
+        if (side) { sill += low; n += 1; }
+    }
+    if (n > 0) cabMin_[1] = sill / n;
+    if (cabMin_[0] > cabMax_[0]) for (int k = 0; k < 3; ++k) { cabMin_[k] = k == 1 ? 0.6f * bmax_[1] : 0.8f * bmin_[k]; cabMax_[k] = 0.8f * bmax_[k]; }
 }
 // The glass of the mirrors: middle, normal and part of each, so that a seat can look into them.
 void Renderer::findPanes(const VehicleMesh& m) {
@@ -1247,8 +1344,10 @@ void Renderer::gpuTimer(bool begin) {
 // A picture is refined while nothing moves: every further frame is shaded with the camera shifted by
 // a fraction of a pixel and with other sample patterns, and averaged after tone mapping. That is
 // supersampling at no cost for the moving picture; after frames_ frames nothing is drawn any more.
-void Renderer::render(int w, int h, const Camera& cam, const RenderSettings& rs, unsigned targetFbo) {
+void Renderer::render(int w, int h, const Camera& cam, const RenderSettings& asked, unsigned targetFbo) {
     if (w <= 0 || h <= 0) return;
+    RenderSettings rs = asked;
+    if (rs.env == 4) { loadRoad(); if (!panoTex_) rs.env = 3; }      // a kit without the panorama: the drawn road
     setEnv(rs.env);
     ensureTargets(w, h);
     gpuTimer(true);
@@ -1271,12 +1370,14 @@ void Renderer::render(int w, int h, const Camera& cam, const RenderSettings& rs,
 void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& rs, int frame) {
     // ---- light of the three places
     struct Place { float dir[3], col[3], spec, spread, pool, floor[3], floorRough, mirror, exposure; };
-    static const Place places[4] = {
+    Place places[5] = {
         {{0.10f, 0.985f, 0.14f}, {0.35f, 0.345f, 0.335f}, 0.f, 60.f, 7.0f, {0.085f, 0.087f, 0.092f}, 0.16f, 1.0f, 1.26f},     // studio: the softboxes do the work
         {{0.5919f, 0.4520f, 0.6673f}, {5.4f, 4.65f, 3.7f}, 1.f, 4.f, 0.f, {0.125f, 0.121f, 0.115f}, 0.46f, 0.26f, 0.80f},      // Toscana, late afternoon
         {{-0.12f, 0.96f, 0.25f}, {0.55f, 0.62f, 0.75f}, 0.4f, 22.f, 7.0f, {0.035f, 0.035f, 0.038f}, 0.20f, 0.75f, 1.35f},     // night street
-        {{0.4060f, 0.5300f, 0.7446f}, {12.2f, 11.1f, 9.6f}, 1.f, 3.f, 0.f, {0.098f, 0.096f, 0.092f}, 0.55f, 0.14f, 0.68f}};      // mountain road, a clear morning
-    const Place& pl = places[rs.env >= 0 && rs.env < 4 ? rs.env : 0];
+        {{0.4060f, 0.5300f, 0.7446f}, {12.2f, 11.1f, 9.6f}, 1.f, 3.f, 0.f, {0.098f, 0.096f, 0.092f}, 0.55f, 0.14f, 0.68f},      // mountain road, a clear morning
+        {{0.5f, 0.3f, 0.8f}, {5.f, 4.5f, 3.6f}, 1.f, 3.f, 0.f, {0.088f, 0.086f, 0.086f}, 0.55f, 0.14f, 0.84f}};      // scanned road, late afternoon: the light comes with the scan
+    if (rs.env == 4) for (int k = 0; k < 3; ++k) { places[4].dir[k] = roadSun_[k]; places[4].col[k] = roadLight_[k]; }
+    const Place& pl = places[rs.env >= 0 && rs.env < 5 ? rs.env : 0];
     float expo = rs.exposure * pl.exposure;
     float sun[3] = {pl.dir[0], pl.dir[1], pl.dir[2]}; v3n(sun);
 
@@ -1288,7 +1389,7 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
     float up[3] = {0, 1, 0};
     // seen from a seat: the eye is under the roof, between the bumpers and the sides
     const bool seated = eye[1] > bmin_[1] + 0.75f && eye[1] < bmax_[1] - 0.035f && std::fabs(eye[0]) < 0.40f * (bmax_[0] - bmin_[0]) && eye[2] > bmin_[2] + 0.9f && eye[2] < bmax_[2] - 1.2f;
-    const float inside = seated ? 1.f : 0.f; if (seated) expo *= rs.env == 1 || rs.env == 3 ? 1.28f : 1.45f;
+    const float inside = seated ? 1.f : 0.f; if (seated) expo *= rs.env == 1 || rs.env >= 3 ? 1.28f : 1.45f;
     const float zn = 0.05f, zf = 800.f;
     M4 view = lookAt(eye, tgt, up);
     M4 proj = persp(cam.fov * 3.14159f / 180.f, float(w) / h, zn, zf);
@@ -1355,11 +1456,11 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
     // ---- shared by car, mirrored car and floor
     auto setup = [&](unsigned p, const float* from, const M4& through, float within) {
         glUseProgram(p);
-        glUniform1i(U(p, "uEnv"), rs.env); glUniform1i(U(p, "uFrame"), frame);
+        glUniform1i(U(p, "uEnv"), rs.env); glUniform1i(U(p, "uFrame"), frame); roadUniforms(p, from);
         glUniformMatrix4fv(U(p, "uVP"), 1, GL_FALSE, through.m); glUniformMatrix4fv(U(p, "uLightVP"), 1, GL_FALSE, lvp.m);
         glUniform3f(U(p, "uCam"), from[0], from[1], from[2]);
         glUniform3f(U(p, "uSunDir"), sun[0], sun[1], sun[2]); glUniform3f(U(p, "uSunCol"), pl.col[0], pl.col[1], pl.col[2]);
-        glUniform1f(U(p, "uInside"), within);
+        glUniform1f(U(p, "uInside"), within); glUniform3fv(U(p, "uCabMin"), 1, cabMin_); glUniform3fv(U(p, "uCabMax"), 1, cabMax_);
         glUniform1f(U(p, "uSunSpec"), pl.spec); glUniform1f(U(p, "uShSpread"), pl.spread); glUniform1f(U(p, "uMaxLod"), float(kEnvMips - 1));
         glUniform4f(U(p, "uCBox"), box[0], box[1], box[2], box[3]);
         glUniform3f(U(p, "uFloorBase"), pl.floor[0], pl.floor[1], pl.floor[2]); glUniform1f(U(p, "uPool"), pl.pool);
@@ -1395,7 +1496,7 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
             rz[i] = -vw.m[i * 4 + 2] + rx[i] * pr.m[8] + ry[i] * pr.m[9];
         }
         glUniform3fv(U(progSky_, "uRayX"), 1, rx); glUniform3fv(U(progSky_, "uRayY"), 1, ry); glUniform3fv(U(progSky_, "uRayZ"), 1, rz);
-        glUniform3f(U(progSky_, "uView"), look[0], 0.f, look[2]); glUniform3f(U(progSky_, "uEye"), from[0], from[1], from[2]); glUniform1i(U(progSky_, "uEnv"), rs.env); glUniform1i(U(progSky_, "uFrame"), frame);
+        glUniform3f(U(progSky_, "uView"), look[0], 0.f, look[2]); glUniform3f(U(progSky_, "uEye"), from[0], from[1], from[2]); glUniform1i(U(progSky_, "uEnv"), rs.env); glUniform1i(U(progSky_, "uFrame"), frame); roadUniforms(progSky_, from);
         tex(0, GL_TEXTURE_CUBE_MAP, envCube_);
         glBindVertexArray(quadVAO_); glDrawArrays(GL_TRIANGLES, 0, 3);
         glDepthFunc(GL_LESS);

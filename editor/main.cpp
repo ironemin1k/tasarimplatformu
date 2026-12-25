@@ -971,9 +971,9 @@ static void bottomBar(float W, float H) {
     ImGui::SetNextWindowPos(ImVec2(left + bw * 0.5f, H - 14 * A.ui), 0, ImVec2(0.5f, 1.0f));
     ImGui::SetNextWindowSize(ImVec2(0, 0));
     ImGui::Begin("##bottom", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
-    static const char* envs[] = {"Stüdyo", "Açık hava", "Gece", "Dağ yolu"};
-    int e = A.rs.env;
-    if (chips("env", envs, 4, &e)) A.rs.env = e;
+    static const char* envs[] = {"Stüdyo", "Açık hava", "Gece", "Yol"};      // the road is the scanned one; the drawn one stands in while the .vkit has none
+    int e = std::min(A.rs.env, 3);
+    if (chips("env", envs, 4, &e)) A.rs.env = e == 3 ? 4 : e;
     ImGui::SameLine(0, 18 * A.ui);
     auto toggle = [&](const char* n, bool* v) {
         ImGui::SameLine(0, 6 * A.ui);
@@ -1251,7 +1251,7 @@ int main(int argc, char** argv) {
     float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f; float cliTarget[3] = {0, -1, 0};
     int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f; bool shotLampFit = false;
     int shotLampFinish = -1, shotLampTint = -1;
-    A.rs.env = 3;            // the car is met out on the road; the studio is one press away
+    A.rs.env = 4;            // the car is met out on the road; the studio is one press away
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--shot" && i + 1 < argc) shotPath = argv[++i];

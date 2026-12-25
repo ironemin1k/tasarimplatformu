@@ -159,7 +159,7 @@ const Wear kWear[] = {
     {DK_KNIT,    "cotton_jersey",         0.264f, 1.40f, 1.50f, DK_CLOTH},
     {DK_WEAVE,   "poly_wool_herringbone", 0.230f, 1.10f, 1.20f, DK_CLOTH},
     {DK_BELT,    "poly_wool_herringbone", 0.120f, 1.00f, 0.60f, DK_NONE},
-    {DK_CARPET,  "caban",                 0.200f, 3.50f, 2.20f, DK_CARPET},
+    {DK_CARPET,  "caban",                 0.160f, 1.50f, 1.20f, DK_CARPET},
     {DK_LOOP,    "dirty_carpet",          0.170f, 1.30f, 0.70f, DK_CARPET},
     {DK_WALNUT,  "smoked_walnut_veneer",  0.700f, 2.00f, 1.60f, DK_NONE},
     {DK_BURL,    "natural_walnut_veneer", 0.560f, 0.30f, 1.60f, DK_NONE},
@@ -214,6 +214,14 @@ void loadDetailScans(const uint8_t* d, size_t n) {
     }
     std::lock_guard<std::mutex> l(gScanLock);
     if (gScans.empty()) gScans = std::move(L);      // every kit carries the same ones: textures already handed out stay valid
+}
+bool roadScan(RoadScan& r) {
+    std::shared_ptr<const Scan> s; { std::lock_guard<std::mutex> l(gScanLock); for (auto& q : gScans) if (q->name.rfind("road:", 0) == 0) s = q; }
+    float f[12]; if (!s || s->b.size() != sizeof f) return false;
+    int c = 0; uint8_t* p = stbi_load_from_memory(s->a.data(), int(s->a.size()), &r.w, &r.h, &c, 3); if (!p) return false;
+    r.px.assign(p, p + size_t(r.w) * size_t(r.h) * 3); stbi_image_free(p); r.eye = s->metres;
+    std::memcpy(f, s->b.data(), sizeof f); for (int k = 0; k < 3; ++k) { r.sun[k] = f[k]; r.sunLight[k] = f[3 + k]; r.skyLight[k] = f[6 + k]; } r.turn = f[9]; r.flip = f[10];
+    return true;
 }
 bool detailScanned(int kind) { const Wear* w = wear(kind); return w && scanOf(w->scan) != nullptr; }
 

@@ -26,6 +26,14 @@ int detailTurns(int kind);             // 0: a flat kind, laid on by the main di
 const DetailTexture& detailTexture(int kind);   // made on first use (20 ms computed, up to 150 ms scanned), thread safe
 void loadDetailScans(const uint8_t* vkit, size_t n);   // the scans at the end of a .vkit (tools/doku_hazirla.py); loadKit calls it
 bool detailScanned(int kind);
+// The studio's road: a scanned panorama that may travel with the materials (a game needs none of it). Decoded at every call, about a second.
+struct RoadScan {
+    int w = 0, h = 0; float eye = 1.6f;                // size, height of the camera that saw it
+    std::vector<uint8_t> px;                           // RGB8, light x coded c = sqrt(x / (x + 1)); the sun is taken out
+    float sun[3] = {}, sunLight[3] = {}, skyLight[3] = {};   // direction, light across it, light of the sky on flat ground
+    float turn = 0, flip = 0;                          // u = turn + (flip ? 1 : -1) * atan2(x, z) / 2 pi
+};
+bool roadScan(RoadScan& r);
 
 // Round kinds: v runs over the part's own section. out = inner radius, outer radius, x min, x max of the submesh.
 void detailSection(const Part& p, const Submesh& s, float out[4]);
