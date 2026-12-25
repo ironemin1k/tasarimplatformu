@@ -1624,10 +1624,11 @@ static void lining(const CabinPlan& p, Msh& m) {
             cut([&](size_t i) { return Q[i].y - D.y_belt_r - 0.06; }, [&](const Tri& q) { return mean(q).z < D.z_blb + 0.09; });
         }
     }
+    const double zKick = 0.5 * (p.door[0].z0 + p.door[0].z1);      // ahead of the front door: the sides of the footwell are carpeted like the board they meet
     for (auto& tq : tr) {
         const V c = mean(tq); const double ye = p.b.y_e(c.z);
         const bool foot = (c.z > p.zCowl - 0.20 && c.y < D.y_cowl + 0.05) || (!D.is_hatch && c.z < D.z_blb + 0.08 && c.y < D.y_belt_r + 0.06);   // dark around the feet of the screens
-        const int mt = c.y > ye - 0.012 ? (foot ? T.plastic : T.head) : c.y > p.yFloor + 0.16 ? T.leather2 : T.carpet;
+        const int mt = c.y > ye - 0.012 ? (foot ? T.plastic : T.head) : c.y > p.yFloor + 0.16 && c.z < zKick ? T.leather2 : T.carpet;
         m.tri(tq[0], tq[2], tq[1], mt);
     }
     if (p.f < 3) {   // the panel's rim turns back to the sheet in black rubber: between the two one saw a line of body paint
