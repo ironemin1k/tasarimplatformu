@@ -1,6 +1,6 @@
 # Valtorre Araç Stüdyosu
 
-**Gövde → Yeni tasarım** bölümünde 26 tasarım kart olarak duruyor. Birine tıklayın ya da **Rastgele araç üret** düğmesine basın: her tasarım gövdesi, farı, ızgarası, tamponları, stopu ve kabiniyle bir bütün olarak çizildi; rastgelelik yalnızca birbirine uyan seçenekler, renkler ve küçük ölçü farkları arasında seçiyor. **Sürücü** düğmesi kamerayı sürücünün gözüne koyar, fareyle etrafa bakılır.
+**Gövde → Yeni tasarım** bölümünde 26 tasarım kart olarak duruyor. Birine tıklayın ya da **Rastgele araç üret** düğmesine basın: her tasarım gövdesi, farı, ızgarası, tamponları, stopu ve kabiniyle bir bütün olarak çizildi; rastgelelik yalnızca birbirine uyan seçenekler, renkler ve küçük ölçü farkları arasında seçiyor. **Sürücü** düğmesi kamerayı sürücünün gözüne koyar, fareyle etrafa bakılır. Stüdyo araçla birlikte güneşli bir dağ yolunda açılıyor; stüdyo, açık hava ve gece ışığı alttaki düğmelerde.
 
 ![Art arda 24 rastgele araç, seçilmeden](docs/qa/cizilmis-araclar/rastgele-24-on.jpg)
 
@@ -12,21 +12,15 @@
 
 Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkla araç tasarlar; oyuna giden araç dosyası **yaklaşık 135 bayt** olur (kendi çizdiği far varsa 100–250 bayt daha). Oyun aracı yükleme anında, oyunla bir kez gelen ortak parça kütüphanesinden (`valtorre.vkit`, 14,6 MB) kurar.
 
-![26 tasarım, ilk 13: Kasırga, Lodos, Karayel, Alaca, Kuzgun, Boran, Martı, Yağız, Doruk, Kervan, Sezgi, İnci, Şimşek](docs/img/siniflar.png)
+![26 tasarım: Kasırga, Lodos, Karayel, Alaca, Kuzgun, Boran, Martı, Yağız, Doruk, Kervan, Sezgi, İnci, Şimşek, Poyraz, Meridyen, Zarif, Meltem, Kudret, Akıncı, Kırlangıç, Göçebe, Yayla, Dağcı, Yıldırım, Ada, Kardelen](docs/img/siniflar.jpg)
 
-![Diğer 13: Poyraz, Meridyen, Zarif, Meltem, Kudret, Akıncı, Kırlangıç, Göçebe, Yayla, Dağcı, Yıldırım, Ada, Kardelen](docs/img/siniflar2.png)
+![26 tasarım önden](docs/img/siniflar_on.jpg)
 
-![İlk 13 tasarım önden](docs/img/siniflar_on.png)
+![26 tasarım arkadan](docs/img/siniflar_arka.jpg)
 
-![Diğer 13 tasarım önden](docs/img/siniflar2_on.png)
-
-![İlk 13 tasarım arkadan](docs/img/siniflar_arka.png)
-
-![Diğer 13 tasarım arkadan](docs/img/siniflar2_arka.png)
+![13 yan yüzey biçimi, aynı gövdede](docs/img/yan_yuzeyler.jpg)
 
 ![15 ön tampon: her biri saca preslenmiş kendi kıvrımları, cepleri ve hava kanallarıyla](docs/img/tamponlar.png)
-
-![9 yan yüzey biçimi, aynı gövdede](docs/img/yan_yuzeyler.png)
 
 ![9 kabin düzeni: lüks, spor, sürücü odaklı, dik, klasik, hiper, panoramik, kokpit, arazi](docs/img/ic_mekanlar.png)
 
@@ -51,8 +45,6 @@ Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkl
 ![Yakın plan: far, ayna, ön cam, çamurluk (Solenne)](docs/img/yakin_plan.png)
 
 ## Hemen aç (Windows, tek tık)
-
-> Kökteki `AracStudyosu.exe` şu an bir önceki sürüm: 26 tasarım kartı ve Sürücü düğmesi onda yok. Yenisi [son derlemenin](https://github.com/ironemin1k/tasarimplatformu/actions) sayfasında, `AracStudyosu-windows` adıyla duruyor (GitHub girişi ister).
 
 1. GitHub'da **Code → Download ZIP** ile indir ve bir klasöre aç.
 2. **`AracStudyosu.exe`** dosyasına çift tıkla. `valtorre.vkit` aynı klasörde durmalı. Kurulum yok, DLL yok, internet gerekmez.
@@ -190,7 +182,7 @@ Sütun, ön cam ve kapı üstü birleşimlerinde görülen tırtıkların iki ne
 | **Tümü** | Bütün ayarlar |
 | **Far** | Far atölyesi: gerçek ölçülü şablonlar, şekil ve serbest çizim, iç parçalar (aşağıda) |
 
-Alt çubuk: Stüdyo / Açık hava / Gece ışığı, farlar, fren lambası, kapı-kaput-bagaj açma, döndürme, kamera açıları, 1920×1080 fotoğraf. Fare: araca tek tık bölge seçer, sol tuşla sürükle döndür, sağ tuş yükseklik, tekerlek yakınlaştır, çift tık sıfırla. Sürgü oynarken önizleme LOD2'de, bırakınca LOD0'da kurulur. `Ctrl+Z` / `Ctrl+Y` geri al / yinele, `Ctrl+S` kaydet.
+Alt çubuk: Stüdyo / Açık hava / Gece / Dağ yolu ışığı, farlar, fren lambası, kapı-kaput-bagaj açma, döndürme, kamera açıları, 1920×1080 fotoğraf. Fare: araca tek tık bölge seçer, sol tuşla sürükle döndür, sağ tuş yükseklik, tekerlek yakınlaştır, çift tık sıfırla. Sürgü oynarken önizleme LOD2'de, bırakınca LOD0'da kurulur. `Ctrl+Z` / `Ctrl+Y` geri al / yinele, `Ctrl+S` kaydet.
 
 ## Far atölyesi (oyunun içinde, Blender'sız)
 
@@ -406,7 +398,7 @@ cmake --build build --config Release
 cmake -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --build build-win
 ```
 
-Kökteki `AracStudyosu.exe`, MSVC ile statik çalışma zamanıyla derlenmiş sürümdür (yalnızca Windows'un kendi DLL'lerini kullanır). `.github/workflows/build.yml` her push'ta Windows (MSVC) ve Linux derlemesini yapar, exe'yi Türkçe karakterli bir klasörde yazılımsal OpenGL ile açar; Linux'ta kesişme, normal, far/ızgara takma (LOD0 ve LOD1), rastgele tarif, araç sınıfı, parçalanma ve tarama testlerini (her gövde için 71 ayar, LOD2) çalıştırır ve denetimin listesini yazdırır.
+Kökteki `AracStudyosu.exe`, bu koddan `cmake-mingw.cmake` ile statik derlenmiştir (yalnızca Windows'un kendi DLL'lerini kullanır). `.github/workflows/build.yml` her push'ta Windows (MSVC) ve Linux derlemesini yapar, exe'yi Türkçe karakterli bir klasörde yazılımsal OpenGL ile açar; Linux'ta kesişme, normal, far/ızgara takma (LOD0 ve LOD1), rastgele tarif, araç sınıfı, parçalanma ve tarama testlerini (her gövde için 71 ayar, LOD2) çalıştırır ve denetimin listesini yazdırır.
 
 ## Kapsam ve önceki sürümlerde yapılan denemeler
 
@@ -426,9 +418,9 @@ Henüz AAA seviyesinde olmayanlar:
 - Ön ve arka tamponlar ile ön çamurluklar ayrı parça: parçalanmada kopuyor, altından çarpışma traversi, radyatör ve motor bölmesi görünüyor. Rüzgârlıklar araca göre üretiliyor (`core/vk_spoiler.*`).
 - Hız (6 çekirdek, `--bench 60`; premium kupe, minibüs, hiper spor, köşeli arazi, klasik muscle, köşeli wagon): sürüklerken 58–60 kare/sn; değişiklik ekrana ortalama 0,05–0,06 sn sonra geliyor; sürgü bırakılınca tam detay 1,3–2,4 sn sonra (önceki sürümde 0,8–1,25 sn idi, preslenmiş sac ve yeni kabinler yavaşlattı; hedef 0,15 sn, **tutmadı**). Bilgisayar başka işle meşgulken bu süreler iki katına çıkabiliyor. GPU kare süresi 1,3–1,5 ms. 24 sınıfta LOD0 0,59–1,34 milyon, LOD1 284–606 bin, LOD2 127–284 bin, LOD3 52–88 bin üçgen.
 - 9 kabin düzeni birbirinden belirgin ayrı, ama koltuk iskeleti ve kapı döşemesinin ana hatları ortak.
-- Gövde yüzeyleri ortak bir dil taşıyor: yan yüzeyler birbirine yakın, elektrikli tasarımların önü sade, klasik stoplar basit. Elle modellenmiş bir yarış oyunu aracının ayrıntısına ulaşmıyor. [Tam liste](docs/qa/cizilmis-araclar/README.md#hâlâ-eksik-olan)
+- Gövde yüzeyleri ortak bir matematikten çıkıyor: elle modellenmiş bir yarış oyunu aracının yüzey ve kabin malzemesi zenginliğine ulaşmıyor. [Forza Horizon 6 ile farkların listesi](docs/qa/cizilmis-araclar/README.md#forza-horizon-6-ile-en-büyük-görsel-farklar)
 - Yan yüzey kıvrımları gövdenin kendi hattını izler, ama serbest çizilemez. Yakın planda bazı köşelerde yansıma hafifçe kırılıyor.
-- Kir ve çıkartma yok. Lastik yanağında yazı yok. Kütüphane bağlantı başına itkiyle kopma kararını ve cam durumunu yönetir. Sac deformasyonu ve ayrılan parçaların hareketi oyun motoruna aittir.
+- Kir ve çıkartma yok. Kütüphane bağlantı başına itkiyle kopma kararını ve cam durumunu yönetir. Sac deformasyonu ve ayrılan parçaların hareketi oyun motoruna aittir.
 - Modern far şablonlarının ölçüleri tahmini. Stop, tampon, ayna ve rüzgârlıklar hazır tasarımlardan araca göre üretiliyor; far gibi serbest çizilemiyor.
 - Çok uçta birleşen iki kıvrımda (ör. Corteo'da arka cam dibi) yakın planda tek tek iğne üçgenler var (gövde başına birkaç tane, çoğu 1 mm'den dar).
 - Editör ve Vulkan örneği farklı ışıklandırma kullanıyor. Oyunun kendi sahnesinde görünüm ayrıca doğrulanmalı.
