@@ -521,9 +521,11 @@ void main() {
         if (uInside > 0.5 && uMatKind != 4) T = pow(T, vec3(0.22)) * (1.0 - 0.6 * F);
         else T = pow(T, vec3(0.75 + 0.25 / max(nv, 0.25))) * (1.0 - F);
         vec3 r = envAt(vP, R, sqrt(sqrt(wide))); r = r / (1.0 + (uEnv == 2 ? 1.7 : 0.45) * max(r.r, max(r.g, r.b)));
-        vec3 H = normalize(uSunDir + V); float g = D_GGX(max(dot(N, H), 0.0), 0.0035 + wide) * 0.25;
+        vec3 H = normalize(uSunDir + V); float nhg = max(dot(N, H), 0.0), s2 = 1.0 - nhg * nhg;
+        // float glass is a mirror: the sun is a small disc in it with a faint veil round it, not the wide lobe of a rough coat
+        float g = 6.0 * exp(-s2 / (0.00006 + wide)) + 0.10 * exp(-s2 / (0.0012 + wide));
         if (uInside > 0.5) r *= 0.22;      // what a pane mirrors from inside is the dim cabin, not the sky
-        vec3 c = r * F + uSunCol * uSunSpec * min(g, 60.0) * F * max(dot(N, uSunDir), 0.0) * sh + uBase * vUp * 0.12 * uOpacity + uEmis * uEmisK;
+        vec3 c = r * F + uSunCol * uSunSpec * g * F * max(dot(N, uSunDir), 0.0) * sh + uBase * vUp * 0.12 * uOpacity + uEmis * uEmisK;
         if (uMatKind == 5) {
             // Weak blue-violet internal return at grazing incidence on a projector.
             vec3 back = envAt(vP, reflect(V, N), 0.085);

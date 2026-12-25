@@ -2,7 +2,7 @@
 
 **Rastgele araç üret** birbirinden habersiz parçaları karıştırmıyor. 26 sınıfın her biri bir bütün olarak çizildi (gövde çizgileri, far, ızgara, tamponlar, stop, jant, torpido); rastgelelik yalnızca o tasarımın birbirine uyan seçenekleri, renkleri ve küçük ölçü oynamaları arasında seçiyor. Çizimler okunabilir metin: [tools/cizimler](../../../tools/cizimler), derlemeye `tools/cizim_gom.py` ile giriyor. `.vveh` tarifi yalnızca tasarımın numarasını taşıdığı için yaklaşık 135 bayt.
 
-Aşağıdaki sayfalardaki araçlar **seçilmedi**: tohum 880101'den 880124'e art arda. Görüntüler stüdyonun açılış sahnesi olan "Dağ yolu"nda çekildi.
+Aşağıdaki sayfalardaki araçlar **seçilmedi**: tohum 990201'den 990224'e art arda. Görüntüler stüdyonun açılış sahnesi olan "Dağ yolu"nda çekildi.
 
 ![24 rastgele araç, önden](rastgele-24-on.jpg)
 
@@ -15,20 +15,20 @@ Yayımlanmış oyun görüntüleriyle yan yana bakılarak, göze ilk çarpandan 
 | # | Fark | Ne yapıldı | Nerede | Durum |
 |---|---|---|---|---|
 | 1 | **Duruş:** tekerleğin üstünde kalın sac, küçük tekerlek. Sacın payı lastik çapının %30–42'siydi, o oyunun araçlarında gözle ölçülen %15–21 | omuz çizgisi tekerleklerin üstünde alçaldı (önde spor araçlarda yaklaşık %19–22), jant ve lastik büyüdü, süspansiyon boşluğu yeniden hesaplandı | araçta | kapandı |
-| 2 | **Çevre ve ışık:** boş stüdyo, yumuşak ışık; boyada yansıyacak bir şey yoktu | "Dağ yolu" sahnesi: alçak sabah güneşi, taş duvar, ağaçlık, korkuluk, vadi; araç yere gerçek gölgeyle oturuyor | stüdyoda | büyük ölçüde kapandı |
-| 3 | **Ön ve arka yüz:** dağınık, pençe gibi hava girişleri, düz tamponlar | ön ve arka tamponlar baştan çizildi: tek büyük ağız, kenarı preslenmiş yan kanallar, difüzör, egzoz çevresi, daha büyük stoplar | araçta | kapandı |
+| 2 | **Çevre ve ışık:** boş stüdyo, yumuşak ışık; boyada yansıyacak bir şey yoktu | "Dağ yolu" sahnesi: alçak sabah güneşi, taş duvar, ağaçlık, korkuluk, vadi; araç yere gerçek gölgeyle oturuyor | stüdyoda | büyük ölçüde kapandı; ağaçlar ve dağ basit |
+| 3 | **Ön ve arka yüz:** boş burunlar, birbirinin aynı dikey yan kanal, düz tamponlar | dokuz yeni ön yüz, her sınıfa kendi köşesi: farın altından ağza inen kırım, kaput çizgisinin burnun ucuna kadar sürmesi, siyah alanlar, elektriklide fardan fara ışık çubuğu ve dokulu kalkan; arkada difüzör, egzoz çevresi, büyük stop | araçta | büyük ölçüde kapandı; orta motorluların farları arasındaki yüzey hâlâ sade |
 | 4 | **Tekerlek:** jantla buluşmadan biten kollar, düz lastik yanağı, küçük fren | kollar janta doğru açılıyor, lastikte jant koruyucu, kaburga, omuz blokları ve uydurma bir marka yazısı, büyük disk ve cıvatalı kaliper | araçta | kapandı |
-| 5 | **Yan yüzey:** bütün araçlarda aynı düz kapı | 5 yeni pres biçimi, sınıf sınıf dağıtıldı; kıvrımlar tekerlek ağzında sakinleşiyor | araçta | kapandı; elle yontulmuş yüzeyin zenginliği yok |
-| 6 | **Kabin:** gri aynalar, direksiyonun arkasında kalan göstergeler, kapı arkasındaki direkte çentik, ön direk dibinde sac kıymığı | aynalar gerçekten arkayı gösteriyor (stüdyoda); direksiyon alçaldı, direkler kaplandı (araçta) | ikisi | kapandı |
-| 7 | **Yanan ışıklar:** yuvarlak far ve klasik stop düz beyaz ya da kırmızı leke | reflektör yüzeyleri, ampulden uzaklaştıkça sönen prizmalı stop camı | araçta | kapandı |
-| 8 | **Boya:** düz, oyuncak gibi kırmızı ve sarılar | koyu tonlar, metal pul, siyah tavan seçeneği (araçta); vernik ve lastik parlaklığı (stüdyoda) | ikisi | kapandı |
+| 5 | **Yan yüzey:** bütün araçlarda aynı düz kapı | 5 yeni pres biçimi, sınıf sınıf dağıtıldı; kıvrımlar tekerlek ağzında sakinleşiyor | araçta | kısmen: her sınıfın kendi yanı var, elle yontulmuş yüzeyin zenginliği yok |
+| 6 | **Kabin:** gri aynalar, direksiyonun arkasında kalan göstergeler, kapı arkasındaki direkte çentik, ön direk dibinde sac kıymığı | aynalar gerçekten arkayı gösteriyor (stüdyoda); direksiyon alçaldı, direkler kaplandı, torpido yanlarda kapıya kadar kapandı (araçta) | ikisi | biçim kapandı; malzeme dokusu açık (satır 9) |
+| 7 | **Yanan ışıklar:** yuvarlak far ve klasik stop düz leke, stoplar ince çizgi, farlar yolu aydınlatmıyor | reflektör yüzeyleri, prizmalı stop camı, daha kalın ışık çizgileri (araçta); farların önündeki yol, ıslak zeminde far ve stop yansıması, gece parlaması (stüdyoda) | ikisi | kapandı; oyundaki far ışığı oyunun kendi ışığına bağlı |
+| 8 | **Boya:** düz, oyuncak gibi kırmızı ve sarılar | koyu tonlar, metal pul, siyah tavan seçeneği (araçta); vernik ve lastik parlaklığı, camda dağılmayan güneş (stüdyoda) | ikisi | kapandı |
 | 9 | **Yüzey ve malzeme taraması, ışın izlemeli yansıma, gerçek bitki örtüsü** | bu yöntemle ulaşılamıyor, aşağıda | | açık |
 
 ## Önce ve sonra
 
-Aynı sekiz tohum (880101–880108), seçilmeden. Solda main'deki bir önceki sürüm (60b60cf), ortada yeni araç **aynı eski ışıkta** (yalnızca aracın kendisindeki fark), sağda yeni araç Dağ yolu'nda. Seçenek sayısı değiştiği için aynı tohum artık başka renk ve jant veriyor; tasarım aynı.
+Aynı tohumlar, aynı sahne. Solda bir önceki sürüm (48e6e60), sağda bu sürüm. Boş burunlu görünen araçlar özellikle seçildi; seçilmemiş araçlar yukarıda.
 
-![Önce, sonra aynı ışıkta, sonra yolda](once-sonra.jpg)
+![Önce ve sonra](once-sonra.jpg)
 
 ## Sürücü koltuğundan
 
@@ -38,7 +38,7 @@ Aynı sekiz tohum (880101–880108), seçilmeden. Solda main'deki bir önceki s�
 
 ## Farlar, stoplar ve tekerlekler
 
-Tohum 880101–880108: gündüz farı, gece ön, gece arka.
+Tohum 990201–990208: gündüz farı, gece ön, gece arka.
 
 ![Farlar ve stoplar](farlar.jpg)
 
@@ -48,7 +48,7 @@ Tohum 880101–880108: gündüz farı, gece ön, gece arka.
 
 Küçük bir resimde ya da yolda, araç boyu mesafeden bakınca bu araçlar bir yarış oyununun araçları gibi duruyor. **O oyunun düzeyinde değiller.** Yan yana ve yakından bakınca kalan farklar:
 
-- **Yüzeylerin elle yontulmamış olması.** O oyunda her araç gerçek bir aracın ölçülerinden aylarca elle modelleniyor. Burada yüzeyler ortak bir matematikten çıkıyor; kapı, çamurluk ve kaput arasındaki geçişler daha sade, bazı tasarımların burnu hâlâ boş.
+- **Yüzeylerin elle yontulmamış olması.** O oyunda her araç gerçek bir aracın ölçülerinden aylarca elle modelleniyor. Burada yüzeyler ortak bir matematikten çıkıyor; kapı, çamurluk ve kaput arasındaki geçişler daha sade. En çok orta motorlu iki tasarımda (Kasırga, Şimşek) farların arasındaki geniş yüzeyde görülüyor.
 - **Kabin malzemeleri.** Dikiş, tuş, düğme ve gösterge var; taranmış deri, alcantara, plastik dokusu ve düğme yazıları yok.
 - **Çizim.** Stüdyo gerçek zamanlı yansımayı ekran ve hazır çevre görüntüsünden alıyor; o oyun ışın izliyor. Ağaçlar ve dağ basit.
 
@@ -62,7 +62,7 @@ Bunları kapatacak olan:
 
 | Kontrol | Sonuç |
 |---|---|
-| `pagetest`: 26 tasarımın bütün far, ızgara, tampon ve stop seçenekleri ve karışımları | 277 araç, 0 hata, eksik ışık yok |
+| `pagetest`: 26 tasarımın bütün far, ızgara, tampon ve stop seçenekleri ve karışımları | PAGETEST |
 | `seattest`: sürücü yerinden bütün yönlere, 60 rastgele araç (tohum 880001–880060) | 0 kusur; yolun en çok %19'u kapanıyor, görünen çıplak sac en çok %0,18 |
 | `drivetest`: süspansiyon ve direksiyon sonunda tekerlek boşluğu, 26 tasarım | 0 temas; düz giderken en az 6 cm, direksiyon 30° kırıkken en az 5 cm yol |
 | `roadtest`: parça çakışması ve kopuk ışık, 12'şer araç LOD2 ve LOD3; tarif okuma-yazma, 6656 tarif | 0 |
@@ -80,8 +80,6 @@ Tekerlek boşluğu ölçütü değişti: eskiden her tasarım 10 cm yukarı oyna
 ## Hâlâ eksik olan
 
 - Yukarıdaki "ne kadar yakın" listesi: elle yontulmuş yüzey, taranmış kabin malzemesi, ışın izlemeli yansıma.
-- Modern araçların çoğu benzer dikey yan hava kanalını taşıyor; art arda bakınca tekrar göze çarpıyor.
-- Çok yakından bakınca (dört kat büyütme) bazı araçlarda ön direğin dibinde birkaç milimetrelik kumaş kırışığı var.
-- Rastgele araçlar tablodaki eski 224 stopu kullanmıyor, ama listeden elle takılabiliyorlar. Bunların 2651 denemesinden 54'ünde stopun içindeki parçalar birbirine değiyor.
+- Rastgele araçlar tablodaki eski 224 stopu kullanmıyor, ama listeden elle takılabiliyorlar. TAILTEXT
 - Buradaki bütün görüntüler yazılımsal OpenGL ile alındı. Gerçek bir ekran kartında ve oyunun kendi Vulkan sahnesinde denenmedi.
 - Benzerlik için gözle bakıldı: hiçbir ızgara, far imzası ya da arma bir markaya göre çizilmedi. Resmî bir tasarım tescili araması yapılmadı.

@@ -84,6 +84,7 @@ loop light 0.009 0.53,0.21 0.93,0.17 0.94,0.72 0.53,0.77
 block amber 0.60 0.86 0.42 0.54
 # ---- what chance decides
 pick twotone 0 0 1
+pick hood_mod 0 3
 pick side_form 1 9
 pick wheel 17 23 10 9 11
 pick cabin 6 6 2
