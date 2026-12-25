@@ -342,7 +342,10 @@ void splitPanels(Part& body, Part* bed, const SeamPlan& P, const PanelMats& M, P
         if (foot) f = std::min(f, -right(hx, hz + 0.004, xs, zd, x, p.z));
         if (P.band) {
             double a = -ahead(p);
-            if (P.xFlat > 0) { const double t = std::max(0.0, std::min(1.0, (P.y1 + 0.005 - p.y) / 0.010)); a += (x - P.xFlat - a) * t; }      // the two meet inside the lamp's opening
+            if (P.xFlat > 0) {      // the two meet inside the lamp's opening; both are held level away from the line, or the turn would open a crack in the wing
+                const double t = std::max(0.0, std::min(1.0, (P.y1 + 0.005 - p.y) / 0.010)), far = 0.015;
+                a = std::clamp(a, -far, far); a += (std::clamp(x - double(P.xFlat), -far, far) - a) * t;
+            }
             f = std::min(f, a);
         }
         return std::min(f, x - double(fenderInner(s, float(p.z))));      // a line under the bonnet: the cowl behind it is not fender

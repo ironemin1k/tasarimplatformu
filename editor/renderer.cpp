@@ -743,6 +743,7 @@ void main() {
     vec3 env = textureLod(uSpec, D, lod).rgb * mix(0.4 + 0.6 * open, 1.0, 0.3) * (uEnv == 0 ? 0.40 * poolAt(p * 0.8) : 1.0);
     if (uMirror > 0.0) {
         vec4 m = mirrored(gl_FragCoord.xy / uRes, 0.25 * uRes.y / max(length(uCam - vP), 0.1) * 1.8);
+        if (uEnv == 3) m.rgb /= 1.0 + 0.8 * dot(m.rgb, vec3(0.3, 0.6, 0.1));      // dry road: the sun's glint in the paint must not lie on it as a bright spot
         env = env * (1.0 - m.a) + m.rgb;
     }
     col += env * F * gloss * uMirror;
