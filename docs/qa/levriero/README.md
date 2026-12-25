@@ -46,7 +46,7 @@ Buradaki görüntülerin hepsi aracın gerçek üçgenlerinden, stüdyonun kendi
 | Ön köşeler | geniş ve boş | farın altında ışığı kıran yanak formu, kesin dönen alt dudak |
 | Aynalar | kalın siyah ayak | iki ince kol |
 
-Aynı turda, listede olmadan bulunanlar: kaputun cama yakın köşesi çamurluktan 1 cm yüksekte duruyordu (şimdi en çok 3 mm, çoğu yerde 1 mm'nin altında), amortisör kulesi ön tekerin üstünden görünüyordu, bagaj döşemesinin ucu ve derz şeritleri sacdan 2-3 mm taşıyordu, kadran ve cıvata gibi küçük parçaların bir bölümü ters yüze bakıyordu, aynaların uçları açıktı.
+Aynı turda, listede olmadan bulunanlar: kaputun cama yakın köşesi çamurluktan 1 cm yüksekte duruyordu (şimdi en çok 3 mm, çoğu yerde 1 mm'nin altında), amortisör kulesi ön tekerin üstünden görünüyordu, bagaj döşemesinin ucu ve derz şeritleri sacdan 2-3 mm taşıyordu, kadran ve cıvata gibi küçük parçaların bir bölümü ters yüze bakıyordu, aynaların uçları açıktı. Ortak lastiğin yazısı ve omuz blokları bütün tasarımlarda ters yüze bakıyordu: stüdyo iki yüzü de çizdiği için görünmüyordu, arka yüzleri ayıklayan bir oyunda kaybolurlardı.
 
 Farın mavisi araçtan değil sahneden geliyor: camda gökyüzü yansıyor. Stüdyo ışığında aynı far gri ve saydam görünüyor.
 
@@ -59,7 +59,7 @@ Farın mavisi araçtan değil sahneden geliyor: camda gökyüzü yansıyor. Stü
 | Sınama | Sonuç |
 |---|---|
 | `handtest`: dört detay düzeyi, normaller, lambalar, boyanın ulaşması | geçti |
-| `leaktest`: 48 noktadan bakıp yalnız arkası görünen sac arar | aracın binde 1,6'sı (birinci turda 2,5; ilk hâli 12,1) |
+| `leaktest`: 48 noktadan bakıp yalnız arkası görünen sac arar | aracın binde 1,5'i (birinci turda 2,5; ilk hâli 12,1) |
 | `skintest`: sacın altında kalması gerekirken üstüne taşan parça arar | yok |
 | `seattest`: sürücü koltuğu | delik %0,00, görünen sac %0,06, yolun kapanan kısmı %4 |
 | `drivetest`: ön tekerler ±30° dönük ve 50 mm yaylanmış | çarpma yok |
@@ -67,7 +67,7 @@ Farın mavisi araçtan değil sahneden geliyor: camda gökyüzü yansıyor. Stü
 
 | Detay | Üçgen |
 |---|---|
-| LOD0 | 1,55 milyon |
+| LOD0 | 1,54 milyon |
 | LOD1 | 636 bin |
 | LOD2 | 224 bin |
 | LOD3 | 135 bin |
@@ -96,8 +96,7 @@ Oyunun kendi çizim kodu buradan görülemedi; bu liste aracın taşıdığı ve
 
 - Lastik yanağı, fren diski ve kalıp plastiği hâlâ taranmamış, hesapla üretilen yüzeyler.
 - Ön dudak ve eşikteki karbon gökyüzünü fazla parlak yansıtıyor; dokusu taranmış değil, hesapla üretiliyor.
-- Lastiğin omuz bloklarının arkası açık (ortak lastik kodu); yalnız çok yakından ve belli açılardan görünür.
 - Koltuk derisinde dikiş var ama kullanım izi, kırışık ve kir yok.
-- LOD0 1,55 milyon üçgen: aynı karede çok sayıda araç varsa uzaktakilerde LOD1 ve altı gerekir.
+- LOD0 1,54 milyon üçgen: aynı karede çok sayıda araç varsa uzaktakilerde LOD1 ve altı gerekir.
 - Gerçek bir ekran kartında ve oyunun içinde denenmedi.
-- "Levriero" ve "Valtorre" adları web'de araç adı olarak bulunmadı, ama bu bir marka tescil araştırması değildir.
+- "Levriero" ve "Valtorre" adları web'de araç adı olarak, lastikteki "AMUTUMA" da lastik markası olarak bulunmadı; ama bu bir marka tescil araştırması değildir. Lastik yazısı bütün tasarımlarda aynı. Sol tekerler sağın aynadaki hâli olduğu için iki yönden de aynı okunan bir kelime olmak zorunda.

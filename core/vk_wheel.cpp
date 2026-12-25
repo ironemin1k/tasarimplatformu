@@ -413,7 +413,7 @@ Part build(int kind, int lod) {
 
 // What a smooth tyre lacks beside the rim: the bead that guards the edge of the wheel, fine ribs, the maker's name twice round (the same
 // word read from either end, since the left wheels are mirror images) and the blocks of the tread that reach round the shoulder.
-Part tyreWall(const Part& tyre, float Rt, float rimR, int lod) {
+Part tyreWall(const Part& tyre, float Rt, float rimR, int lod, bool word) {
     Part p; p.name = "Tyre_Wall"; p.kind = PK_WHEEL_ROT; if (lod > 1 || tyre.submeshes.empty()) return p;
     const Submesh* rubber = &tyre.submeshes[0]; for (const Submesh& k : tyre.submeshes) if (k.indexCount > rubber->indexCount) rubber = &k;      // disc and hub are in the same part
     const int B = 64; std::vector<double> wall(B + 1, 1e9);
@@ -424,24 +424,25 @@ Part tyreWall(const Part& tyre, float Rt, float rimR, int lod) {
     for (int pass = 0; pass < 2; ++pass) { auto w = wall; for (int k = 2; k < B - 1; ++k) wall[size_t(k)] = std::min(w[size_t(k)], (w[size_t(k - 2)] + w[size_t(k - 1)] + w[size_t(k)] + w[size_t(k + 1)] + w[size_t(k + 2)]) / 5); }
     auto x = [&](double r) { const double t = std::max(0.0, std::min(B - 1e-6, (r - rimR) / (Rt - rimR) * B)); const int k = int(t); return mix(wall[size_t(k)], wall[size_t(k + 1)], t - k); };
     Msh m; const double h = Rt - rimR; const int seg = lod ? 72 : 144;
-    auto ring = [&](double r, double w, double up) { lathe(m, [&](double a, double b, double z) { return V{-z, a, b}; }, {{r - 0.5 * w, -x(r - 0.5 * w) - 0.0006}, {r - 0.28 * w, -x(r) + up}, {r + 0.28 * w, -x(r) + up}, {r + 0.5 * w, -x(r + 0.5 * w) - 0.0006}}, seg, {0}, false); };
+    auto ring = [&](double r, double w, double up) { const size_t f0 = m.F.size(); lathe(m, [&](double a, double b, double z) { return V{-z, a, b}; }, {{r - 0.5 * w, -x(r - 0.5 * w) - 0.0006}, {r - 0.28 * w, -x(r) + up}, {r + 0.28 * w, -x(r) + up}, {r + 0.5 * w, -x(r + 0.5 * w) - 0.0006}}, seg, {0}, false); m.towards(f0, {-1, 0, 0}); };
     ring(rimR + 0.17 * h, std::min(0.0070, 0.10 * h), 0.0026); ring(rimR + 0.30 * h, 0.0016, 0.0007); ring(rimR + 0.70 * h, 0.0016, 0.0007);
     if (lod == 0) {
         const double rc = rimR + 0.50 * h, size = std::min(0.021, 0.30 * h);
-        for (int s = 0; s < 2; ++s) {      // drawn flat, cut fine, then laid on the curve of the wall
-            const double a0 = 0.5 * PI + s * PI; Msh t; text(t, [](double a, double b, double z) { return V{a, b, z}; }, "AVOTOVA", 0, 0, size, 0, 0, 0.20);
+        for (int s = 0; word && s < 2; ++s) {      // drawn flat, cut fine, then laid on the curve of the wall
+            const double a0 = 0.5 * PI + s * PI; Msh t; text(t, [](double a, double b, double z) { return V{a, b, z}; }, "AMUTUMA", 0, 0, size, 0, 0, 0.20);
             for (int cut = 0; cut < 2; ++cut) { Msh q; for (auto& f : t.F) { const V a = t.P[size_t(f[0])], b = t.P[size_t(f[1])], c = t.P[size_t(f[2])], ab = (a + b) * 0.5, bc = (b + c) * 0.5, ca = (c + a) * 0.5; const int k = int(q.P.size()); for (const V& v : {a, b, c, ab, bc, ca}) q.v(v); q.tri(k, k + 3, k + 5, 0); q.tri(k + 3, k + 1, k + 4, 0); q.tri(k + 5, k + 4, k + 2, 0); q.tri(k + 3, k + 4, k + 5, 0); } t = q; }
             for (V& v : t.P) { const double g = a0 - v.x / rc, r = rc + v.y; v = V{x(r) - 0.0014, r * std::sin(g), r * std::cos(g)}; }
-            m.add(t);
+            t.towards(0, {-1, 0, 0}); m.add(t);
         }
         const int N = 92; const double r0 = rimR + 0.84 * h, r1 = rimR + 0.965 * h, up = 0.0006;
         for (int k = 0; k < N; ++k) {
-            const double a = 2 * PI * k / N, w = PI / N * 0.62, lean = 0.018; const double inner = k % 2 ? r0 : r0 + 0.04 * h; const int b0 = int(m.P.size());
+            const double a = 2 * PI * k / N, w = PI / N * 0.62, lean = 0.018; const size_t f0 = m.F.size(); const double inner = k % 2 ? r0 : r0 + 0.04 * h; const int b0 = int(m.P.size());
             for (int i = 0; i < 4; ++i) { const double r = mix(inner, r1, i / 3.0); for (int j = 0; j < 4; ++j) { const double g = a + lean * i / 3.0 + (j == 0 || j == 1 ? -w : w) * (j == 0 || j == 3 ? 1.0 : 0.86); m.v(V{x(r) + (j == 0 || j == 3 || i == 0 ? 0.0006 : -up), r * std::cos(g), r * std::sin(g)}); } }
             for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) m.quad(b0 + 4 * i + j, b0 + 4 * i + j + 1, b0 + 4 * i + j + 5, b0 + 4 * i + j + 4, 0);
+            m.towards(f0, {-1, 0, 0});
         }
     }
-    m.towards(0, {-1, 0, 0}); m.shade(40);
+    m.shade(40);      // every piece was turned outwards by itself: rings, letters and blocks are wound differently
     p.verts.resize(m.P.size());
     for (size_t i = 0; i < m.P.size(); ++i) { Vertex& v = p.verts[i]; v = Vertex{}; const V &q = m.P[i], &k = m.N[i]; v.pos[0] = float(q.x); v.pos[1] = float(q.y); v.pos[2] = float(q.z); v.nrm[0] = float(k.x); v.nrm[1] = float(k.y); v.nrm[2] = float(k.z); }
     for (auto& t : m.F) for (int v : t) p.indices.push_back(uint32_t(v));

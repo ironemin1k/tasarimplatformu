@@ -85,12 +85,12 @@ Msh tyre(Car& c, const Size& z) {
     return m;
 }
 
-// maker's name in raised letters over the flat ones of the plain wall; the word reads the same on both sides of the car
+// maker's name in raised letters, in place of the flat ones of the plain wall; the word reads the same on both sides of the car
 Msh letters(Car& c, const Part& tyre, const Size& z) {
     Msh m; const int mat = c.mat("Tyre_Letter"); const int B = 96; std::vector<double> wall(B + 1, 1e9); const double r0 = z.rim + .006, h = z.R - r0; for (auto& v : tyre.verts) { const double r = std::hypot(v.pos[1], v.pos[2]); const int k = int((r - r0) / h * B + .5); if (k >= 0 && k <= B) wall[size_t(k)] = std::min(wall[size_t(k)], double(v.pos[0])); }
     int last = -1; for (int k = 0; k <= B; ++k) if (wall[size_t(k)] < 1e8) { if (last >= 0) for (int q = last + 1; q < k; ++q) wall[size_t(q)] = mix(wall[size_t(last)], wall[size_t(k)], double(q - last) / (k - last)); last = k; }
     auto x = [&](double r) { const double t = clamp01((r - r0) / h) * B; const int k = std::min(B - 1, int(t)); return mix(wall[size_t(k)], wall[size_t(k + 1)], t - k); }; const double rc = r0 + .50 * h, size = std::min(.0235, .30 * h);
-    for (int s = 0; s < 2; ++s) { const double a0 = .5 * PI + s * PI; const Chart on = [&, a0](double a, double b, double up) { const double g = a0 - a / rc, r = rc + b; return V{x(r) - .0014 - up, r * std::sin(g), r * std::cos(g)}; }; script::write(m, on, "AVOTOVA", 0, 0, size, .0024, mat, .17, .40, true);
+    for (int s = 0; s < 2; ++s) { const double a0 = .5 * PI + s * PI; const Chart on = [&, a0](double a, double b, double up) { const double g = a0 - a / rc, r = rc + b; return V{x(r) - .0014 - up, r * std::sin(g), r * std::cos(g)}; }; script::write(m, on, "AMUTUMA", 0, 0, size, .0024, mat, .17, .40, true);
         for (int e = -1; e <= 1; e += 2) for (int k = 0; k < 9; ++k) { const double a = e * (.128 + .0085 * k); line(m, on, {{a, -.45 * size}, {a, .45 * size}}, .0030 - .00022 * k, .0012, mat); } }
     return m;
 }
@@ -135,7 +135,7 @@ void wheels(Car& c) {
     for (int k = 0; k < 2; ++k) {
         const Size z{D.n("teker", k ? .377 : .363, k ? 4 : 1), D.n("teker", k ? .325 : .275, k ? 5 : 2), D.n("teker", k ? .279 : .267, k ? 6 : 3), k == 1}; auto& w = k ? c.out.wheelRear : c.out.wheel;
         auto add = [&](const char* name, int kind, const Msh& m, double crease) { Part p; p.name = name; p.kind = kind; put(p, m, crease, false, RG_WHEELS); w.push_back(std::move(p)); };
-        add(k ? "TyreRear" : "TyreFront", PK_WHEEL_ROT, tyre(c, z), 44); { Part wall = tyreWall(w.back(), float(z.R), float(z.rim + .006), c.lod); if (!wall.indices.empty()) { for (auto& v : wall.verts) v.uv[1] = RG_WHEELS; w.push_back(std::move(wall)); } if (c.lod == 0) add("Tyre_Wall", PK_WHEEL_ROT, letters(c, w[size_t(0)], z), 30); }
+        add(k ? "TyreRear" : "TyreFront", PK_WHEEL_ROT, tyre(c, z), 44); { Part wall = tyreWall(w.back(), float(z.R), float(z.rim + .006), c.lod, false); if (!wall.indices.empty()) { for (auto& v : wall.verts) v.uv[1] = RG_WHEELS; w.push_back(std::move(wall)); } if (c.lod == 0) add("Tyre_Wall", PK_WHEEL_ROT, letters(c, w[size_t(0)], z), 30); }
         add("Rim", PK_WHEEL_ROT, rim(c, z), 22); add("Brake_Disc", PK_WHEEL_ROT, disc(c, z), 36); add(k ? "CaliperRear" : "CaliperFront", PK_WHEEL_FIXED, caliper(c, z), 34); { Msh u; const int satin = c.mat("Plastic_Black_Satin"); turned(u, AXLE, {{0, -.115}, {.045, -.115}, {.048, -.050}, {.078, -.040}, {.078, -.030}, {0, -.030}}, c.seg(28, 8), {satin}, true); if (c.lod < 3) for (int s = -1; s <= 1; s += 2) tube(u, {{.05, -.03 * s, .02 * s}, {.075, -.10, .05 * s}, {.10, -.135, .06 * s}}, .013, 8, satin); add("Upright", PK_WHEEL_FIXED, u, 40); }
     }
 }

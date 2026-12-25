@@ -36,6 +36,7 @@ inline Sign sign(char g) {
     case 'R': { auto p = arc(.25, .745, .27, .255, 90, -90, 14); p.insert(p.begin(), {{0, 0}, {0, 1}}); p.push_back({0, .49}); return {{Stroke{p, false}, L({{.24, .49}, {.56, 0}})}, .56}; }
     case 'S': return {{join(arc(.25, .75, .23, .25, 38, 270, 16), arc(.25, .25, .25, .25, 90, -142, 16))}, .50};
     case 'T': return {{L({{0, 1}, {.64, 1}}), L({{.32, 1}, {.32, 0}})}, .64};
+    case 'U': { auto p = arc(.31, .32, .31, .32, 180, 360, 16); p.insert(p.begin(), {0, 1}); p.push_back({.62, 1}); return {{Stroke{p, false}}, .62}; }
     case 'V': return {{L({{0, 1}, {.36, 0}, {.72, 1}})}, .72};
     case '/': return {{L({{0, -.06}, {.36, 1.06}})}, .36};
     default: return {{}, .34};
