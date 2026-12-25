@@ -70,6 +70,7 @@ Bunları kapatacak olan:
 | `seamtest`: kapak derzi far ve stopun üstünden geçiyor mu, 200 araç | 0 |
 | `reptest`: aynı tarif aynı aracı veriyor mu | bit bit aynı |
 | Boyalı ön panellerde kıl payı çatlak, 26 tasarım ve bütün yüzleri | üç tasarımda (Göçebe, Yayla, Dağcı) far ile tekerlek arasında 4–28 mm'lik çatlak bulundu, dikişin hesabında kapatıldı |
+| Farın yuvası çevresindeki sacdan taşıyor mu, 52 kurulum | önce tasarımların yarısında 1–6 mm; şimdi yalnızca Martı'nın bir yüzünde, farın altında ince bir çizgi (4,7 mm) |
 | `isect_kit`: jant değişince kaliperle çakışma, 9 gövde | 0 |
 | Üçgen, 26 tasarımın ortancası (en az – en çok) | LOD0 1,09 milyon (0,78–1,30), LOD1 537 bin (358–663), LOD2 252 bin (159–317), LOD3 128 bin (85–154) |
 | Aynı ölçü, bir önceki sürüm (48e6e60) | LOD0 1,10 milyon, LOD1 545 bin, LOD2 256 bin, LOD3 129 bin |

@@ -40,6 +40,7 @@ struct LampMount : SkinGrid {
     std::vector<std::vector<float>> skinZ[2];        // height of the skin at every cut point, [0] left [1] right
     // placement: x' = ox + kx (c x - s y), y' = oy + ky (s x + c y), depth behind the face * kz
     float kx = 1, ky = 1, kz = 1, c = 1, s = 0, ox = 0, oy = 0, dz[2] = {0, 0};
+    std::vector<std::array<float, 9>> sheet[2];      // the painted triangles round each opening: the pocket's lip stays under them
     void place(const float q[3], const float n[3], int side, float p[3], float pn[3]) const;   // side 0 left, 1 right
 };
 
@@ -47,7 +48,7 @@ struct LampMount : SkinGrid {
 std::shared_ptr<const LampBuild> lampForCar(int choice, const std::vector<uint8_t>& own, int lod, std::string* err = nullptr);
 LampMount mountLamp(std::shared_ptr<const LampBuild> lamp, const BayPatch& bay, const LampLayout2& lay);
 // cuts both openings into the body panel (rest space) and fills skinZ / dz. False: nothing was changed.
-bool cutBodyForLamp(Part& body, LampMount& m, std::string* err = nullptr);
+bool cutBodyForLamp(Part& body, LampMount& m, std::string* err = nullptr, const std::vector<int>& paint = {});   // paint: the materials of the outer sheet
 // the lamp's parts for one side, in rest space
 void lampParts(const LampMount& m, int side, int matBase, std::vector<Part>& out);
 

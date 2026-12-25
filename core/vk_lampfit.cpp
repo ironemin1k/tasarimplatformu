@@ -846,7 +846,7 @@ bool cutSheet(Part& p, const std::vector<std::vector<P2>>& loops, int face, floa
     return cutLayer(p, loops, face, zMin, loopZ, err, false);
 }
 
-bool cutBodyForLamp(Part& body, LampMount& m, std::string* err) {
+bool cutBodyForLamp(Part& body, LampMount& m, std::string* err, const std::vector<int>& paint) {
     if (!m.ok) return false;
     static const bool prof = std::getenv("VG_PROF") != nullptr;
     auto tp = std::chrono::high_resolution_clock::now();
@@ -870,14 +870,65 @@ bool cutBodyForLamp(Part& body, LampMount& m, std::string* err) {
         for (size_t l = 0; l < m.cut.size(); ++l)
             for (size_t i = 0; i < m.cut[l].size(); ++i) { d += m.skinZ[side][l][i] - m.skin(m.cut[l][i][0], m.cut[l][i][1]); ++n; }
         m.dz[side] = float(d / double(std::max<size_t>(1, n)));
+        // the sheet left standing round the opening
+        float lo[2] = {1e9f, 1e9f}, hi[2] = {-1e9f, -1e9f};
+        for (auto& L : m.cut) for (auto& q : L) for (int c = 0; c < 2; ++c) { const float v = c || !side ? q[size_t(c)] : -q[0]; lo[c] = std::min(lo[c], v - 0.020f); hi[c] = std::max(hi[c], v + 0.020f); }
+        m.sheet[side].clear();
+        for (auto& sm : work.submeshes) {
+            if (std::find(paint.begin(), paint.end(), sm.material) == paint.end()) continue;
+            for (uint32_t i = sm.firstIndex; i + 2 < sm.firstIndex + sm.indexCount; i += 3) {
+                std::array<float, 9> t; for (int k = 0; k < 3; ++k) std::memcpy(&t[size_t(3 * k)], work.verts[work.indices[i + uint32_t(k)]].pos, 12);
+                if (std::max({t[2], t[5], t[8]}) < zMin - 0.04f) continue;
+                bool in = true; for (int c = 0; c < 2; ++c) in &= std::max({t[size_t(c)], t[size_t(3 + c)], t[size_t(6 + c)]}) > lo[c] && std::min({t[size_t(c)], t[size_t(3 + c)], t[size_t(6 + c)]}) < hi[c];
+                if (in) m.sheet[side].push_back(t);
+            }
+        }
         mark(side ? "side R" : "side L");
     }
     body = std::move(work);
     return true;
 }
 
+namespace {
+// Where the skin turns away steeply beside a lamp, the pocket's lip, laid out by depth behind the lamp's face, would come
+// out through the paint: what stands above the sheet goes back under it, straight down through the sheet.
+struct Tuck {
+    static constexpr float kCell = 0.02f, kUnder = 0.0012f;
+    const std::vector<std::array<float, 9>>& T;
+    std::unordered_map<uint64_t, std::vector<uint32_t>> cell;
+    static uint64_t key(int x, int y, int z) { return (uint64_t(uint32_t(x + 4096)) << 40) ^ (uint64_t(uint32_t(y + 4096)) << 20) ^ uint64_t(uint32_t(z + 4096)); }
+    static int at(float v) { return int(std::floor(v / kCell)); }
+    explicit Tuck(const std::vector<std::array<float, 9>>& t) : T(t) {
+        for (size_t i = 0; i < T.size(); ++i) {
+            int a[3], b[3]; for (size_t c = 0; c < 3; ++c) { a[c] = at(std::min({T[i][c], T[i][3 + c], T[i][6 + c]})); b[c] = at(std::max({T[i][c], T[i][3 + c], T[i][6 + c]})); }
+            for (int x = a[0]; x <= b[0]; ++x) for (int y = a[1]; y <= b[1]; ++y) for (int z = a[2]; z <= b[2]; ++z) cell[key(x, y, z)].push_back(uint32_t(i));
+        }
+    }
+    void operator()(float p[3]) const {
+        float best = kCell, h = 0, n[3] = {0, 0, 0};
+        for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y) for (int z = -1; z <= 1; ++z) {
+            auto it = cell.find(key(at(p[0]) + x, at(p[1]) + y, at(p[2]) + z)); if (it == cell.end()) continue;
+            for (uint32_t i : it->second) {
+                const float* t = T[i].data(); const float u[3] = {t[3] - t[0], t[4] - t[1], t[5] - t[2]}, w[3] = {t[6] - t[0], t[7] - t[1], t[8] - t[2]}, r[3] = {p[0] - t[0], p[1] - t[1], p[2] - t[2]};
+                float m[3] = {u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]}; const float l = std::sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
+                if (l < 1e-10f) continue;
+                for (float& c : m) c /= l;
+                const float d = r[0] * m[0] + r[1] * m[1] + r[2] * m[2]; if (std::fabs(d) >= best) continue;
+                const float g[3] = {r[0] - d * m[0], r[1] - d * m[1], r[2] - d * m[2]};
+                const float a = ((g[1] * w[2] - g[2] * w[1]) * m[0] + (g[2] * w[0] - g[0] * w[2]) * m[1] + (g[0] * w[1] - g[1] * w[0]) * m[2]) / l;
+                const float b = ((u[1] * g[2] - u[2] * g[1]) * m[0] + (u[2] * g[0] - u[0] * g[2]) * m[1] + (u[0] * g[1] - u[1] * g[0]) * m[2]) / l;
+                if (a < -0.02f || b < -0.02f || a + b > 1.02f) continue;
+                best = std::fabs(d); h = d; for (int c = 0; c < 3; ++c) n[c] = m[c];
+            }
+        }
+        if (best < kCell && h > -kUnder) for (int c = 0; c < 3; ++c) p[c] -= n[c] * (h + kUnder);
+    }
+};
+}  // namespace
+
 void lampParts(const LampMount& m, int side, int matBase, std::vector<Part>& out) {
     if (!m.ok) return;
+    const Tuck tuck(m.sheet[side]);
     // rim of the pocket: exactly on the cut edge of the sheet
     std::map<std::array<int, 2>, float> rim;
     for (size_t l = 0; l < m.build->cutLines.size(); ++l)
@@ -897,6 +948,7 @@ void lampParts(const LampMount& m, int side, int matBase, std::vector<Part>& out
                 if (d > 1e-5f) { d += 0.0045f * std::exp(-d / 0.012f); float t[3] = {q[0], q[1], m.build->faceZ(q[0], q[1]) - d}; m.place(t, n, side, v.pos, v.nrm); }
                 else m.place(q, n, side, v.pos, v.nrm);
             } else m.place(q, n, side, v.pos, v.nrm);
+            if (bay && m.build->faceZ(q[0], q[1]) - q[2] > 1e-5f && m.build->faceZ(q[0], q[1]) - q[2] < 0.050f) tuck(v.pos);
             if (bay && std::fabs(q[2] - m.build->faceZ(q[0], q[1])) < 1e-5f) {
                 int kx = int(std::lround(q[0] * 1e5)), ky = int(std::lround(q[1] * 1e5));
                 bool ok = false;
