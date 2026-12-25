@@ -501,7 +501,7 @@ vec3 cabinAt(vec3 P, vec3 R, float rough, vec3 fill) {
     float k = min(t.x, min(t.y, t.z)), w = 0.03 + 0.5 * rough; vec3 h = c + R * k;
     float open = smoothstep(uCabMin.y - w, uCabMin.y + w, h.y) * smoothstep(uCabMax.y + 0.4 * w, uCabMax.y - 0.06 - w, h.y);
     float a = abs(h.z - mix(uCabMin.z, uCabMax.z, 0.47)); open *= mix(1.0, smoothstep(0.02, 0.05 + w, a), step(k, t.x) * step(t.x, k));      // the pillar between the doors
-    vec3 trim = fill * mix(0.10, 0.45, smoothstep(-0.1, 0.5, R.y));
+    vec3 trim = fill * mix(0.20, 0.55, smoothstep(-0.1, 0.5, R.y));
     return open > 0.0 ? mix(trim, envAt(P, R, rough), open) : trim;
 }
 void main() {
@@ -1389,7 +1389,7 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
     float up[3] = {0, 1, 0};
     // seen from a seat: the eye is under the roof, between the bumpers and the sides
     const bool seated = eye[1] > bmin_[1] + 0.75f && eye[1] < bmax_[1] - 0.035f && std::fabs(eye[0]) < 0.40f * (bmax_[0] - bmin_[0]) && eye[2] > bmin_[2] + 0.9f && eye[2] < bmax_[2] - 1.2f;
-    const float inside = seated ? 1.f : 0.f; if (seated) expo *= rs.env == 1 || rs.env >= 3 ? 1.28f : 1.45f;
+    const float inside = seated ? 1.f : 0.f; if (seated) expo *= rs.env == 4 ? 1.42f : rs.env == 1 || rs.env == 3 ? 1.28f : 1.45f;
     const float zn = 0.05f, zf = 800.f;
     M4 view = lookAt(eye, tgt, up);
     M4 proj = persp(cam.fov * 3.14159f / 180.f, float(w) / h, zn, zf);

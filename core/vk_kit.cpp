@@ -370,11 +370,13 @@ static void recolour(std::vector<Material>& mats, const Spec& s) {
         }
         case R_LEATHER: {
             int c = s.geti(P_INTERIOR);
-            if (c == 0) break;
-            float rgb[3]; paletteColor(P_INTERIOR, c, rgb);
-            float lum = 0.2126f * m.base[0] + 0.7152f * m.base[1] + 0.0722f * m.base[2];
-            float k = lum < 0.02f ? 0.45f : 1.0f;
-            for (int i = 0; i < 3; ++i) m.base[i] = s2l(rgb[i]) * k;
+            if (c != 0) {
+                float rgb[3]; paletteColor(P_INTERIOR, c, rgb);
+                float lum = 0.2126f * m.base[0] + 0.7152f * m.base[1] + 0.0722f * m.base[2];
+                float k = lum < 0.02f ? 0.45f : 1.0f;
+                for (int i = 0; i < 3; ++i) m.base[i] = s2l(rgb[i]) * k;
+            }
+            for (int i = 0; i < 3; ++i) m.base[i] = 0.016f + 0.984f * m.base[i];      // the blackest leather still gives back two parts in a hundred
             break;
         }
         case R_BODY_TRIM: {
