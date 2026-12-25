@@ -621,7 +621,7 @@ Lamp generateTail(int kind) {
         const double d = 0.0058, ins = 0.0072 + 0.5 * d;
         const bool guide = g.c(0.6);
         if (guide) contour(ins, d, T_LIGHT, g.pick({0, 1}));
-        const double m = guide ? ins + 0.5 * d + 0.006 : 0.012, x0 = m, x1 = W - m;
+        const double rc = r + 0.006, m = guide ? ins + 0.5 * d + 0.006 : std::max(0.012, rc - (rc - 0.0095) * 0.70711), x0 = m, x1 = W - m;      // the corners of the blocks stay clear of the lens's round ones
         const double y0 = m, y1 = H - m, h = y1 - y0;
         // brake : turn : reverse = 1 : 1/phi : 1/phi^2, brake at the top where the eye looks
         const double tot = 1 + ip + ip2, hb = h * 1 / tot, ht = h * ip / tot;

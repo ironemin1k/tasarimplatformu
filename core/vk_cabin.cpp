@@ -737,6 +737,34 @@ static void dashBody(const CabinPlan& p, Msh& m) {
         }
         m.towards(g0, {e ? 1.0 : -1.0, 0, 0});
     }
+    // Where the dash narrows ahead of the door, its top runs on to the side of the car and a cheek closes the space below:
+    // without them the driver looked past its end at the jamb and into the footwell.
+    if (const auto& R0 = p.door[0]; f < 3 && R0.ok) {
+        const DashSec s = D.at(D.x1); const double zb = std::max(s.v[1].x + 0.022, R0.z1 + 0.016), ze = s.v[0].x - 0.004, rw = p.d.Raf + 0.05;
+        auto rim = [&](double z) {      // the upper edge of the dash's end, as it was built
+            V q{D.x1, s.v[1].y, z}; bool any = false; const V* c = &pts[size_t(N - 1) * size_t(R)];
+            for (int j = 0; j + 1 < R; ++j) if ((c[j].z - z) * (c[j + 1].z - z) <= 0 && std::fabs(c[j].z - c[j + 1].z) > 1e-9) { const V w = c[j] + (c[j + 1] - c[j]) * ((z - c[j].z) / (c[j + 1].z - c[j].z)); if (!any || w.y > q.y) q = w, any = true; }
+            return q; };
+        auto yTop = [&](double z) { return rim(z).y - 0.0025; };
+        auto outer = [&](double z, double y) {
+            const double x = p.b.X(z, std::min(y, p.b.y_e(z) - 0.03)) - 0.030;
+            return std::hypot(z - p.d.zF, y - p.d.rf) < rw ? std::min(x, D.xTyre) : x;
+        };
+        auto edge = [&](double z, double y) { return std::min(rim(z).x, D.place(D.x1, {z, y}).x) - 0.005; };
+        if (ze - zb > 0.03 && outer(zb, yTop(zb)) - edge(zb, yTop(zb)) > 0.020) for (int e : {1, -1}) {
+            const int n = p.n(8, 3), k = 4; size_t g0 = m.F.size();
+            sheet(m, n + 1, k + 1, [&](int i, int j) {
+                const double z = mix(zb, ze, double(i) / n), y0 = yTop(z), xi = edge(z, y0), x = mix(xi, std::max(xi, outer(z, y0)), double(j) / k);
+                const double y = std::min({y0 - 0.010 * j / k, p.top(x, z) - 0.028, p.top(x + 0.030, z + 0.055) - 0.022});
+                return V{e * x, y, z}; }, [&](int, int) { return T.soft; });
+            m.towards(g0, {0, 1, 0}); g0 = m.F.size();
+            const double y1 = yTop(zb), yl = std::max(p.yDashB + 0.02, y1 - 0.30);
+            sheet(m, n + 1, k + 1, [&](int i, int j) {
+                const double y = mix(y1 - 0.010 * j / k, yl, double(i) / n), xi = edge(zb, y), x = mix(xi, std::max(xi, outer(zb, y)), double(j) / k);
+                return V{e * x, std::min({y, p.top(x, zb) - 0.028, p.top(x + 0.030, zb + 0.055) - 0.022}), zb + 0.02 * i / n}; }, [&](int, int) { return T.plastic; });
+            m.towards(g0, {0, 0, -1});
+        }
+    }
 }
 
 static const char* const kSpd[] = {"0", "20", "40", "60", "80", "100", "120", "140", "160", "180", "200", "220", "240"};

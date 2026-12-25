@@ -132,6 +132,7 @@ struct Design {
     double track_f = 0, track_r = 0;      // drawn forms: tyre centre to tyre centre as the real cars have it (m), 0: the style's tuck
     double lamp_bay[4] = {-1, 0, 0, 0}, grille_bay[3] = {-1, 0, 0}; // drawn cars: the stretch of the face lamps and grille may lie on (vk_bodyaux)
     double tail_shelf = 0, tail_cove = 0; // drawn forms: the lamp band of the tail lies this far in under the deck's lip, above a bumper that stands proud (m); the middle of the band this much deeper again
+    double hood_run = 0;                 // share of hood_line left at the edge of the nose
     double nose_edge = 0;                // 0: the nose rolls over from the bonnet .. 1: a tight edge, with the shut line, lamps and grille right at it
     double fender_f = 0, fender_r = 0;   // separate fenders: height of the ridge over the wheels above the hood / deck
     double k_hdr = 0.11, k_rail = 0.065; // roof edge radii: windscreen header and side rail

@@ -966,7 +966,7 @@ static double softer(double x) { x = npclip(x, 0.0, 1.0); return x * x * x * (x 
 double Body::hood_k(double z) const {
     if (d.hood_line <= 0.0) return 0.0;
     const double ze = d.z_nose - d.r_top_f - d.front_rake - 0.03;
-    return d.hood_line * sstep((z - d.z_cowl - 0.03) / 0.22) * sstep((ze - z) / 0.16);
+    return d.hood_line * sstep((z - d.z_cowl - 0.03) / 0.22) * (d.hood_run + (1.0 - d.hood_run) * sstep((ze - z) / 0.16));
 }
 double Body::hood_x(double z) const {        // in towards the grille
     const double t = npclip((z - d.z_cowl) / (d.z_nose - d.z_cowl), 0.0, 1.0);

@@ -43,7 +43,7 @@ const std::map<std::string, double Form::*>& measures() {
         M(L), M(W), M(H), M(WB), M(FOH), M(rf), M(rr), M(wf), M(wr), M(rimf), M(rimr), M(gap), M(sill), M(chin), M(tailBot), M(cowl), M(hdr), M(rhdr), M(blb),
         M(wsBow), M(bkBow), M(roofArc), M(peak), M(kHdr), M(kRhdr), M(kRail), M(rail), M(tumble), M(roofCrown), M(wallCurv), M(cowlInset), M(deckInset), M(taperF), M(taperR), M(wsWrap), M(bkWrap),
         M(noseTop), M(noseChin), M(noseFace), M(noseBow), M(prow), M(prowW), M(noseEdge), M(tailTop), M(tailChin), M(tailFace), M(tailBow), M(hoodCrown), M(deckCrown), M(bulge), M(undercut),
-        M(shoulderR), M(waist), M(flareF), M(flareR), M(archWf), M(archWr), M(trap), M(lip), M(blister), M(line), M(swage), M(crease), M(cPillar), M(dloLean), M(ledge), M(trackF), M(trackR), M(tailShelf), M(tailCove)
+        M(shoulderR), M(waist), M(flareF), M(flareR), M(archWf), M(archWr), M(trap), M(lip), M(blister), M(line), M(swage), M(crease), M(cPillar), M(dloLean), M(ledge), M(trackF), M(trackR), M(tailShelf), M(tailCove), M(hoodRun)
 #undef M
     };
     return m;

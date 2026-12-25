@@ -369,7 +369,7 @@ vec3 beamAt(vec2 p) {   // head lamps on the road ahead, tail lamps behind
         vec2 q = p - vec2(float(i) * uHead.x, uHead.y); float r2 = dot(q, q) + uHead.z * uHead.z, a = atan(q.x, max(q.y, 1e-3));
         c += vec3(1.0, 0.95, 0.86) * uHead.w * exp(-a * a * 7.0) * smoothstep(0.1, 2.2, q.y) / pow(r2, 0.75);
     }
-    if (uTail.y > 0.0) { vec2 q = p - vec2(0.0, uTail.x); q.x = max(abs(q.x) - uHead.x, 0.0); c += vec3(1.0, 0.03, 0.015) * uTail.y * smoothstep(0.15, -0.7, q.y) / (1.0 + 2.5 * dot(q, q)); }
+    if (uTail.y > 0.0) { vec2 q = p - vec2(0.0, uTail.x); q.x = max(abs(q.x) - uHead.x, 0.0); c += vec3(1.0, 0.03, 0.015) * uTail.y * smoothstep(0.12, -1.7, q.y) / (1.0 + 2.5 * dot(q, q)); }
     return c;
 }
 // diffuse light leaving the floor; up: sky light on an open floor
@@ -520,8 +520,8 @@ void main() {
         // From a seat the eye is used to the tint, and a slanted pane is no thicker than it looks: the road stays clear.
         if (uInside > 0.5 && uMatKind != 4) T = pow(T, vec3(0.22)) * (1.0 - 0.6 * F);
         else T = pow(T, vec3(0.75 + 0.25 / max(nv, 0.25))) * (1.0 - F);
-        vec3 r = envAt(vP, R, sqrt(sqrt(wide))); r = r / (1.0 + 0.45 * max(r.r, max(r.g, r.b)));
-        vec3 H = normalize(uSunDir + V); float g = D_GGX(max(dot(N, H), 0.0), 0.012 + wide) * 0.25;
+        vec3 r = envAt(vP, R, sqrt(sqrt(wide))); r = r / (1.0 + (uEnv == 2 ? 1.7 : 0.45) * max(r.r, max(r.g, r.b)));
+        vec3 H = normalize(uSunDir + V); float g = D_GGX(max(dot(N, H), 0.0), 0.0035 + wide) * 0.25;
         if (uInside > 0.5) r *= 0.22;      // what a pane mirrors from inside is the dim cabin, not the sky
         vec3 c = r * F + uSunCol * uSunSpec * min(g, 60.0) * F * max(dot(N, uSunDir), 0.0) * sh + uBase * vUp * 0.12 * uOpacity + uEmis * uEmisK;
         if (uMatKind == 5) {
@@ -744,6 +744,15 @@ void main() {
         env = env * (1.0 - m.a) + m.rgb;
     }
     col += env * F * gloss * uMirror;
+    // at night both lamps draw a long streak on the damp road towards whoever stands in front of them; the tail lamps do the same behind
+    if (uEnv == 2 && d < 12.0) for (int s = 0; s < 4; ++s) {
+        bool head = s < 2; float k = head ? uHead.w : uTail.y; if (k <= 0.0) continue;
+        vec3 l = vec3(uHead.x * (float(s & 1) * 2.0 - 1.0), head ? uHead.z : uHead.z + 0.10, head ? uHead.y : uTail.x), D = l - vP; float r2 = dot(D, D); D /= sqrt(r2);
+        float ahead = head ? smoothstep(-0.02, 0.45, -D.z) : smoothstep(0.0, 0.25, D.z); vec3 h = normalize(D + V);
+        h = normalize(h + vec3(vnoise(p * 9.0) - 0.5, 0.0, vnoise(p * 9.0 + 31.0) - 0.5) * 0.05);      // the road is not quite level
+        float a = 0.12, q = h.y * h.y * (a * a - 1.0) + 1.0, sp = a * a / (3.14159 * q * q), fr = 0.04 + 0.96 * pow(1.0 - max(dot(h, V), 0.0), 5.0);
+        col += (head ? vec3(1.0, 0.95, 0.86) : vec3(1.0, 0.03, 0.015)) * k * ahead * sp * fr * gloss * D.y * 0.32 / r2 * (1.0 - smoothstep(7.0, 12.0, d));
+    }
     // far away the floor is the backdrop: no edge, no band
     if (uEnv == 0) col = mix(col, studioBackdrop(vec3(dir.x, 0.0, dir.z), uView), smoothstep(2.5, 12.0, d));
     else if (uEnv == 3) col = p.x < kWallX || p.x > kRailX + 0.6 ? roadScene(uCam, dir) : haze(col, length(uCam - vP));
@@ -1165,6 +1174,7 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
                 if ((mt.flags & MF_LIGHT_HEAD) && mt.emissiveStrength > 0) k *= mt.emissiveStrength;      // facets of a bowl that catch little of their bulb
                 if (mk == 5 && rs.lightsOn) { k = 9.f; glUniform3f(U(prog, "uEmis"), 1.f, 0.95f, 0.86f); }   // a lit projector lens is a disc of light
                 else glUniform3f(U(prog, "uEmis"), mt.emissive[0], mt.emissive[1], mt.emissive[2]);
+                if (rs.env == 2 && ((mt.flags & (MF_LIGHT_HEAD | MF_LIGHT_TAIL | MF_LIGHT_BRAKE | MF_LIGHT_DRL)) || mk == 5)) k *= 2.3f;      // the eye opens at night: lamps glare
                 glUniform1f(U(prog, "uEmisK"), k);
                 glUniform1i(U(prog, "uTransparent"), want != P_OPAQUE);
                 glUniform1i(U(prog, "uMatKind"), mk);
@@ -1341,7 +1351,7 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
         glUniform4f(U(p, "uCBox"), box[0], box[1], box[2], box[3]);
         glUniform3f(U(p, "uFloorBase"), pl.floor[0], pl.floor[1], pl.floor[2]); glUniform1f(U(p, "uPool"), pl.pool);
         float half = 0.36f * (bmax_[0] - bmin_[0]) * 0.9f, on = rs.lightsOn ? 1.f : 0.f;
-        glUniform4f(U(p, "uHead"), half, bmax_[2], 0.65f, on * (rs.env == 2 ? 5.0f : 2.0f)); glUniform2f(U(p, "uTail"), bmin_[2], rs.brake ? 1.6f : 0.5f * on);
+        glUniform4f(U(p, "uHead"), half, bmax_[2], 0.65f, on * (rs.env == 2 ? 46.0f : 2.0f)); glUniform2f(U(p, "uTail"), bmin_[2], (rs.brake ? 1.6f : 0.5f * on) * (rs.env == 2 ? 6.f : 1.f));
         tex(0, GL_TEXTURE_CUBE_MAP, envSpec_); tex(1, GL_TEXTURE_2D, brdfLUT_); tex(2, GL_TEXTURE_2D, shadowTex_);
         tex(4, GL_TEXTURE_2D, contactTex_); tex(5, GL_TEXTURE_2D, aoTex_[0]); tex(6, GL_TEXTURE_2D, reflTex_); tex(7, GL_TEXTURE_2D, reflH_);
     };

@@ -357,7 +357,7 @@ Form mixed(const Form& a, const Form& b, double t) {
     static double Form::* const num[] = {&Form::L, &Form::W, &Form::H, &Form::WB, &Form::FOH, &Form::rf, &Form::rr, &Form::wf, &Form::wr, &Form::rimf, &Form::rimr, &Form::gap, &Form::sill, &Form::chin, &Form::tailBot,
         &Form::wsBow, &Form::bkBow, &Form::roofArc, &Form::peak, &Form::kHdr, &Form::kRhdr, &Form::kRail, &Form::rail, &Form::tumble, &Form::roofCrown, &Form::wallCurv, &Form::cowlInset, &Form::deckInset, &Form::taperF, &Form::taperR, &Form::wsWrap, &Form::bkWrap,
         &Form::noseTop, &Form::noseChin, &Form::noseFace, &Form::noseBow, &Form::prow, &Form::prowW, &Form::noseEdge, &Form::tailTop, &Form::tailChin, &Form::tailFace, &Form::tailBow, &Form::hoodCrown, &Form::deckCrown, &Form::bulge, &Form::undercut, &Form::shoulderR, &Form::waist,
-        &Form::flareF, &Form::flareR, &Form::archWf, &Form::archWr, &Form::trap, &Form::lip, &Form::blister, &Form::line, &Form::swage, &Form::crease, &Form::cPillar, &Form::dloLean, &Form::ledge, &Form::tailShelf, &Form::tailCove};
+        &Form::flareF, &Form::flareR, &Form::archWf, &Form::archWr, &Form::trap, &Form::lip, &Form::blister, &Form::line, &Form::swage, &Form::crease, &Form::cPillar, &Form::dloLean, &Form::ledge, &Form::tailShelf, &Form::tailCove, &Form::hoodRun};
     for (auto m : num) f.*m = k(a.*m, b.*m);
     for (auto m : {&Form::trackF, &Form::trackR}) f.*m = a.*m > 0 && b.*m > 0 ? k(a.*m, b.*m) : -1;      // a track only where both forms have one
     auto real = [](const Form& q, double u) { return u < 0 ? u * q.FOH : u < 1 ? u * q.WB : q.WB + (u - 1) * (q.L - q.WB - q.FOH); };      // -1 nose, 0 and 1 axles, 2 tail
@@ -549,7 +549,7 @@ void applyForm(Design& d, const Archetype& cfg, const Spec& sp) {
         if (f.tailShelf >= 0) sh = f.tailShelf;
         if (f.tailCove >= 0) cv = f.tailCove;
         const double k = 0.6 + 0.6 * std::max(0.0, std::min(1.0, d.face));
-        d.tail_shelf = sh * k; d.tail_cove = cv * k;
+        d.tail_shelf = sh * k; d.tail_cove = cv * k; d.hood_run = f.hoodRun;
     }
 }
 }  // namespace vg

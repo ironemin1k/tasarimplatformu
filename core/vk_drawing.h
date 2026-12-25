@@ -35,6 +35,7 @@ struct Form {
     double line = 0.4, swage = 0.3, crease = 0.15, cPillar = 0.16, dloLean = 0.3, ledge = 0.014;
     double trackF = -1, trackR = -1;                      // published track of the real cars the form is drawn after (m); -1: the style's tuck
     double tailShelf = -1, tailCove = -1;                 // the tail's lamp band set in under the deck's lip, its middle deeper still (m); -1: as the style has it
+    double hoodRun = 0;                                   // how much of the bonnet's pair of lines is left at the edge of the nose (0: they die out before it)
     bool cladding = false, blind = false;                 // blind: a panel van, sheet instead of glass behind the front doors
 };
 
