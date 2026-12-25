@@ -70,8 +70,12 @@ Bunları kapatacak olan:
 | `seamtest`: kapak derzi far ve stopun üstünden geçiyor mu, 200 araç | 0 |
 | `reptest`: aynı tarif aynı aracı veriyor mu | bit bit aynı |
 | `isect_kit`: jant değişince kaliperle çakışma, 9 gövde | 0 |
+| Üçgen, 26 tasarımın ortancası (en az – en çok) | LOD0 1,10 milyon (0,78–1,30), LOD1 545 bin (358–663), LOD2 256 bin (158–317), LOD3 129 bin (85–152) |
+| Aynı ölçü, bir önceki sürüm | LOD0 886 bin, LOD1 417 bin, LOD2 195 bin, LOD3 115 bin |
 
 Tekerlek boşluğu ölçütü değişti: eskiden her tasarım 10 cm yukarı oynatılıyordu. Alçalan çamurlukların altında bu kadar yol yok, gerçek alçak araçlarda da yok. Oyun her tekerleğin yolunu `vg::wheelBumpLimit` ile okuyor; test artık o sınıra kadar hiçbir şeyin değmediğine ve sınırın 6 cm'den (30° kırıkken 5 cm'den) kısa olmadığına bakıyor.
+
+Üçgen sayısı LOD0–LOD2'de yaklaşık dörtte bir ile üçte bir arası arttı. Artışın çoğu preslenmiş kapılardan ve tamponlardan geliyor, tekerlekler küçük pay. Oyunda kalabalık trafik için LOD3 neredeyse aynı kaldı (+%12).
 
 ## Hâlâ eksik olan
 
