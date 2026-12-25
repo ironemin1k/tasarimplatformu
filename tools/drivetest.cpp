@@ -207,7 +207,8 @@ static int repeaters(const VehicleMesh& m) {
 }
 
 int main(int argc, char** argv) {
-    if (argc != 2 && argc != 4) return 1;      // drivetest kit [part parts]: every parts-th design only, for running side by side
+    const bool file = argc == 3;      // drivetest kit car.vveh: that car alone
+    if (argc < 2 || argc > 4) return 1;      // drivetest kit [part parts]: every parts-th design only, for running side by side
     const int part = argc == 4 ? std::atoi(argv[2]) : 0, parts = argc == 4 ? std::max(1, std::atoi(argv[3])) : 1;
     const auto kit = loadKitFile(argv[1]);
     if (!kit) return 1;
@@ -215,9 +216,10 @@ int main(int argc, char** argv) {
     o.runtimeBody = true;
     int failures = 0;
     if (!travelTest()) { std::puts("wheel travel geometry"); ++failures; }
-    for (int i = part; i < designCount(); i += parts) {
+    Spec own; if (file && !loadSpecFile(argv[2], own)) return 1;
+    for (int i = part; i < (file ? 1 : designCount()); i += parts) {
         o.lod = 1;
-        const auto spec = randomSpec(*kit,20261223,i);
+        const auto spec = file ? own : randomSpec(*kit,20261223,i);
         const auto m = assemble(*kit,spec,o);
         int wheels = 0;
         for (int k = 0; k < 4; ++k) {
@@ -241,7 +243,7 @@ int main(int argc, char** argv) {
                     if (p.name.rfind("Bumper_F_",0) == 0 || p.name.rfind("Bumper_R_",0) == 0) detail += p.indices.size();
                 if (lod == 2) { lod2Detail = detail; lod2Total = other.triangleCount(); }
                 if (lod == 3 && other.triangleCount() >= lod2Total) { std::printf("S%02d traffic mesh\n",i); ++failures; }
-                if (lod == 3 && (!detail || detail > lod2Detail)) { std::printf("S%02d bumper detail\n",i); ++failures; }
+                if (!file && lod == 3 && (!detail || detail > lod2Detail)) { std::printf("S%02d bumper detail\n",i); ++failures; }
             }
             if (i == 0) {
                 if (std::abs(mass(m,1450)-1450) > 0.01) ++failures;
@@ -255,6 +257,7 @@ int main(int argc, char** argv) {
         }
         std::fflush(stdout);
     }
+    if (file) { std::printf("%d failures\n", failures); return failures ? 1 : 0; }
     // A strongly swept outline can have no rim in the lower outer quadrant.
     o.lod = 3;
     for (uint32_t seed : {2454034692u, 321995064u, 4174713066u}) {

@@ -8,7 +8,7 @@
 //   yakin   distance to the nearest solid thing ahead of the eyes (m)
 //   tavan   room between the eyes and the cloth above (m)
 //
-//   seattest valtorre.vkit [first seed] [cars] [lod]
+//   seattest valtorre.vkit [first seed | car.vveh] [cars] [lod]
 #include "../core/vehgen.h"
 #include <algorithm>
 #include <array>
@@ -60,10 +60,11 @@ int main(int argc, char** argv) {
     auto kit = loadKitFile(argc > 1 ? argv[1] : "valtorre.vkit");
     if (!kit) { std::fprintf(stderr, "kit yok\n"); return 2; }
     const unsigned first = argc > 2 ? unsigned(std::atoi(argv[2])) : 1u; const int cars = argc > 3 ? std::atoi(argv[3]) : 60, lod = argc > 4 ? std::atoi(argv[4]) : 1;
+    Spec own; const bool file = argc > 2 && std::string(argv[2]).find(".vveh") != std::string::npos; if (file && !loadSpecFile(argv[2], own)) { std::fprintf(stderr, "araç okunamadı\n"); return 2; }
     std::atomic<int> next{0}, bad{0}; std::mutex mx; double worst[5] = {0, 0, 0, 9, 9};
     auto work = [&] {
         for (int i; (i = next++) < cars;) {
-            const unsigned seed = first + unsigned(i); const Spec s = randomSpec(*kit, seed);
+            const unsigned seed = first + unsigned(i); const Spec s = file ? own : randomSpec(*kit, seed);
             GenOptions o; o.runtimeBody = true; o.lod = lod; const VehicleMesh m = assemble(*kit, s, o);
             float eye[3] = {0.36f, 1.1f, 0}; for (auto& k : m.sockets) if (k.name == "SKT_Camera_Driver") for (int c = 0; c < 3; ++c) eye[c] = k.pos[c];
             Look L;

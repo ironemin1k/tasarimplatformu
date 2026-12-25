@@ -11,6 +11,7 @@ jobs:
       # the same checks as on Linux: another compiler rounds, orders and optimises differently
       - run: build/Release/pagetest.exe valtorre.vkit 2
       - run: build/Release/seattest.exe valtorre.vkit 1 24 1
+      - run: build/Release/handtest.exe valtorre.vkit
       # software OpenGL (Mesa llvmpipe) so the editor itself can be started on the runner
       - uses: ssciwr/setup-mesa-dist-win@v2
       - name: Run the committed one-click exe (screenshot + export self test)
@@ -74,6 +75,10 @@ jobs:
       - run: build/pagetest valtorre.vkit 2
       - run: build/seattest valtorre.vkit 1 40 1
       - run: build/drivetest valtorre.vkit
+      # the car drawn by hand: every level of detail, its recipe and colours, no sheet seen from behind, the driver's view,
+      # wheel travel, pieces and hulls
+      - run: build/handtest valtorre.vkit && build/leaktest valtorre.vkit presets/levriero.vveh 3
+      - run: build/seattest valtorre.vkit presets/levriero.vveh 1 1 && build/drivetest valtorre.vkit presets/levriero.vveh && build/damagetest valtorre.vkit 1 presets/levriero.vveh
       # factory bodies: defects that are in the source models themselves (informational)
       - run: build/audit valtorre.vkit --lod 1
       - run: build/audit valtorre.vkit --zfight

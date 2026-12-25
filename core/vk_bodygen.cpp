@@ -1150,7 +1150,7 @@ bool recipeSlider(int p) {
     return (p >= P_NOSE_H && p <= P_PLAN_TAPER) || recipeOnly(p);
 }
 bool recipeOnly(int p) {
-    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || (p >= P_CREASE && p < P_COUNT);
+    return p == P_STYLE || p == P_DOORS || p == P_TWOTONE || (p >= P_TYRE_D && p <= P_TAIL_CURVE) || (p >= P_CREASE && p < P_HAND);
 }
 bool recipeSlidersEnabled() {
     static const bool on = [] { const char* e = std::getenv("VG_RECIPE"); return !e || std::strcmp(e, "0") != 0; }();

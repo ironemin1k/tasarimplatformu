@@ -452,7 +452,7 @@ vec4 detailAt(out vec3 T, out vec3 B, out vec3 tone, out float lost) {      // l
 uniform vec3 uCam, uBase, uEmis; uniform float uMetal, uRough, uCC, uCCR, uFlake, uPearl, uOpacity, uEmisK;
 uniform sampler2D uLUT, uAO; uniform vec4 uAOScale;   // pixel -> AO texel, last AO texel; x = 0: no AO
 uniform float uSunSpec, uInside; uniform int uTransparent, uMatKind;   // uInside: the picture is taken from inside the cabin
-uniform float uHighlight;
+uniform float uHighlight, uZebra;
 uniform sampler2D uPaneTex; uniform int uPaneN; uniform vec4 uPaneC[3], uPaneR[3], uPaneU[3];   // mirror panes seen from a seat: middle and reach, axes over their half size
 vec3 hash33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float fresnel(float c) { float k = 1.0 - c; return k * k * k * k * k; }
@@ -550,6 +550,12 @@ void main() {
     if (uMatKind == 2) ao *= mix(mix(0.42, 1.0, sh), 1.0, uInside);   // cabin: the roof keeps the overhead light out ...
     ao = mix(ao, 0.30 + 0.70 * sqrt(ao), uInside);      // ... but seen from a seat its own bounced light is what fills the shadows
 
+#ifndef MIRROR
+    if (uZebra > 0.5) {      // light bars along the car, far overhead: a kink in a stripe is a kink in the skin
+        vec3 z = reflect(-V, N); float a = atan(z.x, z.y) * 11.0, w = fwidth(a), k = uCC > 0.5 && uMatKind != 1 ? smoothstep(-0.5 * w - 0.06, 0.5 * w + 0.06, sin(a * 3.14159)) : 0.0;
+        frag = vec4(vec3(mix(0.015, 0.75, k) * (0.55 + 0.45 * nv)), 1.0); fragT = vec4(0.0); return;
+    }
+#endif
     if (uTransparent == 1) {
         // thin pane: two faces reflect, the rest passes tinted. A mild shoulder stands in for the
         // photographer's polariser, so a softbox does not turn the windscreen into a white slab.
@@ -1259,6 +1265,7 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
     const bool shade = pass != P_DEPTH;
     int uModel = U(prog, "uModel");
     if (shade) glUniform1f(U(prog, "uHighlight"), rs.highlight);
+    if (shade) glUniform1f(U(prog, "uZebra"), rs.zebra ? 1.f : 0.f);
     auto drawPart = [&](const GPUPart& p, const float* model) {
         glUniformMatrix4fv(uModel, 1, GL_FALSE, model);
         glBindVertexArray(p.vao);

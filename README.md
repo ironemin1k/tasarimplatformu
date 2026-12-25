@@ -1,5 +1,15 @@
 # Valtorre Araç Stüdyosu
 
+## Amiral gemisi: Levriero
+
+![Levriero, uzun kaputlu V12 GT](docs/qa/levriero/on.jpg)
+
+Yüzey yüzey elle çizilmiş tek araç: gövdesi, camları, lambaları, jantları, kabini ve V12 motoru yalnız ona ait. Tarifi 129 bayt (`presets/levriero.vveh`), stüdyo onunla açılır. [Bütün görüntüler, tasarımın fikri, ölçümler, oyunun çizicisinden istenenler ve zayıf kalan yerler](docs/qa/levriero/README.md).
+
+Oyunda kurmak için: `Spec s; vg::handSpec(1, s); auto araba = vg::assemble(kit, s, secenek);`. Yeni çekirdek gerekir; eski çekirdek bu tarifi sıradan bir gövde olarak açar. Çizimi `tools/yuzeyler/levriero.txt`; değiştirdikten sonra `python3 tools/cizim_gom.py` çalıştırılır.
+
+## Diğer 26 tasarım
+
 **Gövde → Yeni tasarım** bölümünde 26 tasarım kart olarak duruyor. Birine tıklayın ya da **Rastgele araç üret** düğmesine basın: her tasarım gövdesi, farı, ızgarası, tamponları, stopu ve kabiniyle bir bütün olarak çizildi; rastgelelik yalnızca birbirine uyan seçenekler, renkler ve küçük ölçü farkları arasında seçiyor. **Sürücü** düğmesi kamerayı sürücünün gözüne koyar, fareyle etrafa bakılır. Stüdyo araçla birlikte güneşli bir dağ yolunda açılıyor; stüdyo, açık hava ve gece ışığı alttaki düğmelerde.
 
 ![Stüdyonun açılışı: araç taranmış gerçek bir yolda](docs/img/studyo.jpg)

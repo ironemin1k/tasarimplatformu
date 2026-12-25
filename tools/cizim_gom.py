@@ -22,3 +22,9 @@ for name, cls, t in pages:
     out.append(f'{{"{name}", {cls}, ' + "\n".join(f'R"~({p})~"' for p in parts) + "},")
 (root.parent / "core" / "vk_pages_data.inc").write_text("\n".join(out) + "\n", encoding="utf-8")
 print(len(pages), "pages")
+# drawings of cars that have their own builder (surface by surface, vk_net): tools/yuzeyler/NAME.txt -> core/vk_NAME_text.inc
+for f in sorted(root.glob("yuzeyler/*.txt")):
+    t = "\n".join(l for l in (" ".join(x.split("#", 1)[0].split()) for x in f.read_text(encoding="utf-8").split("\n")) if l)
+    parts = [t[i:i + 12000] for i in range(0, len(t), 12000)]
+    (root.parent / "core" / f"vk_{f.stem}_text.inc").write_text("// written by tools/cizim_gom.py from tools/yuzeyler - change it there\n" + "\n".join(f'R"~({p})~"' for p in parts) + "\n", encoding="utf-8")
+    print(f.stem, len(t), "bytes")

@@ -95,7 +95,7 @@ struct App {
     ImFont *fBody = nullptr, *fBold = nullptr, *fHead = nullptr;
     float ui = 1;
     int tab = 0;
-    std::vector<unsigned> thumbs, wheelThumbs;
+    std::vector<unsigned> thumbs, wheelThumbs, handThumbs;
     std::string outDir, toast; double toastT = -10;
     bool editingSlider = false;
     std::vector<std::string> saved;
@@ -572,8 +572,22 @@ static void imageCards(const char* id, int n, const std::vector<unsigned>& thumb
 // the name on a design's card: that of the page it was drawn on
 static const char* cardName(int cls) { const auto& p = pagesOfClass(cls); return p.empty() ? designName(cls) : pageNames()[p.front()]; }
 
+// A car drawn by hand keeps its shape: the panels that would bend it say so
+static bool handNote() {
+    if (A.spec.geti(P_HAND) <= 0) return false;
+    sectionTitle(handNames()[A.spec.geti(P_HAND)], "Bu aracın yüzeyleri tek tek elle çizildi; oran, kalıp ve parça sürgüleri onu değiştirmez. Boya, kaplama, jant, kaliper, döşeme ve cam tonu Renk sekmesinde. Biçimi tools/yuzeyler klasöründeki çizimden gelir.");
+    if (ImGui::Button("Renklere git", ImVec2(-1, 0))) A.tab = 5;
+    ImGui::Checkbox("Yansıma çizgileri (yüzey denetimi)", &A.rs.zebra);
+    if (ImGui::Button("Sürgülü bir araca dön", ImVec2(-1, 0))) randomize();
+    return true;
+}
+
 static void tabStart() {
     if (gRuntimeBody) {
+        sectionTitle("Amiral gemisi", "Yüzey yüzey elle çizilmiş tek araç: gövdesi, lambaları, jantları, kabini ve motoru yalnız ona ait.");
+        imageCards("hand", handCount() - 1, A.handThumbs, A.spec.geti(P_HAND) - 1, 9.f / 16.f,
+                   [](int i) { return std::string(handNames()[i + 1]); }, [](int) { return std::string("Uzun kaputlu GT, V12"); },
+                   [](int i) { Spec s; if (handSpec(i + 1, s)) { A.design = -1; chooseDesign(std::move(s)); } });
         sectionTitle("Yeni tasarım", "Bir sınıf seçerek örneği aç veya aynı sınıfta farklı bir araç üret.");
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##design", A.design<0 ? "Tüm sınıflar" : designName(A.design))) {
@@ -623,6 +637,7 @@ static void tabStart() {
 }
 
 static void tabParts() {
+    if (handNote()) return;
     sectionTitle("Hasar önizlemesi");
     bool exploded = gExplode > 0;
     if (ImGui::Checkbox("Parçaları ve kırık camı göster", &exploded)) {
@@ -682,6 +697,7 @@ static void tabParts() {
 }
 
 static void tabRegions() {
+    if (handNote()) return;
     sectionTitle("Bölgeler", "Araçta bir yere tıkla: o bölge turuncu yanar, parça seçimleri ve sürgüleri burada açılır. Sürgüye çift tıklamak varsayılana döndürür.");
     float sc = shapeScale(*A.kit, A.spec);
     if (sc < 0.999f) {
@@ -752,6 +768,7 @@ static void dimensionPanel() {
 }
 
 static void tabShape() {
+    if (handNote()) return;
     sectionTitle("Hızlı Karakter", "Tek tıkla birbirine bağlı oranları birlikte kaydırır.");
     stepRow("Daha sakin", "Daha alçak ve geniş", "Sportiflik", kSport);
     stepRow("Kabin önde", "Uzun kaput & kaslı kalça", "Muscle / GT", kMuscle);
@@ -773,6 +790,7 @@ static void tabShape() {
 }
 
 static void tabWheels() {
+    if (handNote()) return;
     sectionTitle("Jant", "12 farklı 3B jant; seçilen aracın lastik çapına ve kaliper derinliğine otomatik uyarlanır.");
     imageCards("wheels", kitWheelCount(*A.kit), A.wheelThumbs, A.spec.geti(P_WHEEL), 0.62f,
                [](int i) { return std::string(kitWheelName(*A.kit, i)); }, nullptr,
@@ -1194,21 +1212,22 @@ static void loadThumbnails(uint32_t kitKey) {
     constexpr int width = 400, bodyH = 225, wheelH = 248;
     const int bodies = gRuntimeBody ? designCount() : kitBodyCount(*A.kit), wheels = kitWheelCount(*A.kit);
     if (gRuntimeBody) for (int i = 0; i < bodies; ++i) { const uint64_t m = drawnMark(designSpec(*A.kit, i)); kitKey = (kitKey ^ uint32_t(m ^ (m >> 32))) * 16777619u; }      // a design drawn anew gets a new picture
-    const std::string file = A.outDir + (gRuntimeBody ? "/thumb-gen-v2-" : "/thumb-kit-v1-") +
+    const std::string file = A.outDir + (gRuntimeBody ? "/thumb-gen-v3-" : "/thumb-kit-v1-") +
                              std::to_string(kitKey) + ".rgba";
     std::vector<uint8_t> data;
-    const size_t bytes = size_t(width) * 4 * (bodyH * bodies + wheelH * wheels);
+    const int hands = gRuntimeBody ? handCount() - 1 : 0;
+    const size_t bytes = size_t(width) * 4 * (bodyH * (bodies + hands) + wheelH * wheels);
     if (readFile(file, data) && data.size() == bytes) {
         const uint8_t* ptr = data.data();
-        for (int i = 0; i < bodies + wheels; ++i) {
-            const int h = i < bodies ? bodyH : wheelH;
+        for (int i = 0; i < hands + bodies + wheels; ++i) {
+            const int h = i < hands + bodies ? bodyH : wheelH;
             unsigned tex;
             glGenTextures(1, &tex);
             glBindTexture(GL_TEXTURE_2D, tex);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, ptr);
-            (i < bodies ? A.thumbs : A.wheelThumbs).push_back(tex);
+            (i < hands ? A.handThumbs : i < hands + bodies ? A.thumbs : A.wheelThumbs).push_back(tex);
             ptr += size_t(width) * h * 4;
         }
         return;
@@ -1217,6 +1236,7 @@ static void loadThumbnails(uint32_t kitKey) {
     uint8_t* ptr = data.data();
     Camera tc; tc.yaw = 0.80f; tc.pitch = 0.10f; tc.dist = 8.4f; tc.fov = 30.f; tc.target[1] = 0.62f;
     GenOptions o; o.lod = 2; o.runtimeBody = gRuntimeBody;
+    for (int h = 0; h < hands; ++h) { Spec s; handSpec(h + 1, s); auto m = assemble(*A.kit, s, o); A.handThumbs.push_back(A.R.renderThumbnail(m, width, bodyH, tc, 0, ptr)); ptr += size_t(width) * bodyH * 4; }
     const int lanes = std::max(1, std::min(8, int(std::thread::hardware_concurrency()) - 1));
     for (int i = 0; i < bodies; i += lanes) {      // built side by side, drawn one after the other
         std::vector<VehicleMesh> m(size_t(std::min(lanes, bodies - i))); std::vector<std::thread> th;
@@ -1250,7 +1270,7 @@ int main(int argc, char** argv) {
     int benchFrames = 0;   // --bench N: drag two sliders for N frames, report frame times and edit-to-screen delay
     float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f; float cliTarget[3] = {0, -1, 0};
     int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f; bool shotLampFit = false;
-    int shotLampFinish = -1, shotLampTint = -1;
+    int shotLampFinish = -1, shotLampTint = -1, cliHand = -1;
     A.rs.env = 4;            // the car is met out on the road; the studio is one press away
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -1271,6 +1291,8 @@ int main(int argc, char** argv) {
         else if (a == "--brake") A.rs.brake = true;
         else if (a == "--reverse") A.rs.reverse = true;
         else if (a == "--hazards") A.rs.hazards = true;
+        else if (a == "--el" && i + 1 < argc) cliHand = std::atoi(argv[++i]);      // a car drawn by hand
+        else if (a == "--zebra") A.rs.zebra = true;
         else if (a == "--design" && i+1<argc) A.design=std::atoi(argv[++i]);
         else if (a == "--seed" && i+1<argc) { seeded=true; A.randSeed=uint32_t(std::strtoul(argv[++i],nullptr,10)); }
         else if (a == "--doors" && i + 1 < argc) A.doorGoal = float(std::atof(argv[++i]));
@@ -1365,6 +1387,7 @@ int main(int argc, char** argv) {
 
     A.spec = seeded ? randomSpec(*A.kit,A.randSeed,A.design) :
              A.design>=0 ? designSpec(*A.kit,A.design) : gRuntimeBody && shotPreset < 0 ? designSpec(*A.kit, 14) : factorySpec(*A.kit, std::max(0, shotPreset));
+    if (gRuntimeBody && !seeded && A.design < 0 && shotPreset < 0) handSpec(cliHand > 0 ? cliHand : 1, A.spec);      // the studio opens on its flagship
     if (!vvehPath.empty()) {
         std::vector<uint8_t> vb; std::string verr;
         if (!readFile(vvehPath, vb) || !loadSpec(vb.data(), vb.size(), A.spec, &verr)) {
@@ -1592,6 +1615,7 @@ int main(int argc, char** argv) {
     }
     gBuild.stop(); gStats.stop();
     if (!A.thumbs.empty()) glDeleteTextures(int(A.thumbs.size()), A.thumbs.data());
+    if (!A.handThumbs.empty()) glDeleteTextures(int(A.handThumbs.size()), A.handThumbs.data());
     if (!A.wheelThumbs.empty()) glDeleteTextures(int(A.wheelThumbs.size()), A.wheelThumbs.data());
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();

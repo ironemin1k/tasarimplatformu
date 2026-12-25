@@ -25,6 +25,7 @@ struct RenderSettings {
     float wheelSteer = 0;
     bool wire = false;
     bool photo = false;     // vignette
+    bool zebra = false;     // surface check: painted panels mirror parallel light bars and nothing else
     float highlight = 0;    // 0..1 tint on vertices marked with uv.x = 1 (the picked region)
 };
 

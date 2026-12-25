@@ -161,6 +161,7 @@ static const ParamInfo kParams[P_COUNT] = {
     E("tail_trim", "Stop kasası", "Parçalar", 0, E_TTRIM, "Stopun çerçevesi ve iç tepsisi: tasarımın kendisi, parlak siyah, krom, tabanca metali, karbon ya da gövde rengi"),
     E("tail_lens", "Stop camı", "Parçalar", 0, E_TLENS, "Stopun camı: tasarımın kendisi, kırmızı, füme kırmızı, tam füme ya da şeffaf (ışıklar kendi renginde yanar)"),
     {"page", "Çizim", "Gövde tipi", 0, 0, 0, pageCount(), pageNames(), "", "Baştan sona tek tasarım olarak çizilmiş araç: gövde, ızgara, tampon, far ve stop birlikte. Yok seçilirse her şey tablolardan gelir"},
+    {"hand", "El çizimi", "Gövde tipi", 0, 0, 0, handCount(), handNames(), "", "Yüzeyleri tek tek elle çizilmiş araç; boya, kaplama, jant, kaliper, döşeme ve cam tonu değişir, gövde sürgüleri onu değiştirmez"},
 };
 #undef C
 #undef E

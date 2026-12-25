@@ -155,6 +155,7 @@ enum ParamId : int {
     P_FORM, P_FORM_B, P_FORM_MIX,                                         // the drawn form the body starts from (0 = proportions of the style alone)
     P_TAIL_TRIM, P_TAIL_LENS,                       // tail lamp finish: frame and tray, lens tint (0 = the lamp's own)
     P_PAGE,                                         // the drawn car it starts from (vk_pages; 0 = none, all from the tables)
+    P_HAND,                                         // a car drawn by hand from its surfaces up (vk_net): 1 Levriero; colours and finishes apply, shaping sliders do not (0 = none)
     P_COUNT,
     P_REGION_FIRST = P_NOSE_H, P_REGION_END = P_STYLE, P_REGION_COUNT = P_REGION_END - P_NOSE_H
 };
@@ -233,6 +234,10 @@ int formStyle(int form);                             // P_STYLE value the form i
 int pageCount();
 const char* const* pageNames();
 bool pageSpec(int page, Spec& s);
+// Cars drawn surface by surface (P_HAND), 0 = none. handSpec makes a recipe that car in its own colours.
+int handCount();
+const char* const* handNames();
+bool handSpec(int hand, Spec& s);
 
 // Runtime body catalog. Indices are zero based. A negative index selects a class by seed.
 int designCount();
@@ -269,6 +274,7 @@ struct GenOptions {
     bool plateLetters = true;             // raised letters on the number plates; off for a game that prints its own
 };
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt = GenOptions());
+void recolourFor(std::vector<Material>& mats, const Spec& s);      // the recipe's colours and finishes on a mesh built another way
 void clearAssembleCache();   // drops the cut sheets assemble keeps between builds (memory, tests)
 
 // Engine convenience: merge everything (wheels expanded) into one buffer
