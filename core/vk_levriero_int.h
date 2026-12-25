@@ -25,6 +25,10 @@ struct Car {
     Skin hood, bow;                                   // the painted bow, for its lining
     std::vector<V> tailLo, tailUp;              // slot of the tail lamp, middle of the car first: lip of the hull, edge of the deck
 };
+// turned part whose open profile runs from the outside up to the middle: shows its face, whichever way the chart is handed
+inline void turned(Msh& m, const Chart& c, const std::vector<P2>& pr, int n, const std::vector<int>& mats, bool closedBody = true) { const size_t f0 = m.F.size(); lathe(m, c, pr, n, mats, closedBody); if (!closedBody && dot(cross(c(1e-3, 0, 0) - c(0, 0, 0), c(0, 1e-3, 0) - c(0, 0, 0)), c(0, 0, 1e-3) - c(0, 0, 0)) > 0) m.flip(f0); }
+// thread whose faces look outwards
+inline void sewn(Msh& m, const std::vector<V>& at, V up, double pitch, double r, int mat, bool closed = false) { const size_t f0 = m.F.size(); stitches(m, at, up, pitch, r, mat, closed); m.flip(f0); }
 void materials(Car& c);
 void body(Car& c);
 void wheels(Car& c);

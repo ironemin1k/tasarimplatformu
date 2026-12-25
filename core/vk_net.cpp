@@ -388,7 +388,8 @@ Skin skin(const Net& n, const std::vector<Cut>& cuts, const Density& d) {
 Skin hem(const Net& n, const P2v& l, bool closed, const Hem& h) {
     Skin s; const int k = int(l.size()), R = h.steps + 2; std::vector<V> S, N; for (auto& q : l) { S.push_back(n.at(q.x, q.y)); N.push_back(n.normal(q.x, q.y)); }
     for (int i = 0; i < k; ++i) {
-        const V a = S[size_t(closed ? (i + k - 1) % k : std::max(0, i - 1))], b = S[size_t(closed ? (i + 1) % k : std::min(k - 1, i + 1))]; const V T = unit(b - a), m = N[size_t(i)], out = unit(n.flip ? cross(m, T) : cross(T, m));
+        const V a = S[size_t(closed ? (i + k - 1) % k : std::max(0, i - 1))], b = S[size_t(closed ? (i + 1) % k : std::min(k - 1, i + 1))]; const V T = unit(b - a); V m = N[size_t(i)], out = unit(n.flip ? cross(m, T) : cross(T, m));
+        if (!closed && (i == 0 || i == k - 1) && std::fabs(S[size_t(i)].x) < 1e-4) { m = unit(V{0, m.y, m.z}); out = V{0, out.y, out.z}; if (len(out) > .2) out = unit(out - m * dot(out, m)); else out = unit(n.flip ? cross(m, V{i ? -1.0 : 1.0, 0, 0}) : cross(V{i ? -1.0 : 1.0, 0, 0}, m)); S[size_t(i)].x = 0; }      // on the car's middle plane the hem stands in that plane, so the two halves meet
         for (int j = 0; j <= h.steps; ++j) { const double w = 0.5 * PI * j / h.steps; s.P.push_back(S[size_t(i)] + out * (h.r * std::sin(w)) - m * (h.r * (1 - std::cos(w)))); s.N.push_back(m * std::cos(w) + out * std::sin(w)); }
         s.P.push_back(S[size_t(i)] + out * (h.r - h.lean) - m * h.depth); s.N.push_back(out);
     }
@@ -429,7 +430,7 @@ PanelStyle::PanelStyle(int lod) {
     const int n = lod == 0 ? 4 : lod == 1 ? 2 : 1;
     k[E_NONE].hem.none = true;
     k[E_GAP] = {0.0036, {0.0016, 0.017, n, 0.0006}}; k[E_ARCH] = {0.0045, {0.0045, 0.030, n + 2, 0}}; k[E_LIP] = {0.0050, {0.0050, 0.040, n + 2, 0}};
-    k[E_GLASS] = {0.0030, {0.0009, 0.0050, std::max(1, n - 1), 0}}; k[E_TIGHT] = {0.0024, {0.0012, 0.015, std::max(1, n - 1), 0}};
+    k[E_GLASS] = {0.0030, {0.0009, 0.0050, std::max(1, n - 1), 0}}; k[E_TIGHT] = {0.0024, {0.0012, 0.015, std::max(1, n - 1), 0}}; k[E_RIM] = {0.0050, {0.0050, 0.0055, n + 2, 0}};
 }
 namespace {
 struct Tag { P2 p; Edge e; };      // e: kind of the edge that starts here
@@ -457,7 +458,7 @@ std::vector<Tag> assemble(const Net& n, std::vector<Piece> in, bool hole, const 
     std::vector<Tag> o; for (size_t i = 0; i < K; ++i) { P2v l = K > 1 ? part(L[i], t0[i], std::max(t0[i] + 1e-3, t1[i])) : L[i]; if (K > 1) l.pop_back(); for (auto& p : l) o.push_back({p, in[i].e}); }
     if (K == 1 && o.size() > 1 && len(o.front().p - o.back().p) < 1e-9) o.pop_back();
     // points too close to each other
-    std::vector<Tag> c; for (auto& q : o) { if (!c.empty()) { const P2 s = size(q.p); const P2 e = q.p - c.back().p; if (std::hypot(e.x * s.x, e.y * s.y) < 0.0004) continue; } c.push_back(q); }
+    std::vector<Tag> c; for (auto& q : o) { if (!c.empty()) { const P2 s = size(q.p); const P2 e = q.p - c.back().p; if (std::hypot(e.x * s.x, e.y * s.y) < 0.0004) { if (q.e != c.back().e) c.back() = q; continue; } } c.push_back(q); }      // where the kind changes the corner itself stays
     // corners between two edges that both roll: an arc
     std::vector<Tag> r; const size_t N = c.size();
     for (size_t i = 0; i < N; ++i) {

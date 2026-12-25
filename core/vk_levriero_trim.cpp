@@ -29,8 +29,8 @@ void trim(Car& c) {
         std::vector<V> r; for (auto& q : drapeStep(T, c.mouth, c.lod ? .03 : .014)) { V p = T.at(q.x, q.y); r.push_back(p); }
         Msh m; const double back = 1.915; const int n = int(r.size()); const size_t f0 = m.F.size();
         V mid{0, 0, 0}; for (auto& q : r) mid = mid + q * (1.0 / n);
-        auto in = [&](V p, double z) { const double g = .0042; return V{std::max(0.0, p.x - (p.x > .02 ? g : 0) * (p.x > .5 ? 1 : 0)), p.y + (p.y < .355 ? g : -g), z}; };
-        sheet(m, n, 4, [&](int i, int j) { const V p = r[size_t(i)]; return in(p, j == 0 ? p.z - .012 : mix(p.z - .030, back, (j - 1) / 2.0)); }, [&](int, int j) { return j == 0 ? satin : c.mat("Bay_Liner"); });
+        auto in = [&](V p, double z) { const double g = .0006; return V{std::max(0.0, p.x - (p.x > .02 ? g : 0) * (p.x > .5 ? 1 : 0)), p.y + (p.y < .355 ? g : -g), z}; };
+        sheet(m, n, 4, [&](int i, int j) { const V p = r[size_t(i)]; return in(p, j == 0 ? p.z - .0065 : mix(p.z - .030, back, (j - 1) / 2.0)); }, [&](int, int j) { return j == 0 ? satin : c.mat("Bay_Liner"); });
         { double o = 0; for (size_t i = f0; i < m.F.size(); ++i) { const V a = m.P[size_t(m.F[i][0])]; o += dot(cross(m.P[size_t(m.F[i][1])] - a, m.P[size_t(m.F[i][2])] - a), V{0, a.y < .355 ? 1.0 : -1.0, 0}); } if (o < 0) m.flip(f0); }
         // heights of the opening at a given x
         auto span = [&](double x, double& y0, double& y1) { y0 = 1e9; y1 = -1e9; for (int i = 0; i + 1 < n; ++i) { const V a = r[size_t(i)], b = r[size_t(i + 1)]; if ((a.x - x) * (b.x - x) > 0 || a.x == b.x) continue; const double y = mix(a.y, b.y, (x - a.x) / (b.x - a.x)); y0 = std::min(y0, y); y1 = std::max(y1, y); } return y1 - y0 > .012; };
@@ -52,8 +52,16 @@ void trim(Car& c) {
 
     // ---------------------------------------------------------------- gills: where the belly line is born
     {
-        const Skin s = skin(T, {{c.vent, false}}, c.den); both(c, "Fender", sink(s, [](V p) { return .008 + .050 * ramp(.42, .86, p.z); }), satin, PK_STATIC, RG_FENDER_F);
-        const Skin r = hem(T, c.vent, true, {.001, .060, 1, 0, false}); both(c, "Fender", offset(r, 0, true), satin, PK_STATIC, RG_FENDER_F);
+        // a real duct: it runs in .08 m at the front, dark at the bottom, with raked vanes that stand in the stream
+        const auto deep = [](double z) { return .009 + .072 * ramp(.42, .84, z); };
+        const Skin s = skin(T, {{c.vent, false}}, c.den); both(c, "Fender", sink(s, [&](V p) { return deep(p.z); }), c.mat("Panel_Gap"), PK_STATIC, RG_FENDER_F);
+        const Skin r = hem(T, c.vent, true, {.001, .084, 1, 0, false}); Skin wall = offset(r, .0004, true); for (V& p : wall.P) p.x -= .0050; both(c, "Fender", wall, c.mat("Bay_Liner"), PK_STATIC, RG_FENDER_F);      // matt: the paint only turns the corner
+        if (c.lod < 3) { Msh q; const int gloss = c.mat("Plastic_Black_Gloss"); const int V0 = 8, K = c.lod ? 4 : 10; double u = c.vent[0].x, v = c.vent[0].y;
+            auto span = [&](double z, double* lo2, double* hi) { *lo2 = 9; *hi = -9; for (size_t i = 0; i < c.vent.size(); ++i) { const V a = T.at(c.vent[i].x, c.vent[i].y); const P2 bq = c.vent[(i + 1) % c.vent.size()]; const V b = T.at(bq.x, bq.y); if ((a.z - z) * (b.z - z) <= 0) { const double y = mix(a.y, b.y, std::fabs(b.z - a.z) < 1e-9 ? 0 : (z - a.z) / (b.z - a.z)); *lo2 = std::min(*lo2, y); *hi = std::max(*hi, y); } } };
+            for (int n = 0; n < V0; ++n) { const double zc = .905 - .0560 * n + .0012 * n * n; const double D = deep(zc) - .004; const size_t f0 = q.F.size(); const int b0 = int(q.P.size()); bool ok = true;
+                for (int k = 0; k <= K; ++k) { static const double ch[8] = {0, .10, .5, .9, 1, .9, .5, .10}, th[8] = {0, -1, -1.2, -.6, 0, .6, 1.2, 1}; for (int e = 0; e < 8; ++e) { const double t = ch[e], z = zc + .040 * std::pow(t, .8) - .006, d = mix(std::min(.016, .4 * D), D, t); double lo2, hi; span(std::min(z, .955), &lo2, &hi); if (hi - lo2 < .004) { ok = false; break; } const double y = mix(lo2 - .001, hi + .001, double(k) / K) ; T.find(0, {z, y}, u, v); const V N = T.normal(u, v); q.v(T.at(u, v) - N * d + V{0, 0, -.0019 * th[e]}); } if (!ok) break; }
+                if (!ok) { q.P.resize(size_t(b0)); continue; } for (int k = 0; k < K; ++k) for (int e = 0; e < 8; ++e) q.quad(b0 + 8 * k + e, b0 + 8 * k + (e + 1) % 8, b0 + 8 * (k + 1) + (e + 1) % 8, b0 + 8 * (k + 1) + e, gloss); q.outward(f0); }
+            both(c, "Fender", q, 50, PK_STATIC, RG_FENDER_F); }
         // a bronze blade lies in it, one stroke
         Msh m; std::vector<V> w; std::vector<double> sc; const int n = c.seg(40, 8); double u = 0, v = 0; bool first = true;
         for (int i = 0; i <= n; ++i) { const double t = double(i) / n; const double z = mix(.930, .50, t), y = mix(.462, .4475, t) - .012 * std::sin(PI * t); if (first) { double b = 1e9; for (auto& q : c.vent) { const V p = T.at(q.x, q.y); const double d = std::hypot(p.z - z, p.y - y); if (d < b) { b = d; u = q.x; v = q.y; } } first = false; } T.find(0, {z, y}, u, v); w.push_back(T.at(u, v) - T.normal(u, v) * mix(.015, .006, t)); sc.push_back(mix(1, .16, std::pow(t, 1.4))); }
@@ -78,7 +86,7 @@ void trim(Car& c) {
             for (int i = 0; i <= n; ++i) { const double u = mix(a, b, double(i) / n); V du; const V p = T.at(u, Tv, &du), q = T.at(u, c.rowT[6]); V o{-du.z, 0, du.x}; o = unit(o); if (o.x * p.x + o.z * p.z * .2 < 0) o = o * -1; if (u < 1e-6) o = {0, 0, 1}; at.push_back({p.x, 0, p.z}); out.push_back(o); wide.push_back(std::max(.0, dot(q - p, o))); }
             Msh m; int i0 = 0; (void)i0;
             strip(m, at, out, [&](double t) { const size_t i = size_t(std::lround(t * (int(at.size()) - 1))); const double fade = std::max(ramp(.90, 1, t), two ? 1 - ramp(0, .07, t) : 0.0), top = T.at(mix(a, b, t), Tv).y + .006, e = mix(wide[i] + lead, wide[i] - .022, fade), l = mix(low + keel, top - th - .008, fade);      // both ends rise into the body
-                return std::vector<Sec>{{wide[i] - .034, top, satin}, {wide[i] - .036, l + th + .006, satin}, {wide[i] - .030, l + th + .001, carbon}, {e - .010, l + th, carbon}, {e - .003, l + th - .0016, carbon}, {e, l + .5 * th, carbon}, {e - .002, l + .0025, carbon}, {e - .008, l, carbon}, {-.10, l + .002, carbon}}; }, caps);
+                return std::vector<Sec>{{wide[i] - .040, top, c.mat("Bay_Liner")}, {wide[i] - .046, l + th + .006, c.mat("Bay_Liner")}, {wide[i] - .030, l + th + .001, carbon}, {e - .010, l + th, carbon}, {e - .003, l + th - .0016, carbon}, {e, l + .5 * th, carbon}, {e - .002, l + .0025, carbon}, {e - .008, l, carbon}, {-.10, l + .002, carbon}}; }, caps);
             if (two) both(c, part, m, 38, PK_STATIC, rg); else merged(c, part, m, 38, PK_STATIC, rg);
         };
         run(0, uF - .55, .020, 0, "Splitter", RG_NOSE, true, false); run(uB, uR, .010, .004, "Sill", RG_SIDES, true, true);
@@ -111,7 +119,7 @@ void trim(Car& c) {
         merged(c, "Underbody", m, 40, PK_STATIC, RG_TAIL);
         // four pipes
         Msh p; for (double x : {.445, .560}) { const double y = .336, r = .0465; const V e = eg[size_t(std::lround(x / X * nx))]; const Chart q = plane({x, y, e.z + .02}, {-1, 0, 0}, {0, 1, -.0}); const double o = .020;
-            lathe(p, q, {{r - .004, -.10}, {r, -.10}, {r + .001, o - .030}, {r + .0035, o - .008}, {r + .0032, o - .002}, {r + .0010, o}, {r - .0020, o - .001}, {r - .0036, o - .006}, {r - .0046, o - .030}, {r - .0050, o - .075}, {r - .012, -.095}, {0, -.10}}, c.seg(56, 14), {steel, steel, steel, steel, steel, steel, steel, steel, soot, soot, soot}, true); }
+            turned(p, q, {{r - .004, -.10}, {r, -.10}, {r + .001, o - .030}, {r + .0035, o - .008}, {r + .0032, o - .002}, {r + .0010, o}, {r - .0020, o - .001}, {r - .0036, o - .006}, {r - .0046, o - .030}, {r - .0050, o - .075}, {r - .012, -.095}, {0, -.10}}, c.seg(56, 14), {steel, steel, steel, steel, steel, steel, steel, steel, soot, soot, soot}, true); }
         merged(c, "Exhaust", p, 40, PK_STATIC, RG_TAIL);
     }
     (void)Tu;

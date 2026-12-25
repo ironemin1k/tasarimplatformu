@@ -1,4 +1,4 @@
-// net_shot - development pictures of a hand drawn car (vk_net): net_shot kit text prefix views [w h] [--env n] [--zebra]
+// net_shot - development pictures of a hand drawn car (vk_net): net_shot kit text prefix views [w h] [--env n] [--zebra] [--backs]
 #include "../editor/gl_loader.h"
 #include "../editor/renderer.h"
 #include "../core/vk_net.h"
@@ -14,7 +14,7 @@ using namespace vg; using namespace vg::net;
 int main(int argc, char** argv) {
     std::ifstream f(argv[2]); std::stringstream b; b << f.rdbuf(); Draft D; std::string err; if (!readDraft(b.str(), D, &err)) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
     int W = 1400, H = 700; RenderSettings rs; rs.env = 0; float fov = 13; std::vector<std::string> sets; bool night = false; float doors = 0; bool zebra = false, dev = getenv("NET_BOX"); int a = 5, lod = 0; float cam[6] = {}; if (argc > 6 && argv[5][0] != '-') { W = atoi(argv[5]); H = atoi(argv[6]); a = 7; }
-    for (; a < argc; ++a) { std::string o = argv[a]; if (o == "--env") rs.env = atoi(argv[++a]); if (o == "--cam") for (float& q : cam) q = float(atof(argv[++a])); if (o == "--zebra") zebra = true; if (o == "--set") sets.push_back(argv[++a]); if (o == "--fov") fov = float(atof(argv[++a])); if (o == "--night") night = true; if (o == "--doors") doors = float(atof(argv[++a])); if (o == "--lod") lod = atoi(argv[++a]); }
+    for (; a < argc; ++a) { std::string o = argv[a]; if (o == "--env") rs.env = atoi(argv[++a]); if (o == "--cam") for (float& q : cam) q = float(atof(argv[++a])); if (o == "--zebra") zebra = true; if (o == "--backs") rs.backs = true; if (o == "--set") sets.push_back(argv[++a]); if (o == "--fov") fov = float(atof(argv[++a])); if (o == "--night") night = true; if (o == "--doors") doors = float(atof(argv[++a])); if (o == "--lod") lod = atoi(argv[++a]); }
     auto kit = loadKitFile(argv[1], &err);      // brings the scanned materials
     Spec sp; handSpec(1, sp); GenOptions go; go.lod = lod; auto t0 = std::chrono::steady_clock::now(); std::string text = b.str(); VehicleMesh m = buildLevriero(sp, go, &text, &err); if (m.parts.empty()) { std::fprintf(stderr, "%s\n", err.c_str()); return 1; }
     std::printf("build %.0f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());

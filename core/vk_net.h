@@ -95,7 +95,7 @@ bool meet(const P2v& a, const P2v& b, double* ta, double* tb, bool last = false)
 P2v part(const P2v& l, double from, double to);                            // piece of a line between two of those positions (either way round)
 
 // ---- panels: an outline made of pieces, each with its own kind of edge
-enum Edge { E_NONE, E_GAP, E_ARCH, E_LIP, E_GLASS, E_TIGHT, E_KINDS };      // cut without an edge; shut line; wheel arch; open lip; pane; close joint (lamp in its bed)
+enum Edge { E_NONE, E_GAP, E_ARCH, E_LIP, E_GLASS, E_TIGHT, E_RIM, E_KINDS };      // cut without an edge; shut line; wheel arch; open lip; pane; close joint (lamp in its bed); lip that ends where a duct or frame takes over
 struct EdgeKind { double back = 0; Hem hem; };                              // back: how far the skin stays behind the drawn line before it rolls
 struct Piece { P2v l; Edge e = E_NONE; };
 struct Panel { Skin face, edge, kind[E_KINDS]; std::vector<P2v> loops; };      // edge: all of them together; kind: the same, sorted

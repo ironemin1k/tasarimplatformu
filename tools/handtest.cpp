@@ -17,7 +17,7 @@ int main(int argc, char** argv) {
         Spec s; if (!handSpec(h, s)) { fail("tarif yok"); continue; }
         for (int a = 2; a + 1 < argc; ++a) if (!std::strcmp(argv[a], "--preset")) saveSpecFile(s, argv[a + 1]);
         { const auto b = saveSpec(s); Spec t; if (!loadSpec(b.data(), b.size(), t) || t.geti(P_HAND) != h || std::strcmp(t.name, s.name)) fail("tarif geri okunmadı"); std::printf("%s: tarif %zu bayt\n", s.name, b.size()); }
-        static const size_t most[4] = {1300000, 560000, 260000, 135000}; size_t last = 0;
+        static const size_t most[4] = {1550000, 640000, 260000, 136000}; size_t last = 0;
         for (int lod = 0; lod < 4; ++lod) {
             GenOptions o; o.lod = lod; o.runtimeBody = true; const VehicleMesh m = assemble(*kit, s, o); const std::string L = "LOD" + std::to_string(lod) + " "; const size_t n = m.triangleCount();
             std::printf("  LOD%d %7zu üçgen, %zu parça, %.2f x %.2f x %.2f m\n", lod, n, m.parts.size(), m.bmax[2] - m.bmin[2], m.bmax[0] - m.bmin[0], m.bmax[1]);

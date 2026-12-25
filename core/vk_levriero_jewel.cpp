@@ -23,12 +23,13 @@ void jewels(Car& c) {
     // ---------------------------------------------------------------- door mirrors: an almond on a blade that grows out of the door's shoulder
     {
         const V O{.905, .985, .205}; const double yaw = .16; const V ax{std::cos(yaw), .10, -std::sin(yaw) * .9}, X = unit(ax), Z = unit(cross(X, V{0, 1, 0})), Y = cross(Z, X); const V fw = Z.z > 0 ? Z : Z * -1;      // X outwards, fw forwards
-        const double L = .205; auto H = [](double t) { return .0535 * std::pow(std::max(0.0, 1 - std::pow(std::fabs(1.72 * t - .78), 2.6)), .62) * (1 - .10 * t); }; auto D = [](double t) { return .088 * std::pow(std::max(0.0, 1 - std::pow(std::fabs(1.85 * t - .90), 2.4)), .60); };
+        const double L = .205; auto round = [](double t, double p, double q) { const double e = std::fabs(2 * std::pow(clamp01(t), .875) - 1); return std::pow(std::max(0.0, 1 - std::pow(e, p)), q); }; auto H = [&](double t) { return .0530 * round(t, 2.5, .56) * (1 - .10 * t); }; auto D = [&](double t) { return .086 * round(t, 2.4, .60); };      // both close to nothing at the ends
         auto at = [&](double t, double y, double z) { return O + X * (L * t) + Y * y + fw * z; };
         Msh m; const int n = c.seg(34, 9), k = c.seg(22, 7); const double t0 = .0, t1 = 1.0;
-        std::vector<double> ts; for (int i = 0; i <= n; ++i) ts.push_back(mix(t0 + .004, t1 - .004, .5 - .5 * std::cos(PI * i / n)));
+        std::vector<double> ts; for (int i = 0; i <= n; ++i) ts.push_back(mix(t0 + .0006, t1 - .0006, .5 - .5 * std::cos(PI * i / n)));
         const size_t f0 = m.F.size();
         sheet(m, n + 1, k + 1, [&](int i, int j) { const double t = ts[size_t(i)], a = PI * j / k, h = std::max(.0006, H(t)), d = std::max(.0006, D(t)); return at(t, h * std::cos(a), d * std::pow(std::sin(a), .80)); }, [&](int, int j) { return j * 1.0 / k > .72 ? black : paint; });
+        for (int e = 0; e < 2; ++e) { const int a = int(m.P.size()) - (n + 1) * (k + 1) + (e ? n * (k + 1) : 0); for (int j = 1; j < k; ++j) { if (e) m.tri(a, a + j + 1, a + j, paint); else m.tri(a, a + j, a + j + 1, paint); } }
         { double o = 0; for (size_t i = f0; i < m.F.size(); ++i) { const V a = m.P[size_t(m.F[i][0])]; o += dot(cross(m.P[size_t(m.F[i][1])] - a, m.P[size_t(m.F[i][2])] - a), a - at(.5, 0, 0)); } if (o < 0) m.flip(f0); }
         // back: rolled rim, recess, glass turned towards the driver
         std::vector<P2> rim; for (int i = 0; i <= n; ++i) rim.push_back({L * ts[size_t(i)], H(ts[size_t(i)])}); for (int i = n - 1; i > 0; --i) rim.push_back({L * ts[size_t(i)], -H(ts[size_t(i)])}); std::reverse(rim.begin(), rim.end());
@@ -40,9 +41,15 @@ void jewels(Car& c) {
         both(c, "Mirror", m, 34, PK_DOOR, RG_SIDES);
         { Msh g; const int g1 = int(g.P.size()); for (auto& q : in2) { V p = P(q, .0065); p = p - tn * dot(p - g0, tn) * .55; g.v(p); } const int mid = g.v(g0); for (int i = 0; i < N; ++i) g.tri(g1 + i, g1 + (i + 1) % N, mid, pane); g.towards(0, fw * -1); for (auto& q : g.P) (void)q; Part& L2 = c.part("Mirror_L", PK_DOOR); Part& R2 = c.part("Mirror_R", PK_DOOR); const size_t a0 = L2.verts.size(), a1 = R2.verts.size(); put(L2, g, 90, false, RG_SIDES); put(R2, g, 90, true, RG_SIDES); for (size_t i = a0; i < L2.verts.size(); ++i) { L2.verts[i].nrm[0] = float(tn.x); L2.verts[i].nrm[1] = float(tn.y); L2.verts[i].nrm[2] = float(tn.z); } for (size_t i = a1; i < R2.verts.size(); ++i) { R2.verts[i].nrm[0] = float(-tn.x); R2.verts[i].nrm[1] = float(tn.y); R2.verts[i].nrm[2] = float(tn.z); } }
         // the blade
-        double u = 0, v = 0; if (seen(T, {0, 1, 0}, {.850, .235}, u, v)) { const V f = T.at(u, v) - V{0, .012, 0}, e = at(.30, -.030, .034); Msh s; std::vector<V> w; for (int i = 0; i <= 10; ++i) { const double t = i / 10.0; w.push_back(f * (1 - t) + e * t + V{.020 * std::sin(PI * t) * 1.0, -.010 * std::sin(PI * t), 0}); }
-            sweep(s, w, {0, 0, 1}, [] { std::vector<P2> o; for (int i = 0; i < 14; ++i) { const double a = 2 * PI * i / 14; o.push_back({.0065 * std::cos(a), .034 * std::sin(a)}); } return o; }(), [](int i) { return mix(1.12, .80, i / 10.0); }, black, false, 0); both(c, "Mirror", s, 60, PK_DOOR, RG_SIDES); }
+        // slim from the side: a wing profile with its long axis across the car would show its flat, so it stands edge-on to the wind and narrow,
+        // splits into two tines like the wheel's spokes, and grows out of the door on a spread foot
+        double u = 0, v = 0; if (seen(T, {0, 1, 0}, {.850, .215}, u, v)) { const V f = T.at(u, v) - V{0, .006, 0}, e = at(.30, -.041, .036); Msh s; const int N = c.lod < 2 ? 22 : 8, A = c.lod == 0 ? 18 : 10; std::vector<P2> o; for (int i = 0; i < A; ++i) { const double a = 2 * PI * i / A, cs = std::cos(a), sn = std::sin(a); o.push_back({.0050 * cs * (1 + .25 * sn), .0125 * sn}); }
+            for (int k = -1; k <= 1; k += 2) { if (c.lod > 1 && k > 0) break; std::vector<V> w; for (int i = 0; i <= N; ++i) { const double t = double(i) / N, b = std::sin(PI * t); V p = f * (1 - t) + e * t + V{.030 * b, -.014 * b, 0}; p.z += c.lod > 1 ? 0 : k * (.0075 + .0125 * std::pow(b, 1.4)); w.push_back(p); }
+                sweep(s, w, {0, 0, 1}, o, [&](int i) { const double t = double(i) / N; return mix(1.0, .72, ramp(0, .7, t)) + .75 * std::pow(1 - ramp(0, .20, t), 2) + .45 * std::pow(ramp(.82, 1, t), 2); }, black, false, 0); }
+            both(c, "Mirror", s, 60, PK_DOOR, RG_SIDES); }
     }
+    // the moulded block where bonnet, wing, door and pillar meet
+    if (c.lod < 3 && c.baseLine.size() > 3) { Msh s; double u = 0, v = 0; const bool ok = seen(T, {0, 1, 0}, {.7475, .397}, u, v); const V o = ok ? T.at(u, v) + V{0, -.0012, 0} : V{.7475, .8800, .397}, up = unit(V{-.30, 1, .02}), d = unit(V{.020, -.0045, -.10}); pillow(s, plane(o, d, cross(up, d)), .030, .0115, .0068, .8, .7, c.lod ? 14 : 30, c.lod ? 8 : 16, rubber); both(c, "Body", s, 60, PK_STATIC, RG_GREENHOUSE); }
     // ---------------------------------------------------------------- badges
     if (c.lod < 3) {
         Msh m; for (int sd = -1; sd <= 1; sd += 2) { std::vector<V> p, n; for (int i = 0; i <= 14; ++i) { const double t = i / 14.0; double u, v; if (!seen(T, {0, 0, 1}, {.0016 + .0290 * std::pow(t, 1.15), .478 + .046 * t}, u, v)) continue; V q = T.at(u, v), k = T.normal(u, v); q.x *= sd; k.x *= sd; p.push_back(q); n.push_back(k); } if (p.size() > 3) pen(m, p, n, [](double t) { return .0022 + .0062 * std::pow(t, 1.3) * (1 - .15 * t); }, .0024, bronze); }

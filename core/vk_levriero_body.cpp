@@ -32,7 +32,9 @@ void body(Car& c) {
     // bonnet's corner to the first foot point
     P2v top = join(rim, foot);
     const P2v cutBF = T.drape(D.curve("kesim_tampon_on", 48)), cutRB = T.trace(D.curve2("kesim_tampon_arka", 60), {1, 0, 0});
-    const P2v doorL = T.trace(rounded(D.line["kapi"], 8), {1, 0, 0});
+    // straight pieces of a drawn cut get points of their own, so it stays straight where the hull folds over the shoulder
+    auto fine = [](const P2v& l, double st) { P2v o; for (size_t i = 0; i + 1 < l.size(); ++i) { const int n = std::max(1, int(std::ceil(len(l[i + 1] - l[i]) / st))); for (int k = 0; k < n; ++k) o.push_back(mix(l[i], l[i + 1], double(k) / n)); } o.push_back(l.back()); return o; };
+    const P2v doorL = T.trace(fine(rounded(D.line["kapi"], 8), c.lod == 0 ? .006 : c.lod == 1 ? .012 : 9), {1, 0, 0});
     auto arch = [&](int ax) { const double z0 = (ax ? -1 : 1) * D.n("teker", 1.41), y0 = D.n("teker", .36, ax ? 4 : 1), R = D.n("davlumbaz", .39, ax); P2v l; const int n = 72; const double lo2 = -0.62; for (int i = 0; i <= n; ++i) { const double w = mix(lo2, PI - lo2, double(i) / n); l.push_back({z0 + R * std::cos(w), y0 + R * std::sin(w)}); }
         P2v r; for (auto& q : l) if (q.y > 0.19) { const P2v one = T.trace({q}, {1, 0, 0}); if (one.empty()) continue; const V p = T.at(one[0].x, one[0].y); if (std::hypot(p.z - q.x, p.y - q.y) < .002) r.push_back(q); } return T.trace(r, {1, 0, 0}); };      // only where the hull reaches down to it      // front foot over the top to the rear foot
     const P2v archF = arch(0), archR = arch(1); c.archF = archF; c.archR = archR;
@@ -47,7 +49,7 @@ void body(Car& c) {
     {
         std::vector<Piece> o{{part(rim, 0, b0), E_GAP}, {part(lampO, 0, p), E_TIGHT}, {part(cutBF, q, r), E_GAP}, {part(archF, s, 0), E_ARCH}, {join(down(archF.front()), {{0, Tv}}), E_NONE}, {{{0, Tv}, {0, rim.front().y}}, E_NONE}};
         P2v m = T.trace(rounded(D.line["agiz"], 8), {0, 0, 1}); m.front().x = 0; m.back().x = 0; c.mouth = m;      // the mouth opens the outline at the middle
-        o.back().l = {{0, m.front().y}, {0, rim.front().y}}; o.insert(o.end() - 1, {m.size() ? flip(m) : m, E_LIP}); o.insert(o.end() - 2, {{{0, Tv}, {0, m.back().y}}, E_NONE});
+        o.back().l = {{0, m.front().y}, {0, rim.front().y}}; o.insert(o.end() - 1, {m.size() ? flip(m) : m, E_RIM}); o.insert(o.end() - 2, {{{0, Tv}, {0, m.back().y}}, E_NONE});
         addM(c, "Bumper_Cover_F", panel(T, o, {}, d, st), paint, paint, PK_STATIC, RG_NOSE);
         merged(c, "Body", backing(T, part(rim, 0, b0), false, .016, .012), gap); both(c, "Fender", backing(T, part(cutBF, q, r), false, .016, .012), gap, PK_STATIC, RG_FENDER_F);
     }
@@ -57,7 +59,7 @@ void body(Car& c) {
     {
         std::vector<Piece> o{{part(lampO, lampCut, double(lampO.size() - 1)), E_TIGHT}, {part(top, b1, dt2), E_GAP}, {part(doorL, df, double(low)), E_GAP}, {down(doorL[low]), E_NONE}, {{{doorL[low].x, Tv}, {archF.back().x, Tv}}, E_NONE}, {flip(down(archF.back())), E_NONE}, {part(archF, double(archF.size() - 1), archCut), E_ARCH}, {part(cutBF, r, q), E_GAP}};
         c.vent = T.trace(rounded(D.line["solungac"], 10), {1, 0, 0}); if (area(c.vent) < 0) c.vent = flip(c.vent);
-        const Panel fp = panel(T, o, {{{c.vent, E_LIP}}}, d, st); add(c, "Fender", fp, paint, paint, PK_STATIC, RG_FENDER_F);
+        const Panel fp = panel(T, o, {{{c.vent, E_RIM}}}, d, st); add(c, "Fender", fp, paint, paint, PK_STATIC, RG_FENDER_F);
     }
     // door
     { std::vector<Piece> o{{part(top, dt2, dt3), E_GAP}, {part(doorL, dr, df), E_GAP}}; c.handle = T.trace(rounded(D.line["kol"], 6), {1, 0, 0}); c.door = join(part(top, dt2, dt3), part(doorL, dr, df)); add(c, "Door_F", panel(T, o, {{{c.handle, E_TIGHT}}}, d, st), paint, paint, PK_DOOR, RG_SIDES); { P2v h = c.handle; if (area(h) < 0) h = flip(h); add(c, "Door_F", panel(T, {{h, E_TIGHT}}, {}, d, st), paint, paint, PK_DOOR, RG_SIDES); both(c, "Door_F", backing(T, h, true, .010, .008), gap, PK_DOOR); } both(c, "Body", backing(T, part(doorL, df, dr), false, .016, .012), gap); }
@@ -107,7 +109,7 @@ void body(Car& c) {
         for (const P2v* l : {&hdr.first, &mid.first}) {
             P2v q = *l; { const P2 a = q[q.size() - 2], b = q.back(); const double w = .040 / std::max(1e-6, len(C.at(b.x, b.y) - C.at(a.x, a.y))); q.push_back({b.x + (b.x - a.x) * w, b.y + (b.y - a.y) * w}); }
             const int n = int(q.size()); for (int face = 0; face < 2; ++face) { Msh m; sheet(m, n, 7, [&](int i, int j) { const P2 p = q[size_t(i)]; V a, b; C.at(p.x, p.y, &a, &b); const double e = (j - 3) / 3.0, u = p.x + e * .029 / len(a); return C.at(u, p.y) - C.normal(u, p.y) * ((face ? .0175 : .0080) + (face ? -.0085 * e * e * e * e : 0)); }, [&](int, int) { return face ? c.mat("Headliner_Suede") : black; });
-                m.towards(0, face ? V{0, -1, 0} : V{0, 1, 0}); merged(c, "Body", m, 50, PK_STATIC, RG_GREENHOUSE); }
+                m.towards(0, face ? V{0, -1, 0} : V{0, 1, 0}); if (face && c.lod < 2) for (int side = -1; side <= 1; side += 2) { std::vector<V> e; for (auto& p : q) { V a, b; C.at(p.x, p.y, &a, &b); const double u = p.x + side * .029 / len(a); e.push_back(C.at(u, p.y) - C.normal(u, p.y) * .0098); } tube(m, e, .0024, c.lod ? 5 : 8, c.mat("Leather_Secondary"), false, 0); } merged(c, "Body", m, 50, PK_STATIC, RG_GREENHOUSE); }
         }
         // side windows: between the foot and the bow's lower edge, closed behind by a drawn line
         P2v rearS = C.trace(D.curve2("yan_cam_son", 24), {1, 0, 0}), post = C.trace(D.curve2("yan_cam_orta", 12), {1, 0, 0}); double e, f, g, h, k0, k1;

@@ -77,7 +77,7 @@ jobs:
       - run: build/drivetest valtorre.vkit
       # the car drawn by hand: every level of detail, its recipe and colours, no sheet seen from behind, the driver's view,
       # wheel travel, pieces and hulls
-      - run: build/handtest valtorre.vkit && build/leaktest valtorre.vkit presets/levriero.vveh 3
+      - run: build/handtest valtorre.vkit && build/leaktest valtorre.vkit presets/levriero.vveh 3 && build/skintest valtorre.vkit presets/levriero.vveh
       - run: build/seattest valtorre.vkit presets/levriero.vveh 1 1 && build/drivetest valtorre.vkit presets/levriero.vveh && build/damagetest valtorre.vkit 1 presets/levriero.vveh
       # factory bodies: defects that are in the source models themselves (informational)
       - run: build/audit valtorre.vkit --lod 1
