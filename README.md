@@ -2,6 +2,8 @@
 
 **Gövde → Yeni tasarım** bölümünde 26 tasarım kart olarak duruyor. Birine tıklayın ya da **Rastgele araç üret** düğmesine basın: her tasarım gövdesi, farı, ızgarası, tamponları, stopu ve kabiniyle bir bütün olarak çizildi; rastgelelik yalnızca birbirine uyan seçenekler, renkler ve küçük ölçü farkları arasında seçiyor. **Sürücü** düğmesi kamerayı sürücünün gözüne koyar, fareyle etrafa bakılır. Stüdyo araçla birlikte güneşli bir dağ yolunda açılıyor; stüdyo, açık hava ve gece ışığı alttaki düğmelerde.
 
+![Stüdyonun açılışı: araç taranmış gerçek bir yolda](docs/img/studyo.jpg)
+
 ![Art arda 24 rastgele araç, seçilmeden](docs/qa/cizilmis-araclar/rastgele-24-on.jpg)
 
 ![Aynı araçların sürücü koltuğundan görünüşü](docs/qa/cizilmis-araclar/surucu-24.jpg)
@@ -338,6 +340,8 @@ vg::refinePanels(car, 0.03f);            // sac panelleri en uzun kenar 3 cm ola
 - **Hesaplananlar** (512 piksel): lastik yanağı ve sırtı, delikli fren diski, karbon.
 
 Her doku iki resim: `px` normal, pürüzlülük ve örtülme; taranmış olanlarda ayrıca `tone` (`toneSize` 0 değilse). `tone`, malzemenin kendi renginin nerede açılıp koyulaştığını söyler: `renk = malzeme.rengi * 2 * c * c`. Böylece tek deri taraması her renkte kullanılıyor. `slope2` uzaktan görünmeyen kabartmanın pürüzlülüğe eklenecek payı.
+
+Oyuna bağlarken: tür sayısı 8'den 17'ye çıktı, türe göre dizi tutan kod boyutu `vg::DK_COUNT` ile açmalı. `tone` okunmazsa araç yine çalışır, yalnızca ahşap damarı ve derinin renk oynaması görünmez.
 
 Taramalar `valtorre.vkit` dosyasının son bölümünde duruyor; eski okuyucular o bölümü görmez. `tools/kitbuild.cpp` ile yeni bir kit yapıldıktan sonra yeniden eklenir:
 
