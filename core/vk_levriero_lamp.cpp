@@ -64,13 +64,15 @@ void headlamp(Car& c) {
 }
 
 void taillamp(Car& c) {
-    const Run lo(c.tailLo), up(c.tailUp); const int lens = c.mat("Tail_Lens_Red_Smoked"), frame = c.mat("Tail_Frame"), tray = c.mat("Tail_Tray"), light = c.mat("Tail_Light"), brake = c.mat("Tail_Brake"), amber = c.mat("Tail_Turn"), white = c.mat("Tail_Reverse"), chrome = c.mat("Tail_Chrome");
+    // both rims evenly spaced and eased, so glass and light guide turn the corner in one sweep
+    auto ease = [](const std::vector<V>& l) { const Run r(l); const int N = 260; std::vector<V> p; for (int i = 0; i <= N; ++i) p.push_back(r.at(double(i) / N)); for (int k = 0; k < 14; ++k) { auto q = p; for (int i = 1; i < N; ++i) p[size_t(i)] = (q[size_t(i - 1)] + q[size_t(i)] * 2 + q[size_t(i + 1)]) * .25; } return p; };
+    const Run lo(ease(c.tailLo)), up(ease(c.tailUp)); const int lens = c.mat("Tail_Lens_Red_Smoked"), frame = c.mat("Tail_Frame"), tray = c.mat("Tail_Tray"), light = c.mat("Tail_Light"), brake = c.mat("Tail_Brake"), amber = c.mat("Tail_Turn"), white = c.mat("Tail_Reverse"), chrome = c.mat("Tail_Chrome");
     const int n = c.seg(150, 20);
     // s from the middle of the car out along the haunch; w 0 at the hull's lip, 1 under the deck; d behind the pane
     auto on = [&](double s, double w, double d, V* nrm = nullptr) { const V a = lo.at(s), b = up.at(s), t = unit(lo.at(std::min(1.0, s + .01)) - lo.at(std::max(0.0, s - .01))); V N = cross(unit(b - a), t); if (N.z > 0 && s < .5) N = N * -1; if (s >= .5 && dot(N, V{.5, .4, -.7}) < 0) N = N * -1; N = unit(N); const double h = len(b - a); if (nrm) *nrm = N; return a + (b - a) * w + N * (.16 * h * std::sin(PI * w) - d); };
     auto grid = [&](Msh& m, double s0, double s1, int N, int K, const std::function<V(double, double)>& f, int mat, V want) { const size_t f0 = m.F.size(); sheet(m, N + 1, K + 1, [&](int i, int j) { return f(mix(s0, s1, double(i) / N), double(j) / K); }, [&](int, int) { return mat; }); double o = 0; for (size_t i = f0; i < m.F.size(); ++i) { const int b = m.F[i][0]; const V a = m.P[size_t(b)]; V N2 = want; o += dot(cross(m.P[size_t(m.F[i][1])] - a, m.P[size_t(m.F[i][2])] - a), N2); } if (o < 0) m.flip(f0); };
     const V back{.12, .35, -1};
-    { Msh m; grid(m, 0, .985, n, c.lod < 2 ? 6 : 3, [&](double s, double w) { return on(s, w, .003); }, lens, back); merged(c, "Taillamp_Lens", m, 60, PK_STATIC, RG_TAILLAMPS); }
+    { Msh m; grid(m, 0, .985, c.lod == 0 ? 320 : n, c.lod == 0 ? 12 : c.lod < 2 ? 6 : 3, [&](double s, double w) { return on(s, w, .003); }, lens, back); merged(c, "Taillamp_Lens", m, 60, PK_STATIC, RG_TAILLAMPS); }
     { Msh m; const int N = c.lod < 2 ? 120 : 20; std::vector<double> ss, dd; for (int k = 0; k < N; ++k) for (int q = 0; q < (c.lod < 2 ? 2 : 1); ++q) { ss.push_back(.985 * (k + (q ? .55 : 0.0)) / N); dd.push_back(q ? .0050 : 0); } ss.push_back(.985); dd.push_back(0);
       sheet(m, int(ss.size()), 6, [&](int i, int j) { static const double w[6] = {0, .06, .18, .82, .94, 1}, d[6] = {.004, .012, 1, 1, .012, .004}; const double s = ss[size_t(i)], D = mix(.030, .040, ramp(.4, .7, s)) * (1 - .6 * ramp(.86, 1, s)) - dd[size_t(i)]; return on(s, w[j], d[j] < 1 ? d[j] : D); }, [&](int, int j) { return j == 0 || j == 4 ? frame : tray; }); double o = 0; for (auto& f : m.F) o += dot(cross(m.P[size_t(f[1])] - m.P[size_t(f[0])], m.P[size_t(f[2])] - m.P[size_t(f[0])]), back); if (o < 0) m.flip(0); merged(c, "Taillamp_Housing", m, 26, PK_STATIC, RG_TAILLAMPS); }
     auto high = [&](double s) { return len(up.at(s) - lo.at(s)); };

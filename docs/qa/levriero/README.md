@@ -26,6 +26,8 @@ Buradaki görüntülerin hepsi aracın gerçek üçgenlerinden, stüdyonun kendi
 | ![Kaput açık: V12](motor.jpg) | ![Kapılar açık](kapilar.jpg) |
 | ![Gece, önden](gece-on.jpg) | ![Gece, arkadan](gece-arka.jpg) |
 
+![Dört renkte](renkler.jpg)
+
 ## Yüzey denetimi
 
 ![Yansıma çizgileri](zebra.jpg)
@@ -42,7 +44,7 @@ Buradaki görüntülerin hepsi aracın gerçek üçgenlerinden, stüdyonun kendi
 
 | Detay | Üçgen |
 |---|---|
-| LOD0 | 1,24 milyon |
+| LOD0 | 1,25 milyon |
 | LOD1 | 513 bin |
 | LOD2 | 207 bin |
 | LOD3 | 128 bin |
@@ -71,6 +73,6 @@ Oyunun kendi çizim kodu buradan görülemedi; bu liste aracın taşıdığı ve
 
 - Lastik yanağı, fren diski ve kalıp plastiği hâlâ taranmamış, hesapla üretilen yüzeyler.
 - Koltuk derisinde dikiş var ama kullanım izi, kırışık ve kir yok.
-- LOD0 1,24 milyon üçgen: aynı karede çok sayıda araç varsa uzaktakilerde LOD1 ve altı gerekir.
+- LOD0 1,25 milyon üçgen: aynı karede çok sayıda araç varsa uzaktakilerde LOD1 ve altı gerekir.
 - Gerçek bir ekran kartında ve oyunun içinde denenmedi.
 - "Levriero" ve "Valtorre" adları web'de araç adı olarak bulunmadı, ama bu bir marka tescil araştırması değildir.
