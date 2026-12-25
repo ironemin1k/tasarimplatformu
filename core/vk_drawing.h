@@ -96,7 +96,7 @@ struct TailDesign {
 
 // ---- parts bolted on (vk_extras.cpp)
 struct DrawnExtra {
-    enum Kind { Pod, Bezel, Trace, Patch, Louvres, Scoop, Wing, Flaps, Guard, Exhaust, Fin, Canard, Strakes, Skirt, Load };
+    enum Kind { Pod, Bezel, Trace, Patch, Louvres, Scoop, Wing, Flaps, Guard, Exhaust, Fin, Canard, Strakes, Skirt, Load, Snorkel, Hooks };
     int kind = Pod; std::vector<float> v; std::vector<std::string> words; std::vector<Point2> p;
     bool has(const char* w) const { for (auto& q : words) if (q == w) return true; return false; }
 };

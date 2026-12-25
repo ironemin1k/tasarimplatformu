@@ -71,7 +71,8 @@ const std::map<std::string, int> kLed = {{"cold", 0}, {"neutral", 1}, {"warm", 2
 const std::map<std::string, int> kTint = {{"clear", 0}, {"smoke", 1}, {"dark", 2}};
 const std::map<std::string, int> kTail = {{"red", 0}, {"clear", 1}, {"smoke", 2}, {"frame", 3}, {"tray", 4}, {"chrome", 5}, {"light", 6}, {"brake", 7}, {"reflect", 8}, {"amber", 9}, {"white", 10}};
 const std::map<std::string, int> kExtra = {{"pod", DrawnExtra::Pod}, {"bezel", DrawnExtra::Bezel}, {"trace", DrawnExtra::Trace}, {"patch", DrawnExtra::Patch}, {"louvres", DrawnExtra::Louvres}, {"scoop", DrawnExtra::Scoop}, {"wing", DrawnExtra::Wing},
-    {"flaps", DrawnExtra::Flaps}, {"guard", DrawnExtra::Guard}, {"exhaust", DrawnExtra::Exhaust}, {"fin", DrawnExtra::Fin}, {"canard", DrawnExtra::Canard}, {"strakes", DrawnExtra::Strakes}, {"skirt", DrawnExtra::Skirt}, {"load", DrawnExtra::Load}};
+    {"flaps", DrawnExtra::Flaps}, {"guard", DrawnExtra::Guard}, {"exhaust", DrawnExtra::Exhaust}, {"fin", DrawnExtra::Fin}, {"canard", DrawnExtra::Canard}, {"strakes", DrawnExtra::Strakes}, {"skirt", DrawnExtra::Skirt}, {"load", DrawnExtra::Load},
+    {"snorkel", DrawnExtra::Snorkel}, {"hooks", DrawnExtra::Hooks}};
 
 double num(const std::string& w) {
     size_t n = 0; double v = 0;

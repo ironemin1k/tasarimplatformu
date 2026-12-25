@@ -2393,3 +2393,59 @@ vary rear_overhang 0.03
 vary crease 0.25
 vary swage 0.25
 colours modern)~"},
+{"Sarp", 26, R"~(form 11
+style offroad
+f L 5.05 W 1.98 H 1.96 WB 3.08 FOH 0.84
+set grille_w 0 grille_h 0 grille_y 0 intake 0 mirror 0 spoiler 0 hood_mod 0 window_trim 0 side_form 7 side_depth 0.15 skirt 1 arch_trim 2 plate 0 rim_color 3
+set hood_line 0.45 doors 2 cabin 9 wheel 18 mirror 3 roof_rack 1 spare 1 paint_r 0.14 paint_g 0.21 paint_b 0.17 finish 1
+badge SARP
+letters VALTORRE SARP
+aerial rod
+lamp serbest gunmetal warm clear 0.003 0.14 0.03 0.6
+lshape yumusaklik 0.022
+lbezel upright
+lline 0.095,0.015 0.086,0.044 0.068,0.068 0.044,0.086 0.015,0.095 -0.015,0.095 -0.044,0.086 -0.068,0.068 -0.086,0.044 -0.095,0.015 -0.095,-0.015 -0.086,-0.044 -0.068,-0.068 -0.044,-0.086 -0.015,-0.095 0.015,-0.095 0.044,-0.086 0.068,-0.068 0.086,-0.044 0.095,-0.015
+lgroup bowl both line 1 1 1 0 0.5 0.5 0 0.082 0 0.014
+lgroup ring drl one 1 1 0 0 0.5 0.5 0 0.088 0 0.004
+lampat 0.58 0.96 0.215 0.215 0
+grille 0.42 0.18 0.95 vert satin 0.014 0.052 0.016 dark 0.065
+mouth 0.24 -1,-1 1,-1 1,1 -1,1
+grillebay 0.64 0.16 0.95
+front 1 skid 2 2 0.008 0.005
+strip 0.52 0.155 0.045 trim 0.02
+round sidem fog satin trim 0.006 dark 0.045 0.61 0.62 0.045
+rear 1 skid 2 2 0.008 0.005
+plate 0.78
+strip 0.50 0.135 0.040 trim 0.02
+tail 0.80 0.10 0.26 0.95 0 0 tall
+unit red tray 0,0.02,0.006 1,0,0.006 1,1,0.006 0,0.98,0.006
+block white 0.34 0.66 0.15 0.24
+loop light 0.012 0.18,0.08 0.82,0.08 0.82,0.92 0.18,0.92
+bar brake 0.009 0.50,0.30 0.50,0.66
+block amber 0.34 0.66 0.72 0.85
+tyre gravel
+add snorkel 1.04 1.88 -0.18 0.32 0.036 black
+add hooks 0.42 0.42 0.055 0.028 bronze
+add hooks 0.42 0.44 0.050 0.026 bronze rear
+add pod 0.22 0.72 0.068 0.095 black cover
+add flaps 0.26 0.19 rubber front rear
+add exhaust 0.56 0.36 0.036 0.09
+alt grille
+grille 0.42 0.18 0.95 horiz satin 0.014 0.040 0.012 dark 0.065
+mouth 0.18 -1,-1 1,-1 1,1 -1,1
+grillebay 0.64 0.16 0.95
+alt tail
+tail 0.80 0.10 0.25 0.95 0 0 tall
+unit red chrome 0,0,0.006 1,0,0.006 1,0.62,0.006 0,0.62,0.006
+block brake 0.16 0.84 0.06 0.26
+block light 0.16 0.84 0.32 0.56
+unit clear chrome 0,0.66,0.006 1,0.66,0.006 1,0.80,0.006 0,0.80,0.006
+block white 0.18 0.82 0.69 0.77
+unit red chrome 0,0.84,0.006 1,0.84,0.006 1,1,0.006 0,1,0.006
+block amber 0.16 0.84 0.87 0.97
+pick side_form 7 0
+pick wheel 18 12 19 7
+pick rim_color 3 1 0
+pick interior 0 1
+vary rear_overhang 0.01
+colours work)~"},

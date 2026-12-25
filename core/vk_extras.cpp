@@ -343,6 +343,58 @@ struct Works {
             const double x = v[0], u = -z(v[1]); const Face F = face(3, -0.4, 0.4, u - 0.6, u + 0.6, 0.03); if (!F.ok) return;
             loadOn(m, e.words[0], F.at(x, u) * 1.0 + V{0, double(v[2]), 0}, v[3] * PI / 180); put(still, m, false); return;
         }
+        case DrawnExtra::Snorkel: {
+            if (!need(5)) return;
+            const double y0 = v[0], y1 = v[1], z0 = -z(v[2]), z1 = -z(v[3]), R = v[4];
+            const Face F = face(2, std::min(z0, z1) - 0.25, std::max(z0, z1) + 0.25, y0 - 0.1, y1 + 0.1);
+            if (!F.ok) return;
+            const int mt = mat(e, X_BLACK), md = mat(e, X_SOOT);
+            const int S = n(16, 8);
+            auto addBox = [&](Msh& mm, V a, V b, int matId) {
+                plate(mm, [&](double u, double v2, double h) { return V{u, v2, h}; },
+                    {{a.x, a.y}, {b.x, a.y}, {b.x, b.y}, {a.x, b.y}}, a.z, b.z, 0.002, 1, matId, matId, 0, 0, true);
+            };
+            const V p0 = F.at(z0, y0, R * 0.65);
+            const V p1 = F.at(gen::cab::mix(z0, z1, 0.38), y0 + 0.16, R * 0.90);
+            const V p2 = F.at(gen::cab::mix(z0, z1, 0.72), gen::cab::mix(y0, y1, 0.52), R * 0.85);
+            const V p3 = F.at(z1, y1 - 0.06, R * 0.85);
+            const V p4 = p3 + V{0, 0.08, 0.01};
+            tube(m, {p0, p1, p2, p3, p4}, R, S, mt);
+            // ram head oriented forward (+Z)
+            const V hc = p4 + V{0, 0.02, 0.035};
+            addBox(m, hc - V{R * 1.15, R * 1.10, R * 0.65}, hc + V{R * 1.15, R * 1.10, R * 1.45}, mt);
+            addBox(m, hc + V{-R * 0.95, -R * 0.90, R * 1.40}, hc + V{R * 0.95, R * 0.90, R * 1.50}, md);
+            // fender base flange & upper pillar bracket
+            const V fb = F.at(z0, y0, 0.004);
+            addBox(m, fb - V{0.018, R * 1.45, R * 1.85}, fb + V{0.025, R * 1.45, R * 1.85}, mt);
+            const V br = F.at(z1, y1 - 0.22, 0.005);
+            addBox(m, br - V{0.015, 0.018, 0.025}, br + V{R * 1.25, 0.018, 0.025}, mt);
+            put(still, m, false); return;
+        }
+        case DrawnExtra::Hooks: {
+            if (!need(4)) return;
+            const bool back = e.has("rear");
+            const double x = v[0], y = v[1], out = v[2], R = v[3];
+            const Face F = face(back ? 1 : 0, -x - 0.12, x + 0.12, y - 0.12, y + 0.12);
+            if (!F.ok) return;
+            const int mt = mat(e, X_BRONZE), mb = mat(e, X_BLACK);
+            const int S = n(14, 6);
+            const double sg = back ? -1.0 : 1.0;
+            const V q = F.at(x, y, 0.004);
+            // mounting flange plate
+            plate(m, [&](double u, double v2, double h) { return V{u, v2, h}; },
+                {{q.x - 0.036, q.y - 0.032}, {q.x + 0.036, q.y - 0.032}, {q.x + 0.036, q.y + 0.032}, {q.x - 0.036, q.y + 0.032}},
+                q.z - 0.012, q.z + 0.018, 0.002, 1, mb, mb, 0, 0, true);
+            // forged D-ring shackle loop projecting outward
+            std::vector<V> ring;
+            const int K = 12;
+            for (int i = 0; i <= K; ++i) {
+                const double a = -0.5 * PI + PI * i / K;
+                ring.push_back(q + V{std::sin(a) * R * 1.5, -0.008, sg * (0.012 + out * (0.5 + 0.5 * std::cos(a)))});
+            }
+            tube(m, ring, R * 0.42, S, mt);
+            put(still, m, true); return;
+        }
         default: return;
         }
     }
