@@ -64,7 +64,7 @@ private:
     };
     std::vector<GPUPart> parts_, wheel_, wheelRear_;
     std::vector<int> matKind_, detail_;
-    unsigned detailTex_[16] = {};
+    unsigned detailTex_[32] = {}, toneTex_[32] = {};      // by DetailKind
     vg::WheelInstance wheels_[4];
     std::vector<vg::Material> mats_;
     float bmin_[3] = {-1, 0, -2}, bmax_[3] = {1, 1.4f, 2};

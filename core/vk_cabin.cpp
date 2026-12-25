@@ -33,6 +33,7 @@ void addCabinMaterials(std::vector<Material>& mats, const Design& d) {
     for (auto& m : mats) if (m.name == "Dash_Soft") b = m;
     if (b.name.empty()) return;
     const int th = themeOf(d);
+    for (auto& m : mats) if (m.role == R_LEATHER) m.flags |= th == TH_CLASSIC ? MF_AGED : th == TH_SPORT ? MF_NAPPA : 0;      // which scanned leather it wears (vk_detail)
     auto add = [&](const char* n, float r, float g, float bl, float metal, float rough, float cc = 0) -> Material& {
         Material m = b;
         m.name = n; m.base[0] = r; m.base[1] = g; m.base[2] = bl; m.metallic = metal; m.roughness = rough; m.clearcoat = cc; m.clearcoatRoughness = 0.04f;
@@ -47,14 +48,14 @@ void addCabinMaterials(std::vector<Material>& mats, const Design& d) {
     add("Dash_Gloss", 0.006f, 0.006f, 0.007f, 0, 0.10f, 1);
     add("Dash_Metal", 0.62f, 0.62f, 0.64f, 1, 0.30f);
     const int lk = d.cabin;
-    if (lk == LK_RETRO) add("Dash_Trim", 0.270f, 0.112f, 0.038f, 0, 0.22f, 1);             // polished walnut
-    else if (lk == LK_PANORAMA) add("Dash_Trim", 0.34f, 0.33f, 0.31f, 0, 0.80f);           // light woven cloth
+    if (lk == LK_RETRO) add("Dash_Trim_Burl", 0.270f, 0.112f, 0.038f, 0, 0.22f, 1);             // polished walnut
+    else if (lk == LK_PANORAMA) add("Dash_Trim_Weave", 0.34f, 0.33f, 0.31f, 0, 0.80f);           // light woven cloth
     else if (lk == LK_FIELD) add("Dash_Trim", 0.16f, 0.17f, 0.165f, 0.3f, 0.5f);           // painted steel
-    else if (lk == LK_HYPER) add("Dash_Trim", 0.022f, 0.023f, 0.026f, 0.6f, 0.22f, 1);     // carbon fibre
+    else if (lk == LK_HYPER) add("Dash_Trim_Carbon", 0.022f, 0.023f, 0.026f, 0.6f, 0.22f, 1);     // carbon fibre
     else if (th == TH_CLASSIC) add("Dash_Trim", 0.115f, 0.118f, 0.125f, 0.35f, 0.42f);         // anthracite
-    else if (th == TH_SPORT) add("Dash_Trim", 0.050f, 0.053f, 0.060f, 0.55f, 0.28f, 1);   // dark lacquered fibre
-    else if (th == TH_UPRIGHT) add("Dash_Trim", 0.20f, 0.205f, 0.21f, 0.15f, 0.45f);      // light grey plastic
-    else add("Dash_Trim", 0.150f, 0.082f, 0.043f, 0, 0.42f, 0.35f);                       // open pore walnut
+    else if (th == TH_SPORT) add("Dash_Trim_Carbon", 0.050f, 0.053f, 0.060f, 0.55f, 0.28f, 1);   // dark lacquered fibre
+    else if (th == TH_UPRIGHT) add("Dash_Trim_Plastic", 0.20f, 0.205f, 0.21f, 0.15f, 0.45f);      // light grey plastic
+    else add("Dash_Trim_Walnut", 0.150f, 0.082f, 0.043f, 0, 0.42f, 0.35f);                       // open pore walnut
     if (th == TH_SPORT) add("Dash_Thread", 0.55f, 0.035f, 0.025f, 0, 0.7f); else add("Dash_Thread", 0.50f, 0.48f, 0.44f, 0, 0.7f);
     add("Dash_Rubber", 0.014f, 0.014f, 0.015f, 0, 0.85f);
     add("Dash_Webbing", 0.060f, 0.060f, 0.063f, 0, 0.75f);
@@ -62,7 +63,7 @@ void addCabinMaterials(std::vector<Material>& mats, const Design& d) {
     add("Dash_Mirror", 0.86f, 0.87f, 0.88f, 1, 0.02f);
     add("Dash_Lens", 0.62f, 0.62f, 0.60f, 0, 0.25f, 1);
     add("Floor_Mat", 0.050f, 0.050f, 0.054f, 0, 0.95f);
-    if (th == TH_SPORT) add("Headliner_Cloth", 0.060f, 0.060f, 0.064f, 0, 0.9f); else add("Headliner_Cloth", 0.40f, 0.385f, 0.36f, 0, 0.9f);
+    if (th == TH_SPORT) add("Headliner_Suede", 0.060f, 0.060f, 0.064f, 0, 0.9f); else add("Headliner_Cloth", 0.40f, 0.385f, 0.36f, 0, 0.9f);
     glow("Dash_UI_White", 1.7f, 1.75f, 1.8f);
     if (lk == LK_COCKPIT) glow("Dash_UI_Accent", 0.10f, 1.5f, 0.45f);
     else if (th == TH_CLASSIC) glow("Dash_UI_Accent", 1.5f, 0.55f, 0.08f); else glow("Dash_UI_Accent", 0.12f, 0.75f, 1.7f);
@@ -123,8 +124,9 @@ std::shared_ptr<const CabinPlan> planCabin(const Body& b, const HalfMesh& hm, co
     const Design& D = b.d;
     const std::string& style = D.style;
     auto M = [&](const char* n) { return std::max(0, mat(n)); };
-    p.m = {M("Carpet"), M("Floor_Mat"), M("Dash_Soft"), M("Leather_Main"), M("Leather_Secondary"), M("Headliner_Cloth"), M("Dash_Plastic"), M("Dash_Gloss"), M("Dash_Metal"),
-           M("Dash_Trim"), M("Dash_Thread"), M("Dash_Rubber"), M("Dash_Webbing"), M("Dash_Lens"), M("Dash_UI_White"), M("Dash_UI_Accent"), M("Dash_UI_Red"), M("Dash_UI_Dim"), M("Dash_Chrome"), M("Dash_Mirror")};
+    auto any = [&](std::initializer_list<const char*> L) { for (const char* n : L) if (mat(n) > 0) return mat(n); return 0; };      // the one this cabin has (0 is the car's paint: not found)
+    p.m = {M("Carpet"), M("Floor_Mat"), M("Dash_Soft"), M("Leather_Main"), M("Leather_Secondary"), any({"Headliner_Cloth", "Headliner_Suede"}), M("Dash_Plastic"), M("Dash_Gloss"), M("Dash_Metal"),
+           any({"Dash_Trim", "Dash_Trim_Burl", "Dash_Trim_Weave", "Dash_Trim_Carbon", "Dash_Trim_Plastic", "Dash_Trim_Walnut"}), M("Dash_Thread"), M("Dash_Rubber"), M("Dash_Webbing"), M("Dash_Lens"), M("Dash_UI_White"), M("Dash_UI_Accent"), M("Dash_UI_Red"), M("Dash_UI_Dim"), M("Dash_Chrome"), M("Dash_Mirror")};
     p.theme = themeOf(D); p.look = D.cabin > 0 && D.cabin < LK_COUNT ? D.cabin : LK_AUTO; p.van = style == "van"; p.sport = p.theme == TH_SPORT; p.fine = lodScale < 1.3;
     p.four = bool(hm.st.z_B); p.zB = p.four ? *hm.st.z_B : hm.st.z_dr;
 

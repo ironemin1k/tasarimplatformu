@@ -12,6 +12,7 @@
 #include "vk_format.h"
 #include "vk_shape.h"
 #include "vk_kit_internal.h"
+#include "vk_detail.h"
 #include "vk_drawing.h"
 #include "vk_pages.h"
 #include "vk_extras.h"
@@ -146,6 +147,7 @@ std::shared_ptr<Kit> loadKit(const uint8_t* d, size_t n, std::string* err) {
             if (s < MS_COUNT) kit->mods[s].push_back(std::move(M));
         }
     }
+    loadDetailScans(d, n);
     return kit;
 }
 

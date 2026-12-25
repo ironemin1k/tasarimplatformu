@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Scanned materials of the cabin: Poly Haven scans (CC0) -> the last section of valtorre.vkit.
+
+    python3 tools/doku_hazirla.py valtorre.vkit [folder for the downloads]
+
+Every scan becomes two pictures that repeat without a seam:
+  A  R, G: tangent space normal (y up)   B: roughness as a factor (its rough end = 1)
+  B  dyed materials: R: tone (sqrt(brightness / mean / 2))   G: occlusion, 1024 at most;   wood: RGB: colour factor, coded the same way
+The material's own colour stays with the car: the scan only says where it is lighter, darker, rougher.
+Section at the end of the file: { str name, u8 wood, u16 size, f32 metres, u32 bytes A, A.jpg, u32 bytes B, B.jpg } * count, then
+"DOKU" u32 count, u32 offset of the section. Readers that do not know it never look there.
+Needs numpy and Pillow.
+"""
+import concurrent.futures, hashlib, io, json, os, struct, subprocess, sys
+import numpy as np
+from PIL import Image, ImageFile
+
+ImageFile.MAXBLOCK = 1 << 26
+
+#        scan                     size  wood  gloss/tone smoothing over a share of the tile (0: keep all of it)
+SCANS = [("leather_red_02",        2048, 0, 0.10),    # full grain leather: seats; the moulded dash skin wears the same grain, smaller
+         ("leather_white",         1024, 0, 0.10),    # smooth nappa: door cards, sport seats, hard plastic
+         ("fabric_leather_02",     2048, 0, 0.16),    # creased leather of an older car
+         ("scuba_suede",           1024, 0, 0.12),    # suede: sport headliner
+         ("cotton_jersey",         1024, 0, 0.10),    # knitted headliner
+         ("poly_wool_herringbone", 1024, 0, 0.10),    # woven trim, seat belts
+         ("caban",                 1024, 0, 0.10),    # cut pile carpet
+         ("dirty_carpet",          1024, 0, 0.08),    # loop pile floor mats
+         ("natural_walnut_veneer", 2048, 1, 0),       # figured walnut
+         ("smoked_walnut_veneer",  1024, 1, 0)]       # straight walnut
+
+
+def fetch(url, out):
+    subprocess.run(["curl", "-sf", "-m", "120", "--retry", "3", "-A", "asset-fetch/1.0", url, "-o", out], check=True)
+
+
+def scan(name, folder):
+    os.makedirs(folder + "/raw", exist_ok=True); os.makedirs(folder + "/meta", exist_ok=True)
+    j = f"{folder}/meta/{name}.json"
+    if not os.path.exists(j): fetch("https://api.polyhaven.com/files/" + name, j)
+    files = json.load(open(j)); got = {}
+    for key, maps in (("n", ["nor_gl"]), ("arm", ["arm"]), ("c", ["Diffuse", "coll1"])):
+        m = next(k for k in maps if k in files); f = files[m]["2k"]["png"]; o = f"{folder}/raw/{name}_{m}.png"
+        if not (os.path.exists(o) and hashlib.md5(open(o, "rb").read()).hexdigest() == f["md5"]): fetch(f["url"], o)
+        got[key] = o
+    j = f"{folder}/meta/{name}_info.json"
+    if not os.path.exists(j): fetch("https://api.polyhaven.com/info/" + name, j)
+    return got, json.load(open(j))["dimensions"][0] / 1000.0
+
+
+def load(path):
+    im = Image.open(path)
+    a = np.asarray(im if im.mode in ("RGB", "I;16", "L", "RGBA") else im.convert("RGB"), np.float64)
+    a = a / (65535.0 if a.max() > 255 else 255.0)
+    return a[..., :3] if a.ndim == 3 else np.repeat(a[..., None], 3, 2)
+
+
+def shrink(a, n):
+    h, w = a.shape[:2]
+    if (h, w) == (n, n): return a
+    if h % n == 0 and w % n == 0: return a.reshape(n, h // n, n, w // n, -1).mean((1, 3))
+    return np.stack([np.asarray(Image.fromarray(a[..., c].astype(np.float32)).resize((n, n), Image.BOX), np.float64) for c in range(a.shape[2])], 2)
+
+
+def smooth(a, share):     # repeats at the edges
+    n = a.shape[0]; f = np.fft.fftfreq(n); g = np.exp(-2 * (np.pi * share * n / 2.5) ** 2 * (f[:, None] ** 2 + f[None, :] ** 2))
+    return np.real(np.fft.ifft2(np.fft.fft2(a, axes=(0, 1)) * g[..., None], axes=(0, 1)))
+
+
+def jpg(a, q):
+    o = io.BytesIO(); Image.fromarray((a * 255 + 0.5).clip(0, 255).astype(np.uint8), "RGB").save(o, "JPEG", quality=q, subsampling=0, optimize=True, keep_rgb=True); return o.getvalue()
+
+
+def prepare(name, size, wood, share, folder):
+    f, metres = scan(name, folder)
+    n = shrink(load(f["n"]) * 2 - 1, size); arm = shrink(load(f["arm"]), size); c = shrink(np.where((x := load(f["c"])) <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4), size)
+    s = n[..., :2] / np.maximum(n[..., 2:], 0.2)                 # slopes
+    s -= smooth(s, share) if share else s.mean((0, 1))           # folds of the piece on the scanner's table would repeat visibly
+    z = 1 / np.sqrt(1 + (s ** 2).sum(-1, keepdims=True)); nxy = s * z * 0.5 + 0.5
+    r = arm[..., 1:2]; r = r / np.maximum(1e-3, smooth(r, share)) * r.mean() if share else r; r = r / np.percentile(r, 97)
+    a = np.concatenate([nxy, r], 2)
+    if wood: b = np.sqrt(np.clip(c / c.mean((0, 1)), 0, 2) / 2)
+    else:
+        l = (c * [0.2126, 0.7152, 0.0722]).sum(-1, keepdims=True); l = l / np.maximum(1e-4, smooth(l, share))
+        o = arm[..., 0:1]; o = o / np.percentile(o, 95)
+        b = np.concatenate([np.sqrt(np.clip(l / l.mean(), 0, 2) / 2), np.clip(o, 0, 1), np.full_like(l, 0.5)], 2)
+        b = shrink(b, min(size, 1024))
+    A, B = jpg(a, 90), jpg(b, 86)
+    print(f"{name:24s} {size} {metres * 1000:.0f} mm  {len(A) // 1024} + {len(B) // 1024} KB  slope {np.sqrt((s ** 2).mean()):.3f}  tone {b[..., 0].std():.3f}", flush=True)
+    t = name.encode()
+    return struct.pack("<B", len(t)) + t + struct.pack("<BHf", wood, size, metres) + struct.pack("<I", len(A)) + A + struct.pack("<I", len(B)) + B
+
+
+def main():
+    kit = sys.argv[1]; folder = sys.argv[2] if len(sys.argv) > 2 else "dokular_ham"
+    d = open(kit, "rb").read()
+    if d[-12:-8] == b"DOKU": d = d[:struct.unpack("<I", d[-4:])[0]]
+    with concurrent.futures.ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool: out = b"".join(pool.map(prepare, *zip(*SCANS), [folder] * len(SCANS)))
+    open(kit, "wb").write(d + out + b"DOKU" + struct.pack("<II", len(SCANS), len(d)))
+    print(f"{kit}: {len(d)} + {len(out) + 12} bytes")
+
+
+if __name__ == "__main__": main()

@@ -202,21 +202,42 @@ static std::vector<uint8_t> pngBytes(const std::vector<uint8_t>& rgb, int n) {
     return out;
 }
 
-// the two pictures of a pattern, compressed once: normal map, and occlusion / roughness / metal
-static std::array<const std::vector<uint8_t>*, 2> detailPngs(int k) {
-    static std::vector<uint8_t> png[DK_COUNT][2]; static std::once_flag once[DK_COUNT];
+// the pictures of a pattern, compressed once: normal map, occlusion / roughness / metal, and for a scan the colour (empty otherwise).
+// Computed patterns go out as they are; scans in half size, as JPEG, so that a car does not carry a library.
+constexpr float kToneMax = 1.4f;      // the colour picture holds factor / kToneMax, the material's colour is multiplied by it in turn
+struct DetailPictures { std::vector<uint8_t> v[3]; const char* mime = "image/png"; };
+static const DetailPictures& detailPictures(int k) {
+    static DetailPictures pic[DK_COUNT]; static std::once_flag once[DK_COUNT];
     std::call_once(once[k], [&] {
         const DetailTexture& t = detailTexture(k);
-        std::vector<uint8_t> nm(size_t(t.size) * size_t(t.size) * 3), orm(nm.size());
-        for (size_t i = 0; i < nm.size() / 3; ++i) {
-            const uint8_t* q = &t.px[4 * i];
-            float x = q[0] / 127.5f - 1, y = q[1] / 127.5f - 1, z = std::sqrt(std::max(0.f, 1 - x * x - y * y));
+        const int f = t.toneSize ? 2 : 1, n = t.size / f;
+        std::vector<uint8_t> nm(size_t(n) * size_t(n) * 3), orm(nm.size());
+        for (int y = 0; y < n; ++y) for (int x = 0; x < n; ++x) {
+            int s[4] = {0, 0, 0, 0};
+            for (int b = 0; b < f; ++b) for (int a = 0; a < f; ++a) for (int c = 0; c < 4; ++c) s[c] += t.px[4 * (size_t(y * f + b) * size_t(t.size) + size_t(x * f + a)) + size_t(c)];
+            uint8_t q[4]; for (int c = 0; c < 4; ++c) q[c] = uint8_t((s[c] + f * f / 2) / (f * f));
+            const size_t i = size_t(y) * size_t(n) + size_t(x);
+            const float u = q[0] / 127.5f - 1, v = q[1] / 127.5f - 1, z = std::sqrt(std::max(0.f, 1 - u * u - v * v));
             nm[3 * i] = q[0]; nm[3 * i + 1] = q[1]; nm[3 * i + 2] = uint8_t(std::lround(127.5f * (z + 1)));
             orm[3 * i] = q[3]; orm[3 * i + 1] = q[2]; orm[3 * i + 2] = 255;
         }
-        png[k][0] = pngBytes(nm, t.size); png[k][1] = pngBytes(orm, t.size);
+        if (!t.toneSize) { pic[k].v[0] = pngBytes(nm, t.size); pic[k].v[1] = pngBytes(orm, t.size); return; }
+        auto jpg = [](const std::vector<uint8_t>& rgb, int m) {
+            std::vector<uint8_t> out;
+            stbi_write_jpg_to_func([](void* c, void* d, int len) { auto& o = *static_cast<std::vector<uint8_t>*>(c); o.insert(o.end(), static_cast<uint8_t*>(d), static_cast<uint8_t*>(d) + len); }, &out, m, m, 3, rgb.data(), 91);
+            return out;
+        };
+        const int m = t.toneSize / 2;
+        std::vector<uint8_t> col(size_t(m) * size_t(m) * 3);
+        for (int y = 0; y < m; ++y) for (int x = 0; x < m; ++x) for (int c = 0; c < 3; ++c) {
+            float s = 0;
+            for (int b = 0; b < 2; ++b) for (int a = 0; a < 2; ++a) { const float q = t.tone[4 * (size_t(2 * y + b) * size_t(t.toneSize) + size_t(2 * x + a)) + size_t(c)] / 255.f; s += 0.5f * q * q; }
+            const float l = std::min(1.f, s / kToneMax);
+            col[3 * (size_t(y) * size_t(m) + size_t(x)) + size_t(c)] = uint8_t(std::lround(255.f * (l <= 0.0031308f ? 12.92f * l : 1.055f * std::pow(l, 1 / 2.4f) - 0.055f)));
+        }
+        pic[k].mime = "image/jpeg"; pic[k].v[0] = jpg(nm, n); pic[k].v[1] = jpg(orm, n); pic[k].v[2] = jpg(col, m);
     });
-    return {&png[k][0], &png[k][1]};
+    return pic[k];
 }
 
 std::vector<uint8_t> buildGLB(const VehicleMesh& src) {
@@ -227,31 +248,34 @@ std::vector<uint8_t> buildGLB(const VehicleMesh& src) {
     auto align4 = [&]() { while (bin.size() % 4) bin.push_back(0); };
     std::vector<std::string> bufferViews, accessors, meshes, nodes, mats;
     char buf[1400];
-    // two pictures per used pattern: the normal map, and occlusion / roughness / metal
+    // two or three pictures per used pattern: normal map, occlusion / roughness / metal, colour
     std::vector<std::string> images; int texOf[DK_COUNT]; std::fill(texOf, texOf + DK_COUNT, -1);
     for (auto& mt : m.materials) {
         int k = detailKind(mt);
         if (k == DK_NONE || texOf[k] >= 0) continue;
         texOf[k] = int(images.size());
-        for (const std::vector<uint8_t>* png : detailPngs(k)) {
+        const DetailPictures& pic = detailPictures(k);
+        for (const std::vector<uint8_t>& v : pic.v) {
+            if (v.empty()) continue;
             align4();
-            std::snprintf(buf, sizeof(buf), "{\"buffer\":0,\"byteOffset\":%zu,\"byteLength\":%zu}", bin.size(), png->size());
-            bin.insert(bin.end(), png->begin(), png->end());
-            images.push_back("{\"bufferView\":" + std::to_string(bufferViews.size()) + ",\"mimeType\":\"image/png\"}");
+            std::snprintf(buf, sizeof(buf), "{\"buffer\":0,\"byteOffset\":%zu,\"byteLength\":%zu}", bin.size(), v.size());
+            bin.insert(bin.end(), v.begin(), v.end());
+            images.push_back("{\"bufferView\":" + std::to_string(bufferViews.size()) + ",\"mimeType\":\"" + pic.mime + "\"}");
             bufferViews.push_back(buf);
         }
     }
     for (auto& mt : m.materials) {
         bool tr = mt.flags & MF_TRANSPARENT;
-        char mr[64] = "", nt[160] = "";
+        char mr[128] = "", nt[160] = ""; float full = 1;
         if (int t = texOf[detailKind(mt)] + 1) {
-            std::snprintf(mr, sizeof(mr), ",\"metallicRoughnessTexture\":{\"index\":%d}", t);
+            int w = std::snprintf(mr, sizeof(mr), ",\"metallicRoughnessTexture\":{\"index\":%d}", t);
+            if (!detailPictures(detailKind(mt)).v[2].empty()) { std::snprintf(mr + w, sizeof(mr) - size_t(w), ",\"baseColorTexture\":{\"index\":%d}", t + 1); full = kToneMax; }
             std::snprintf(nt, sizeof(nt), ",\"normalTexture\":{\"index\":%d},\"occlusionTexture\":{\"index\":%d}", t - 1, t);
         }
         std::snprintf(buf, sizeof(buf),
                       "{\"name\":\"%s\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[%.4f,%.4f,%.4f,%.3f],\"metallicFactor\":%.3f,\"roughnessFactor\":%.3f%s}%s,"
                       "\"emissiveFactor\":[%.3f,%.3f,%.3f]%s,\"extensions\":{\"KHR_materials_clearcoat\":{\"clearcoatFactor\":%.3f,\"clearcoatRoughnessFactor\":%.3f}}}",
-                      mt.name.c_str(), mt.base[0], mt.base[1], mt.base[2], tr ? mt.opacity : 1.f, mt.metallic, mt.roughness, mr, nt,
+                      mt.name.c_str(), std::min(1.f, mt.base[0] * full), std::min(1.f, mt.base[1] * full), std::min(1.f, mt.base[2] * full), tr ? mt.opacity : 1.f, mt.metallic, mt.roughness, mr, nt,
                       (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL | MF_SCREEN)) ? mt.emissive[0] : 0.f, (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL | MF_SCREEN)) ? mt.emissive[1] : 0.f,
                       (mt.flags & (MF_LIGHT_DRL | MF_LIGHT_TAIL | MF_SCREEN)) ? mt.emissive[2] : 0.f, tr ? ",\"alphaMode\":\"BLEND\"" : "", mt.clearcoat, mt.clearcoatRoughness);
         mats.push_back(buf);

@@ -24,7 +24,7 @@ namespace vg {
 enum MatFlag : uint32_t {
     MF_TRANSPARENT = 1, MF_EMISSIVE = 2, MF_LIGHT_HEAD = 4, MF_LIGHT_DRL = 8, MF_LIGHT_TAIL = 16,
     MF_LIGHT_BRAKE = 32, MF_LIGHT_INDICATOR = 64, MF_PAINT = 128, MF_FLAKES = 256, MF_LIGHT_REVERSE = 512,
-    MF_SCREEN = 1024
+    MF_SCREEN = 1024, MF_NAPPA = 2048, MF_AGED = 4096      // leather: smooth, creased with age (vk_detail)
 };
 // What the recipe may recolour
 enum MatRole : int {

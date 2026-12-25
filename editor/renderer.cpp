@@ -401,16 +401,16 @@ layout(location=0) out vec4 frag; layout(location=1) out vec4 fragH;
 #else
 layout(location=0, index=0) out vec4 frag; layout(location=0, index=1) out vec4 fragT;   // light added, light let through
 #endif
-uniform mat4 uModel; uniform sampler2D uDetail; uniform int uDetailKind; uniform float uDetailTile, uDetailTurns; uniform vec4 uSection;
+uniform mat4 uModel; uniform sampler2D uDetail, uTone; uniform int uDetailKind; uniform float uDetailTile, uDetailTurns, uToneOn, uDetailVar; uniform vec4 uSection;
 // the same coordinates as applyDetailUVs (core/vk_detail.cpp), per pixel; T and B: directions of growing u and v
-vec4 detailAt(out vec3 T, out vec3 B) {
+vec4 detailAt(out vec3 T, out vec3 B, out vec3 tone, out float lost) {      // lost: share of the relief that is finer than the picture
     vec3 n = abs(normalize(vON)); vec2 uv, texel;
     float px = max(length(dFdx(vO)), length(dFdy(vO)));
     if (uDetailTurns < 0.5) {
         if (n.x >= n.y && n.x >= n.z) { uv = vO.zy; T = vec3(0, 0, 1); B = vec3(0, 1, 0); }
         else if (n.y >= n.z) { uv = vO.xz; T = vec3(1, 0, 0); B = vec3(0, 0, 1); }
         else { uv = vO.xy; T = vec3(1, 0, 0); B = vec3(0, 1, 0); }
-        uv /= uDetailTile; texel = vec2(512.0 / uDetailTile);
+        uv /= uDetailTile; texel = vec2(float(textureSize(uDetail, 0).x) / uDetailTile);
     } else {
         float r = max(length(vO.yz), 1e-4); vec2 d = vO.yz / r;
         T = vec3(0.0, -d.y, d.x); B = vec3(0.0, d);
@@ -422,7 +422,10 @@ vec4 detailAt(out vec3 T, out vec3 B) {
         uv = vec2(atan(vO.z, vO.y) / 6.2831853 * uDetailTurns, v);
         texel = vec2(512.0 * uDetailTurns / (6.2831853 * r), 512.0 / span);
     }
-    return textureLod(uDetail, uv, max(0.0, log2(px * max(texel.x, texel.y)) - 0.5));
+    tone = vec3(1.0);
+    if (uToneOn > 0.0) { vec3 c = textureLod(uTone, uv, max(0.0, log2(px * float(textureSize(uTone, 0).x) / uDetailTile) - 0.5)).rgb; tone = 2.0 * c * c; }
+    float lod = max(0.0, log2(px * max(texel.x, texel.y)) - 0.5); lost = clamp(lod * 0.25, 0.0, 1.0);
+    return textureLod(uDetail, uv, lod);
 }
 uniform vec3 uCam, uBase, uEmis; uniform float uMetal, uRough, uCC, uCCR, uFlake, uPearl, uOpacity, uEmisK;
 uniform sampler2D uLUT, uAO; uniform vec4 uAOScale;   // pixel -> AO texel, last AO texel; x = 0: no AO
@@ -467,10 +470,10 @@ void main() {
     // Normals that turn within a pixel widen the lobe (specular antialiasing): thin chrome frames
     // give a steady grey-white line instead of single white dots.
     vec3 Ns = normalize(vNs), nx = dFdx(Ns), ny = dFdy(Ns); float wide = min(0.5 * (dot(nx, nx) + dot(ny, ny)), 0.10);
-    float dRough = 1.0, dOcc = 1.0;
+    float dRough = 1.0, dOcc = 1.0; vec3 dTone = vec3(1.0);
 #ifndef MIRROR
     if (uDetailKind > 0) {
-        vec3 T, B; vec4 d = detailAt(T, B);
+        vec3 T, B; float lost; vec4 d = detailAt(T, B, dTone, lost); wide = min(wide + uDetailVar * lost, 0.18);
         vec2 s = d.xy * 2.0 - 1.0;
         mat3 M = mat3(uModel); T = M * T; B = M * B;
         N = normalize(N * sqrt(max(0.05, 1.0 - dot(s, s))) + T * s.x + B * s.y);
@@ -494,7 +497,7 @@ void main() {
 #endif
     float nv = max(dot(N, V), 1e-3);
     float rough = clamp(uRough * dRough, 0.03, 1.0), spec0 = 0.04;
-    vec3 base = uBase * mix(1.0, dOcc, 0.6);
+    vec3 base = uBase * dTone * mix(1.0, dOcc, 0.6);
     if (uMatKind == 1) {   // rubber: matt, brownish where the sidewall is scuffed, hardly any gloss
         float n = hash12(floor(vO.yz * 900.0)); rough = clamp(0.80 * dRough, 0.5, 1.0); spec0 = 0.026; base *= 0.52 + 0.10 * n;
     }
@@ -858,7 +861,7 @@ unsigned program(const std::string& vs, const std::string& fs, std::string* err)
     glDeleteShader(v); glDeleteShader(f);
     // every sampler keeps one texture unit for good
     static const struct { const char* name; int unit; } units[] = {
-        {"uSpec", 0}, {"uLUT", 1}, {"uShadow", 2}, {"uDetail", 3}, {"uContact", 4}, {"uAO", 5}, {"uRefl", 6}, {"uReflH", 7}, {"uPaneTex", 8},
+        {"uSpec", 0}, {"uLUT", 1}, {"uShadow", 2}, {"uDetail", 3}, {"uContact", 4}, {"uAO", 5}, {"uRefl", 6}, {"uReflH", 7}, {"uPaneTex", 8}, {"uTone", 9},
         {"uTex", 0}, {"uBloom", 1}, {"uBloom2", 2}, {"uDepth", 0}, {"uHeight", 0}, {"uEnvMap", 0}};
     glUseProgram(p);
     for (auto& u : units) { int l = glGetUniformLocation(p, u.name); if (l >= 0) glUniform1i(l, u.unit); }
@@ -1094,6 +1097,13 @@ void Renderer::setMaterials(const std::vector<Material>& mats) {
             glGenerateMipmap(GL_TEXTURE_2D);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            if (t.toneSize) {
+                glGenTextures(1, &toneTex_[dk]); glBindTexture(GL_TEXTURE_2D, toneTex_[dk]);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, t.toneSize, t.toneSize, 0, GL_RGBA, GL_UNSIGNED_BYTE, t.tone.data());
+                glGenerateMipmap(GL_TEXTURE_2D);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            }
         }
         if (n.rfind("Tyre", 0) == 0) matKind_[i] = 1;
         else if (n.rfind("Tail_Lens_", 0) == 0) matKind_[i] = 3;
@@ -1187,7 +1197,7 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
                     glUniform1f(U(prog, "uDetailTile"), detailTile(dk)); glUniform1f(U(prog, "uDetailTurns"), float(detailTurns(dk)));
                     const float* q = &p.section[4 * size_t(&sm - p.subs.data())];
                     glUniform4f(U(prog, "uSection"), q[0], q[1], q[2], q[3]);
-                    tex(3, GL_TEXTURE_2D, detailTex_[dk]);
+                    tex(3, GL_TEXTURE_2D, detailTex_[dk]); glUniform1f(U(prog, "uToneOn"), toneTex_[dk] ? 1.f : 0.f); glUniform1f(U(prog, "uDetailVar"), 0.5f * detailTexture(dk).slope2); if (toneTex_[dk]) tex(9, GL_TEXTURE_2D, toneTex_[dk]);
                 }
             }
             glDrawElements(GL_TRIANGLES, sm.indexCount, GL_UNSIGNED_INT, (void*)(size_t(sm.firstIndex) * 4));
