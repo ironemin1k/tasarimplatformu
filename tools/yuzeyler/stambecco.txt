@@ -96,7 +96,7 @@ kesim direk_on net=kabin bak=on tur=cam bas=silecek son=on_ust : .700 1.15 | .68
 kesim arka_ust net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.690 | .30 1.688 | .55 1.680 | .66 1.67
 kesim arka_alt net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.255 | .30 1.255 | .55 1.250 | .66 1.245
 kesim direk_arka net=kabin bak=arka tur=cam bas=arka_ust son=arka_alt : .604 1.72 | .612 1.45 | .616 1.15
-kesim cam_ust net=kabin bak=satir hat=ray pay=-.052 tur=cam z=.95/-1.86
+kesim cam_ust net=kabin bak=satir hat=ray pay=-.052 tur=cam bas=silecek z=.95/-1.86
 kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .585 1.14 | .430 1.80
 kesim cam_arka net=kabin bak=yan tur=cam son=cam_ust : -1.700 1.14 | -1.700 1.80
 kesim b1 net=kabin bak=yan tur=cam son=cam_ust : -.250 1.14 | -.250 1.82

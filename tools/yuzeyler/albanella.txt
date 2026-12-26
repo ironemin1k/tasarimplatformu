@@ -55,8 +55,8 @@ ist c9 z -1.45 : .750 .970 | .692 1.065 | .572 1.215 | .335 1.280 | 0 1.296
 ist c10 z -1.72 : .730 .985 | .672 1.045 | .552 1.145 | .33 1.193 | 0 1.206
 ist c11 z -1.95 : .710 .990 | .655 1.035 | .540 1.085 | .325 1.112 | 0 1.122
 ist c12 z -2.20 : .680 .990 | .640 1.035 | .530 1.062 | .32 1.076 | 0 1.082
-ist c13 z -2.52 : .640 .940 | .620 1.000 | .510 1.026 | .31 1.036 | 0 1.041
-kaynak : -1.32 0 | -1.55 .060 | -1.90 .075 | -2.25 .030 | -2.38 0
+ist c13 z -2.54 : .640 .900 | .620 .950 | .510 .972 | .31 .980 | 0 .984
+kaynak kapak=Trunk_Lid : -1.32 0 | -1.55 .060 | -1.90 .075 | -2.25 .040 | -2.42 .020 | -2.50 .014
 
 # ---- kesimler: gövde
 kesim kaput_t bak=kaput
@@ -94,7 +94,7 @@ kesim arka_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 -1.060 | .30 -1.045 |
 kesim arka_alt net=kabin bak=ust tur=cam yumusak ayna0 : 0 -1.830 | .30 -1.812 | .48 -1.75 | .58 -1.64
 kesim direk_on net=kabin bak=satir hat=ray pay=.028 tur=cam z=.9/-.3 son=on_ust
 kesim direk_arka net=kabin bak=satir hat=ray pay=.028 tur=cam z=-.8/-1.95 bas=arka_ust son=arka_alt
-kesim cam_ust net=kabin bak=satir hat=ray pay=-.036 tur=cam z=.9/-1.6
+kesim cam_ust net=kabin bak=satir hat=ray pay=-.036 tur=cam bas=silecek z=.9/-1.6
 kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .47 .90 | .40 1.20
 kesim cam_arka net=kabin bak=yan tur=cam son=cam_ust : -1.44 .93 | -1.36 1.06 | -1.16 1.30
 kesim b1 net=kabin bak=yan tur=cam son=cam_ust : -.415 .90 | -.375 1.40
@@ -115,7 +115,7 @@ sac Hood net=kaput bak=ust : .1 1.4
 sac Body net=kabin bak=ust mal=Glass_Windscreen cam=.02 : .1 .3
 sac Body net=kabin bak=ust mal=Glass_Privacy cam=.02 : .1 -1.4
 sac Body net=kabin bak=ust : .1 -.6
-sac Body net=kabin bak=ust mal=Plastic_Black_Satin : .1 .84
+sac Body net=kabin bak=ust mal=Plastic_Black_Satin dal=kaput_son : .1 .84
 sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : -.2 1.1
 sac Door_R net=kabin bak=yan mal=Glass_Side cam=.012 : -.8 1.1
 sac Door_F net=kabin bak=yan mal=Plastic_Black_Gloss : -.44 1.1 | .50 .96
@@ -173,7 +173,7 @@ ist g2 x .37 : .938 .80 | .960 .43 | .946 .250 | .917 .237 | .866 .228 | .790 .2
 ist g3 x .57 : .925 .78 | .950 .38 | .940 .222 | .912 .210 | .862 .200 | .784 .205 | .680 .250 | .58 .34
 ist g4 x .70 : .912 .75 | .934 .31 | .928 .175 | .900 .165 | .851 .156 | .776 .165 | .680 .205 | .59 .30
 ist g5 x .775 : .904 .73 | .920 .26 | .916 .140 | .889 .130 | .842 .122 | .770 .130 | .680 .165 | .59 .26
-otur gogus cizgi=silecek alt=.016 ic=.012
+otur gogus cizgi=silecek alt=.018 ic=-.010
 bant gogus yer=cam/yuz mal=Leather_Koyu yumusak=.0006
 bant gogus yer=yuz/bant mal=Dash_Trim_Walnut_Mese
 bant gogus yer=bant/diz mal=Leather_Tas yumusak=.0008

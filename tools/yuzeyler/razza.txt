@@ -93,7 +93,7 @@ kesim arka_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 -.560 | .30 -.548 | .
 kesim arka_alt net=kabin bak=ust tur=cam yumusak ayna0 : 0 -1.480 | .30 -1.465 | .42 -1.43 | .50 -1.36
 kesim direk_on net=kabin bak=satir hat=ray pay=.028 tur=cam z=1.1/.1 son=on_ust
 kesim direk_arka net=kabin bak=satir hat=ray pay=.034 tur=cam z=-.3/-1.6 bas=arka_ust son=arka_alt
-kesim cam_ust net=kabin bak=satir hat=ray pay=-.036 tur=cam z=1.1/-1.0
+kesim cam_ust net=kabin bak=satir hat=ray pay=-.036 tur=cam bas=silecek z=1.1/-1.0
 kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .60 .76 | .52 1.05
 kesim cam_arka net=kabin bak=yan tur=cam son=cam_ust : -.66 .80 | -.585 .92 | -.40 1.09
 kesim b1 net=kabin bak=yan tur=cam son=cam_ust : -.385 .78 | -.335 1.12
@@ -112,7 +112,8 @@ sac Body net=kabin bak=ust mal=Glass_Windscreen cam=.02 : .1 .6
 sac Engine_Cover net=kabin bak=ust mal=Glass_Privacy cam=.02 : .1 -1.0
 sac Engine_Cover net=kabin bak=ust : .1 -1.65
 sac Body net=kabin bak=ust : .1 -.2
-sac Body net=kabin bak=ust mal=Plastic_Black_Satin : .1 1.04
+sac Body net=kabin bak=ust mal=Plastic_Black_Satin dal=kaput_son : .1 1.04
+sac Body net=kabin bak=yan mal=Plastic_Black_Satin dal=kaput_son : 1.04 .69
 sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : .1 .98
 sac Door_F net=kabin bak=yan mal=Plastic_Black_Gloss : -.41 .95 | .66 .83
 sac Body net=kabin bak=yan mal=Plastic_Black_Gloss : -.52 .90
@@ -168,7 +169,7 @@ ist g2 x .36  : .785 .880 | .814 .555 | .803 .436 | .776 .426 | .731 .432 | .680
 ist g3 x .55  : .775 .830 | .808 .510 | .797 .398 | .772 .390 | .727 .396 | .674 .425 | .59 .50 | .46 .60
 ist g4 x .67  : .765 .760 | .796 .440 | .786 .338 | .762 .332 | .720 .338 | .668 .365 | .58 .43 | .45 .52
 ist g5 x .735 : .760 .700 | .784 .390 | .774 .290 | .751 .286 | .712 .294 | .660 .315 | .57 .37 | .44 .45
-otur gogus cizgi=silecek alt=.016 ic=.012
+otur gogus cizgi=silecek alt=.018 ic=-.010
 bant gogus yer=cam/yuz mal=Leather_Suet yumusak=.0004
 bant gogus yer=yuz/bant mal=Dash_Carbon
 bant gogus yer=bant/diz mal=Leather_Kestane yumusak=.0008

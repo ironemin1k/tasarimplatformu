@@ -99,7 +99,7 @@ kesim direk_on net=kabin bak=satir hat=ray pay=.030 tur=cam z=1.1/.0 son=on_ust
 kesim arka_ust net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.520 | .30 1.513 | .47 1.494 | .565 1.470
 kesim arka_alt net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.215 | .30 1.212 | .47 1.205 | .565 1.196
 kesim direk_arka net=kabin bak=arka tur=cam bas=arka_ust son=arka_alt : .526 1.54 | .518 1.32 | .512 1.14
-kesim cam_ust net=kabin bak=satir hat=ray pay=-.036 tur=cam z=1.1/-1.9
+kesim cam_ust net=kabin bak=satir hat=ray pay=-.036 tur=cam bas=silecek z=1.1/-1.9
 kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .59 1.08 | .50 1.40
 kesim cam_arka net=kabin bak=yan tur=cam son=cam_ust : -1.84 1.10 | -1.77 1.28 | -1.62 1.58
 kesim b1 net=kabin bak=yan tur=cam son=cam_ust : -.262 1.08 | -.215 1.66
@@ -121,7 +121,7 @@ sac Trunk_Lid bak=arka : .1 1.08 | .1 .85
 sac Hood net=kaput bak=ust : .1 1.5
 sac Body net=kabin bak=ust mal=Glass_Windscreen cam=.02 : .1 .55
 sac Body net=kabin bak=ust : .1 -.8
-sac Body net=kabin bak=ust mal=Plastic_Black_Satin : .1 .99
+sac Body net=kabin bak=ust mal=Plastic_Black_Satin dal=kaput_son : .1 .99
 sac Trunk_Lid net=kabin bak=arka mal=Glass_Privacy cam=.02 : .1 1.35
 sac Trunk_Lid net=kabin bak=arka : .1 1.575 | .1 1.19 | .585 1.25
 sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : .1 1.3
@@ -187,7 +187,7 @@ ist g2 x .385 : 1.092 .870 | 1.130 .460 | 1.114 .315 | 1.083 .299 | 1.012 .301 |
 ist g3 x .58  : 1.082 .820 | 1.122 .420 | 1.107 .290 | 1.077 .275 | 1.008 .277 | .926 .288 | .830 .325 | .71 .40
 ist g4 x .70  : 1.070 .770 | 1.106 .370 | 1.093 .250 | 1.064 .238 | .998 .241 | .918 .252 | .820 .285 | .71 .35
 ist g5 x .775 : 1.060 .730 | 1.092 .330 | 1.080 .215 | 1.052 .205 | .989 .208 | .910 .220 | .815 .250 | .71 .31
-otur gogus cizgi=silecek alt=.016 ic=.012
+otur gogus cizgi=silecek alt=.018 ic=-.010
 bant gogus yer=cam/yuz mal=Leather_Kahve yumusak=.0006
 bant gogus yer=yuz/bant mal=Dash_Trim_Walnut_Mese
 bant gogus yer=bant/diz mal=Leather_Krem yumusak=.0010

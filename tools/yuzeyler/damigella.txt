@@ -35,14 +35,14 @@ ist k2 z 1.45 : 0 .690 | .34 .702 | .58 .704 | .82 .720
 ist k3 z 1.15 : 0 .738 | .34 .748 | .60 .737 | .82 .754
 ist k4 z .85  : 0 .772 | .34 .778 | .62 .744 | .82 .748
 ist k5 z .50  : 0 .796 | .34 .796 | .63 .756 | .82 .748
-kaput_kenar : 0 1.700 | .28 1.690 | .48 1.640 | .60 1.520 | .655 1.340 | .684 1.100 | .692 .800 | .692 .640 | .69 .45
+kaput_kenar : 0 1.700 | .28 1.690 | .48 1.640 | .60 1.520 | .655 1.340 | .684 1.100 | .692 .800 | .692 .660 | .691 .575
 kaput_otur ic=.012 alt=.004 boy=.14
 
 ag kabin v1=ayna yogun=64 duz=2
 hat taban 0 | cam .004 | ray .010 | tavan 0 | orta 0
 ist c0 p : .735 .660 .500 | .754 .670 .560 | .736 .690 .640 | .42 .715 .820 | 0 .720 .880
-ist c1 p : .724 .740 .415 | .743 .752 .475 | .724 .777 .545 | .42 .800 .725 | 0 .806 .785
-ist c2 p : .712 .820 .335 | .730 .834 .392 | .708 .862 .456 | .41 .884 .630 | 0 .890 .688
+ist c1 p : .724 .722 .412 | .743 .752 .475 | .724 .777 .545 | .42 .800 .725 | 0 .806 .785
+ist c2 p : .714 .772 .345 | .730 .834 .392 | .708 .862 .456 | .41 .884 .630 | 0 .890 .688
 ist c3 p : .690 .930 .222 | .706 .945 .272 | .682 .975 .328 | .40 .998 .490 | 0 1.005 .545
 ist c4 p : .658 1.045 .098 | .672 1.060 .140 | .647 1.090 .190 | .385 1.112 .335 | 0 1.118 .388
 ist c5 p *1.5 : .627 1.124 .016 | .638 1.138 .048 | .615 1.161 .094 | .370 1.180 .222 | 0 1.186 .270
@@ -58,7 +58,7 @@ kesim tampon_on bak=uzay son=kemer_on : .640 .672 1.395 | .72 .72 1.430 | .78 .7
 kesim kapi1 bak=uzay : .660 .712 .400 | .740 .752 .400 | .780 .763 .400 | .838 .690 .400 | .857 .530 .400 | .840 .360 .395 .06 | .842 .232 .350 .05 | .845 .230 -.460 .05 | .855 .360 -.530 .08 | .874 .540 -.545 | .855 .705 -.545 | .785 .776 -.545 | .735 .763 -.545 | .660 .738 -.545
 kesim esik tur=siki bak=yan bas=kemer_on son=kemer_arka : 1.00 .205 | .60 .200 | -.45 .200 | -.95 .207
 kesim esik_on tur=siki bas=kapi1 son=esik : .330 .26 | .335 .18
-kesim bagaj_t bak=ust : 0 -1.250 | .46 -1.262 .06 | .575 -1.330 .10 | .560 -1.760 .12 | .44 -1.880 .10 | .12 -1.904 | .004 -1.904
+kesim bagaj_t bak=ust : .004 -1.250 | .46 -1.262 .06 | .575 -1.330 .10 | .560 -1.760 .12 | .44 -1.880 .10 | .12 -1.904 | .004 -1.904
 # petekli göz
 kesim far_alt tur=siki bak=on yumusak : .400 .530 | .530 .458 | .690 .468 | .785 .555 | .815 .648
 kesim far_ust tur=siki bak=on yumusak : .400 .530 | .500 .572 | .645 .612 | .755 .640 | .815 .648
@@ -91,7 +91,7 @@ sac Bumper_Cover_R bak=arka mal=Plastic_Black_Satin : .1 .28
 sac Hood net=kaput bak=ust : .1 1.2
 sac Body net=kabin bak=ust mal=Glass_Windscreen cam=.014 : .1 .45
 sac Body net=kabin bak=ust : .1 .225
-sac Body net=kabin bak=ust mal=Plastic_Black_Satin : .1 .787
+sac Body net=kabin bak=ust mal=Plastic_Black_Satin dal=kaput_son : .1 .787
 
 # ---- farlar
 lamba far alt=far_alt ust=far_ust tur=on derin=.068 kenar=.004 :
@@ -120,6 +120,7 @@ isaret bak=on en=.002/.007/.002 ayna mal=Bronze_Satin : .004 .478 | .034 .492 | 
 isaret bak=on en=.002/.006/.002 ayna mal=Bronze_Satin : .004 .472 | .030 .474 | .056 .466
 boru Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -.975 | 0 .792 -1.12 | 0 .790 -1.245
 boru Trunk_Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -1.258 | 0 .784 -1.55 | 0 .770 -1.86 | 0 .764 -1.900
+boru Badge_R kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .7635 -1.912 | 0 .757 -1.945 | 0 .752 -1.965
 blok Body olcu=.052/.026/.026 kose=.009 mal=Plastic_Black_Satin iki : .578 1.1475 .012
 boru Roll_Hoop r=.017 mal=Trim_Satin iki yay=.075 : .205 .80 -.945 | .205 1.045 -.915 | .485 1.045 -.915 | .485 .80 -.945
 
@@ -145,7 +146,7 @@ ist g2 x .36  : .787 .640 | .798 .420 | .786 .272 | .754 .238 | .677 .230 | .659
 ist g3 x .54  : .780 .590 | .790 .390 | .778 .262 | .748 .230 | .674 .224 | .656 .232 | .580 .264 | .44 .35
 ist g4 x .63  : .772 .540 | .780 .350 | .768 .248 | .740 .218 | .670 .214 | .652 .222 | .580 .252 | .44 .34
 ist g5 x .672 : .764 .500 | .770 .320 | .758 .236 | .733 .208 | .667 .204 | .649 .212 | .580 .240 | .44 .33
-otur gogus cizgi=silecek alt=.010 ic=.010
+otur gogus cizgi=silecek alt=.012 ic=-.006
 bant gogus yer=cam/yuz mal=Leather_Fume yumusak=.0006
 bant gogus yer=yuz/bant mal=Dash_Paint
 bant gogus yer=bant/diz mal=Leather_Taba yumusak=.0008

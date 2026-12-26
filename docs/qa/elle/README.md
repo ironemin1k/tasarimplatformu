@@ -7,15 +7,16 @@ Görüntüler arabaların gerçek üçgenlerinden, stüdyonun kendi çizicisiyle
 | No | Araba | Tipi | Boy × en × yükseklik | LOD0 / 1 / 2 / 3 (bin üçgen) |
 |---|---|---|---|---|
 | 1 | [Levriero](../levriero/README.md) | Uzun kaputlu GT, V12 | 4,69 × 2,21 × 1,25 m | 1538 / 636 / 224 / 135 |
-| 2 | [Albanella](#albanella) | Spor sedan, 4 kapı | 4,78 × 2,21 × 1,42 m | 1485 / 593 / 238 / 126 |
-| 3 | [Razza](#razza) | Ortadan motorlu süper spor | 4,60 × 2,17 × 1,15 m | 1476 / 597 / 242 / 127 |
+| 2 | [Albanella](#albanella) | Spor sedan, 4 kapı | 4,78 × 2,21 × 1,42 m | 1480 / 593 / 238 / 126 |
+| 3 | [Razza](#razza) | Ortadan motorlu süper spor | 4,60 × 2,17 × 1,15 m | 1483 / 598 / 242 / 127 |
 | 4 | [Istrice](#istrice) | Hızlı küçük araba, 3 kapı | 4,16 × 2,16 × 1,42 m | 1469 / 597 / 239 / 126 |
 | 5 | [Muflone](#muflone) | Aile SUV'u, 5 kapı | 4,71 × 2,35 × 1,70 m | 1452 / 593 / 244 / 126 |
 | 6 | [Stambecco](#stambecco) | Köşeli arazi aracı, 5 kapı | 4,48 × 2,32 × 1,89 m | 1456 / 597 / 238 / 126 |
 | 7 | [Renna](#renna) | Çift kabinli kamyonet, V8 | 5,52 × 2,54 × 1,88 m | 1464 / 600 / 245 / 128 |
-| 8 | [Damigella](#damigella) | Üstü açık iki kişilik roadster | 4,07 × 2,25 × 1,20 m | 1242 / 555 / 234 / 125 |
+| 8 | [Damigella](#damigella) | Üstü açık iki kişilik roadster | 4,07 × 2,25 × 1,20 m | 1248 / 558 / 235 / 125 |
+| 9 | [Montone](#montone) | Klasik kas arabası, V8 | 4,79 × 2,19 × 1,34 m | 1473 / 610 / 240 / 127 |
 
-En, açık aynalarla birliktedir. Sıradaki tipler: klasik kas arabası, avcı freni, tek hacimli aile aracı, arkadan motorlu spor, altmışların GT'si, seksenlerin ralli arabası, elektrikli crossover, uzun lüks sedan, şehir arabası.
+En, açık aynalarla birliktedir. Sıradaki tipler: avcı freni, tek hacimli aile aracı, arkadan motorlu spor, altmışların GT'si, seksenlerin ralli arabası, elektrikli crossover, uzun lüks sedan, şehir arabası.
 
 ## Albanella
 
@@ -80,18 +81,28 @@ Adı kızböceği, yusufçuğun ince kardeşi. Bileşik gözler gibi iri petekli
 ![Kabin](damigella/kabin.jpg)
 ![Yakından](damigella/yakindan.jpg)
 
+## Montone
+
+Adı koç. Armasında, farında ve stopunda boynuzun sarmalı var: her halkadaki ışık dıştan içe kıvrılarak söner. Burun diktir, ızgara iki farın arasını boydan boya geçer; kaputun ortasında siyah bir kubbe yükselir, arka omuz kalçanın üstünde kalınlaşır. Kabini koyu kırmızı deri, beş yuvarlak gösterge ve krom anahtarlar.
+
+![Önden](montone/on.jpg)
+![Arkadan](montone/arka.jpg)
+![Kabin](montone/kabin.jpg)
+![Yakından](montone/yakindan.jpg)
+
 ## Sınamalar
 
 | Araba | Arkası görünen sac (binde, sınır 3) | Sacdan taşan parça | Sürücü koltuğu: delik / çıplak sac / kapanan yol | Teker (±30°, +50 mm) | Hasar parçaları |
 |---|---|---|---|---|---|
 | Levriero | 1,47 | yok | %0,00 / %0,00 / %4 | değmiyor | 0 hata |
-| Albanella | 1,47 | yok | %0,00 / %0,02 / %0 | değmiyor | 0 hata |
-| Razza | 2,26 | yok | %0,00 / %0,00 / %0 | değmiyor | 0 hata |
+| Albanella | 1,25 | yok | %0,00 / %0,02 / %0 | değmiyor | 0 hata |
+| Razza | 2,13 | yok | %0,00 / %0,00 / %0 | değmiyor | 0 hata |
 | Istrice | 2,03 | yok | %0,00 / %0,00 / %0 | değmiyor | 0 hata |
 | Muflone | 2,63 | yok | %0,00 / %0,09 / %9 | değmiyor | 0 hata |
-| Stambecco | 2,29 | yok | %0,00 / %0,00 / %8 | değmiyor | 0 hata |
-| Renna | 1,97 | yok | %0,00 / %0,17 / %0 | değmiyor | 0 hata |
-| Damigella | 2,81 | yok | %0,00 / %0,25 / %5 | değmiyor | 0 hata |
+| Stambecco | 2,25 | yok | %0,00 / %0,00 / %8 | değmiyor | 0 hata |
+| Renna | 1,91 | yok | %0,00 / %0,17 / %0 | değmiyor | 0 hata |
+| Damigella | 2,76 | yok | %0,00 / %0,24 / %5 | değmiyor | 0 hata |
+| Montone | 1,12 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
 
 Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir aynı.
 
@@ -104,16 +115,19 @@ Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir
 - **Motor bölmesi:** kaput kenarının altında bütün çevreyi saran tek parça kapak, amortisör başlıkları, kaput kilidi, klipsler; ortadan motorda yan raylar ve kuleler.
 - **Teker payı:** çamurluk içi ve karın, dönen ve yaylanan tekere göre kendini çeker. Bunu yeni arabalarda sürüş sınaması yakaladı.
 - **Lambalar:** diken, petek, kare modül, ışık çubuğu ve kavisli kanat; ışığın çıkış noktası kısa farın gerçek ortasından okunur.
+- **Silecek paneli** (`sac … dal=kaput_son`): panel kaputun arka kenarının altından çıkar ve camın dibine tırmanır; önceden kaputun üstüne biniyor, ön cam direğinin dibinde aralık bırakıyordu.
+- **Kapağı geçen kaynak** (`kaynak kapak=Trunk_Lid`): arka direğin çamurluğa eriyen kıvrımı bagaj kapağının aralığından geçer, kapakla birlikte açılır.
+- **Sarmal halka far ve stop** (`yuvarlak … sarmal=`), yuvarlak farların etrafından dolaşan ızgara çıtaları.
 - Elle çizilen her araba artık GitHub sınamalarında tek tek deneniyor.
 
 ## Zayıf kalan yerler
 
 - Gerçek bir ekran kartında ve oyunun içinde denenmedi; bütün görüntüler yazılımla çizildi.
 - Lastik yanağı, fren diski, kalıp plastik ve karbon hesapla üretiliyor, taranmış değil.
-- Levriero'nun yanında bu arabaların motorları daha sade: beşinde motor bir örtünün altında.
+- Levriero'nun yanında bu arabaların motorları daha sade: çoğunda motor bir örtünün altında.
 - Arka koltuk sırası dört kapılılarda aynı iki kalıptan geliyor.
 - Muflone'nin stop camında 824 yüzün 23'ü ters bakıyor; gözle görülmüyor.
 
 ## Benzerlik
 
-Adlar ağda arandı; bu bir marka taraması değildir. İlk adları Astore, Alce ve Libellula olan üç araba, bu adlar gerçek motosiklet ve arabalarda geçtiği için Albanella, Renna ve Damigella oldu. Tipler kendi sınıflarının gerçek arabalarını andırır: Stambecco köşeli arazi araçlarını, Muflone büyük kalkan ızgaralı SUV'ları. Yüzlerinde bir markanın imzası olan parça bilerek kullanılmadı.
+Adlar ağda arandı; bu bir marka taraması değildir. İlk adları Astore, Alce ve Libellula olan üç araba, bu adlar gerçek motosiklet ve arabalarda geçtiği için Albanella, Renna ve Damigella oldu. Tipler kendi sınıflarının gerçek arabalarını andırır: Stambecco köşeli arazi araçlarını, Muflone büyük kalkan ızgaralı SUV'ları, Montone boydan boya ızgaralı, yuvarlak farlı yetmişlerin kas arabalarını. Yüzlerinde bir markanın imzası olan parça bilerek kullanılmadı.
