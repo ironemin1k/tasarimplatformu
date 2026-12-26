@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev libvulkan-dev glslang-tools mesa-vulkan-drivers
-      - run: cmake -B build -DVG_BUILD_VULKAN_SAMPLE=ON && cmake --build build -j
+      - run: cmake -B build -DVG_BUILD_VULKAN_SAMPLE=ON && cmake --build build -j4
       - run: build/vgcli valtorre.vkit 3 0 && build/vulkan_sample valtorre.vkit presets/lucerna.vveh out.png 2
       # parts must not be pushed into each other by the proportion bend or by rim swaps
       - run: build/isect_kit valtorre.vkit 3
