@@ -1,9 +1,10 @@
 // handtest.cpp - checks of a car drawn by hand (P_HAND): every level of detail closes, faces outwards and stays in its budget,
 // the recipe finds the car again, colours reach it, every light and socket is there, the wheels have room.
 //
-//   handtest valtorre.vkit [--preset out.vveh] [--room]
+//   handtest valtorre.vkit [--presets DIR] [--room] [--only NAME]
 #include "../core/vehgen.h"
 #include "../core/vk_damage.h"
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -15,7 +16,7 @@ int main(int argc, char** argv) {
     int bad = 0; auto fail = [&](const std::string& w) { std::printf("  HATA %s\n", w.c_str()); ++bad; };
     for (int h = 1; h < handCount(); ++h) {
         Spec s; if (!handSpec(h, s)) { fail("tarif yok"); continue; }
-        for (int a = 2; a + 1 < argc; ++a) if (!std::strcmp(argv[a], "--preset")) saveSpecFile(s, argv[a + 1]);
+        bool skip = false; for (int a = 2; a + 1 < argc; ++a) { if (!std::strcmp(argv[a], "--only") && std::strcmp(argv[a + 1], s.name)) skip = true; if (!std::strcmp(argv[a], "--presets")) { std::string n = s.name; for (char& q : n) q = char(std::tolower((unsigned char)q)); saveSpecFile(s, (std::string(argv[a + 1]) + "/" + n + ".vveh").c_str()); } } if (skip) continue;
         { const auto b = saveSpec(s); Spec t; if (!loadSpec(b.data(), b.size(), t) || t.geti(P_HAND) != h || std::strcmp(t.name, s.name)) fail("tarif geri okunmadı"); std::printf("%s: tarif %zu bayt\n", s.name, b.size()); }
         static const size_t most[4] = {1550000, 640000, 260000, 136000}; size_t last = 0;
         for (int lod = 0; lod < 4; ++lod) {
@@ -30,8 +31,9 @@ int main(int argc, char** argv) {
                 if (here && tn > here / 50 && tn > 20) { std::printf("    %s: %zu / %zu yüz normaline ters\n", p.name.c_str(), tn, here); if (lod < 2) ++bad; }
             }
             if (broken || lost) fail(L + "bozuk dizi ya da normal: " + std::to_string(broken) + " / " + std::to_string(lost)); if (turned > all / 200) fail(L + "ters yüz " + std::to_string(turned)); if (thin > all / 50) fail(L + "alansız üçgen " + std::to_string(thin));
-            for (const char* w : {"Paint_Body", "Glass_Windscreen", "Glass_Side", "Tyre_Rubber", "Brake_Disc", "Lamp_DRL", "Lamp_Low", "Lamp_Turn_Front", "Tail_Light", "Tail_Brake", "Tail_Turn", "Tail_Reverse", "Leather_Main", "Mirror_Pane"}) { bool ok = false; for (int i : used) ok = ok || m.materials[size_t(i)].name == w; if (!ok) fail(L + w + " yok"); }
-            for (const char* w : {"SKT_COM", "SKT_Camera_Driver", "SKT_Camera_Hood", "SKT_Light_Headlamp_L", "SKT_Light_Headlamp_R", "SKT_Light_Taillamp_L", "SKT_Light_Taillamp_R", "SKT_Exhaust_0_L_Out", "SKT_Exhaust_0_R_Out"}) { bool ok = false; for (auto& k : m.sockets) ok = ok || k.name == w; if (!ok) fail(L + w + " yok"); }
+            for (const char* w : {"Paint_Body", "Glass_Windscreen", "Glass_Side", "Tyre_Rubber", "Brake_Disc", "Lamp_DRL", "Lamp_Low", "Lamp_Turn_Front", "Tail_Light", "Tail_Brake", "Tail_Turn", "Tail_Reverse", "Mirror_Pane"}) { bool ok = false; for (int i : used) ok = ok || m.materials[size_t(i)].name == w; if (!ok) fail(L + w + " yok"); }
+            { bool seat = false, pipe = false; for (int i : used) { const std::string& w = m.materials[size_t(i)].name; seat = seat || w.find("Leather") != std::string::npos || w.find("Seat") != std::string::npos; } for (auto& p : m.parts) pipe = pipe || p.name == "Exhaust"; if (!seat) fail(L + "koltuk malzemesi yok"); if (!pipe) std::printf("    egzozsuz\n"); if (!pipe) for (auto& k : m.sockets) if (k.name.rfind("SKT_Exhaust", 0) == 0) fail(L + "egzoz yok ama yeri var"); }
+            for (const char* w : {"SKT_COM", "SKT_Camera_Driver", "SKT_Camera_Hood", "SKT_Light_Headlamp_L", "SKT_Light_Headlamp_R", "SKT_Light_Taillamp_L", "SKT_Light_Taillamp_R"}) { bool ok = false; for (auto& k : m.sockets) ok = ok || k.name == w; if (!ok) fail(L + w + " yok"); }
             if (lod == 1) { const auto a = bakeVMesh(m), b = bakeVMesh(assemble(*kit, s, o)); if (a != b) fail("iki yapım aynı değil"); Spec t = s; t.set(P_PAINT_R, .9f); const auto c = assemble(*kit, t, o); bool ch = false; for (size_t i = 0; i < c.materials.size(); ++i) ch = ch || (c.materials[i].role == R_PAINT && c.materials[i].base[0] != m.materials[i].base[0]); if (!ch) fail("boya değişmiyor"); }
             for (int a = 2; a < argc; ++a) if (lod == 1 && !std::strcmp(argv[a], "--room")) for (int w : {0, 2}) for (int deg : {0, -30, 30}) { if (w == 2 && deg) continue; VehicleMesh q = m; std::printf("    teker %d, %d derece: %.0f mm", w, deg, 1000 * wheelBumpLimit(q, w, deg * .0174533f)); for (size_t k = 0; k < m.parts.size(); ++k) { VehicleMesh one = m; one.parts = {m.parts[k]}; const float l = wheelBumpLimit(one, w, deg * .0174533f); if (l < .062f) { std::printf("  %s %.0f", m.parts[k].name.c_str(), 1000 * l); 
                     std::vector<uint32_t> I = one.parts[0].indices; while (I.size() > 3) { const size_t h2 = I.size() / 6 * 3; one.parts[0].indices.assign(I.begin(), I.begin() + long(h2)); one.parts[0].submeshes = {{0, 0, uint32_t(h2)}}; if (wheelBumpLimit(one, w, deg * .0174533f) <= l + 1e-6f) I.resize(h2); else I.erase(I.begin(), I.begin() + long(h2)); } const float* p = m.parts[k].verts[I[0]].pos; std::printf(" (%.3f %.3f %.3f)", p[0], p[1], p[2]); } } std::printf("\n"); }

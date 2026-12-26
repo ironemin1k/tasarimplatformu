@@ -64,13 +64,24 @@ void settle(Net& n, const Net& to, const std::vector<V>& line, double reach);
 //   ist <name> x|z|p <at> [*close] : a b [~crown] [^r] | ...                             a station: x: points (y z), z: points (x y), p: (x y z)
 //   cizgi <name> [ayna0] [ayna1] : a b [c] | a b [c] | ...                      a curve through points, in a view or in space
 //   sayi <name> <value> ...                                                     numbers the car's builder asks for
+//   <any other word> [name] [key=value] [key=a/b/c] [word] ... [: a b c | a b c ...]   an item for the car's builder (vk_hand.h)
+struct Item {
+    std::string kind, name; int line = 0; std::map<std::string, std::string> key; std::vector<std::vector<double>> pt;
+    bool has(const std::string& k) const { return key.count(k) > 0; }
+    std::string str(const std::string& k, const std::string& def = "") const { auto f = key.find(k); return f == key.end() ? def : f->second; }
+    std::vector<double> list(const std::string& k) const;
+    double num(const std::string& k, double def, int i = 0) const { const auto l = list(k); return i < int(l.size()) ? l[size_t(i)] : def; }
+};
 struct Draft {
+    std::vector<Item> item;
     std::map<std::string, Sheet> sheet; std::map<std::string, std::vector<V>> line; std::map<std::string, std::pair<bool, bool>> ends; std::map<std::string, std::vector<double>> num;
     double n(const std::string& k, double def, int i = 0) const { auto f = num.find(k); return f == num.end() || i >= int(f->second.size()) ? def : f->second[size_t(i)]; }
     std::vector<V> curve(const std::string& name, int steps) const;            // smooth, evenly spaced
     P2v curve2(const std::string& name, int steps) const;
 };
+//   ekle <page> [ad=NAME] [olcek=x/y/z] [kay=x/y/z] [WORD=VALUE ...]            lines of a shared page (tools/yuzeyler/ortak/PAGE.txt): in them @ stands for NAME and @WORD for VALUE; its sheets are scaled and moved
 bool readDraft(const std::string& text, Draft& d, std::string* err);
+extern const char* (*sharedPage)(const std::string& name);                 // where shared pages come from; set by vk_hand
 
 // smooth curve through keys (C2 cubic, chord length); mirrored ends
 struct Line { std::vector<V> k; std::vector<double> t, m[3]; void build(const std::vector<V>& keys, bool mirror0, bool mirror1); V at(double s) const; double end() const { return t.empty() ? 0 : t.back(); } };

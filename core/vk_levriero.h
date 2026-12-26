@@ -6,5 +6,6 @@
 
 namespace vg {
 // text: another drawing than the one that comes with the core (tools/yuzeyler/levriero.txt), for work on the design
+bool levrieroSpec(Spec& s);
 VehicleMesh buildLevriero(const Spec& s, const GenOptions& opt, const std::string* text = nullptr, std::string* err = nullptr);
 }  // namespace vg

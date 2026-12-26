@@ -7,15 +7,6 @@ namespace vg::lev {
 namespace {
 // where a line of sight from outside meets the hull
 bool seen(const Net& T, V from, P2 at, double& u, double& v) { const P2v r = T.trace({at}, from); if (r.empty()) return false; u = r[0].x; v = r[0].y; return true; }
-// one stroke of the pen lying on a surface: thin, broad, thin
-void pen(Msh& m, const std::vector<V>& p, const std::vector<V>& n, const std::function<double(double)>& w, double h, int mat) {
-    const int N = int(p.size()), b = int(m.P.size()); const size_t f0 = m.F.size();
-    for (int i = 0; i < N; ++i) { const V t = unit(p[size_t(std::min(N - 1, i + 1))] - p[size_t(std::max(0, i - 1))]), o = unit(cross(n[size_t(i)], t)); const double k = .5 * w(double(i) / (N - 1)), e = std::min(.35 * k, .0008); const V q = p[size_t(i)], u = n[size_t(i)];
-        m.v(q - o * k - u * .001); m.v(q - o * k + u * (h - e)); m.v(q - o * (k - e) + u * h); m.v(q + u * (h + .12 * k)); m.v(q + o * (k - e) + u * h); m.v(q + o * k + u * (h - e)); m.v(q + o * k - u * .001); }
-    for (int i = 0; i + 1 < N; ++i) for (int j = 0; j < 6; ++j) m.quad(b + 7 * i + j, b + 7 * i + j + 1, b + 7 * i + 8 + j, b + 7 * i + 7 + j, mat);
-    for (int e = 0; e < 2; ++e) { const int a = b + (e ? 7 * (N - 1) : 0); for (int j = 1; j < 6; ++j) { if (e) m.tri(a, a + j, a + j + 1, mat); else m.tri(a, a + j + 1, a + j, mat); } }
-    double o = 0; for (size_t i = f0; i < m.F.size(); ++i) { const V a = m.P[size_t(m.F[i][0])]; o += dot(cross(m.P[size_t(m.F[i][1])] - a, m.P[size_t(m.F[i][2])] - a), n[size_t(std::min(N - 1, (m.F[i][0] - b) / 7))]); } if (o < 0) m.flip(f0);
-}
 }  // namespace
 
 void jewels(Car& c) {

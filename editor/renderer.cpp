@@ -523,7 +523,10 @@ void main() {
     // double sided: turn the smooth normal towards the viewer. Going by the triangle's winding
     // instead flipped single triangles whose winding disagrees with their neighbours, which
     // showed as teeth in the reflections on glass and trim.
-    if (dot(N, V) < 0.0) N = -N;
+    // The side is the sheet's own, not that of the grain on it: turned by the grain, single pores flashed white where a sheet is
+    // seen flat. A pore that leans away from the eye is laid back until it just faces it.
+    if (dot(Ng, V) < 0.0) N = -N;
+    { float a = dot(N, V), lo = min(0.05, abs(dot(Ng, V))); if (a < lo) N = normalize(N + V * (lo - a)); }
 #ifndef MIRROR
     // the pane of a mirror, seen from a seat: what the driver sees in it was drawn beforehand
     if (uMatKind == 7) for (int i = 0; i < uPaneN; ++i) {
@@ -638,9 +641,12 @@ void main() {
     if (uCC > 0.0) {
         float ccr = clamp(uCCR, 0.02, 1.0); ccr = pow(min(ccr * ccr * ccr * ccr + wide, 1.0), 0.25);
         // what the coat reflects at this angle and lobe width is exactly what the base loses
-        vec2 b2 = texture(uLUT, vec2(nv, ccr)).rg; float Fc = (0.05 * b2.x + b2.y) * uCC;
+        // varnish fills the pores: over grain it lies almost as smooth as the sheet itself (it used to follow every pore and glittered)
+        vec3 Nk = N, Rk = R; float nvk = nv;
+        if (uDetailKind > 0) { Nk = dot(Ng, V) < 0.0 ? -Ng : Ng; Nk = normalize(mix(Nk, N, 0.03)); nvk = max(dot(Nk, V), 1e-3); Rk = reflect(-V, Nk); }
+        vec2 b2 = texture(uLUT, vec2(nvk, ccr)).rg; float Fc = (0.05 * b2.x + b2.y) * uCC;
         Fc *= 1.0 - (uEnv == 4 ? 0.34 : uEnv == 3 ? 0.18 : 0.42) * smoothstep(0.10, 0.55, Fc);      // as through a polariser: a bonnet seen flat keeps its colour under a bright sky
-        vec3 cs = (cabin ? cabinAt(vP, R, ccr, fill) : envAt(vP, R, ccr)) * Fc * clamp(0.35 + ao, 0.0, 1.0);
+        vec3 cs = (cabin ? cabinAt(vP, Rk, ccr, fill) : envAt(vP, Rk, ccr)) * Fc * clamp(0.35 + ao, 0.0, 1.0);
         float ac = max(ccr * ccr, 0.0025);
         cs += uSunCol * uSunSpec * nl * sh * uCC * min(D_GGX(nh, ac) * (0.04 + 0.96 * fh) * 0.25 / max(max(nl, nv), 0.1), 80.0);
         col = col * (1.0 - Fc) * (1.0 - Fc) + cs;

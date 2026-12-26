@@ -6,22 +6,6 @@
 #include <functional>
 
 namespace vg::lev {
-namespace {
-// Strip from one line to the next, all with the same number of points
-void loft(Msh& m, const std::vector<std::vector<V>>& rows, const std::vector<int>& mats, bool closed) {
-    const int b = int(m.P.size()), n = int(rows[0].size()); for (auto& r : rows) for (auto& p : r) m.v(p);
-    for (size_t r = 0; r + 1 < rows.size(); ++r) for (int i = 0; i < (closed ? n : n - 1); ++i) { const int j = (i + 1) % n; m.quad(b + int(r) * n + i, b + int(r) * n + j, b + int(r + 1) * n + j, b + int(r + 1) * n + i, mats[std::min(r, mats.size() - 1)]); }
-}
-Chart facing(V o, V n) { n = unit(n); const V a = unit(cross(std::fabs(n.y) < .9 ? V{0, 1, 0} : V{0, 0, 1}, n)); return plane(o, a, cross(n, a)); }      // third axis along n
-void bolt(Msh& m, const Chart& ch, double r, int mat) { turned(m, ch, {{r * 1.75, .0001}, {r * 1.75, .0008}, {r * 1.60, .0013}, {r * 1.02, .0014}}, 14, {mat}, false); turned(m, ch, {{r, .0010}, {r, r * .95}, {r * .84, r * 1.12}, {r * .5, r * 1.12}, {r * .46, r * .7}, {0, r * .7}}, 6, {mat}, false); }
-// Rubber hose on two spigots: the ends swell over a bead, each held by a band with its screw
-struct Hose { int rubber, band, spigot; };
-void hoseOn(Msh& m, const Hose& h, const std::vector<V>& at, double r, int n, int steps, bool bands) {
-    const std::vector<V> p = spline(at, steps); std::vector<double> s{0}; for (size_t i = 1; i < p.size(); ++i) s.push_back(s.back() + len(p[i] - p[i - 1])); const double L = s.back();
-    sweep(m, p, {0, 0, 0}, circle(r, n), [&](int i) { const double e = std::min(s[size_t(i)], L - s[size_t(i)]); return 1 + .07 * std::exp(-std::pow((e - .012) / .009, 2)); }, h.rubber, false, 0); if (!bands) return;
-    for (int e = 0; e < 2; ++e) { const V o = e ? p.back() : p.front(), d = unit(e ? p[p.size() - 2] - o : p[1] - o); const Chart q = facing(o, d); turned(m, shifted(q, 0, 0, .017), {{r * 1.03, -.0050}, {r * 1.09, -.0048}, {r * 1.09, .0048}, {r * 1.03, .0050}}, n, {h.band}, false); plate(m, facing(q(0, r * 1.07, .017), q(0, 1, 0) - q(0, 0, 0)), rrect(.016, .009, .002, 2), -.002, .0062, .001, 1, h.band, h.band); turned(m, q, {{r * .7, -.019}, {r * 1.06, -.018}, {r * 1.06, -.014}, {r * .98, -.012}, {r * .98, .012}}, n, {h.spigot}, false); }
-}
-}  // namespace
 
 void bay(Car& c) {
     const Net &T = c.T, &K = c.K; const int jamb = c.mat("Door_Jamb_Paint"), rubber = c.mat("Dash_Rubber"), liner = c.mat("Bay_Liner"), block = c.mat("Engine_Block"), cover = c.mat("Engine_Cover_Paint"), bronze = c.mat("Bronze_Satin"), alu = c.mat("Alu_Satin"), carbon = c.mat("Carbon_Fibre"), hose = c.mat("Hose_Rubber"), black = c.mat("Plastic_Black_Satin"), steel = c.mat("Exhaust_Steel");

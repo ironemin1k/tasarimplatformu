@@ -5,20 +5,6 @@
 #include <functional>
 
 namespace vg::lev {
-namespace {
-// a strip that follows a line: section points (outwards, up) from it; the third number is the material
-struct Sec { double out, up; int mat; };
-void strip(Msh& m, const std::vector<V>& at, const std::vector<V>& out, const std::function<std::vector<Sec>(double)>& sec, bool caps) {
-    const size_t f0 = m.F.size(); const int b = int(m.P.size()), n = int(at.size()); int K = 0; std::vector<Sec> s;
-    for (int i = 0; i < n; ++i) { s = sec(double(i) / (n - 1)); K = int(s.size()); for (auto& q : s) m.v(at[size_t(i)] + out[size_t(i)] * q.out + V{0, q.up, 0}); }
-    for (int i = 0; i + 1 < n; ++i) for (int j = 0; j + 1 < K; ++j) m.quad(b + i * K + j, b + (i + 1) * K + j, b + (i + 1) * K + j + 1, b + i * K + j + 1, s[size_t(j)].mat);
-    if (caps) for (int e = at[0].x > .01 ? 0 : 1; e < 2; ++e) { const int a = b + (e ? (n - 1) * K : 0); for (int j = 1; j + 1 < K; ++j) { if (e) m.tri(a, a + j, a + j + 1, s[0].mat); else m.tri(a, a + j + 1, a + j, s[0].mat); } }
-    // the strip runs from top to bottom round the outside
-    double o = 0; for (size_t i = f0; i < m.F.size(); ++i) { const V a = m.P[size_t(m.F[i][0])], q = m.P[size_t(m.F[i][1])], r = m.P[size_t(m.F[i][2])]; const int st = std::min(n - 1, (m.F[i][0] - b) / K); o += dot(cross(q - a, r - a), out[size_t(st)] + V{0, -.2, 0}); } if (o < 0) m.flip(f0);
-}
-Skin sink(const Skin& s, const std::function<double(V)>& depth) { Skin r = s; for (size_t i = 0; i < r.P.size(); ++i) r.P[i] = r.P[i] - r.N[i] * depth(r.P[i]); 
-    std::vector<V> n(r.P.size(), V{0, 0, 0}); for (auto& f : r.F) { const V a = r.P[size_t(f[0])], g = cross(r.P[size_t(f[1])] - a, r.P[size_t(f[2])] - a); for (int k : f) n[size_t(k)] = n[size_t(k)] + g; } for (size_t i = 0; i < n.size(); ++i) if (len(n[i]) > 1e-15) r.N[i] = unit(n[i]); return r; }
-}  // namespace
 
 void trim(Car& c) {
     const Net& T = c.T; Draft& D = c.D; const double Tu = T.nu - 1, Tv = T.nv - 1; const int carbon = c.mat("Carbon_Fibre"), satin = c.mat("Plastic_Black_Satin"), liner = c.mat("Wheelhouse_Liner"), under = c.mat("Undertray"), bronze = c.mat("Bronze_Satin"), rad = c.mat("Radiator"), mesh = c.mat("Grille_Mesh"), steel = c.mat("Exhaust_Steel"), soot = c.mat("Exhaust_Inner");

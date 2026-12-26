@@ -1,0 +1,248 @@
+// vk_hand_cut.cpp - the skin of a hand drawn car: surfaces, the lines they are cut along, panels, gaps, welds and doors
+//
+//   teker dingil=1.42/-1.42 r=.34/.35 en=.245/.275 jant=.24/.24 iz=.80/.80      axles (z), tyre radius and width, rim radius, half track
+//   kaput_otur ic=.012 alt=.004 boy=.30                    the hull runs this far in and below under the bonnet's rim; the bonnet is laid flush over `boy` metres
+//   kaynak : z r | z r ...                                 how wide the pillar melts into the wing at z (0: a gap or a window foot)
+//   kesim NAME net=tekne bak=yan tur=aralik [kapali] [yumusak] [pay=m] : a b [corner] | ...
+//       bak  yan (z y), on / arka (x y), ust / alt (x z), uzay (x y z)      the view the points are drawn in
+//            satir hat=FEATURE [pay=m] [z=from/to]         along a feature of the net
+//            kemer dingil=on|arka r=.40 [yukari=1] [kare=2]      wheel arch
+//            kaput, taban                                  rim of the bonnet; foot of the upper body (with its weld)
+//            es cizgi=NAME                                 another net's line laid over
+//       bas=NAME son=NAME   begins / ends at another line drawn before
+//       tur  aralik (shut line) kemer (arch) dudak (open lip) cam (pane) siki (close joint) agiz (rim of an opening) yok (only cut)
+//   sac PART net=tekne bak=yan mal=Paint_Body [kenar=MATERIAL] [kabart=m] [cam=frit m] [yan|orta] : a b | ...      the fields holding these points
+//   mente PART pivot=x/y/z eksen=x/y/z aci=rad             hinge, where the plain rule does not suit
+#include "vk_hand.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <unordered_map>
+
+namespace vg::hand {
+void Car::fail(const Item& it, const std::string& w) { bad = true; if (err && err->size() < 2000) *err += "satır " + std::to_string(it.line) + " (" + it.kind + " " + it.name + "): " + w + "\n"; }
+const Item* Car::first(const std::string& k) const { for (auto& i : D.item) if (i.kind == k) return &i; return nullptr; }
+std::vector<const Item*> Car::all(const std::string& k) const { std::vector<const Item*> o; for (auto& i : D.item) if (i.kind == k) o.push_back(&i); return o; }
+const Curve* Car::line(const std::string& n) const { for (auto& c : cut) if (c.name == n) return &c; return nullptr; }
+std::vector<V> Car::space(const Curve& c) const { std::vector<V> o; const Net& n = net.at(c.net); for (auto& q : c.uv) o.push_back(n.at(q.x, q.y)); return o; }
+int Car::row1(const std::string& s, const std::string& f) const { auto d = D.sheet.find(s); auto r = row.find(s); if (d == D.sheet.end() || r == row.end()) return -1; for (size_t i = 0; i < d->second.f.size(); ++i) if (d->second.f[i].name == f) return r->second[i]; return -1; }
+int Car::m(const Item& it, const char* k, const char* def) { const std::string n = it.str(k, def); auto f = mats.find(n); if (f != mats.end()) return f->second; fail(it, "malzeme yok: " + n); return 0; }
+const Net& Car::skinOf(const std::string& name) {
+    auto f = net.find(name); if (f != net.end()) return f->second; const size_t p = name.find('+'); static const Net none; if (p == std::string::npos) return none; f = net.find(name.substr(0, p)); if (f == net.end()) return none;
+    // the same surface further out: control points moved until the nodes stand on the offset
+    Net n = f->second; const double d = std::strtod(name.c_str() + p + 1, nullptr) * .001; std::vector<V> want; for (int i = 0; i < n.nu; ++i) for (int j = 0; j < n.nv; ++j) want.push_back(n.at(i, j) + n.normal(i, j) * d);
+    for (int it = 0; it < 10; ++it) { std::vector<V> e; for (int i = 0; i < n.nu; ++i) for (int j = 0; j < n.nv; ++j) e.push_back(want[size_t(i * n.nv + j)] - n.at(i, j)); for (size_t k = 0; k < e.size(); ++k) n.P[k] = n.P[k] + e[k]; }
+    return net[name] = n;
+}
+V sight(const std::string& v) { return v == "on" ? V{0, 0, 1} : v == "arka" ? V{0, 0, -1} : v == "ust" ? V{0, 1, 0} : v == "alt" ? V{0, -1, 0} : V{1, 0, 0}; }
+static P2 viewOf(const std::string& v, V p) { return v == "on" || v == "arka" ? P2{p.x, p.y} : v == "ust" || v == "alt" ? P2{p.x, p.z} : P2{p.z, p.y}; }
+int kindOf(const std::string& p) { return p.rfind("Door_", 0) == 0 || p.rfind("Mirror", 0) == 0 ? PK_DOOR : p.rfind("Hood", 0) == 0 ? PK_HOOD : p.rfind("Trunk", 0) == 0 || p.rfind("Tailgate", 0) == 0 || p.rfind("Engine_Cover", 0) == 0 || p == "Badge_Lid" ? PK_TRUNK : PK_STATIC; }
+float regionOf(const std::string& p) { return p.rfind("Bumper_Cover_F", 0) == 0 || p == "Grille" ? RG_NOSE : p.rfind("Hood", 0) == 0 ? RG_HOOD : p.rfind("Fender", 0) == 0 ? RG_FENDER_F : p.rfind("Quarter", 0) == 0 ? RG_FENDER_R : p.rfind("Bumper_Cover_R", 0) == 0 || p.rfind("Tailgate", 0) == 0 || p.rfind("Trunk", 0) == 0 ? RG_TAIL : p.rfind("Headlamp", 0) == 0 ? RG_HEADLAMPS : p.rfind("Taillamp", 0) == 0 ? RG_TAILLAMPS : p == "Interior" ? RG_INTERIOR : RG_SIDES; }
+
+// ------------------------------------------------------------------ laying drawn lines on a net
+namespace {
+V dirOf(const Net& n, P2 q, P2 d) { V a, b; n.at(q.x, q.y, &a, &b); return a * d.x + b * d.y; }
+// both ends run on a little, so lines that should meet do cross; an end on the middle of the car goes exactly there
+void reach(const Net& n, P2v& l, double by, const bool* off = nullptr) {
+    if (l.size() < 2) return;
+    for (int e = 0; e < 2; ++e) {
+        P2 a = e ? l.back() : l.front(), b = e ? l[l.size() - 2] : l[1]; const V p = n.at(a.x, a.y); const double U = n.nu - 1, W = n.nv - 1;
+        if (std::fabs(p.x) < .003) { P2 q = a; if (n.u0 == MIRROR && a.x < .3 * U) q.x = 0; else if (n.u1 == MIRROR && a.x > .7 * U) q.x = U; else if (n.v0 == MIRROR && a.y < .3 * W) q.y = 0; else if (n.v1 == MIRROR && a.y > .7 * W) q.y = W; (e ? l.back() : l.front()) = q; continue; }
+        if (by <= 0) continue; if (off && off[e] && l.size() > 4) b = e ? l[l.size() - 4] : l[3]; const P2 d = a - b; const double L = len(dirOf(n, a, d)), run = off && off[e] ? .35 : by; if (L < 1e-9) continue; P2 q = a + d * (run / L); if (off && off[e]) { double t = 1; if (q.x < 0) t = std::min(t, a.x / (a.x - q.x)); if (q.x > U) t = std::min(t, (U - a.x) / (q.x - a.x)); if (q.y < 0) t = std::min(t, a.y / (a.y - q.y)); if (q.y > W) t = std::min(t, (W - a.y) / (q.y - a.y)); q = a + (q - a) * t; } q = {std::min(U, std::max(0.0, q.x)), std::min(W, std::max(0.0, q.y))}; if (e) l.push_back(q); else l.insert(l.begin(), q);
+    }
+}
+P2v evenly(const P2v& l, double st) { P2v o; for (size_t i = 0; i + 1 < l.size(); ++i) { const int n = std::max(1, int(std::ceil(len(l[i + 1] - l[i]) / st))); for (int k = 0; k < n; ++k) o.push_back(mix(l[i], l[i + 1], double(k) / n)); } o.push_back(l.back()); return o; }
+P2v shiftBy(const Net& n, const P2v& o, const std::vector<double>& d) {
+    P2v r; const size_t k = o.size(); std::vector<V> S; for (auto& q : o) S.push_back(n.at(q.x, q.y));
+    for (size_t i = 0; i < k; ++i) { V a, b; n.at(o[i].x, o[i].y, &a, &b); const V N = n.normal(o[i].x, o[i].y) * (n.flip ? -1 : 1), T = unit(S[std::min(k - 1, i + 2)] - S[i > 1 ? i - 2 : 0]), D = cross(N, T); 
+        // walk in small steps: the way is long where a pillar melts into the wing
+        P2 q = o[i]; const int st = std::max(1, int(std::fabs(d[i]) / .006)); for (int s = 0; s < st; ++s) { V u, v; n.at(q.x, q.y, &u, &v); const V M = n.normal(q.x, q.y); V w = D - M * dot(D, M); w = unit(w) * (d[i] / st); const double E = dot(u, u), F = dot(u, v), G = dot(v, v), p = dot(u, w), g = dot(v, w), Q = std::max(1e-18, E * G - F * F); q.x = std::min(double(n.nu - 1), std::max(0.0, q.x + (p * G - g * F) / Q)); q.y = std::min(double(n.nv - 1), std::max(0.0, q.y + (g * E - p * F) / Q)); }
+        r.push_back(q); }
+    return r;
+}
+}  // namespace
+P2v drawn(const Car& c, const Net& n, const Item& it, const std::string& view, double step, bool* off) {
+    P2v flat; size_t firstOk = 0, lastOk = 0; std::vector<V> sp; (void)c; const bool closed = it.has("kapali"), soft = it.has("yumusak");
+    if (view == "uzay") {
+        std::vector<V> k; for (auto& p : it.pt) k.push_back({p[0], p.size() > 1 ? p[1] : 0, p.size() > 2 ? p[2] : 0}); if (k.size() < 2) return {};
+        if (soft) { Line l; l.build(k, it.has("ayna0"), it.has("ayna1")); const int N = std::max(4, int(l.end() / step)); for (int i = 0; i <= N; ++i) sp.push_back(l.at(l.end() * i / N)); } else for (size_t i = 0; i + 1 < k.size() + (closed ? 1 : 0); ++i) { const V a = k[i], b = k[(i + 1) % k.size()]; const int N = std::max(1, int(len(b - a) / step)); for (int q = 0; q < N; ++q) sp.push_back(a + (b - a) * (double(q) / N)); if (i + 2 == k.size() + (closed ? 1 : 0) && !closed) sp.push_back(b); }
+        return n.drape(sp);
+    }
+    if (it.pt.size() < (closed ? 3u : 1u)) return {};
+    if (it.pt.size() == 1) flat = {{it.pt[0][0], it.pt[0][1]}};
+    else if (soft) { std::vector<V> k; for (auto& p : it.pt) k.push_back({p[0], p[1], 0}); if (closed) { std::vector<V> r; const size_t K = k.size(); for (size_t i = 0; i < K + 7; ++i) r.push_back(k[(i + K - 3) % K]); Line l; l.build(r, false, false); const double a = l.t[3], b = l.t[3 + K]; const int N = std::max(12, int((b - a) / step)); for (int i = 0; i < N; ++i) { const V p = l.at(mix(a, b, double(i) / N)); flat.push_back({p.x, p.y}); } } else { Line l; l.build(k, it.has("ayna0"), it.has("ayna1")); const int N = std::max(4, int(l.end() / step)); for (int i = 0; i <= N; ++i) { const V p = l.at(l.end() * i / N); flat.push_back({p.x, p.y}); } } }
+    else { std::vector<P3> k; for (auto& p : it.pt) k.push_back({p[0], p[1], p.size() > 2 ? p[2] : 0}); fillet(k.data(), int(k.size()), 6, closed, flat); { P2v u; for (auto& p : flat) if (u.empty() || len(p - u.back()) > 1e-6) u.push_back(p); flat = u; } if (closed) { flat.push_back(flat.front()); flat = evenly(flat, step); flat.pop_back(); } else flat = evenly(flat, step); }
+    const V d = sight(view); const int w = std::fabs(d.x) > .5 ? 0 : std::fabs(d.z) > .5 ? 1 : 2; P2v o; P2 g{0, 0}; bool have = false;
+    for (size_t i = 0; i < flat.size(); ++i) {      // points beside the surface are left out
+        const P2 p = flat[i]; P2 q = g; bool ok = have && n.find(w, p, q.x, q.y) && dot(n.normal(q.x, q.y), d) > -.05;
+        if (!ok) {      // the nodes that lie nearest in this view and face the viewer, one after the other, until one leads to the point
+            for (const double face : {.25, .05}) { if (ok) break; std::vector<std::pair<double, P2>> near; for (int i = 0; i < n.nu; ++i) for (int j = 0; j < n.nv; ++j) { if (dot(n.normal(i, j), d) <= face) continue; const P2 e = viewOf(view, n.at(i, j)) - p; near.push_back({std::hypot(e.x, e.y), {double(i), double(j)}}); }
+            const size_t N = std::min<size_t>(24, near.size()); std::partial_sort(near.begin(), near.begin() + long(N), near.end(), [](const auto& a, const auto& b) { return a.first < b.first; }); double left = 1e9; P2 keep = q;
+            for (size_t k = 0; k < N && !ok; ++k) { q = near[k].second; const bool hit = n.find(w, p, q.x, q.y); if (hit && dot(n.normal(q.x, q.y), d) > -.05) { ok = true; break; } const P2 e = viewOf(view, n.at(q.x, q.y)) - p; if (dot(n.normal(q.x, q.y), d) > -.05 && std::hypot(e.x, e.y) < left) { left = std::hypot(e.x, e.y); keep = q; } if (near[k].first > 3 * near[0].first + .02) break; }
+            if (!ok) q = keep; } }
+        const P2 e = viewOf(view, n.at(q.x, q.y)) - p; if (ok || std::hypot(e.x, e.y) < .0012) { if (!have) firstOk = i; lastOk = i; o.push_back(q); g = q; have = true; }
+    }
+    if (off) { off[0] = have && firstOk > 0; off[1] = have && lastOk + 1 < flat.size(); }
+    return o;
+}
+
+// ------------------------------------------------------------------ surfaces
+namespace {
+void outwards(Net& n, V mid) { double s = 0; for (int i = 1; i < 6; ++i) for (int j = 1; j < 6; ++j) { const double u = (n.nu - 1) * i / 6.0, v = (n.nv - 1) * j / 6.0; const V p = n.at(u, v); s += dot(n.normal(u, v), unit(p - V{0, mid.y, std::min(std::max(p.z, -1.2), 1.2)})); } if (s < 0) n.flip = !n.flip; }
+// foot of the upper body: the line where its height over the hull is nothing
+bool footLine(Car& c) {
+    const Net &C = c.net["kabin"], &T = c.net["tekne"]; const double du = .5, dv = .25; const int NU = int((C.nu - 1) / du) + 1, NV = int((C.nv - 1) / dv) + 1; std::vector<double> f(size_t(NU * NV), 1e9); std::vector<P2> at(f.size());
+    auto side = [&](P2 q, P2& g) { const V p = C.at(q.x, q.y); T.nearest(p, g.x, g.y); return dot(p - T.at(g.x, g.y), T.normal(g.x, g.y)); };
+    auto start = [&](V p) { double b = 1e9; P2 g{0, 0}; for (int i = 0; i < T.nu; ++i) for (int j = 0; j < T.nv; ++j) { const double d = len(T.at(i, j) - p); if (d < b) { b = d; g = {double(i), double(j)}; } } return g; };
+    for (int i = 0; i < NU; ++i) { P2 g = start(C.at(i * du, 0)); for (int j = 0; j < NV; ++j) { const size_t k = size_t(i * NV + j); f[k] = side({i * du, j * dv}, g); at[k] = g; if (g.y < .02) f[k] = 1e9; } }
+    // crossings on the edges of the grid, linked cell by cell
+    std::map<std::pair<size_t, size_t>, int> id; std::vector<P2> P, G; std::vector<std::vector<int>> next;
+    auto cross1 = [&](int i, int j, int i2, int j2) -> int {
+        size_t a = size_t(i * NV + j), b = size_t(i2 * NV + j2); if (f[a] > 1e8 || f[b] > 1e8 || (f[a] < 0) == (f[b] < 0)) return -1; auto key = std::make_pair(std::min(a, b), std::max(a, b)); auto it = id.find(key); if (it != id.end()) return it->second;
+        P2 lo{i * du, j * dv}, hi{i2 * du, j2 * dv}; if (f[a] > 0) { std::swap(lo, hi); std::swap(a, b); } P2 g = at[a]; for (int k = 0; k < 26; ++k) { const P2 m = mix(lo, hi, .5); if (side(m, g) < 0) lo = m; else hi = m; } const P2 m = mix(lo, hi, .5); side(m, g); P.push_back(m); G.push_back(g); next.push_back({}); return id[key] = int(P.size()) - 1; };
+    for (int i = 0; i + 1 < NU; ++i) for (int j = 0; j + 1 < NV; ++j) { int e[4] = {cross1(i, j, i + 1, j), cross1(i + 1, j, i + 1, j + 1), cross1(i, j + 1, i + 1, j + 1), cross1(i, j, i, j + 1)}; std::vector<int> h; for (int k : e) if (k >= 0) h.push_back(k); if (h.size() == 2) { next[size_t(h[0])].push_back(h[1]); next[size_t(h[1])].push_back(h[0]); } }
+    std::vector<char> done(P.size(), 0); std::vector<int> best; double most = 0;
+    for (int pass = 0; pass < 2; ++pass) for (size_t s = 0; s < P.size(); ++s) { if (done[s] || (!pass && next[s].size() != 1)) continue; std::vector<int> l{int(s)}; done[s] = 1; double L = 0; for (;;) { int n = -1; for (int k : next[size_t(l.back())]) if (!done[size_t(k)]) { n = k; break; } if (n < 0) break; L += len(C.at(P[size_t(n)].x, P[size_t(n)].y) - C.at(P[size_t(l.back())].x, P[size_t(l.back())].y)); done[size_t(n)] = 1; l.push_back(n); } if (L > most) { most = L; best = l; } }
+    if (best.size() < 8 || most < .5) return false;
+    if (C.at(P[size_t(best.front())].x, P[size_t(best.front())].y).z < C.at(P[size_t(best.back())].x, P[size_t(best.back())].y).z) std::reverse(best.begin(), best.end());
+    // points that crowd together are thinned out
+    for (int k : best) { const V p = C.at(P[size_t(k)].x, P[size_t(k)].y); if (!c.base.empty() && len(p - c.base.back()) < .004 && k != best.back()) continue; c.baseC.push_back(P[size_t(k)]); c.baseT.push_back(G[size_t(k)]); c.base.push_back(p); }
+    return true;
+}
+}  // namespace
+bool surfaces(Car& c) {
+    for (const char* k : {"tekne", "kaput", "kabin"}) if (!c.D.sheet.count(k)) { if (c.err) *c.err += std::string("çizimde ") + k + " yok\n"; return false; }
+    if (auto* t = c.first("teker")) for (int i = 0; i < 2; ++i) { c.axle[i] = t->num("dingil", i ? -1.4 : 1.4, i); c.tyreR[i] = t->num("r", .34, i); c.tyreW[i] = t->num("en", .24, i); c.rimR[i] = t->num("jant", .24, i); c.track[i] = t->num("iz", .80, i); }
+    const V mid{0, .5, 0};
+    c.net["kaput"] = weave(c.D.sheet["kaput"], &c.row["kaput"]); Net& K = c.net["kaput"]; outwards(K, mid);
+    Item rim; if (auto* r = c.first("kaput_kenar")) rim = *r; else { if (c.err) *c.err += "kaput_kenar yok\n"; return false; } rim.key["yumusak"] = "1"; rim.key["ayna0"] = "1";
+    const Item* sit = c.first("kaput_otur"); Item none; const Item& S = sit ? *sit : none; const double in = S.num("ic", .012), low = S.num("alt", .004), span = S.num("boy", .30);
+    { Item r2 = rim; std::vector<V> k; for (auto& p : r2.pt) k.push_back({p[0], p[1], 0}); Line l; l.build(k, true, false); Sheet& t = c.D.sheet["tekne"]; const double zEnd = S.num("son", rim.pt.back()[1]);
+      for (auto& q : t.at) { V& p = q[0]; if (p.z < zEnd) continue; double best = 1e9, at = 0; for (int i = 0; i <= 400; ++i) { const V e = l.at(l.end() * i / 400); const double d = std::hypot(e.x - p.x, e.y - p.z); if (d < best) { best = d; at = l.end() * i / 400; } } if (best > .16) continue; const V e = l.at(at), a = l.at(std::max(0.0, at - .01)), b = l.at(std::min(l.end(), at + .01)); V d = unit(b - a); V o{d.y, -d.x, 0}; if (o.x * (0 - e.x) + o.y * (.6 - e.y) < 0) o = o * -1; if (std::fabs(p.x) < 1e-6) o = {0, -1, 0};
+          double u = .5 * (K.nu - 1), v = .5 * (K.nv - 1); const P2 w{std::fabs(p.x) < 1e-6 ? 0 : e.x + o.x * in, e.y + o.y * in}; if (K.find(2, w, u, v)) { const V k2 = K.at(u, v); p = {k2.x, k2.y - low, k2.z}; } } }
+    for (auto& s : c.D.sheet) if (s.first != "kaput" && c.D.sheet[s.first].at.size() > 1 && (s.first == "tekne" || s.first == "kabin")) c.net[s.first] = weave(s.second, &c.row[s.first]);
+    outwards(c.net["tekne"], mid); outwards(c.net["kabin"], mid); const Net& T = c.net["tekne"];
+    // yuzey_dis NAME [: x y z]: another sheet of the outside (load bed, roof box, spare wheel); it faces away from that point
+    for (auto* i : c.all("yuzey_dis")) { c.outside.insert(i->name); Net& n = sheetOf(c, i->name); if (!n.nu) { c.fail(*i, "yüzey yok"); continue; } const V from = i->pt.empty() || i->pt[0].size() < 3 ? mid : V{i->pt[0][0], i->pt[0][1], i->pt[0][2]}; const double u = .5 * (n.nu - 1), v = .5 * (n.nv - 1); if (dot(n.normal(u, v), n.at(u, v) - from) < 0) n.flip = !n.flip; }
+    // the bonnet's rim lies flush on the hull's skin
+    { std::vector<V> l; for (auto& q : drawn(c, K, rim, "ust", .02)) l.push_back(K.at(q.x, q.y)); if (l.size() < 4) { c.fail(rim, "kaputun üstünde değil"); return false; } split(K); settle(K, T, l, span); K.flip = false; outwards(K, mid); }
+    c.hoodUV = drawn(c, K, rim, "ust", .010); if (c.hoodUV.size() < 4) { c.fail(rim, "kaputun üstünde değil"); return false; } for (auto& q : c.hoodUV) c.hoodEdge.push_back(K.at(q.x, q.y));
+    if (!footLine(c)) { if (c.err) *c.err += "kabin tekneye oturmuyor\n"; return false; }
+    // weld: straight between the drawn places
+    const Item* w = c.first("kaynak"); for (auto& p : c.base) { double r = 0; if (w) for (size_t i = 0; i + 1 < w->pt.size(); ++i) { const double z0 = w->pt[i][0], z1 = w->pt[i + 1][0]; if ((p.z - z0) * (p.z - z1) <= 0) r = mix(w->pt[i][1], w->pt[i + 1][1], ramp(0, 1, (p.z - z0) / (z1 - z0 + 1e-12))); } if (w && w->has("x") && p.x < w->num("x", 0)) r = 0; c.weld.push_back(r < .0035 ? 0 : r); }
+    if (std::getenv("HAND_DEBUG")) { std::fprintf(stderr, "foot of the upper body:"); for (size_t i = 0; i < c.base.size(); i += 12) std::fprintf(stderr, " (%.3f %.3f %.3f)", c.base[i].x, c.base[i].y, c.base[i].z); std::fprintf(stderr, "\n"); double w2 = 0; for (size_t i = 0; i < c.hoodUV.size(); i += 6) { const V p = c.hoodEdge[i]; double u = 0, v = 0, b = 1e9; for (int a = 0; a < T.nu; ++a) for (int e = 0; e < T.nv; ++e) { const double d = len(T.at(a, e) - p); if (d < b) { b = d; u = a; v = e; } } T.nearest(p, u, v); const double d = dot(p - T.at(u, v), T.normal(u, v)); w2 = std::max(w2, std::fabs(d)); if (std::fabs(d) > .002) std::fprintf(stderr, "  bonnet off the hull %.1f mm at (%.3f %.3f %.3f)\n", 1000 * d, p.x, p.y, p.z); } std::fprintf(stderr, "  bonnet's rim off at most %.1f mm\n", 1000 * w2); }
+    return true;
+}
+
+// ------------------------------------------------------------------ fields between lines
+bool Face::holds(P2 p) const {
+    auto in = [&](const P2v& l) { bool o = false; for (size_t i = 0, n = l.size(), j = n - 1; i < n; j = i++) if ((l[i].y > p.y) != (l[j].y > p.y) && p.x < (l[j].x - l[i].x) * (p.y - l[i].y) / (l[j].y - l[i].y) + l[i].x) o = !o; return o; };
+    if (!in(ring)) return false; for (auto& h : inner) if (in(h)) return false; return true;
+}
+std::vector<Face> partition(const Net& n, const std::vector<Curve>& cut) {
+    struct Seg { P2 a, b; int c; Edge e; std::vector<double> t; }; std::vector<Seg> S; const double U = n.nu - 1, W = n.nv - 1;
+    for (size_t k = 0; k < cut.size(); ++k) { const auto& l = cut[k].uv; const size_t N = l.size(); for (size_t i = 0; i + (cut[k].closed ? 0 : 1) < N; ++i) { const P2 a = l[i], b = l[(i + 1) % N]; if (len(b - a) < 1e-9) continue; S.push_back({a, b, int(k), cut[k].seg.size() > i ? cut[k].seg[i] : cut[k].seg.empty() ? E_NONE : cut[k].seg.back(), {}}); } }
+    for (int i = 0; i < n.nu - 1; ++i) { S.push_back({{double(i), 0}, {double(i + 1), 0}, -1, E_NONE, {}}); S.push_back({{double(i), W}, {double(i + 1), W}, -2, E_NONE, {}}); } for (int j = 0; j < n.nv - 1; ++j) { S.push_back({{0, double(j)}, {0, double(j + 1)}, -3, E_NONE, {}}); S.push_back({{U, double(j)}, {U, double(j + 1)}, -4, E_NONE, {}}); }
+    // crossings, found through a coarse grid
+    std::unordered_map<long, std::vector<int>> cell; for (size_t i = 0; i < S.size(); ++i) { const int x0 = int(std::floor(std::min(S[i].a.x, S[i].b.x) - 1e-6)), x1 = int(std::floor(std::max(S[i].a.x, S[i].b.x) + 1e-6)), y0 = int(std::floor(std::min(S[i].a.y, S[i].b.y) - 1e-6)), y1 = int(std::floor(std::max(S[i].a.y, S[i].b.y) + 1e-6)); for (int x = x0; x <= x1; ++x) for (int y = y0; y <= y1; ++y) cell[long(x + 10) * 4096 + y + 10].push_back(int(i)); }
+    for (auto& kv : cell) for (size_t p = 0; p < kv.second.size(); ++p) for (size_t q = p + 1; q < kv.second.size(); ++q) {
+        Seg &A = S[size_t(kv.second[p])], &B = S[size_t(kv.second[q])]; const P2 r = A.b - A.a, s = B.b - B.a, e = B.a - A.a; const double D = r.x * s.y - r.y * s.x; if (std::fabs(D) < 1e-14) continue; const double t = (e.x * s.y - e.y * s.x) / D, u = (e.x * r.y - e.y * r.x) / D, z = 1e-7; if (t < -z || t > 1 + z || u < -z || u > 1 + z) continue; A.t.push_back(clamp01(t)); B.t.push_back(clamp01(u)); }
+    // nodes
+    P2v P; std::unordered_map<long, std::vector<int>> hash; auto node = [&](P2 p) { const double h = 2e-5; const long x = std::lround(p.x / h), y = std::lround(p.y / h); for (long i = -1; i <= 1; ++i) for (long j = -1; j <= 1; ++j) { auto f = hash.find((x + i) * 100000007L + y + j); if (f != hash.end()) for (int k : f->second) if (len(P[size_t(k)] - p) < 1e-5) return k; } P.push_back(p); hash[x * 100000007L + y].push_back(int(P.size()) - 1); return int(P.size()) - 1; };
+    struct E2 { int a, b, c; Edge e; bool dead; }; std::vector<E2> E; std::set<std::pair<int, int>> have;
+    for (auto& s : S) { auto t = s.t; t.push_back(0); t.push_back(1); std::sort(t.begin(), t.end()); int last = -1; for (double k : t) { const int v = node(mix(s.a, s.b, k)); if (last >= 0 && v != last && have.insert({std::min(v, last), std::max(v, last)}).second) E.push_back({last, v, s.c, s.e, false}); last = v; } }
+    std::vector<std::vector<int>> at(P.size()); for (size_t i = 0; i < E.size(); ++i) { at[size_t(E[i].a)].push_back(int(i)); at[size_t(E[i].b)].push_back(int(i)); }
+    // loose ends go
+    std::vector<int> deg(P.size()), todo; for (size_t i = 0; i < P.size(); ++i) { deg[i] = int(at[i].size()); if (deg[i] == 1) todo.push_back(int(i)); }
+    while (!todo.empty()) { const int v = todo.back(); todo.pop_back(); if (deg[size_t(v)] != 1) continue; for (int k : at[size_t(v)]) if (!E[size_t(k)].dead) { E[size_t(k)].dead = true; const int o = E[size_t(k)].a == v ? E[size_t(k)].b : E[size_t(k)].a; --deg[size_t(v)]; if (--deg[size_t(o)] == 1) todo.push_back(o); break; } }
+    for (size_t v = 0; v < P.size(); ++v) { auto& l = at[v]; l.erase(std::remove_if(l.begin(), l.end(), [&](int k) { return E[size_t(k)].dead; }), l.end()); auto ang = [&](int k) { const P2 o = P[size_t(E[size_t(k)].a == int(v) ? E[size_t(k)].b : E[size_t(k)].a)] - P[v]; return std::atan2(o.y, o.x); }; std::sort(l.begin(), l.end(), [&](int x, int y) { return ang(x) < ang(y); }); }
+    // walk round every field with it on the left
+    std::vector<char> used(2 * E.size(), 0); struct Loop { std::vector<int> v, e; double area; }; std::vector<Loop> L;
+    for (size_t h = 0; h < used.size(); ++h) { if (used[h] || E[h / 2].dead) continue; Loop l; size_t k = h; while (!used[k]) { used[k] = 1; const E2& e = E[k / 2]; const int from = k % 2 ? e.b : e.a, to = k % 2 ? e.a : e.b; l.v.push_back(from); l.e.push_back(int(k / 2)); const auto& a = at[size_t(to)]; size_t i = size_t(std::find(a.begin(), a.end(), int(k / 2)) - a.begin()); const int nx = a[(i + a.size() - 1) % a.size()]; k = 2 * size_t(nx) + (E[size_t(nx)].a == to ? 0 : 1); } P2v q; for (int v : l.v) q.push_back(P[size_t(v)]); l.area = area(q); L.push_back(std::move(l)); }
+    auto pieces = [&](const Loop& l, Face& f, bool outer) {
+        const size_t N = l.v.size(); size_t s = 0; for (size_t i = 0; i < N; ++i) { const E2 &a = E[size_t(l.e[i])], &b = E[size_t(l.e[(i + N - 1) % N])]; if (a.c != b.c || a.e != b.e) { s = i; break; } }
+        std::vector<Piece> o; for (size_t i = 0; i < N;) { const E2& a = E[size_t(l.e[(s + i) % N])]; Piece p; p.e = a.e; size_t j = i; while (j < N && E[size_t(l.e[(s + j) % N])].c == a.c && E[size_t(l.e[(s + j) % N])].e == a.e) p.l.push_back(P[size_t(l.v[(s + j++) % N])]); if (!(i == 0 && j == N)) p.l.push_back(P[size_t(l.v[(s + j) % N])]); else p.l.push_back(p.l.front()); o.push_back(std::move(p)); if (a.c >= 0) f.by.insert(cut[size_t(a.c)].name); else if ((a.c == -3 && n.u0 == MIRROR) || (a.c == -4 && n.u1 == MIRROR) || (a.c == -1 && n.v0 == MIRROR) || (a.c == -2 && n.v1 == MIRROR)) f.middle = true; i = j; }
+        P2v r; for (int v : l.v) r.push_back(P[size_t(v)]); if (outer) { f.outline = std::move(o); f.ring = std::move(r); } else { f.holes.push_back(std::move(o)); f.inner.push_back(std::move(r)); } };
+    std::vector<Face> F; std::vector<double> A; for (auto& l : L) if (l.area > 1e-6) { F.emplace_back(); pieces(l, F.back(), true); A.push_back(l.area); }
+    for (auto& l : L) if (l.area < -1e-6) { const P2 p = P[size_t(l.v[0])]; int in = -1; for (size_t i = 0; i < F.size(); ++i) { if (std::fabs(A[i] + l.area) < 1e-9 * A[i]) continue; Face bare; bare.ring = F[i].ring; bool own = false; for (auto& q : F[i].ring) if (len(q - p) < 1e-9) { own = true; break; } if (!own && bare.holds(p) && (in < 0 || A[i] < A[size_t(in)])) in = int(i); } if (in >= 0) pieces(l, F[size_t(in)], false); }
+    return F;
+}
+
+// ------------------------------------------------------------------ cuts and panels
+bool cuts(Car& c) {
+    static const std::map<std::string, Edge> kinds{{"aralik", E_GAP}, {"kemer", E_ARCH}, {"dudak", E_LIP}, {"cam", E_GLASS}, {"siki", E_TIGHT}, {"agiz", E_RIM}, {"yok", E_NONE}}; const double step = .010; const bool debug = std::getenv("HAND_DEBUG") != nullptr;
+    for (auto& it : c.D.item) if (it.kind == "kesim") {
+        Curve k; k.name = it.name; k.net = it.str("net", "tekne"); const Net& n = c.skinOf(k.net); if (!n.nu) { c.fail(it, "yüzey yok: " + k.net); continue; }
+        const std::string how = it.str("bak", "yan"); auto f = kinds.find(it.str("tur", "aralik")); if (f == kinds.end()) { c.fail(it, "tür yok: " + it.str("tur")); continue; } k.closed = it.has("kapali"); k.back = f->second == E_GAP && !it.has("arkasiz"); double by = it.num("uzat", .014); bool off[2] = {false, false};
+        if (how == "kaput") { if (k.net == "kaput") k.uv = c.hoodUV; else k.uv = n.drape(c.hoodEdge); by = 0; reach(n, k.uv, 0); }
+        else if (how == "taban") {
+            const bool up = k.net == "kabin"; P2v b = up ? c.baseC : c.baseT; const Edge plain = up ? E_GLASS : E_GAP; std::vector<double> d = c.weld;
+            if (len(n.normal(b[b.size() / 2].x, b[b.size() / 2].y)) > 0) { P2v t = shiftBy(n, b, std::vector<double>(b.size(), .004)); if (t[b.size() / 2].y < b[b.size() / 2].y) for (double& q : d) q = -q; }
+            const P2v s = shiftBy(n, b, d); for (size_t i = 0; i < b.size(); ++i) { k.uv.push_back(c.weld[i] > 0 ? s[i] : b[i]); if (i + 1 < b.size()) k.seg.push_back(c.weld[i] > 0 && c.weld[i + 1] > 0 ? E_NONE : plain); } if (it.has("tur")) for (Edge& e : k.seg) if (e != E_NONE) e = f->second; k.back = !up;
+            reach(n, k.uv, 0); by = 0;
+        } else if (how == "satir") {
+            const int r = c.row1(k.net.substr(0, k.net.find('+')), it.str("hat")); if (r < 0) { c.fail(it, "hat yok: " + it.str("hat")); continue; } P2v l; for (int i = 0; i <= 3 * (n.nu - 1); ++i) l.push_back({i / 3.0, double(r)}); const double pay = it.num("pay", 0); if (pay != 0) { P2v t = shiftBy(n, l, std::vector<double>(l.size(), pay)); if ((t[l.size() / 2].y - r) * pay < 0) t = shiftBy(n, l, std::vector<double>(l.size(), -pay)); l = t; }
+            if (it.has("z")) { const double a = it.num("z", 9), b = it.num("z", -9, 1); P2v q; for (auto& p : l) { const double z = n.at(p.x, p.y).z; if ((z - a) * (z - b) <= 0) q.push_back(p); } l = q; } k.uv = l;
+        } else if (how == "kemer") {
+            const int ax = it.str("dingil", "on") == "arka"; const double R = it.num("r", c.tyreR[ax] + .05), up = it.num("yukari", 1), pw = 2 / it.num("kare", 2), y0 = it.num("y", c.tyreR[ax]), z0 = c.axle[ax] + it.num("kay", 0); Item q; const int N = 90; P2v l; for (int i = 0; i <= N; ++i) { const double w = mix(-.75, PI + .75, double(i) / N), cs = std::cos(w), sn = std::sin(w); l.push_back({z0 + R * std::copysign(std::pow(std::fabs(cs), pw), cs), y0 + (sn > 0 ? up : 1) * R * std::copysign(std::pow(std::fabs(sn), pw), sn)}); }
+            for (auto& p : l) q.pt.push_back({p.x, p.y}); k.uv = drawn(c, n, q, "yan", .012, off);
+        } else if (how == "es") { const Curve* o = c.line(it.str("cizgi")); if (!o) { c.fail(it, "çizgi yok: " + it.str("cizgi")); continue; } k.uv = n.drape(c.space(*o)); k.closed = o->closed; }
+        else k.uv = drawn(c, n, it, how, step, off);
+        if (k.uv.size() < 2) { c.fail(it, "çizgi yüzeye düşmüyor"); continue; }
+        if (!k.closed && by > 0) reach(n, k.uv, by, off);
+        for (const char* e : {"bas", "son"}) if (it.has(e)) { const Curve* o = c.line(it.str(e)); double a, b; if (!o || !meet(k.uv, o->uv, &a, &b, e[0] == 's')) { c.fail(it, std::string(e) + " çizgisi kesmiyor"); break; } const double ov = .02; k.uv = e[0] == 'b' ? part(k.uv, std::max(0.0, a - ov), double(k.uv.size() - 1)) : part(k.uv, 0, std::min(double(k.uv.size() - 1), a + ov)); }      // from / up to another line
+        if (k.seg.empty()) k.seg = {f->second};
+        c.cut.push_back(std::move(k));
+    }
+    // where the bonnet's rim ends short of the foot of the screen the two are joined
+    { const Curve *r = nullptr, *f = nullptr; for (auto& it : c.D.item) if (it.kind == "kesim" && it.str("net", "tekne") == "tekne") { if (it.str("bak") == "kaput") r = c.line(it.name); if (it.str("bak") == "taban") f = c.line(it.name); } double x, y; if (r && f && !meet(r->uv, f->uv, &x, &y)) { Curve k; k.name = "kaput_kose"; k.net = "tekne"; k.uv = {r->uv.back(), f->uv.front()}; k.uv = evenly(k.uv, .1); k.seg = {E_GAP}; c.cut.push_back(k); } }
+    std::map<std::string, std::vector<Curve>> of; for (auto& k : c.cut) of[k.net.substr(0, k.net.find('+'))].push_back(k); for (auto& s : of) c.field[s.first] = partition(c.net[s.first], s.second);
+    if (const char* out = std::getenv("HAND_LINES")) if (FILE* fp = std::fopen(out, "w")) { for (auto& k : c.cut) { std::fprintf(fp, "%s %s", k.net.c_str(), k.name.c_str()); for (auto& q : k.uv) std::fprintf(fp, " %.4f %.4f", q.x, q.y); std::fprintf(fp, "\n"); } for (auto& s : c.field) { std::fprintf(fp, "size %s %d %d\n", s.first.c_str(), c.net[s.first].nu - 1, c.net[s.first].nv - 1); for (auto& f : s.second) { std::fprintf(fp, "field %s", s.first.c_str()); for (auto& q : f.ring) std::fprintf(fp, " %.4f %.4f", q.x, q.y); std::fprintf(fp, "\n"); } } std::fclose(fp); }
+    // panels
+    PanelStyle st(c.lod); if (auto* q = c.first("kemer_dudak")) st.k[E_ARCH].hem.depth = q->num("derin", .012); else st.k[E_ARCH].hem.depth = .012; const int gap = c.mat("Panel_Gap"), black = c.mat("Plastic_Black_Gloss"); std::set<std::string> gaps;
+    for (auto& it : c.D.item) if (it.kind == "sac") {
+        const std::string name = it.str("net", "tekne"), view = it.str("bak", "yan"); if (!c.net.count(name) || !c.field.count(name)) { c.fail(it, "bu yüzeyde kesim yok"); continue; } const double up = it.num("kabart", 0); const Net& base = c.net[name]; const Net& n = up != 0 ? c.skinOf(name + "+" + std::to_string(up * 1000)) : base; const int mat = c.m(it, "mal", "Paint_Body"), edge = it.has("kenar") ? c.m(it, "kenar", "Paint_Body") : it.has("cam") ? black : mat; const int kind = kindOf(it.name); const float rg = it.has("cam") ? float(RG_GREENHOUSE) : regionOf(it.name);
+        for (auto& p : it.pt) { Item one = it; one.pt = {p}; const P2v at = drawn(c, base, one, view, step); if (at.empty()) { c.fail(it, "nokta yüzeyde değil: " + std::to_string(p[0]) + " " + std::to_string(p[1])); continue; } const Face* f = nullptr; for (auto& q : c.field[name]) if (q.holds(at[0])) { f = &q; break; } if (!f) { c.fail(it, "alan yok"); continue; }
+            const bool two = it.has("yan") || !f->middle; 
+            if (debug) { std::fprintf(stderr, "%-16s %-7s %s area %.3f holes %zu:", it.name.c_str(), name.c_str(), two ? "two" : "one", std::fabs(area(f->ring)), f->holes.size()); for (auto& b : f->by) std::fprintf(stderr, " %s", b.c_str()); std::fprintf(stderr, "\n"); }
+            Density d = c.den; d.h *= it.num("ince", 1); d.turn *= it.num("ince", 1);
+            if (name == "kabin" && !it.has("cam") && kind == PK_DOOR) c.panes.push_back({it.name, name, f->ring, two}); if (it.has("cam")) { c.panes.push_back({it.name, name, f->ring, two}); const Panel g = panel(n, f->outline, f->holes, d, st); const P2v in = net::rim(n, f->outline, d, st, it.num("cam", .012)); go(c, two, it.name, skin(n, {{in, false}}, d), mat, kind, rg); go(c, two, it.name, skin(n, {{g.loops[0], false}, {in, true}}, d), it.has("cerceve") ? c.m(it, "cerceve", "Plastic_Black_Gloss") : black, kind, rg); go(c, two, it.name, g.edge, edge, kind, rg); }
+            else { const Panel g = panel(n, f->outline, f->holes, d, st); go(c, two, it.name, g.face, mat, kind, rg); go(c, two, it.name, g.edge, edge, kind, rg); Skin& s = c.skins[it.name + "/" + name]; const int o = int(s.P.size()); s.P.insert(s.P.end(), g.face.P.begin(), g.face.P.end()); s.N.insert(s.N.end(), g.face.N.begin(), g.face.N.end()); for (auto& q : g.face.F) s.F.push_back({q[0] + o, q[1] + o, q[2] + o}); }
+            if (name == "tekne" && kind == PK_DOOR && up == 0) c.doorRing[it.name] = f->ring;
+            // dark strips behind the shut lines
+            auto strips = [&](const std::vector<Piece>& l) { for (auto& q : l) if (q.e == E_GAP && q.l.size() > 1) { const P2 a = q.l.front(), b = q.l.back(); char key[96]; std::snprintf(key, sizeof key, "%s %.2f %.2f %.2f %.2f", name.c_str(), std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y)); if (gaps.insert(key).second) merged(c, "Body", backing(n, q.l, false, .016, .012), gap); } };
+            strips(f->outline); for (auto& h : f->holes) strips(h); }
+    }
+    // welds: a strip that leaves the pillar and the wing along their own planes
+    { const Net &C = c.net["kabin"], &T = c.net["tekne"]; const Curve *a = nullptr, *b = nullptr; for (auto& k : c.cut) if (const Item* i = [&]() -> const Item* { for (auto& q : c.D.item) if (q.kind == "kesim" && q.name == k.name) return &q; return nullptr; }(); i && i->str("bak") == "taban") (k.net == "kabin" ? a : b) = &k;
+      if (a && b) { const int W = c.lod == 0 ? 12 : c.lod == 1 ? 7 : 4; const size_t N = c.weld.size(); Skin s; int rows = 0; const auto flush = [&] { if (rows > 1) { const std::string pt = c.first("kaynak")->str("parca", "Quarter"); both(c, pt, s, c.mat("Paint_Body"), kindOf(pt), RG_FENDER_R); } s = Skin(); rows = 0; };
+        for (size_t i = 0; i < N; ++i) { if (c.weld[i] <= 0) { flush(); continue; }
+            const P2 qa = a->uv[i], qb = b->uv[i]; const V A = C.at(qa.x, qa.y), B = T.at(qb.x, qb.y), na = C.normal(qa.x, qa.y), nb = T.normal(qb.x, qb.y); V D = B - A; const double L = len(D); V ta = D - na * dot(D, na), tb = D - nb * dot(D, nb); ta = unit(ta) * (1.25 * L); tb = unit(tb) * (1.25 * L);
+            for (int j = 0; j <= W; ++j) { const double t = double(j) / W, t2 = t * t, t3 = t2 * t; s.P.push_back(A * (2 * t3 - 3 * t2 + 1) + ta * (t3 - 2 * t2 + t) + B * (3 * t2 - 2 * t3) + tb * (t3 - t2)); s.N.push_back(unit(na * (1 - t) + nb * t)); }
+            if (rows) for (int j = 0; j < W; ++j) { const int p = (rows - 1) * (W + 1) + j, q = rows * (W + 1) + j; const V g = cross(s.P[size_t(q)] - s.P[size_t(p)], s.P[size_t(p + 1)] - s.P[size_t(p)]); if (dot(g, s.N[size_t(p)]) > 0) { s.F.push_back({p, q, q + 1}); s.F.push_back({p, q + 1, p + 1}); } else { s.F.push_back({p, q + 1, q}); s.F.push_back({p, p + 1, q + 1}); } } ++rows; }
+        flush(); } }
+    return !c.bad;
+}
+
+// ------------------------------------------------------------------ doors
+void doors(Car& c) {
+    const Net& T = c.net["tekne"]; const int jamb = c.mat("Door_Jamb_Paint"), rubber = c.mat("Dash_Rubber"); const Item* k = c.first("kapi_kabuk"); const double X = k ? k->num("ic", .74) : .74;
+    for (auto& kv : c.doorRing) {
+        P2v l = drapeStep(T, kv.second, c.lod ? .05 : .025); if (area(l) < 0) std::reverse(l.begin(), l.end()); const P2v in = net::inset(T, l, .0095); const int n = int(l.size()); std::vector<V> a, b, d, e, f, g; double x0 = 9; for (auto& q : l) x0 = std::min(x0, T.at(q.x, q.y).x); const double w = std::min(X, x0 - .03);
+        for (int i = 0; i < n; ++i) { const V p = T.at(in[size_t(i)].x, in[size_t(i)].y), N = T.normal(in[size_t(i)].x, in[size_t(i)].y), q = T.at(l[size_t(i)].x, l[size_t(i)].y), M = T.normal(l[size_t(i)].x, l[size_t(i)].y); a.push_back(p - N * .0165); b.push_back({mix(p.x, w, .55), p.y, p.z}); d.push_back({std::min(p.x, w + .002), p.y, p.z}); e.push_back(q - M * .017); f.push_back({mix(q.x, w, .6), q.y, q.z}); g.push_back({std::min(q.x, w + .004), q.y, q.z}); }
+        auto face = [&](Msh& s, const std::vector<V>& ring, double way) { double o = 0; V mid{0, 0, 0}; for (auto& p : ring) mid = mid + p * (1.0 / n); for (auto& t : s.F) { const V p = s.P[size_t(t[0])]; V r = p - mid; r.x = 0; o += dot(cross(s.P[size_t(t[1])] - p, s.P[size_t(t[2])] - p), r); } if (o * way < 0) s.flip(0); };
+        Msh s; loft(s, {a, b, d}, {jamb, rubber}, true); face(s, b, 1); both(c, kv.first, s, 40, PK_DOOR, RG_SIDES); Msh j; { // along the foot of the glass there is no jamb: the door is open there
+            std::vector<char> top(size_t(n), 0); for (int i = 0; i < n; ++i) { const V p = T.at(l[size_t(i)].x, l[size_t(i)].y); for (auto& q : c.base) if (len(q - p) < .022) { top[size_t(i)] = 1; break; } } const int b0 = int(j.P.size()); for (auto* r : {&e, &f, &g}) for (auto& p : *r) j.v(p); for (int r = 0; r < 2; ++r) for (int i = 0; i < n; ++i) { const int k2 = (i + 1) % n; if (top[size_t(i)] && top[size_t(k2)]) continue; j.quad(b0 + r * n + i, b0 + r * n + k2, b0 + (r + 1) * n + k2, b0 + (r + 1) * n + i, r ? rubber : jamb); } } face(j, f, -1); both(c, "Body", j, 40, PK_STATIC, RG_SIDES);
+        // hinge: along the front edge, a little inside the skin
+        V lo{0, 9, 0}, hi{0, -9, 0}; double zf = -9, xf = 0; for (auto& q : l) { const V p = T.at(q.x, q.y); zf = std::max(zf, p.z); if (p.y < lo.y) lo = p; if (p.y > hi.y) hi = p; } for (auto& q : l) { const V p = T.at(q.x, q.y); if (p.z > zf - .03) xf = std::max(xf, p.x); }
+        for (int sd = 0; sd < 2; ++sd) for (std::string nm : {kv.first, kv.first == "Door_F" ? std::string("Mirror") : std::string()}) { if (nm.empty()) continue; Part& p = c.part(nm + (sd ? "_R" : "_L"), PK_DOOR); const float sg = sd ? -1.f : 1.f; p.pivot[0] = sg * float(xf - .02); p.pivot[1] = float(.5 * (lo.y + hi.y)); p.pivot[2] = float(zf - .02); const V ax = unit(V{-.06 * sg, 1, -.05}); p.axis[0] = float(ax.x); p.axis[1] = float(ax.y); p.axis[2] = float(ax.z); p.openAngle = -1.10f * sg; }
+    }
+    auto box = [&](const std::string& n, V& lo, V& hi) { lo = {9, 9, 9}; hi = {-9, -9, -9}; for (auto& p : c.out.parts) if (p.name == n) for (auto& v : p.verts) { lo.y = std::min(lo.y, double(v.pos[1])); hi.y = std::max(hi.y, double(v.pos[1])); lo.z = std::min(lo.z, double(v.pos[2])); hi.z = std::max(hi.z, double(v.pos[2])); } return hi.y > lo.y; };
+    V lo, hi; if (box("Hood", lo, hi)) { Part& p = c.part("Hood"); p.pivot[0] = 0; p.pivot[1] = float(hi.y - .02); p.pivot[2] = float(lo.z + .01); p.axis[0] = 1; p.axis[1] = p.axis[2] = 0; p.openAngle = -.95f; }
+    for (const char* n : {"Tailgate", "Trunk_Lid", "Engine_Cover"}) if (box(n, lo, hi)) { Part& p = c.part(n); p.pivot[0] = 0; p.pivot[1] = float(hi.y - .015); p.pivot[2] = float(hi.z - .02); p.axis[0] = 1; p.axis[1] = p.axis[2] = 0; p.openAngle = 1.10f; }
+    // whatever else sits on the lid, the bonnet or a door turns with it
+    for (auto& p : c.out.parts) { const Part* lead = nullptr; for (auto& q : c.out.parts) if (&q != &p && q.kind == p.kind && q.openAngle != 0 && ((p.kind == PK_TRUNK && (q.name == "Tailgate" || q.name == "Trunk_Lid" || q.name == "Engine_Cover")) || (p.kind == PK_HOOD && q.name == "Hood"))) { lead = &q; break; } if (lead && p.openAngle == 0) { std::copy(lead->pivot, lead->pivot + 3, p.pivot); std::copy(lead->axis, lead->axis + 3, p.axis); p.openAngle = lead->openAngle; } }
+    for (auto* it : c.all("mente")) for (auto& p : c.out.parts) { const bool L = p.name == it->name + "_L", R = p.name == it->name + "_R"; if (p.name != it->name && !L && !R) continue; const float sg = R ? -1.f : 1.f; if (it->has("pivot")) { p.pivot[0] = sg * float(it->num("pivot", 0)); p.pivot[1] = float(it->num("pivot", 0, 1)); p.pivot[2] = float(it->num("pivot", 0, 2)); } if (it->has("eksen")) { const V a = unit(V{sg * it->num("eksen", 0), it->num("eksen", 1, 1), it->num("eksen", 0, 2)}); p.axis[0] = float(a.x); p.axis[1] = float(a.y); p.axis[2] = float(a.z); } if (it->has("aci")) p.openAngle = float((L || R ? sg : 1.f) * it->num("aci", 1)); }
+}
+}  // namespace vg::hand

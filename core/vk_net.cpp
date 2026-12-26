@@ -1,9 +1,11 @@
 // vk_net.cpp - hand drawn surfaces (see vk_net.h)
 #include "vk_net.h"
+#include <cctype>
 #include "vk_cdt.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <sstream>
 #include <unordered_map>
 
@@ -221,6 +223,7 @@ void settle(Net& n, const Net& to, const std::vector<V>& line, double reach) {
 }
 
 // ------------------------------------------------------------------ text
+const char* (*sharedPage)(const std::string&) = nullptr;
 bool readDraft(const std::string& text, Draft& d, std::string* err) {
     std::istringstream in(text); std::string l, cur; int no = 0;
     auto bad = [&](const std::string& w) { if (err) *err = "satır " + std::to_string(no) + ": " + w; return false; };
@@ -251,9 +254,21 @@ bool readDraft(const std::string& text, Draft& d, std::string* err) {
             if (st) { if (pts.size() != S->f.size()) return bad(cur + " " + name + ": " + std::to_string(pts.size()) + " nokta, " + std::to_string(S->f.size()) + " hat"); S->st.push_back(name); S->at.push_back(pts); S->crown.push_back(crown); S->r.push_back(rr); S->close.push_back(close); }
             else { d.line[name] = pts; d.ends[name] = ends; }
         } else if (w == "sayi") { std::string name; s >> name; double v; auto& q = d.num[name]; q.clear(); while (s >> v) q.push_back(v); }
-        else return bad("bilinmeyen: " + w);
+        else {      // an item: kind, name, keys, points
+            Item it; it.kind = w; it.line = no; size_t c = l.find(" :"); if (c != std::string::npos) ++c; else c = l.find(':'); std::istringstream h2(l.substr(0, c)); std::string t; h2 >> t; bool first = true;
+            while (h2 >> t) { const size_t e = t.find('='); if (e == std::string::npos) { if (first) it.name = t; else it.key[t] = "1"; } else it.key[t.substr(0, e)] = t.substr(e + 1); first = false; }
+            if (c != std::string::npos) { std::istringstream r(l.substr(c + 1)); std::string part; while (std::getline(r, part, '|')) { std::istringstream q(part); std::vector<double> v; std::string x; while (q >> x) { char* end = nullptr; const double d = std::strtod(x.c_str(), &end); if (end == x.c_str()) return bad("sayı değil: " + x); v.push_back(d); } if (!v.empty()) it.pt.push_back(v); } }
+            if (it.kind == "ekle") {
+                const char* page = sharedPage ? sharedPage(it.name) : nullptr; if (!page) return bad("ortak sayfa yok: " + it.name); std::string t2 = page, ad = it.str("ad", it.name); std::vector<std::pair<std::string, std::string>> swap; for (auto& kv : it.key) if (kv.first != "ad" && kv.first != "olcek" && kv.first != "kay") swap.push_back({"@" + kv.first, kv.second}); std::sort(swap.begin(), swap.end(), [](const auto& a, const auto& b) { return a.first.size() > b.first.size(); }); std::string o2;
+                for (size_t i = 0; i < t2.size();) { if (t2[i] != '@') { o2 += t2[i++]; continue; } bool hit = false; for (auto& w2 : swap) if (t2.compare(i, w2.first.size(), w2.first) == 0) { o2 += w2.second; i += w2.first.size(); hit = true; break; } if (hit) continue; if (i + 1 < t2.size() && std::isalpha((unsigned char)t2[i + 1])) return bad("ortak sayfada değeri verilmeyen söz: " + t2.substr(i, 14)); o2 += ad; ++i; }
+                Draft e; std::string why; if (!readDraft(o2, e, &why)) return bad(it.name + " içinde " + why); const V k{it.num("olcek", 1), it.num("olcek", it.num("olcek", 1), 1), it.num("olcek", it.num("olcek", 1), 2)}, m{it.num("kay", 0), it.num("kay", 0, 1), it.num("kay", 0, 2)}; for (auto& q : e.sheet) { for (auto& st : q.second.at) for (V& p : st) p = {p.x * k.x + m.x, p.y * k.y + m.y, p.z * k.z + m.z}; d.sheet[q.first] = q.second; } for (auto& q : e.line) d.line[q.first] = q.second; for (auto& q : e.ends) d.ends[q.first] = q.second; for (auto& q : e.num) d.num[q.first] = q.second; for (auto& q : e.item) { q.line = no; d.item.push_back(q); } continue; }
+            d.item.push_back(std::move(it));
+        }
     }
     return true;
+}
+std::vector<double> Item::list(const std::string& k) const {
+    std::vector<double> o; auto f = key.find(k); if (f == key.end()) return o; std::istringstream r(f->second); std::string x; while (std::getline(r, x, '/')) { char* end = nullptr; const double d = std::strtod(x.c_str(), &end); if (end != x.c_str()) o.push_back(d); } return o;
 }
 std::vector<V> Draft::curve(const std::string& name, int steps) const {
     auto f = line.find(name); if (f == line.end() || f->second.size() < 2) return {};

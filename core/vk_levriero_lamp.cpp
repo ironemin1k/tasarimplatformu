@@ -9,21 +9,6 @@
 #include <functional>
 
 namespace vg::lev {
-namespace {
-// a line in space by its length, 0 .. 1
-struct Run { std::vector<V> p; std::vector<double> s; explicit Run(std::vector<V> q) : p(std::move(q)) { s.push_back(0); for (size_t i = 1; i < p.size(); ++i) s.push_back(s.back() + len(p[i] - p[i - 1])); }
-    double L() const { return s.back(); }
-    V at(double t) const { t = clamp01(t) * s.back(); size_t i = size_t(std::upper_bound(s.begin(), s.end(), t) - s.begin()); i = std::min(std::max<size_t>(1, i), s.size() - 1); const double w = (t - s[i - 1]) / std::max(1e-12, s[i] - s[i - 1]); return p[i - 1] * (1 - w) + p[i] * w; } };
-// bar with a rounded top: its foot stands in the tray, `up` is the way to the glass
-void bar(Msh& m, const std::vector<V>& at, const std::vector<V>& up, const std::function<double(double)>& w, double h0, int top, int side, int arc, double flat = 1) {
-    const int n = int(at.size()), b = int(m.P.size()), K = arc + 3; const size_t f0 = m.F.size();
-    for (int i = 0; i < n; ++i) { const V t = unit(at[size_t(std::min(n - 1, i + 1))] - at[size_t(std::max(0, i - 1))]), u = unit(up[size_t(i)] - t * dot(up[size_t(i)], t)), o = cross(t, u); const double h = h0 * mix(1, flat, ramp(.70, .88, double(i) / (n - 1))), r = std::max(.0004, .5 * w(double(i) / (n - 1)));
-        m.v(at[size_t(i)] - u * h - o * r); for (int k = 0; k <= arc; ++k) { const double a = PI * k / arc; m.v(at[size_t(i)] - o * (r * std::cos(a)) + u * (r * .8 * std::sin(a) - r * .8)); } m.v(at[size_t(i)] - u * h + o * r); }
-    for (int i = 0; i + 1 < n; ++i) for (int j = 0; j + 1 < K; ++j) m.quad(b + i * K + j, b + i * K + j + 1, b + (i + 1) * K + j + 1, b + (i + 1) * K + j, j == 0 || j == K - 2 ? side : top);
-    for (int e = 0; e < 2; ++e) { const int a = b + (e ? (n - 1) * K : 0); for (int j = 1; j + 1 < K; ++j) { if (e) m.tri(a, a + j, a + j + 1, side); else m.tri(a, a + j + 1, a + j, side); } }
-    double o = 0; for (size_t i = f0; i < m.F.size(); ++i) { const V a = m.P[size_t(m.F[i][0])]; const int st = std::min(n - 1, (m.F[i][0] - b) / K); if (m.M[i] == top) o += dot(cross(m.P[size_t(m.F[i][1])] - a, m.P[size_t(m.F[i][2])] - a), up[size_t(st)]); } if (o < 0) m.flip(f0);
-}
-}  // namespace
 
 void headlamp(Car& c) {
     const Net& T = c.T; const P2v la = drapeStep(T, c.lampIn, .01), lb = drapeStep(T, c.lampOut, .01); const auto pts = [&](const P2v& l) { std::vector<V> r; for (auto& q : l) r.push_back(T.at(q.x, q.y)); return r; };

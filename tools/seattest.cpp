@@ -67,16 +67,16 @@ int main(int argc, char** argv) {
             const unsigned seed = first + unsigned(i); const Spec s = file ? own : randomSpec(*kit, seed);
             GenOptions o; o.runtimeBody = true; o.lod = lod; const VehicleMesh m = assemble(*kit, s, o);
             float eye[3] = {0.36f, 1.1f, 0}; for (auto& k : m.sockets) if (k.name == "SKT_Camera_Driver") for (int c = 0; c < 3; ++c) eye[c] = k.pos[c];
-            Look L;
+            Look L, G;      // G: the panes; what lies behind one is outside the car
             for (size_t pi = 0; pi < m.parts.size(); ++pi) {
                 const Part& p = m.parts[pi];
                 for (auto& sm : p.submeshes) {
-                    if (m.materials[size_t(sm.material)].flags & MF_TRANSPARENT) continue;
+                    const Material& mm = m.materials[size_t(sm.material)]; const bool pane = (mm.flags & MF_TRANSPARENT) && mm.name.rfind("Glass", 0) == 0; if ((mm.flags & MF_TRANSPARENT) && !pane) continue;
                     for (uint32_t k = sm.firstIndex; k + 2 < sm.firstIndex + sm.indexCount; k += 3) {
                         float d[3][3]; for (int c = 0; c < 3; ++c) { const float* q = p.verts[p.indices[k + uint32_t(c)]].pos; for (int a = 0; a < 3; ++a) d[c][a] = q[a] - eye[a]; }
                         for (int f = 0; f < 6; ++f) {
                             V v[3]; bool any = false; for (int c = 0; c < 3; ++c) { auto dot = [&](const float* a) { return a[0] * d[c][0] + a[1] * d[c][1] + a[2] * d[c][2]; }; v[c] = {dot(kR[f]), dot(kU[f]), dot(kF[f])}; any |= v[c].z > 0.02f; }
-                            if (any) raster(L.face[f], v[0], v[1], v[2], int(pi), int(sm.material));
+                            if (any) raster((pane ? G : L).face[f], v[0], v[1], v[2], int(pi), int(sm.material));
                         }
                     }
                 }
@@ -93,7 +93,7 @@ int main(int argc, char** argv) {
                 if (el < -32) { low += w; if (p.part < 0) { hole += w; if (hole <= w * 1.5) { hAz = az; hEl = el; } } }
                 if (p.part >= 0 && m.parts[size_t(p.part)].name != "Interior") {
                     const std::string& mt = m.materials[size_t(p.mat)].name;      // inside of the sheet and the liners: nothing of them belongs in a cabin, however far back
-                    const std::string& pn = m.parts[size_t(p.part)].name; const bool outside = pn.rfind("Mirror", 0) == 0 || pn == "Hood";
+                    const std::string& pn = m.parts[size_t(p.part)].name; const bool outside = pn.rfind("Mirror", 0) == 0 || pn == "Hood" || (G.face[f][size_t(y * N + x)].part >= 0 && G.face[f][size_t(y * N + x)].z < p.z);
                     if (!outside && ((dist < 1.1 && (m.materials[size_t(p.mat)].flags & MF_PAINT)) || (dist < 3 && std::fabs(az) > 50 && (mt == "Door_Jamb_Paint" || mt == "Wheelhouse_Liner")))) { metal += w; what[m.parts[size_t(p.part)].name + "/" + mt] += w; if (w > 0 && (hits[m.parts[size_t(p.part)].name + "/" + mt])[0] == 0) hits[m.parts[size_t(p.part)].name + "/" + mt] = {az, el}; }
                 }
             }

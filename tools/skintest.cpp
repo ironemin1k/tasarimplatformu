@@ -40,11 +40,12 @@ int main(int argc, char** argv) {
     // eight looks down at the sheet, 9 mm around the point: all of them must land on skin that runs on the same way
     auto ringed = [&](const P3& p, const P3& n) { P3 a = cross(n, std::fabs(n[1]) < .9 ? P3{0, 1, 0} : P3{1, 0, 0}); const double l = std::sqrt(dot(a, a)); for (double& q : a) q /= l; const P3 b = cross(n, a), down{-n[0], -n[1], -n[2]};
         for (int i = 0; i < 8; ++i) { const double w = i * .78539816; const int id = first(along(along(along(p, n, .035), a, .009 * std::cos(w)), b, .009 * std::sin(w)), down); if (id < 0 || !tris[size_t(id)].skin || dot(tris[size_t(id)].n, n) < .95) return false; } return true; };
+    // a gap line drawn round a flush handle lies half a millimetre on the sheet: that is how it shows
     struct Found { int n = 0; double most = 0; P3 p{}; }; std::map<std::string, Found> bad;
     for (auto& p : m.parts) for (auto& sm : p.submeshes) { const std::string& mat = m.materials[sm.material].name; if (outside(p.name) || isSkin(mat)) continue;
         for (uint32_t i = sm.firstIndex; i < sm.firstIndex + sm.indexCount; ++i) { const P3 q = at(p.verts[p.indices[i]]); auto it = grid.find(key(slot(q[0]), slot(q[1]), slot(q[2]))); if (it == grid.end()) continue; double best = .03; int id = -1;
             for (int k : it->second) { const Tri& t = tris[size_t(k)]; if (!t.skin) continue; const double d = dot(q - t.a, t.n); if (std::fabs(d) < std::fabs(best) && t.holds(along(q, t.n, -d))) { best = d; id = k; } }
-            if (id < 0 || best < .0002 || !ringed(q, tris[size_t(id)].n)) continue; Found& f = bad[p.name + " / " + mat]; ++f.n; if (best > f.most) { f.most = best; f.p = q; } } }
+            if (id < 0 || best < (mat == "Panel_Gap" ? .0007 : .0002) || !ringed(q, tris[size_t(id)].n)) continue; Found& f = bad[p.name + " / " + mat]; ++f.n; if (best > f.most) { f.most = best; f.p = q; } } }
     std::printf("%s LOD%d: %s\n", s.name, o.lod, bad.empty() ? "sacdan taşan parça yok" : "sacdan taşan parça var"); for (auto& f : bad) std::printf("  %-44s %5d köşe, en çok %.1f mm  (%.3f %.3f %.3f)\n", f.first.c_str(), f.second.n, 1000 * f.second.most, f.second.p[0], f.second.p[1], f.second.p[2]);
     return bad.empty() ? 0 : 1;
 }

@@ -38,6 +38,25 @@ inline Sign sign(char g) {
     case 'T': return {{L({{0, 1}, {.64, 1}}), L({{.32, 1}, {.32, 0}})}, .64};
     case 'U': { auto p = arc(.31, .32, .31, .32, 180, 360, 16); p.insert(p.begin(), {0, 1}); p.push_back({.62, 1}); return {{Stroke{p, false}}, .62}; }
     case 'V': return {{L({{0, 1}, {.36, 0}, {.72, 1}})}, .72};
+    case 'B': { auto p = arc(.24, .755, .22, .245, 90, -90, 12); p.insert(p.begin(), {{0, .51}, {0, 1}}); p.push_back({0, .51}); auto q = arc(.26, .255, .25, .255, 90, -90, 12); q.insert(q.begin(), {0, .51}); q.push_back({0, 0}); q.push_back({0, .51}); return {{Stroke{p, false}, Stroke{q, false}}, .51}; }
+    case 'C': return {{L(arc(.44, .5, .44, .515, 48, 312, 26))}, .76};
+    case 'D': { auto p = arc(.26, .5, .40, .5, 90, -90, 20); p.insert(p.begin(), {{0, 0}, {0, 1}}); p.push_back({0, 0}); return {{Stroke{p, false}}, .66}; }
+    case 'F': return {{L({{.48, 1}, {0, 1}, {0, 0}}), L({{0, .52}, {.42, .52}})}, .48};
+    case 'G': { auto p = arc(.44, .5, .44, .515, 48, 330, 26); p.push_back({.84, .44}); p.push_back({.50, .44}); return {{Stroke{p, false}}, .84}; }
+    case 'J': { auto p = arc(.20, .26, .22, .26, 200, 360, 12); p.push_back({.42, 1}); return {{Stroke{p, false}}, .42}; }
+    case 'P': { auto p = arc(.25, .73, .27, .27, 90, -90, 14); p.insert(p.begin(), {{0, 0}, {0, 1}}); p.push_back({0, .46}); return {{Stroke{p, false}}, .52}; }
+    case 'Q': return {{ring(.46, .5, .46, .515, 40), L({{.56, .26}, {.90, -.06}})}, .92};
+    case 'W': return {{L({{0, 1}, {.24, 0}, {.50, .86}, {.76, 0}, {1.0, 1}})}, 1.0};
+    case 'X': return {{L({{0, 0}, {.60, 1}}), L({{0, 1}, {.60, 0}})}, .60};
+    case 'Y': return {{L({{0, 1}, {.33, .47}, {.66, 1}}), L({{.33, .47}, {.33, 0}})}, .66};
+    case 'Z': return {{L({{.02, 1}, {.58, 1}, {0, 0}, {.60, 0}})}, .60};
+    case '-': return {{L({{.02, .47}, {.36, .47}})}, .38};
+    case '+': return {{L({{.02, .47}, {.44, .47}}), L({{.23, .68}, {.23, .26}})}, .46};
+    case '.': return {{L({{0, 0}, {0, .07}})}, .04};
+    case ':': return {{L({{.02, .20}, {.02, .30}}), L({{.02, .66}, {.02, .76}})}, .05};
+    case '%': return {{ring(.15, .78, .14, .19, 18), ring(.63, .22, .14, .19, 18), L({{.10, 0}, {.68, 1}})}, .78};
+    case '<': return {{L({{.34, .82}, {.02, .5}, {.34, .18}})}, .36};
+    case '>': return {{L({{.02, .82}, {.34, .5}, {.02, .18}})}, .36};
     case '/': return {{L({{0, -.06}, {.36, 1.06}})}, .36};
     default: return {{}, .34};
     }

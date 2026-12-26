@@ -10,29 +10,9 @@
 
 namespace vg::lev {
 namespace {
-struct Ink { int soft, tan, ink, carpet, suede, plastic, gloss, metal, wood, thread, rubber, web, bronze, white, accent, red, carbon, mirror, gap; };
 Skin moved(Skin s, V d) { for (auto& p : s.P) p = p + d; return s; }
 void turnTo(Msh& m, size_t f0, V d) { m.towards(f0, d); }
 
-// a dial with a turned bezel; b, a: angles of zero and full scale (from the right, counter-clockwise)
-void dial(Car& c, Msh& m, const Ink& k, const Chart& ch, double r, double from, double to, int big, int small, const std::function<std::string(int)>& word, double needle, const char* name, int redFrom) {
-    const int seg = c.seg(64, 16);
-    turned(m, ch, {{r + .0065, -.020}, {r + .0065, .0050}, {r + .0055, .0068}, {r + .0036, .0074}, {r + .0018, .0062}, {r, .0030}, {r - .0010, -.0040}}, seg, {k.bronze}, false); turned(m, ch, {{r - .0008, -.0040}, {r * .93, -.0052}, {r * .62, -.0060}, {0, -.0060}}, seg, {k.gloss}, false);
-    if (c.lod > 1) return;
-    turned(m, ch, {{r * .60, -.0058}, {r * .592, -.0048}, {r * .580, -.0058}}, seg, {k.bronze}, false);
-    const int N = big * small; for (int i = 0; i <= N; ++i) { const double a = mix(from, to, double(i) / N), q = i % small == 0 ? .80 : .87; const bool hot = redFrom >= 0 && i >= redFrom * small; line(m, ch, {{r * q * std::cos(a), r * q * std::sin(a)}, {r * .925 * std::cos(a), r * .925 * std::sin(a)}}, i % small == 0 ? .0011 : .0005, -.0042, hot ? k.red : k.white); }
-    if (c.lod == 0) for (int i = 0; i <= big; ++i) { const double a = mix(from, to, double(i) / big); const std::string w = word(i); if (!w.empty()) script::write(m, ch, w, r * .675 * std::cos(a), r * .675 * std::sin(a), r * (w.size() > 1 ? .105 : .135), -.0046, redFrom >= 0 && i >= redFrom ? k.red : k.white, .115, .20); }
-    if (c.lod == 0 && *name) script::write(m, ch, name, 0, -r * .36, r * .075, -.0052, k.bronze, .11, .34);
-    { const double a = mix(from, to, needle), u = std::cos(a), v = std::sin(a); const size_t f0 = m.F.size(); const int b = int(m.P.size()); for (auto& q : {std::array<double, 3>{-.16, .0016, 0}, {.86, .00045, 0}}) for (int s = -1; s <= 1; s += 2) { m.v(ch(r * q[0] * u - s * q[1] * v, r * q[0] * v + s * q[1] * u, -.0012)); } m.quad(b, b + 2, b + 3, b + 1, k.accent); m.towards(f0, ch(0, 0, 1) - ch(0, 0, 0)); }
-    turned(m, ch, {{r * .105, -.0056}, {r * .105, .0002}, {r * .085, .0014}, {0, .0018}}, c.seg(28, 8), {k.gloss, k.bronze, k.bronze}, false);
-}
-// knurled knob
-void knob(Car& c, Msh& m, const Chart& ch, double r, double h, int side, int top) {
-    const int n = c.lod == 0 ? 96 : c.lod == 1 ? 40 : 12, b = int(m.P.size()); const size_t f0 = m.F.size(); const double z[6] = {-.002, .0015, h - .0040, h - .0016, h, h}, q[6] = {1.05, 1.0, 1.0, .965, .90, .80};
-    for (int j = 0; j < 6; ++j) for (int i = 0; i < n; ++i) { const double a = 2 * PI * i / n, k = (j == 1 || j == 2) && i % 2 ? .965 : 1; m.v(ch(r * q[j] * k * std::cos(a), r * q[j] * k * std::sin(a), z[j])); }
-    for (int j = 0; j < 5; ++j) for (int i = 0; i < n; ++i) { const int i2 = (i + 1) % n; m.quad(b + j * n + i, b + j * n + i2, b + (j + 1) * n + i2, b + (j + 1) * n + i, j < 3 ? side : top); }
-    const int t = m.v(ch(0, 0, h - .0010)); for (int i = 0; i < n; ++i) m.tri(b + 5 * n + i, b + 5 * n + (i + 1) % n, t, top); m.outward(f0);
-}
 }  // namespace
 
 void cabin(Car& c) {

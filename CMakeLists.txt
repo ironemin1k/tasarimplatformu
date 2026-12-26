@@ -17,7 +17,7 @@ endif()
 # ---- vehgen: the engine-side core. Link this into your game. Its only third-party
 # code is meshoptimizer's decoders and simplifier (MIT), compiled in.
 add_library(vehgen STATIC core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp core/vk_lampfit.cpp core/vk_grille.cpp core/vk_panels.cpp core/vk_sculpt.cpp core/vk_fascia.cpp
-            core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_form.cpp core/vk_drawing.cpp core/vk_pages.cpp core/vk_extras.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_cabin.cpp core/vk_engine.cpp core/vk_trim.cpp core/vk_spoiler.cpp core/vk_taillamp.cpp core/vk_mirror.cpp core/vk_wheel.cpp core/vk_bodygen.cpp core/vk_damage.cpp core/vk_detail.cpp core/vk_net.cpp core/vk_levriero.cpp core/vk_levriero_body.cpp core/vk_levriero_wheel.cpp core/vk_levriero_trim.cpp core/vk_levriero_lamp.cpp core/vk_levriero_jewel.cpp core/vk_levriero_cabin.cpp core/vk_levriero_bay.cpp
+            core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_form.cpp core/vk_drawing.cpp core/vk_pages.cpp core/vk_extras.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_cabin.cpp core/vk_engine.cpp core/vk_trim.cpp core/vk_spoiler.cpp core/vk_taillamp.cpp core/vk_mirror.cpp core/vk_wheel.cpp core/vk_bodygen.cpp core/vk_damage.cpp core/vk_detail.cpp core/vk_net.cpp core/vk_parts.cpp core/vk_hand.cpp core/vk_hand_cut.cpp core/vk_hand_lamp.cpp core/vk_hand_place.cpp core/vk_hand_trim.cpp core/vk_hand_wheel.cpp core/vk_hand_under.cpp core/vk_hand_cabin.cpp core/vk_hand_bay.cpp core/vk_hand_finish.cpp core/vk_levriero.cpp core/vk_levriero_body.cpp core/vk_levriero_wheel.cpp core/vk_levriero_trim.cpp core/vk_levriero_lamp.cpp core/vk_levriero_jewel.cpp core/vk_levriero_cabin.cpp core/vk_levriero_bay.cpp
             third_party/meshoptimizer/vertexcodec.cpp third_party/meshoptimizer/indexcodec.cpp
             third_party/meshoptimizer/simplifier.cpp third_party/meshoptimizer/allocator.cpp)
 target_sources(vehgen PRIVATE core/vk_designs.cpp)
@@ -37,7 +37,7 @@ target_link_libraries(vgcli vehgen)
 option(VG_BUILD_KIT_TOOLS "Build kitbuild, isect_kit, normcheck, sweep and audit" ON)
 if(VG_BUILD_KIT_TOOLS)
   file(GLOB MESHOPT_SRC third_party/meshoptimizer/*.cpp)
-  add_executable(kitbuild tools/kitbuild.cpp core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp core/vk_lampfit.cpp core/vk_grille.cpp core/vk_panels.cpp core/vk_sculpt.cpp core/vk_fascia.cpp core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_form.cpp core/vk_drawing.cpp core/vk_pages.cpp core/vk_net.cpp core/vk_levriero.cpp core/vk_levriero_body.cpp core/vk_levriero_wheel.cpp core/vk_levriero_trim.cpp core/vk_levriero_lamp.cpp core/vk_levriero_jewel.cpp core/vk_levriero_cabin.cpp core/vk_levriero_bay.cpp core/vk_designs.cpp core/vk_extras.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_cabin.cpp core/vk_engine.cpp core/vk_trim.cpp core/vk_spoiler.cpp core/vk_taillamp.cpp core/vk_mirror.cpp core/vk_wheel.cpp core/vk_bodygen.cpp core/vk_detail.cpp ${MESHOPT_SRC})
+  add_executable(kitbuild tools/kitbuild.cpp core/vk_spec.cpp core/vk_kit.cpp core/vk_shape.cpp core/vk_io.cpp core/vk_lamp.cpp core/vk_lampfit.cpp core/vk_grille.cpp core/vk_panels.cpp core/vk_sculpt.cpp core/vk_fascia.cpp core/vk_cdt.cpp core/vk_bsurf.cpp core/vk_form.cpp core/vk_drawing.cpp core/vk_pages.cpp core/vk_net.cpp core/vk_parts.cpp core/vk_hand.cpp core/vk_hand_cut.cpp core/vk_hand_lamp.cpp core/vk_hand_place.cpp core/vk_hand_trim.cpp core/vk_hand_wheel.cpp core/vk_hand_under.cpp core/vk_hand_cabin.cpp core/vk_hand_bay.cpp core/vk_hand_finish.cpp core/vk_levriero.cpp core/vk_levriero_body.cpp core/vk_levriero_wheel.cpp core/vk_levriero_trim.cpp core/vk_levriero_lamp.cpp core/vk_levriero_jewel.cpp core/vk_levriero_cabin.cpp core/vk_levriero_bay.cpp core/vk_designs.cpp core/vk_extras.cpp core/vk_bodymesh.cpp core/vk_bodyaux.cpp core/vk_cabin.cpp core/vk_engine.cpp core/vk_trim.cpp core/vk_spoiler.cpp core/vk_taillamp.cpp core/vk_mirror.cpp core/vk_wheel.cpp core/vk_bodygen.cpp core/vk_detail.cpp ${MESHOPT_SRC})
   target_include_directories(kitbuild PRIVATE core)
   target_link_libraries(kitbuild Threads::Threads)
   add_executable(isect_kit tools/isect_kit.cpp)
@@ -54,6 +54,8 @@ if(VG_BUILD_KIT_TOOLS)
   target_link_libraries(poketest vehgen)
   add_executable(seattest tools/seattest.cpp)
   target_link_libraries(seattest PRIVATE vehgen)
+  add_executable(sametest tools/sametest.cpp)
+  target_link_libraries(sametest PRIVATE vehgen)
   add_executable(pagetest tools/pagetest.cpp)
   target_link_libraries(pagetest PRIVATE vehgen)
   add_executable(seamtest tools/seamtest.cpp)
@@ -157,6 +159,9 @@ if(VG_BUILD_BATCH_SHOTS)
   add_executable(net_shot tools/net_shot.cpp editor/renderer.cpp editor/gl_loader.cpp)
   target_include_directories(net_shot PRIVATE third_party/glcore third_party)
   target_link_libraries(net_shot vehgen X11 ${CMAKE_DL_LIBS})
+  add_executable(hand_shot tools/hand_shot.cpp editor/renderer.cpp editor/gl_loader.cpp)
+  target_include_directories(hand_shot PRIVATE third_party/glcore third_party)
+  target_link_libraries(hand_shot vehgen X11 ${CMAKE_DL_LIBS})
 endif()
 
 if(VG_BUILD_VULKAN_SAMPLE)

@@ -1,6 +1,7 @@
 // vk_kit.cpp - .vkit v1..v3 reader, self-adjusting automotive proportion solver,
 // conformal C1 fascia bay mapper, and vehicle assembly
 #include "vk_levriero.h"
+#include "vk_hand.h"
 #include "vk_spoiler.h"
 #include "vk_taillamp.h"
 #include "vk_mirror.h"
@@ -660,7 +661,7 @@ void clearAssembleCache() { std::lock_guard<std::mutex> g(g_cutMtx); g_cutCache.
 
 static VehicleMesh assembleCar(const Kit& kit, const Spec& s, const GenOptions& opt);
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
-    if (s.geti(P_HAND) > 0) { VehicleMesh m = buildLevriero(s, opt); if (!m.parts.empty()) { recolour(m.materials, s); return m; } }
+    if (s.geti(P_HAND) > 0) { VehicleMesh m = s.geti(P_HAND) == 1 ? buildLevriero(s, opt) : buildHand(s, opt, handPageText(s.geti(P_HAND) - 1)); if (!m.parts.empty()) { recolour(m.materials, s); return m; } }
     if (s.geti(P_PAGE) > 0 && !s.drawing && (!opt.runtimeBody || !drawn(s))) { Spec t = s; leavePage(t); return assembleCar(kit, t, opt); }      // numbers that mean the page's own parts say nothing on another body
     return assembleCar(kit, s, opt);
 }
