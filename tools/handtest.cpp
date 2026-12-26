@@ -4,6 +4,7 @@
 //   handtest valtorre.vkit [--presets DIR] [--room] [--only NAME]
 #include "../core/vehgen.h"
 #include "../core/vk_damage.h"
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -31,7 +32,8 @@ int main(int argc, char** argv) {
                 if (here && tn > here / 50 && tn > 20) { std::printf("    %s: %zu / %zu yüz normaline ters\n", p.name.c_str(), tn, here); if (lod < 2) ++bad; }
             }
             if (broken || lost) fail(L + "bozuk dizi ya da normal: " + std::to_string(broken) + " / " + std::to_string(lost)); if (turned > all / 200) fail(L + "ters yüz " + std::to_string(turned)); if (thin > all / 50) fail(L + "alansız üçgen " + std::to_string(thin));
-            for (const char* w : {"Paint_Body", "Glass_Windscreen", "Glass_Side", "Tyre_Rubber", "Brake_Disc", "Lamp_DRL", "Lamp_Low", "Lamp_Turn_Front", "Tail_Light", "Tail_Brake", "Tail_Turn", "Tail_Reverse", "Mirror_Pane"}) { bool ok = false; for (int i : used) ok = ok || m.materials[size_t(i)].name == w; if (!ok) fail(L + w + " yok"); }
+            const bool open = std::none_of(used.begin(), used.end(), [&](int i) { return m.materials[size_t(i)].name.rfind("Headliner", 0) == 0; });      // no roof: no side glass either
+            for (const char* w : {"Paint_Body", "Glass_Windscreen", "Glass_Side", "Tyre_Rubber", "Brake_Disc", "Lamp_DRL", "Lamp_Low", "Lamp_Turn_Front", "Tail_Light", "Tail_Brake", "Tail_Turn", "Tail_Reverse", "Mirror_Pane"}) { if (open && std::string(w) == "Glass_Side") continue; bool ok = false; for (int i : used) ok = ok || m.materials[size_t(i)].name == w; if (!ok) fail(L + w + " yok"); }
             { bool seat = false, pipe = false; for (int i : used) { const std::string& w = m.materials[size_t(i)].name; seat = seat || w.find("Leather") != std::string::npos || w.find("Seat") != std::string::npos; } for (auto& p : m.parts) pipe = pipe || p.name == "Exhaust"; if (!seat) fail(L + "koltuk malzemesi yok"); if (!pipe) std::printf("    egzozsuz\n"); if (!pipe) for (auto& k : m.sockets) if (k.name.rfind("SKT_Exhaust", 0) == 0) fail(L + "egzoz yok ama yeri var"); }
             for (const char* w : {"SKT_COM", "SKT_Camera_Driver", "SKT_Camera_Hood", "SKT_Light_Headlamp_L", "SKT_Light_Headlamp_R", "SKT_Light_Taillamp_L", "SKT_Light_Taillamp_R"}) { bool ok = false; for (auto& k : m.sockets) ok = ok || k.name == w; if (!ok) fail(L + w + " yok"); }
             if (lod == 1) { const auto a = bakeVMesh(m), b = bakeVMesh(assemble(*kit, s, o)); if (a != b) fail("iki yapım aynı değil"); Spec t = s; t.set(P_PAINT_R, .9f); const auto c = assemble(*kit, t, o); bool ch = false; for (size_t i = 0; i < c.materials.size(); ++i) ch = ch || (c.materials[i].role == R_PAINT && c.materials[i].base[0] != m.materials[i].base[0]); if (!ch) fail("boya değişmiyor"); }

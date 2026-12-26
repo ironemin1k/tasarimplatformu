@@ -104,7 +104,7 @@ bool footLine(Car& c) {
     for (int i = 0; i + 1 < NU; ++i) for (int j = 0; j + 1 < NV; ++j) { int e[4] = {cross1(i, j, i + 1, j), cross1(i + 1, j, i + 1, j + 1), cross1(i, j + 1, i + 1, j + 1), cross1(i, j, i, j + 1)}; std::vector<int> h; for (int k : e) if (k >= 0) h.push_back(k); if (h.size() == 2) { next[size_t(h[0])].push_back(h[1]); next[size_t(h[1])].push_back(h[0]); } }
     std::vector<char> done(P.size(), 0); std::vector<int> best; double most = 0;
     for (int pass = 0; pass < 2; ++pass) for (size_t s = 0; s < P.size(); ++s) { if (done[s] || (!pass && next[s].size() != 1)) continue; std::vector<int> l{int(s)}; done[s] = 1; double L = 0; for (;;) { int n = -1; for (int k : next[size_t(l.back())]) if (!done[size_t(k)]) { n = k; break; } if (n < 0) break; L += len(C.at(P[size_t(n)].x, P[size_t(n)].y) - C.at(P[size_t(l.back())].x, P[size_t(l.back())].y)); done[size_t(n)] = 1; l.push_back(n); } if (L > most) { most = L; best = l; } }
-    if (best.size() < 8 || most < .5) return false;
+    if (best.size() < 5 || most < .10) return false;      // short for an open car, whose upper body is only the frame of its screen
     if (C.at(P[size_t(best.front())].x, P[size_t(best.front())].y).z < C.at(P[size_t(best.back())].x, P[size_t(best.back())].y).z) std::reverse(best.begin(), best.end());
     // points that crowd together are thinned out
     for (int k : best) { const V p = C.at(P[size_t(k)].x, P[size_t(k)].y); if (!c.base.empty() && len(p - c.base.back()) < .004 && k != best.back()) continue; c.baseC.push_back(P[size_t(k)]); c.baseT.push_back(G[size_t(k)]); c.base.push_back(p); }

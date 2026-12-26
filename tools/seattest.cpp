@@ -81,6 +81,7 @@ int main(int argc, char** argv) {
                     }
                 }
             }
+            bool open = true; for (auto& p : m.parts) for (auto& sm : p.submeshes) if (sm.indexCount && m.materials[size_t(sm.material)].name.rfind("Headliner", 0) == 0) open = false;      // no roof lining: an open car, its own deck and wings are in view
             double road = 0, roadHid = 0, low = 0, hole = 0, all = 0, metal = 0, nearest = 9, cloth = 9, hAz = 0, hEl = 0; std::map<std::string, double> who, what; std::map<std::string, std::array<double, 2>> hits;
             for (int f = 0; f < 6; ++f) for (int y = 0; y < N; ++y) for (int x = 0; x < N; ++x) {
                 const double a = 2 * (x + 0.5) / N - 1, b = 2 * (y + 0.5) / N - 1, len = std::sqrt(1 + a * a + b * b), w = 1 / (len * len * len);
@@ -94,7 +95,7 @@ int main(int argc, char** argv) {
                 if (p.part >= 0 && m.parts[size_t(p.part)].name != "Interior") {
                     const std::string& mt = m.materials[size_t(p.mat)].name;      // inside of the sheet and the liners: nothing of them belongs in a cabin, however far back
                     const std::string& pn = m.parts[size_t(p.part)].name; const bool outside = pn.rfind("Mirror", 0) == 0 || pn == "Hood" || (G.face[f][size_t(y * N + x)].part >= 0 && G.face[f][size_t(y * N + x)].z < p.z);
-                    if (!outside && mt.rfind("Dash_", 0) != 0 && ((dist < 1.1 && (m.materials[size_t(p.mat)].flags & MF_PAINT)) || (dist < 3 && std::fabs(az) > 50 && (mt == "Door_Jamb_Paint" || mt == "Wheelhouse_Liner")))) { metal += w; what[m.parts[size_t(p.part)].name + "/" + mt] += w; if (w > 0 && (hits[m.parts[size_t(p.part)].name + "/" + mt])[0] == 0) hits[m.parts[size_t(p.part)].name + "/" + mt] = {az, el}; }
+                    if (!outside && mt.rfind("Dash_", 0) != 0 && ((!open && dist < 1.1 && (m.materials[size_t(p.mat)].flags & MF_PAINT)) || (dist < 3 && std::fabs(az) > 50 && (mt == "Door_Jamb_Paint" || mt == "Wheelhouse_Liner")))) { metal += w; what[m.parts[size_t(p.part)].name + "/" + mt] += w; if (w > 0 && (hits[m.parts[size_t(p.part)].name + "/" + mt])[0] == 0) hits[m.parts[size_t(p.part)].name + "/" + mt] = {az, el}; }
                 }
             }
             const double r[5] = {100 * roadHid / road, 100 * hole / low, 100 * metal / all, nearest, cloth};
