@@ -2,7 +2,7 @@
 # Vatoz. Ön çamurluklar gövdeyle tek parça iki kanattır; ortadaki burun aralarında alçakta kalır. Yan yüz kapının arkasında
 # solungaç gibi açılır, kalça onun üstünden bir kerede geriye akar. Arkada ince tek bir ışık çizgisi, altında açık petek.
 renk govde=.46/.115/.030 ikinci=.02/.02/.02 kaplama=1
-teker dingil=1.380/-1.320 r=.335/.358 en=.255/.325 jant=.260/.272 iz=.835/.815
+teker dingil=1.380/-1.320 r=.335/.358 en=.255/.325 jant=.260/.272 iz=.792/.812
 agirlik kg=1390
 
 ag tekne u0=ayna u1=ayna yogun=108 duz=8
@@ -32,9 +32,9 @@ ist k0 z 2.50 : 0 .425 | .20 .425 | .46 .418 | .80 .39
 ist k1 z 2.36 : 0 .492 | .21 .490 | .47 .488 | .80 .455
 ist k2 z 2.20 : 0 .545 | .23 .541 | .49 .546 | .80 .525
 ist k3 z 2.00 : 0 .595 | .25 .588 | .52 .606 | .82 .605
-ist k4 z 1.75 : 0 .648 | .28 .640 | .55 .674 | .84 .688
-ist k5 z 1.45 : 0 .702 | .31 .696 | .58 .736 | .84 .756
-ist k6 z 1.15 : 0 .752 | .34 .748 | .60 .774 | .84 .782
+ist k4 z 1.75 : 0 .648 | .28 .640 | .55 .682 | .84 .700
+ist k5 z 1.45 : 0 .702 | .31 .696 | .58 .751 | .84 .776
+ist k6 z 1.15 : 0 .752 | .34 .748 | .60 .782 | .84 .794
 ist k7 z .88  : 0 .796 | .37 .794 | .62 .795 | .84 .780
 ist k8 z .60  : 0 .840 | .39 .838 | .63 .815 | .84 .785
 kaput_kenar : 0 2.262 | .20 2.256 | .40 2.216 | .55 2.140 | .650 2.040 | .715 1.880 | .748 1.690 | .762 1.380 | .768 1.000 | .760 .800 | .752 .60
@@ -42,7 +42,7 @@ kaput_otur ic=.012 alt=.004 boy=.22
 
 ag kabin v1=ayna yogun=72 duz=4
 hat taban 0 | cam 0 | ray .024 | tavan 0 | orta 0
-ist c0 z 1.30  : .79 .570 | .775 .610 | .72 .635 | .42 .640 | 0 .645
+ist c0 z 1.10  : .79 .636 | .774 .678 | .725 .710 | .42 .740 | 0 .750
 ist c1 z 1.02  : .79 .670 | .772 .715 | .728 .748 | .43 .784 | 0 .797
 ist c2 z .74   : .785 .720 | .760 .792 | .692 .862 | .42 .936 | 0 .954
 ist c3 z .47   : .78 .740 | .742 .845 | .655 .972 | .40 1.044 | 0 1.060
@@ -60,8 +60,8 @@ kaynak : -.70 0 | -.95 .050 | -1.32 .085 | -1.70 .055 | -1.95 .040 | -2.30 .034
 # ---- kesimler: gövde
 kesim kaput_t bak=kaput
 kesim ayak_t bak=taban
-kesim kemer_on tur=kemer bak=kemer dingil=on r=.378
-kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.402
+kesim kemer_on tur=kemer bak=kemer dingil=on r=.402
+kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.414
 kesim tampon_on bak=uzay son=kemer_on : .715 .668 1.830 | .80 .675 1.85 | .885 .58 1.87 | .925 .48 1.80 | .94 .42 1.72 | .94 .38 1.62
 kesim tampon_arka bak=yan bas=kemer_arka : -1.62 .560 | -2.10 .565
 kesim tampon_arka2 bak=arka : .90 .564 | .72 .568

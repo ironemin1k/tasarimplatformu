@@ -132,6 +132,9 @@ static WindowSpan windowSpan(const VehicleMesh& m, const char* name, float heigh
 }
 
 static bool cabinGlass(const VehicleMesh& m, int design) {
+    bool open = true;      // no roof lining: an open car has no side glass to measure
+    for (const auto& p : m.parts) for (const auto& sm : p.submeshes) if (sm.indexCount && m.materials.at(sm.material).name.rfind("Headliner",0) == 0) open = false;
+    if (open) return true;
     const bool van = design == 9;
     const bool tall = van || design == 8 || design == 21;
     for (const auto side : {"_L","_R"}) {

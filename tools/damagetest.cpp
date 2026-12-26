@@ -126,7 +126,8 @@ int main(int argc, char** argv) {
             const double activateUs = (now() - start) * 1000 / 10000;
             if (activations != 10000 * panes.size()) why.push_back("eksik cam etkinlestirme");
             std::printf("glass load %.2f ms, reset + activate all %.3f us (CPU state only)\n",prepareMs,activateUs);
-            if (panes.size() < 4) why.push_back("cam eksik");
+            bool roof = false; for (const auto& p : m.parts) for (const auto& sm : p.submeshes) if (sm.indexCount && m.materials[sm.material].name.rfind("Headliner",0) == 0) roof = true;      // an open car has its windscreen only
+            if (panes.size() < (roof ? 4u : 1u)) why.push_back("cam eksik");
             for (auto& g : panes) for (int hit = 0; hit < 2; ++hit) {
                 ShatterOptions so; so.seed = 7 + unsigned(hit); so.hasImpact = hit == 1; for (int k = 0; k < 3; ++k) so.impact[k] = g.center[k];
                 const size_t index = size_t(&g - panes.data());

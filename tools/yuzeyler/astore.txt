@@ -2,7 +2,7 @@
 # Çakır kuşu. Kaş çizgisi farın üstünden başlar, omuzda keskin bir hat olarak gider ve arka kapıda biter; arkada ikinci bir
 # omuz, katlanmış kanat gibi onun altından doğar. Ağız açılmış iki kanattır. Birim metre; x sola, y yukarı, z öne.
 renk govde=.36/.40/.43 ikinci=.02/.02/.02 kaplama=1
-teker dingil=1.435/-1.435 r=.345/.352 en=.255/.285 jant=.258/.258 iz=.800/.795
+teker dingil=1.435/-1.435 r=.345/.352 en=.255/.285 jant=.258/.258 iz=.785/.795
 agirlik kg=1720
 
 ag tekne u0=ayna u1=ayna yogun=108 duz=8
@@ -61,8 +61,8 @@ kaynak : -1.32 0 | -1.55 .060 | -1.90 .075 | -2.25 .030 | -2.38 0
 # ---- kesimler: gövde
 kesim kaput_t bak=kaput
 kesim ayak_t bak=taban
-kesim kemer_on tur=kemer bak=kemer dingil=on r=.390
-kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.396
+kesim kemer_on tur=kemer bak=kemer dingil=on r=.402
+kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.408
 kesim tampon_on bak=uzay son=kemer_on : .70 .780 1.68 | .80 .785 1.74 | .875 .735 1.795 | .915 .640 1.775 | .935 .560 1.70 | .94 .53 1.62
 kesim tampon_arka bak=yan bas=kemer_arka : -1.70 .600 | -2.30 .615
 kesim tampon_arka2 bak=arka : .90 .613 | .5 .622 | 0 .622
@@ -283,7 +283,7 @@ icayna yer=0/1.235/.045
 
 # ================ açılınca görünenler
 kaput_ic
-bolme z=2.02/.86 x=.62/.56 y=.40 ust=.80/.64 gergi=Carbon_Fibre
+bolme z=2.02/.86 x=.62/.56 y=.40 ust=.80/.64
 motor tip=ortu yer=0/.775/1.28 olcu=.60/.22/.62 kapak=Paint_Second mal=Bronze_Satin yazi=ASTORE
 depolar yer=.43/.76/1.12
 sandik z=-1.92/-2.36 x=.50 y=.42 ust=.93

@@ -30,7 +30,8 @@ struct Way { std::vector<std::vector<double>> p; std::vector<double> t; bool str
     std::vector<double> at(double x) const { const int n = int(p.size()); if (n == 1) return p[0]; int i = 0; while (i + 2 < n && t[size_t(i + 1)] < x) ++i; const double h = t[size_t(i + 1)] - t[size_t(i)], w = clamp01((x - t[size_t(i)]) / h); std::vector<double> o; for (size_t k = 0; k < p[0].size(); ++k) { auto v = [&](int j) { return p[size_t(j)].size() > k ? p[size_t(j)][k] : 0; }; auto m = [&](int j) { if (straight) return 0.0; if (j == 0) return (v(1) - v(0)) / (t[1] - t[0]); if (j == n - 1) return (v(n - 1) - v(n - 2)) / (t[size_t(n - 1)] - t[size_t(n - 2)]); return (v(j + 1) - v(j - 1)) / (t[size_t(j + 1)] - t[size_t(j - 1)]); }; if (straight) o.push_back(mix(v(i), v(i + 1), w)); else { const double w2 = w * w, w3 = w2 * w; o.push_back(v(i) * (2 * w3 - 3 * w2 + 1) + m(i) * h * (w3 - 2 * w2 + w) + v(i + 1) * (3 * w2 - 2 * w3) + m(i + 1) * h * (w3 - w2)); } } return o; } };
 double listAt(const std::vector<double>& l, double t, double def) { if (l.empty()) return def; if (l.size() == 1) return l[0]; const double x = clamp01(t) * double(l.size() - 1); const size_t i = std::min(l.size() - 2, size_t(x)); return mix(l[i], l[i + 1], ramp(0, 1, x - double(i))); }
 void faceOut(Msh& m, size_t f0, const Bed& b) { double o = 0; for (size_t f = f0; f < m.F.size(); ++f) { const V p = m.P[size_t(m.F[f][0])]; V N; b.at(.5, .5, 0, &N); const V g = cross(m.P[size_t(m.F[f][1])] - p, m.P[size_t(m.F[f][2])] - p); o += dot(g, N); } if (o < 0) m.flip(f0); }
-void add(Car& c, const Lamp& l, const std::string& name, const Msh& m, double crease) { go(c, l.two, l.kind == PK_TRUNK ? "Trunk_" + name : name, m, crease, l.kind, l.rg); }
+// a lamp that runs through the middle is one part, but what stands only at its sides stays left and right: indicators and beams are switched by side
+void add(Car& c, const Lamp& l, const std::string& name, const Msh& m, double crease) { double in = 9; for (auto& p : m.P) in = std::min(in, std::fabs(p.x)); go(c, l.two || in > .02, l.kind == PK_TRUNK ? "Trunk_" + name : name, m, crease, l.kind, l.rg); }
 const char* litName(const std::string& mat) { return mat.c_str(); }
 Chart ahead(V o, V ax) { ax = unit(ax); const V up = unit(V{0, 1, 0} - ax * ax.y), sd = cross(up, ax); return [=](double a, double b, double z) { return o + sd * a + up * b + ax * z; }; }
 }  // namespace
@@ -113,5 +114,8 @@ void lamps(Car& c) {
             add(c, l, litName(mn), m, 40);
         }
     }
+    // the beam leaves from the middle of the low beam's own sources
+    for (auto& p : c.out.parts) for (int sd = 0; sd < 2; ++sd) { if (p.name != (sd ? "Lamp_Low_R" : "Lamp_Low_L") || p.verts.empty()) continue; double o[3] = {0, 0, 0}; for (auto& v : p.verts) for (int k = 0; k < 3; ++k) o[k] += v.pos[k] / double(p.verts.size());
+        for (auto& k : c.out.sockets) if (k.name == (sd ? "SKT_Light_Headlamp_R" : "SKT_Light_Headlamp_L")) for (int q = 0; q < 3; ++q) k.pos[q] = float(o[q]); }
 }
 }  // namespace vg::hand

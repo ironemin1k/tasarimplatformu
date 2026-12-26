@@ -57,8 +57,8 @@ ist c13 p     : .770 .800 -1.144 | .756 .820 -1.146 | .700 .830 -1.151 | .52 .83
 # ---- kesimler: gövde
 kesim kaput_t bak=kaput
 kesim ayak_t bak=taban
-kesim kemer_on tur=kemer bak=kemer dingil=on r=.482 kare=2.7
-kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.482 kare=2.7
+kesim kemer_on tur=kemer bak=kemer dingil=on r=.475 kare=2.7
+kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.475 kare=2.7
 kesim tampon_on bak=on : 0 .628 | .99 .628
 kesim tampon_yan bak=yan son=kemer_on : 2.60 .628 | 2.10 .628
 kesim yuz_on bak=yan son=tampon_yan : 2.330 1.40 | 2.330 .60
@@ -138,8 +138,8 @@ serit stop mal=Tail_Reverse en=.013/.008 yuk=.014 : .22 .09 .008 | .60 .09 .008 
 # ---- ağızlar, üstüne konanlar
 izgara Grille bak=on desen=dikey adim=.040 kesit=.007/.034 mal=Plastic_Black_Satin uc=Bronze_Satin ice=.008 derin=.09 cerceve=.012 cmal=Trim_Dark : .05 .85
 izgara Grille bak=on desen=petek adim=.030 kesit=.004/.012 ice=.012 derin=.07 mal=Plastic_Black_Satin : .05 .54
-cita Fender cizgi=kemer_on pay=.026 en=.052 yuk=.012 tip=kutu mal=Cladding
-cita Quarter cizgi=kemer_arka pay=.026 en=.052 yuk=.012 tip=kutu mal=Cladding
+cita Fender cizgi=kemer_on pay=-.027 en=.054 yuk=.012 tip=kutu mal=Cladding
+cita Quarter cizgi=kemer_arka pay=-.027 en=.054 yuk=.012 tip=kutu mal=Cladding
 blok Skid olcu=1.10/.070/.030 kose=.014 mal=Trim_Satin yon=0/-.35/1 ust=0/1/.35 : 0 .462 2.640
 boru Sill kesit=.090/.036 kose=.014 mal=Cladding iki : .930 .395 1.14 | .985 .380 1.02 | .985 .380 -.98 | .930 .395 -1.10
 yazi ALCE bak=arka boy=.120 aralik=1.05 kalin=.005 ince=.13 parca=Badge_Lid mal=Paint_Body : 0 .945
@@ -287,7 +287,7 @@ icayna yer=0/1.690/.480
 
 # ================ açılınca görünenler
 kaput_ic
-bolme z=2.46/1.14 x=.70/.68 y=.62 ust=1.06/1.02
+bolme z=2.46/1.14 x=.70/.68 y=.62 ust=1.06/1.02 yan=Door_Jamb_Paint
 motor tip=v8 yer=0/1.030/1.78 olcu=.62/.24/.70 kapak=Paint_Body mal=Alu_Satin yazi=ALCE
 depolar yer=.50/1.02/1.46
 kapak_ic Trunk_Lid mal=Cladding pay=.018

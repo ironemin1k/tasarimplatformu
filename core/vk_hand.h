@@ -57,6 +57,8 @@ struct Car : Shop {
     int row1(const std::string& netName, const std::string& feature) const;
     int m(const Item& it, const char* key, const char* def);      // material named by an item
 };
+// how far out the belly may reach beside a wheel: a front wheel turned by 30 degrees needs room at its inner corners
+inline double beside(const Car& c, int ax) { const double w = .5 * c.tyreW[ax]; return ax ? c.track[1] - w - .04 : std::min(c.track[0] - w - .16, c.track[0] - .5 * c.tyreR[0] - .866 * w - .016); }
 // one part or a left and a right one
 // the faces from f0 on get a back of their own
 inline void backed(Msh& m, size_t f0, int mat = -1) { const size_t n = m.F.size(); for (size_t i = f0; i < n; ++i) { const auto f = m.F[i]; m.F.push_back({f[0], f[2], f[1]}); m.M.push_back(mat < 0 ? m.M[i] : mat); } }

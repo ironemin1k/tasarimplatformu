@@ -2,7 +2,7 @@
 # Oklu kirpi. Bütün yüzler dik ince oklardan kurulur: boydan boya far bandı, ızgara, stoplar, içeride göğüs. Gövde kısa,
 # geniş ve gergindir; tavan siyah bir kapak gibi durur, arka köşe kalındır.
 renk govde=.60/.335/.012 ikinci=.02/.02/.02 kaplama=1
-teker dingil=1.355/-1.310 r=.325/.325 en=.235/.235 jant=.245/.245 iz=.785/.785
+teker dingil=1.355/-1.310 r=.325/.325 en=.235/.235 jant=.245/.245 iz=.776/.776
 agirlik kg=1310
 
 ag tekne u0=ayna u1=ayna yogun=108 duz=8
@@ -62,8 +62,8 @@ kaynak : -1.44 0 | -1.60 .030 | -1.80 .028 | -1.90 0
 # ---- kesimler: gövde
 kesim kaput_t bak=kaput
 kesim ayak_t bak=taban
-kesim kemer_on tur=kemer bak=kemer dingil=on r=.353
-kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.355
+kesim kemer_on tur=kemer bak=kemer dingil=on r=.382
+kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.382
 kesim tampon_on bak=uzay son=kemer_on : .702 .800 1.60 | .80 .800 1.62 | .885 .72 1.65 | .905 .60 1.66 | .912 .52 1.64 | .912 .48 1.58
 kesim tampon_arka bak=yan bas=kemer_arka : -1.48 .600 | -1.92 .605
 kesim tampon_arka2 bak=arka : .90 .606 | .5 .610 | 0 .610

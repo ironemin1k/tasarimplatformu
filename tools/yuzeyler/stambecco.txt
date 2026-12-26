@@ -59,8 +59,8 @@ kaynak : -1.70 0 | -1.78 .018 | -1.90 .016 | -1.94 0
 # ---- kesimler: gövde
 kesim kaput_t bak=kaput
 kesim ayak_t bak=taban
-kesim kemer_on tur=kemer bak=kemer dingil=on r=.475 kare=3.4
-kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.475 kare=3.4
+kesim kemer_on tur=kemer bak=kemer dingil=on r=.471 kare=3.4
+kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.471 kare=3.4
 kesim tampon_on bak=on : 0 .742 | .86 .742
 kesim tampon_yan bak=yan son=kemer_on : 1.98 .742 | 1.74 .742
 kesim yuz_on bak=yan son=tampon_yan : 1.800 1.35 | 1.800 .70
@@ -153,8 +153,8 @@ yazi STAMBECCO yer=0 bak=on net=tekne boy=.036 aralik=.9 kalin=.004 mal=Paint_Se
 blok Bumper_Beam olcu=1.52/.130/.110 kose=.022 mal=Cladding yon=0/0/1 ust=0/1/0 : 0 .662 2.034
 malzeme Kanca gibi=Cladding taban=.42/.045/.020
 boru Tow_Hook r=.012 mal=Kanca iki yay=.02 : .515 .690 2.130 | .515 .690 2.190 | .515 .636 2.190 | .515 .636 2.130
-cita Fender cizgi=kemer_on pay=.036 en=.080 yuk=.020 tip=kutu mal=Cladding
-cita Quarter cizgi=kemer_arka pay=.036 en=.080 yuk=.020 tip=kutu mal=Cladding
+cita Fender cizgi=kemer_on pay=-.040 en=.080 yuk=.020 tip=kutu mal=Cladding
+cita Quarter cizgi=kemer_arka pay=-.040 en=.080 yuk=.020 tip=kutu mal=Cladding
 boru Sill kesit=.050/.050 kose=.014 mal=Cladding iki : .905 .445 .82 | .925 .435 .74 | .925 .435 -.66 | .905 .445 -.75
 taban y=.400
 egzoz r=.030 aci=-20 : .62 .455 -1.93
@@ -282,7 +282,7 @@ icayna yer=0/1.690/.395
 
 # ================ açılınca görünenler
 kaput_ic
-bolme z=1.90/.86 x=.66/.64 y=.62 ust=1.06/1.00
+bolme z=1.90/.86 x=.66/.64 y=.62 ust=1.06/1.00 yan=Door_Jamb_Paint
 motor tip=duz yer=0/1.010/1.30 olcu=.56/.24/.66 kapak=Paint_Second mal=Alu_Satin yazi=STAMBECCO
 depolar yer=.46/1.00/1.05
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.016
