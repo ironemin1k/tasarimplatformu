@@ -48,7 +48,7 @@ void budget(Car& c, size_t most) {
 }
 void finish(Car& c) {
     clearArches(c); closeBacks(c); const int dark = c.mat("Panel_Frame");
-    if (c.lod < 2) { doubled(c, "Wheelhouse", "Wheelhouse_Liner", -1, 0); doubled(c, "Body", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Door", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Underbody", "", -1, 0);
+    if (c.lod < 2) { doubled(c, "Wheelhouse", "Wheelhouse_Liner", -1, 0); doubled(c, "Body", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Door", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Trunk", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Underbody", "", -1, 0);
         // an engine behind the seats, under glass: the eye looks at the inside of the tail
         if (const Item* t = c.first("bolme")) if (.5 * (t->num("z", 2.0) + t->num("z", .8, 1)) < 0) { doubled(c, "Body", "Paint_Body", dark, .0004); doubled(c, "Quarter", "Paint_Body", dark, .0004); doubled(c, "Bumper_Cover_R", "Paint_Body", dark, .0004); } }
     static const size_t most[4] = {1500000, 610000, 245000, 128000}; budget(c, most[c.lod]);
