@@ -1,5 +1,5 @@
-#! Libellula | Üstü açık iki kişilik roadster | 8
-# Yusufçuk. Bileşik gözler gibi iri, petekli farlar; kabinin ardında iki sırt kabarıklığı ve aralarında incecik gövde: kuyruğa
+#! Damigella | Üstü açık iki kişilik roadster | 8
+# Kızböceği, yusufçuğun ince kardeşi. Bileşik gözler gibi iri, petekli farlar; kabinin ardında iki sırt kabarıklığı ve aralarında incecik gövde: kuyruğa
 # kadar uzanan boğumlu bir çubuk. Rengi yeşille mavi arasında gezinir. Tavanı yoktur, ön camı alçak bir çerçevedir.
 renk govde=.045/.300/.275 ikinci=.42/.40/.36 kaplama=.8
 teker dingil=1.260/-1.190 r=.318/.325 en=.215/.240 jant=.222/.229 iz=.770/.782
@@ -114,8 +114,8 @@ egzoz r=.036 aci=0 : .52 .275 -1.985
 ayna tip=damla yer=.935/.905/.340 olcu=.190/.112/.092 ayak=.790/.345 mal=Paint_Body sinyal kavis=.02
 kapikolu Door_F tip=gomme : -.390 .640
 silecek x=.46/.02 x2=.00/-.42 pay=.030 kavis=.018
-plaka arka yukari=.465 yazi=LIBELLULA lamba
-yazi LIBELLULA bak=arka boy=.020 aralik=1.2 parca=Badge_R mal=Bronze_Satin : 0 .610
+plaka arka yukari=.465 yazi=DAMIGELLA lamba
+yazi DAMIGELLA bak=arka boy=.020 aralik=1.2 parca=Badge_R mal=Bronze_Satin : 0 .610
 isaret bak=on en=.002/.007/.002 ayna mal=Bronze_Satin : .004 .478 | .034 .492 | .072 .486
 isaret bak=on en=.002/.006/.002 ayna mal=Bronze_Satin : .004 .472 | .030 .474 | .056 .466
 boru Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -.975 | 0 .792 -1.12 | 0 .790 -1.245
@@ -159,7 +159,7 @@ kadran r=.052 olcek=0/240 bol=8/2 ad=KM ibre=.05 cerceve=Bronze_Satin yon=0/.22/
 kadran r=.027 olcek=0/4 bol=4/2 ad=F ibre=.6 cerceve=Bronze_Satin agx=gogus : .075 3.5 .003 | 0 3.5 .003 | -.075 3.5 .003
 hava tip=yuvarlak r=.031 cerceve=Bronze_Satin agx=gogus iki : .600 3.5 .003
 hava tip=yuvarlak r=.031 cerceve=Bronze_Satin agx=gogus : .160 3.5 .003 | -.160 3.5 .003
-yazi LIBELLULA agx=gogus boy=.011 aralik=1.1 kalin=.0024 mal=Bronze_Satin : -.385 3.5 .001
+yazi DAMIGELLA agx=gogus boy=.011 aralik=1.1 kalin=.0024 mal=Bronze_Satin : -.385 3.5 .001
 dugme r=.016 h=.018 mal=Bronze_Satin halka=Dash_Metal agx=gogus : .072 5.45 | 0 5.45 | -.072 5.45
 mandal n=4 ara=.022 agx=gogus : 0 5.80
 # tünel
@@ -219,7 +219,7 @@ icayna yer=0/1.105/.250
 # ================ açılınca görünenler
 kaput_ic
 bolme z=1.50/.72 x=.50/.54 y=.36 ust=.585/.66
-motor tip=duz yer=0/.645/1.10 olcu=.50/.22/.56 kapak=Bronze_Satin mal=Alu_Satin yazi=LIBELLULA
+motor tip=duz yer=0/.645/1.10 olcu=.50/.22/.56 kapak=Bronze_Satin mal=Alu_Satin yazi=DAMIGELLA
 depolar yer=.34/.64/.79
 sandik z=-1.31/-1.80 x=.46 y=.40 ust=.74
 kapak_ic Trunk_Lid mal=Carpet pay=.014

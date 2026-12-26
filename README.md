@@ -1,12 +1,18 @@
 # Valtorre Araç Stüdyosu
 
-## Amiral gemisi: Levriero
+## Elle çizilen arabalar
 
 ![Levriero, uzun kaputlu V12 GT](docs/qa/levriero/on.jpg)
 
-Yüzey yüzey elle çizilmiş tek araç: gövdesi, camları, lambaları, jantları, kabini ve V12 motoru yalnız ona ait. Tarifi 129 bayt (`presets/levriero.vveh`), stüdyo onunla açılır. [Bütün görüntüler, tasarımın fikri, ölçümler, oyunun çizicisinden istenenler ve zayıf kalan yerler](docs/qa/levriero/README.md).
+| | | |
+|---|---|---|
+| ![Albanella, spor sedan](docs/qa/elle/albanella/on.jpg) | ![Razza, ortadan motorlu süper spor](docs/qa/elle/razza/on.jpg) | ![Istrice, hızlı küçük araba](docs/qa/elle/istrice/on.jpg) |
+| ![Muflone, aile SUV'u](docs/qa/elle/muflone/on.jpg) | ![Stambecco, köşeli arazi aracı](docs/qa/elle/stambecco/on.jpg) | ![Renna, kamyonet](docs/qa/elle/renna/on.jpg) |
+| ![Damigella, roadster](docs/qa/elle/damigella/on.jpg) | | |
 
-Oyunda kurmak için: `Spec s; vg::handSpec(1, s); auto araba = vg::assemble(kit, s, secenek);`. Yeni çekirdek gerekir; eski çekirdek bu tarifi sıradan bir gövde olarak açar. Çizimi `tools/yuzeyler/levriero.txt`; değiştirdikten sonra `python3 tools/cizim_gom.py` çalıştırılır.
+Her biri yüzey yüzey çizildi: gövdesi, camları, lambaları, jantları, kabini ve motor bölmesi yalnız ona ait. Tarifleri 126-130 bayt (`presets/ADI.vveh`); stüdyo amiral gemisi Levriero ile açılır, ötekiler **Gövde** sekmesinin başında kart olarak durur. [Bütün arabalar, kabinleri, sınamalar ve zayıf kalan yerler](docs/qa/elle/README.md) · [Levriero'nun raporu](docs/qa/levriero/README.md).
+
+Oyunda kurmak için: `Spec s; vg::handSpec(no, s); auto araba = vg::assemble(kit, s, secenek);`. `no` 1'den `handCount() - 1`'e kadar gider, `handNames()` adları, `handKind(no)` tipi verir. Yeni çekirdek gerekir; eski çekirdek bu tarifleri sıradan bir gövde olarak açar. Çizimler `tools/yuzeyler/ADI.txt`; değiştirdikten sonra `python3 tools/cizim_gom.py` çalıştırılır.
 
 ## Diğer 26 tasarım
 

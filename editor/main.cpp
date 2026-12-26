@@ -584,9 +584,9 @@ static bool handNote() {
 
 static void tabStart() {
     if (gRuntimeBody) {
-        sectionTitle("Amiral gemisi", "Yüzey yüzey elle çizilmiş tek araç: gövdesi, lambaları, jantları, kabini ve motoru yalnız ona ait.");
+        sectionTitle("Elle çizilen arabalar", "Her biri yüzey yüzey çizildi: gövdesi, lambaları, jantları, kabini ve motoru yalnız ona ait.");
         imageCards("hand", handCount() - 1, A.handThumbs, A.spec.geti(P_HAND) - 1, 9.f / 16.f,
-                   [](int i) { return std::string(handNames()[i + 1]); }, [](int) { return std::string("Uzun kaputlu GT, V12"); },
+                   [](int i) { return std::string(handNames()[i + 1]); }, [](int i) { return std::string(handKind(i + 1)); },
                    [](int i) { Spec s; if (handSpec(i + 1, s)) { A.design = -1; chooseDesign(std::move(s)); } });
         sectionTitle("Yeni tasarım", "Bir sınıf seçerek örneği aç veya aynı sınıfta farklı bir araç üret.");
         ImGui::SetNextItemWidth(-1);
@@ -1212,7 +1212,8 @@ static void loadThumbnails(uint32_t kitKey) {
     constexpr int width = 400, bodyH = 225, wheelH = 248;
     const int bodies = gRuntimeBody ? designCount() : kitBodyCount(*A.kit), wheels = kitWheelCount(*A.kit);
     if (gRuntimeBody) for (int i = 0; i < bodies; ++i) { const uint64_t m = drawnMark(designSpec(*A.kit, i)); kitKey = (kitKey ^ uint32_t(m ^ (m >> 32))) * 16777619u; }      // a design drawn anew gets a new picture
-    const std::string file = A.outDir + (gRuntimeBody ? "/thumb-gen-v3-" : "/thumb-kit-v1-") +
+    if (gRuntimeBody) for (int h = 1; h < handCount(); ++h) { Spec s; handSpec(h, s); const uint64_t m = drawnMark(s) + uint64_t(h); kitKey = (kitKey ^ uint32_t(m ^ (m >> 32))) * 16777619u; }
+    const std::string file = A.outDir + (gRuntimeBody ? "/thumb-gen-v4-" : "/thumb-kit-v1-") +
                              std::to_string(kitKey) + ".rgba";
     std::vector<uint8_t> data;
     const int hands = gRuntimeBody ? handCount() - 1 : 0;
@@ -1236,7 +1237,8 @@ static void loadThumbnails(uint32_t kitKey) {
     uint8_t* ptr = data.data();
     Camera tc; tc.yaw = 0.80f; tc.pitch = 0.10f; tc.dist = 8.4f; tc.fov = 30.f; tc.target[1] = 0.62f;
     GenOptions o; o.lod = 2; o.runtimeBody = gRuntimeBody;
-    for (int h = 0; h < hands; ++h) { Spec s; handSpec(h + 1, s); auto m = assemble(*A.kit, s, o); A.handThumbs.push_back(A.R.renderThumbnail(m, width, bodyH, tc, 0, ptr)); ptr += size_t(width) * bodyH * 4; }
+    Camera hc = tc; hc.fov = 22.f;
+    for (int h = 0; h < hands; ++h) { Spec s; handSpec(h + 1, s); auto m = assemble(*A.kit, s, o); A.handThumbs.push_back(A.R.renderThumbnail(m, width, bodyH, hc, 0, ptr)); ptr += size_t(width) * bodyH * 4; }
     const int lanes = std::max(1, std::min(8, int(std::thread::hardware_concurrency()) - 1));
     for (int i = 0; i < bodies; i += lanes) {      // built side by side, drawn one after the other
         std::vector<VehicleMesh> m(size_t(std::min(lanes, bodies - i))); std::vector<std::thread> th;

@@ -1,5 +1,5 @@
-#! Astore | Spor sedan, 4 kapı | 2
-# Çakır kuşu. Kaş çizgisi farın üstünden başlar, omuzda keskin bir hat olarak gider ve arka kapıda biter; arkada ikinci bir
+#! Albanella | Spor sedan, 4 kapı | 2
+# Delice, süzülerek avlanan ince kanatlı yırtıcı. Kaş çizgisi farın üstünden başlar, omuzda keskin bir hat olarak gider ve arka kapıda biter; arkada ikinci bir
 # omuz, katlanmış kanat gibi onun altından doğar. Ağız açılmış iki kanattır. Birim metre; x sola, y yukarı, z öne.
 renk govde=.36/.40/.43 ikinci=.02/.02/.02 kaplama=1
 teker dingil=1.435/-1.435 r=.345/.352 en=.255/.285 jant=.258/.258 iz=.785/.795
@@ -150,9 +150,9 @@ ayna tip=damla yer=.900/.995/.36 olcu=.205/.108/.088 ayak=.845/.385 sinyal kavis
 kapikolu Door_F tip=gomme : -.33 .800
 kapikolu Door_R tip=gomme : -1.13 .815
 silecek x=.56/.03 x2=.01/-.50
-plaka arka yukari=.715 yazi=ASTORE lamba kapak
+plaka arka yukari=.715 yazi=ALBANELLA lamba kapak
 isaret bak=on en=.002/.007/.002 ayna : .002 .600 | .030 .618 | .066 .612
-yazi ASTORE bak=arka boy=.024 aralik=1.2 parca=Badge_Lid : 0 .930
+yazi ALBANELLA bak=arka boy=.024 aralik=1.2 parca=Badge_Lid : 0 .930
 
 # ---- tekerlek
 jant icbukey=.050/.075 egri=1.6
@@ -191,7 +191,7 @@ hava tip=yarik olcu=.130/.020 cerceve=Dash_Metal agx=gogus iki : .245 3.52 .003
 ekran olcu=.230/.042 kose=.006 kalin=.006 sayfa=iklim ag=gogus : 0 4.68 .004
 dugme r=.017 h=.020 mal=Dash_Metal halka=Dash_Chrome agx=gogus : .150 4.68 | -.150 4.68
 tuslar n=5 olcu=.024/.011 taban=Dash_Plastic ag=gogus : 0 5.12 .002
-yazi ASTORE agx=gogus boy=.012 aralik=1.1 kalin=.0022 mal=Dash_Chrome : -.43 3.5
+yazi ALBANELLA agx=gogus boy=.011 aralik=1.05 kalin=.0022 mal=Dash_Chrome : -.405 3.5
 cita Interior agx=gogus mal=Panel_Gap en=.0022 yuk=.0016 duz : .235 4.35 | .235 5.35 | .515 5.35 | .515 4.35 | .235 4.35
 # orta konsol
 ag omurga v0=ayna yogun=40 duz=3
@@ -284,7 +284,7 @@ icayna yer=0/1.235/.045
 # ================ açılınca görünenler
 kaput_ic
 bolme z=2.02/.86 x=.62/.56 y=.40 ust=.80/.64
-motor tip=ortu yer=0/.775/1.28 olcu=.60/.22/.62 kapak=Paint_Second mal=Bronze_Satin yazi=ASTORE
+motor tip=ortu yer=0/.775/1.28 olcu=.60/.22/.62 kapak=Paint_Second mal=Bronze_Satin yazi=ALBANELLA
 depolar yer=.43/.76/1.12
 sandik z=-1.92/-2.36 x=.50 y=.42 ust=.93
 kapak_ic Trunk_Lid mal=Carpet pay=.014

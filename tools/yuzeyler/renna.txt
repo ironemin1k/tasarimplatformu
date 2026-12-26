@@ -1,5 +1,5 @@
-#! Alce | Çift kabinli kamyonet, V8 | 7
-# Mus. Önden bakınca boynuzları görünür: ince ışık çubuğu ortadan geçer, iki yanda aşağı üç çatal sarkar. Gövde geniş omuzlu
+#! Renna | Çift kabinli kamyonet, V8 | 7
+# Ren geyiği: yük çeken hayvan. Önden bakınca boynuzları görünür: ince ışık çubuğu ortadan geçer, iki yanda aşağı üç çatal sarkar. Gövde geniş omuzlu
 # ve sakindir; kasası gerçekten açıktır. Kabini bir dağ evi gibidir: boydan boya ceviz kiriş, koyu yeşil deri, krem dikiş.
 renk govde=.42/.215/.115 ikinci=.40/.38/.35 kaplama=.7
 teker dingil=1.800/-1.700 r=.412/.412 en=.285/.285 jant=.262/.262 iz=.842/.842
@@ -142,7 +142,7 @@ cita Fender cizgi=kemer_on pay=-.027 en=.054 yuk=.012 tip=kutu mal=Cladding
 cita Quarter cizgi=kemer_arka pay=-.027 en=.054 yuk=.012 tip=kutu mal=Cladding
 blok Skid olcu=1.10/.070/.030 kose=.014 mal=Trim_Satin yon=0/-.35/1 ust=0/1/.35 : 0 .462 2.640
 boru Sill kesit=.090/.036 kose=.014 mal=Cladding iki : .930 .395 1.14 | .985 .380 1.02 | .985 .380 -.98 | .930 .395 -1.10
-yazi ALCE bak=arka boy=.120 aralik=1.05 kalin=.005 ince=.13 parca=Badge_Lid mal=Paint_Body : 0 .945
+yazi RENNA bak=arka boy=.120 aralik=1.05 kalin=.005 ince=.13 parca=Badge_Lid mal=Paint_Body : 0 .945
 yazi V8 bak=yan boy=.030 aralik=.4 parca=Badge_S mal=Bronze_Satin iki : 1.20 1.085
 taban y=.380
 egzoz oval=.150/.070 : .60 .560 -2.770
@@ -150,7 +150,7 @@ ayna tip=kutu yer=1.060/1.330/.800 olcu=.205/.225/.105 mal=Paint_Body alt=Plasti
 kapikolu Door_F tip=cubuk mal=Trim_Dark : .200 1.030
 kapikolu Door_R tip=cubuk mal=Trim_Dark : -.770 1.040
 silecek x=.64/.05 x2=.02/-.56 pay=.026 kavis=.012
-plaka arka yukari=.610 yazi=ALCE lamba
+plaka arka yukari=.610 yazi=RENNA lamba
 yatak z=-1.203/-2.640 x=.782 y=.800 ust=1.206
 boru Bed_Rail kesit=.110/.014 kose=.006 mal=Cladding iki : .842 1.247 -1.21 | .842 1.252 -1.70 | .842 1.257 -2.30 | .830 1.256 -2.61
 
@@ -195,7 +195,7 @@ hava tip=yarik olcu=.100/.024 cerceve=Bronze_Satin agx=gogus iki : .245 3.5 .003
 ekran olcu=.240/.040 kose=.006 kalin=.006 sayfa=iklim ag=gogus : 0 5.40 .004
 dugme r=.020 h=.024 mal=Bronze_Satin halka=Dash_Metal agx=gogus : .165 5.40 | -.165 5.40
 tuslar n=6 olcu=.026/.013 taban=Dash_Plastic ag=gogus : 0 5.78 .002
-yazi ALCE agx=gogus boy=.016 aralik=1.2 kalin=.0030 mal=Bronze_Satin : -.45 3.5 .0015
+yazi RENNA agx=gogus boy=.016 aralik=1.2 kalin=.0030 mal=Bronze_Satin : -.45 3.5 .0015
 tut mal=Leather_Krem kesit=.018/.026 cikma=.044 agx=gogus : -.34 5.4 | -.60 5.4
 cita Interior agx=gogus mal=Panel_Gap en=.0022 yuk=.0016 duz : -.24 5.15 | -.24 5.92 | -.69 5.92 | -.69 5.15 | -.24 5.15
 # orta konsol: kütük gibi geniş
@@ -288,6 +288,6 @@ icayna yer=0/1.690/.480
 # ================ açılınca görünenler
 kaput_ic
 bolme z=2.46/1.14 x=.70/.68 y=.62 ust=1.06/1.02 yan=Door_Jamb_Paint
-motor tip=v8 yer=0/1.030/1.78 olcu=.62/.24/.70 kapak=Paint_Body mal=Alu_Satin yazi=ALCE
+motor tip=v8 yer=0/1.030/1.78 olcu=.62/.24/.70 kapak=Paint_Body mal=Alu_Satin yazi=RENNA
 depolar yer=.50/1.02/1.46
 kapak_ic Trunk_Lid mal=Cladding pay=.018

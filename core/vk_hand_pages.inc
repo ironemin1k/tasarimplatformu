@@ -1,5 +1,5 @@
 // written by tools/cizim_gom.py from tools/yuzeyler/*.txt - change the pages there
-{"Astore", "Spor sedan, 4 kapı", R"~(renk govde=.36/.40/.43 ikinci=.02/.02/.02 kaplama=1
+{"Albanella", "Spor sedan, 4 kapı", R"~(renk govde=.36/.40/.43 ikinci=.02/.02/.02 kaplama=1
 teker dingil=1.435/-1.435 r=.345/.352 en=.255/.285 jant=.258/.258 iz=.785/.795
 agirlik kg=1720
 ag tekne u0=ayna u1=ayna yogun=108 duz=8
@@ -131,9 +131,9 @@ ayna tip=damla yer=.900/.995/.36 olcu=.205/.108/.088 ayak=.845/.385 sinyal kavis
 kapikolu Door_F tip=gomme : -.33 .800
 kapikolu Door_R tip=gomme : -1.13 .815
 silecek x=.56/.03 x2=.01/-.50
-plaka arka yukari=.715 yazi=ASTORE lamba kapak
+plaka arka yukari=.715 yazi=ALBANELLA lamba kapak
 isaret bak=on en=.002/.007/.002 ayna : .002 .600 | .030 .618 | .066 .612
-yazi ASTORE bak=arka boy=.024 aralik=1.2 parca=Badge_Lid : 0 .930
+yazi ALBANELLA bak=arka boy=.024 aralik=1.2 parca=Badge_Lid : 0 .930
 jant icbukey=.050/.075 egri=1.6
 kol 5 ayna : 0 2.5 .0085 0 .036 .002 14 | .30 5.5 .0078 0 .030 .0022 10 | .62 11 .0070 0 .026 .0020 5 | .88 16 .0085 0 .023 .001 2 | 1 18.5 .016 0 .022 0 0
 bijon n=5 cap=.056
@@ -152,9 +152,9 @@ ist g4 x .70 : .912 .75 | .934 .31 | .928 .175 | .900 .165 | .851 .156 | .776 .1
 ist g5 x .775 : .904 .73 | .920 .26 | .916 .140 | .889 .130 | .842 .122 | .770 .130 | .680 .165 | .59 .26
 otur gogus cizgi=silecek alt=.016 ic=.012
 bant gogus yer=cam/yuz mal=Leather_Koyu yumusak=.0006
-bant gogus yer=yuz/bant mal=Dash_Trim_Walnut_Mese
-bant)~"
-R"~( gogus yer=bant/diz mal=Leather_Tas yumusak=.0008
+bant gogus yer=yuz/bant mal=Dash_Trim_Walnut_Mes)~"
+R"~(e
+bant gogus yer=bant/diz mal=Leather_Tas yumusak=.0008
 bant gogus yer=diz/dip mal=Dash_Plastic
 cita Interior ag=gogus hat=yuz mal=Dash_Metal en=.0035 yuk=.0022
 cita Interior ag=gogus hat=bant mal=Dash_Metal en=.0050 yuk=.0028
@@ -168,7 +168,7 @@ hava tip=yarik olcu=.130/.020 cerceve=Dash_Metal agx=gogus iki : .245 3.52 .003
 ekran olcu=.230/.042 kose=.006 kalin=.006 sayfa=iklim ag=gogus : 0 4.68 .004
 dugme r=.017 h=.020 mal=Dash_Metal halka=Dash_Chrome agx=gogus : .150 4.68 | -.150 4.68
 tuslar n=5 olcu=.024/.011 taban=Dash_Plastic ag=gogus : 0 5.12 .002
-yazi ASTORE agx=gogus boy=.012 aralik=1.1 kalin=.0022 mal=Dash_Chrome : -.43 3.5
+yazi ALBANELLA agx=gogus boy=.011 aralik=1.05 kalin=.0022 mal=Dash_Chrome : -.405 3.5
 cita Interior agx=gogus mal=Panel_Gap en=.0022 yuk=.0016 duz : .235 4.35 | .235 5.35 | .515 5.35 | .515 4.35 | .235 4.35
 ag omurga v0=ayna yogun=40 duz=3
 hat orta 0 | sirt 0 | kenar .010 | yan 0 | dip 0
@@ -256,7 +256,7 @@ gunesluk mal=Headliner_Light x=.36 z=-.10 olcu=.36/.14 pay=.024
 icayna yer=0/1.235/.045
 kaput_ic
 bolme z=2.02/.86 x=.62/.56 y=.40 ust=.80/.64
-motor tip=ortu yer=0/.775/1.28 olcu=.60/.22/.62 kapak=Paint_Second mal=Bronze_Satin yazi=ASTORE
+motor tip=ortu yer=0/.775/1.28 olcu=.60/.22/.62 kapak=Paint_Second mal=Bronze_Satin yazi=ALBANELLA
 depolar yer=.43/.76/1.12
 sandik z=-1.92/-2.36 x=.50 y=.42 ust=.93
 kapak_ic Trunk_Lid mal=Carpet pay=.014)~"},
@@ -1258,7 +1258,7 @@ motor tip=duz yer=0/1.010/1.30 olcu=.56/.24/.66 kapak=Paint_Second mal=Alu_Satin
 depolar yer=.46/1.00/1.05
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.016
 kasa z=-1.48/-1.93 x=.690/.66 y=.800 yan=.30 mal=Dash_Rubber)~"},
-{"Alce", "Çift kabinli kamyonet, V8", R"~(renk govde=.42/.215/.115 ikinci=.40/.38/.35 kaplama=.7
+{"Renna", "Çift kabinli kamyonet, V8", R"~(renk govde=.42/.215/.115 ikinci=.40/.38/.35 kaplama=.7
 teker dingil=1.800/-1.700 r=.412/.412 en=.285/.285 jant=.262/.262 iz=.842/.842
 agirlik kg=2480
 ag tekne u0=ayna u1=ayna yogun=150 duz=2.5 gergin=.8
@@ -1383,7 +1383,7 @@ cita Fender cizgi=kemer_on pay=-.027 en=.054 yuk=.012 tip=kutu mal=Cladding
 cita Quarter cizgi=kemer_arka pay=-.027 en=.054 yuk=.012 tip=kutu mal=Cladding
 blok Skid olcu=1.10/.070/.030 kose=.014 mal=Trim_Satin yon=0/-.35/1 ust=0/1/.35 : 0 .462 2.640
 boru Sill kesit=.090/.036 kose=.014 mal=Cladding iki : .930 .395 1.14 | .985 .380 1.02 | .985 .380 -.98 | .930 .395 -1.10
-yazi ALCE bak=arka boy=.120 aralik=1.05 kalin=.005 ince=.13 parca=Badge_Lid mal=Paint_Body : 0 .945
+yazi RENNA bak=arka boy=.120 aralik=1.05 kalin=.005 ince=.13 parca=Badge_Lid mal=Paint_Body : 0 .945
 yazi V8 bak=yan boy=.030 aralik=.4 parca=Badge_S mal=Bronze_Satin iki : 1.20 1.085
 taban y=.380
 egzoz oval=.150/.070 : .60 .560 -2.770
@@ -1391,7 +1391,7 @@ ayna tip=kutu yer=1.060/1.330/.800 olcu=.205/.225/.105 mal=Paint_Body alt=Plasti
 kapikolu Door_F tip=cubuk mal=Trim_Dark : .200 1.030
 kapikolu Door_R tip=cubuk mal=Trim_Dark : -.770 1.040
 silecek x=.64/.05 x2=.02/-.56 pay=.026 kavis=.012
-plaka arka yukari=.610 yazi=ALCE lamba
+plaka arka yukari=.610 yazi=RENNA lamba
 yatak z=-1.203/-2.640 x=.782 y=.800 ust=1.206
 boru Bed_Rail kesit=.110/.014 kose=.006 mal=Cladding iki : .842 1.247 -1.21 | .842 1.252 -1.70 | .842 1.257 -2.30 | .830 1.256 -2.61
 jant icbukey=.030/.030 egri=1.1 govde=Trim_Dark
@@ -1409,8 +1409,8 @@ malzeme Leather_Krem gibi=Leather_Main taban=.36/.30/.215
 malzeme Dash_Trim_Walnut_Kiris gibi=Dash_Trim_Walnut taban=.23/.130/.075
 ag gogus u0=ayna yogun=48 duz=3
 hat cam 0 | ust 0 | alin .012 | yuz .006 | bant .006 | kucak .012 | diz .02 | dip 0
-ist g0 x 0 : 1.215 1.080 | 1.236 .860 | 1.232 .650 | 1.205 .625 | 1.110 .625 | 1.090 .640 | .990 .660 | .88 .72)~"
-R"~(
+ist g0 x 0 : 1.215 1.080 | 1.236 .860 | 1.232 .650 | 1.205 .625 | 1.110 .625 | 1.090 .640 | .990 .660 | .88 .)~"
+R"~(72
 ist g1 x .22 : 1.215 1.075 | 1.236 .855 | 1.232 .650 | 1.205 .625 | 1.110 .625 | 1.090 .640 | .990 .660 | .88 .72
 ist g2 x .42 : 1.213 1.060 | 1.235 .850 | 1.231 .650 | 1.204 .625 | 1.110 .625 | 1.090 .640 | .990 .660 | .88 .72
 ist g3 x .62 : 1.210 1.040 | 1.232 .840 | 1.228 .645 | 1.201 .620 | 1.108 .620 | 1.088 .635 | .990 .655 | .88 .71
@@ -1433,7 +1433,7 @@ hava tip=yarik olcu=.100/.024 cerceve=Bronze_Satin agx=gogus iki : .245 3.5 .003
 ekran olcu=.240/.040 kose=.006 kalin=.006 sayfa=iklim ag=gogus : 0 5.40 .004
 dugme r=.020 h=.024 mal=Bronze_Satin halka=Dash_Metal agx=gogus : .165 5.40 | -.165 5.40
 tuslar n=6 olcu=.026/.013 taban=Dash_Plastic ag=gogus : 0 5.78 .002
-yazi ALCE agx=gogus boy=.016 aralik=1.2 kalin=.0030 mal=Bronze_Satin : -.45 3.5 .0015
+yazi RENNA agx=gogus boy=.016 aralik=1.2 kalin=.0030 mal=Bronze_Satin : -.45 3.5 .0015
 tut mal=Leather_Krem kesit=.018/.026 cikma=.044 agx=gogus : -.34 5.4 | -.60 5.4
 cita Interior agx=gogus mal=Panel_Gap en=.0022 yuk=.0016 duz : -.24 5.15 | -.24 5.92 | -.69 5.92 | -.69 5.15 | -.24 5.15
 ag omurga v0=ayna yogun=44 duz=3
@@ -1521,10 +1521,10 @@ gunesluk mal=Headliner_Light x=.42 z=.34 olcu=.40/.15 pay=.026
 icayna yer=0/1.690/.480
 kaput_ic
 bolme z=2.46/1.14 x=.70/.68 y=.62 ust=1.06/1.02 yan=Door_Jamb_Paint
-motor tip=v8 yer=0/1.030/1.78 olcu=.62/.24/.70 kapak=Paint_Body mal=Alu_Satin yazi=ALCE
+motor tip=v8 yer=0/1.030/1.78 olcu=.62/.24/.70 kapak=Paint_Body mal=Alu_Satin yazi=RENNA
 depolar yer=.50/1.02/1.46
 kapak_ic Trunk_Lid mal=Cladding pay=.018)~"},
-{"Libellula", "Üstü açık iki kişilik roadster", R"~(renk govde=.045/.300/.275 ikinci=.42/.40/.36 kaplama=.8
+{"Damigella", "Üstü açık iki kişilik roadster", R"~(renk govde=.045/.300/.275 ikinci=.42/.40/.36 kaplama=.8
 teker dingil=1.260/-1.190 r=.318/.325 en=.215/.240 jant=.222/.229 iz=.770/.782
 agirlik kg=1050
 ag tekne u0=ayna u1=ayna yogun=132 duz=5
@@ -1621,8 +1621,8 @@ egzoz r=.036 aci=0 : .52 .275 -1.985
 ayna tip=damla yer=.935/.905/.340 olcu=.190/.112/.092 ayak=.790/.345 mal=Paint_Body sinyal kavis=.02
 kapikolu Door_F tip=gomme : -.390 .640
 silecek x=.46/.02 x2=.00/-.42 pay=.030 kavis=.018
-plaka arka yukari=.465 yazi=LIBELLULA lamba
-yazi LIBELLULA bak=arka boy=.020 aralik=1.2 parca=Badge_R mal=Bronze_Satin : 0 .610
+plaka arka yukari=.465 yazi=DAMIGELLA lamba
+yazi DAMIGELLA bak=arka boy=.020 aralik=1.2 parca=Badge_R mal=Bronze_Satin : 0 .610
 isaret bak=on en=.002/.007/.002 ayna mal=Bronze_Satin : .004 .478 | .034 .492 | .072 .486
 isaret bak=on en=.002/.006/.002 ayna mal=Bronze_Satin : .004 .472 | .030 .474 | .056 .466
 boru Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -.975 | 0 .792 -1.12 | 0 .790 -1.245
@@ -1662,7 +1662,7 @@ kadran r=.052 olcek=0/240 bol=8/2 ad=KM ibre=.05 cerceve=Bronze_Satin yon=0/.22/
 kadran r=.027 olcek=0/4 bol=4/2 ad=F ibre=.6 cerceve=Bronze_Satin agx=gogus : .075 3.5 .003 | 0 3.5 .003 | -.075 3.5 .003
 hava tip=yuvarlak r=.031 cerceve=Bronze_Satin agx=gogus iki : .600 3.5 .003
 hava tip=yuvarlak r=.031 cerceve=Bronze_Satin agx=gogus : .160 3.5 .003 | -.160 3.5 .003
-yazi LIBELLULA agx=gogus boy=.011 aralik=1.1 kalin=.0024 mal=Bronze_Satin : -.385 3.5 .001
+yazi DAMIGELLA agx=gogus boy=.011 aralik=1.1 kalin=.0024 mal=Bronze_Satin : -.385 3.5 .001
 dugme r=.016 h=.018 mal=Bronze_Satin halka=Dash_Metal agx=gogus : .072 5.45 | 0 5.45 | -.072 5.45
 mandal n=4 ara=.022 agx=gogus : 0 5.80
 ag omurga v0=ayna yogun=40 duz=3
@@ -1718,7 +1718,7 @@ tavan mal=Leather_Fume pay=.010
 icayna yer=0/1.105/.250
 kaput_ic
 bolme z=1.50/.72 x=.50/.54 y=.36 ust=.585/.66
-motor tip=duz yer=0/.645/1.10 olcu=.50/.22/.56 kapak=Bronze_Satin mal=Alu_Satin yazi=LIBELLULA
+motor tip=duz yer=0/.645/1.10 olcu=.50/.22/.56 kapak=Bronze_Satin mal=Alu_Satin yazi=DAMIGELLA
 depolar yer=.34/.64/.79
 sandik z=-1.31/-1.80 x=.46 y=.40 ust=.74
 kapak_ic Trunk_Lid mal=Carpet pay=.014)~"},

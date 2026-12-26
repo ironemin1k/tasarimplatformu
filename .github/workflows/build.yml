@@ -75,10 +75,14 @@ jobs:
       - run: build/pagetest valtorre.vkit 2
       - run: build/seattest valtorre.vkit 1 40 1
       - run: build/drivetest valtorre.vkit
-      # the car drawn by hand: every level of detail, its recipe and colours, no sheet seen from behind, the driver's view,
-      # wheel travel, pieces and hulls
-      - run: build/handtest valtorre.vkit && build/leaktest valtorre.vkit presets/levriero.vveh 3 && build/skintest valtorre.vkit presets/levriero.vveh
-      - run: build/seattest valtorre.vkit presets/levriero.vveh 1 1 && build/drivetest valtorre.vkit presets/levriero.vveh && build/damagetest valtorre.vkit 1 presets/levriero.vveh
+      # the cars drawn by hand: every level of detail, recipe and colours; then for each of them: no sheet seen from behind,
+      # nothing through the skin, the driver's view, wheel travel, pieces and hulls
+      - run: mkdir -p elle && build/handtest valtorre.vkit --presets elle && for p in elle/*.vveh; do cmp $p presets/$(basename $p); done
+      - run: ls elle/*.vveh | xargs -P 4 -I{} build/leaktest valtorre.vkit {} 3
+      - run: ls elle/*.vveh | xargs -P 4 -I{} build/skintest valtorre.vkit {}
+      - run: ls elle/*.vveh | xargs -P 4 -I{} build/seattest valtorre.vkit {} 1 1
+      - run: ls elle/*.vveh | xargs -P 4 -I{} build/drivetest valtorre.vkit {}
+      - run: ls elle/*.vveh | xargs -P 4 -I{} build/damagetest valtorre.vkit 1 {}
       # factory bodies: defects that are in the source models themselves (informational)
       - run: build/audit valtorre.vkit --lod 1
       - run: build/audit valtorre.vkit --zfight

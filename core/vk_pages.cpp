@@ -102,7 +102,8 @@ const Drawing* drawn(const Spec& s) {
     return compose(page, alt, keep).get();
 }
 int activePage(const Spec& s) { return s.drawing || !drawn(s) ? 0 : s.geti(P_PAGE); }
-uint64_t drawnMark(const Spec& s) { const Drawing* d = drawn(s); return d ? d->mark : 0; }
+const char* handPageText(int page);      // vk_hand.cpp
+uint64_t drawnMark(const Spec& s) { if (s.geti(P_HAND) > 1) { uint64_t h = 14695981039346656037ull; for (const char* p = handPageText(s.geti(P_HAND) - 1); *p; ++p) h = (h ^ uint8_t(*p)) * 1099511628211ull; return h; } const Drawing* d = drawn(s); return d ? d->mark : 0; }
 const std::vector<uint8_t>& carLamp(const Spec& s) {
     if (!s.lamp.empty() && ownPart(s.geti(P_HEADLAMP)) < 0) return s.lamp;
     const Drawing* d = s.drawing ? nullptr : drawn(s);
