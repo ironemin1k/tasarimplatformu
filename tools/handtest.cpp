@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include "vk_hand.h"
 #include <set>
 #include <string>
 using namespace vg;
@@ -19,6 +20,7 @@ int main(int argc, char** argv) {
         Spec s; if (!handSpec(h, s)) { fail("tarif yok"); continue; }
         bool skip = false; for (int a = 2; a + 1 < argc; ++a) { if (!std::strcmp(argv[a], "--only") && std::strcmp(argv[a + 1], s.name)) skip = true; if (!std::strcmp(argv[a], "--presets")) { std::string n = s.name; for (char& q : n) q = char(std::tolower((unsigned char)q)); saveSpecFile(s, (std::string(argv[a + 1]) + "/" + n + ".vveh").c_str()); } } if (skip) continue;
         { const auto b = saveSpec(s); Spec t; if (!loadSpec(b.data(), b.size(), t) || t.geti(P_HAND) != h || std::strcmp(t.name, s.name)) fail("tarif geri okunmadı"); std::printf("%s: tarif %zu bayt\n", s.name, b.size()); }
+        if (const std::string note = handNotes(h); !note.empty()) fail("sayfa: " + note);
         static const size_t most[4] = {1550000, 640000, 260000, 136000}; size_t last = 0;
         for (int lod = 0; lod < 4; ++lod) {
             GenOptions o; o.lod = lod; o.runtimeBody = true; const VehicleMesh m = assemble(*kit, s, o); const std::string L = "LOD" + std::to_string(lod) + " "; const size_t n = m.triangleCount();

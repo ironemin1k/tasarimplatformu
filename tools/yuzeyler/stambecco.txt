@@ -61,7 +61,7 @@ kesim kaput_t bak=kaput
 kesim ayak_t bak=taban
 kesim kemer_on tur=kemer bak=kemer dingil=on r=.471 kare=3.4
 kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.471 kare=3.4
-kesim tampon_on bak=on : 0 .742 | .86 .742
+kesim tampon_on bak=on : 0 .742 | .80 .742 | .95 .735
 kesim tampon_yan bak=yan son=kemer_on : 1.98 .742 | 1.74 .742
 kesim yuz_on bak=yan son=tampon_yan : 1.800 1.35 | 1.800 .70
 kesim yuz_ust tur=siki bak=on son=yuz_on : 0 1.066 | .60 1.066 | .92 1.060

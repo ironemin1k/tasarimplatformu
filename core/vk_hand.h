@@ -21,6 +21,7 @@ const char* handPageName(int page);
 const char* handPageText(int page);
 bool handPaint(const std::string& text, Spec& s);      // the colours a page asks for (its line `renk`)
 VehicleMesh buildHand(const Spec& s, const GenOptions& opt, const std::string& text, std::string* err = nullptr);
+std::string handNotes(int hand);      // what the page of a built-in car could not do: a cut that does not hold, a seed beside the surface. Empty when all is well
 }  // namespace vg
 
 namespace vg::hand {

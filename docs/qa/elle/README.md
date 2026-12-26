@@ -9,19 +9,19 @@ Görüntüler arabaların gerçek üçgenlerinden, stüdyonun kendi çizicisiyle
 | 1 | [Levriero](../levriero/README.md) | Uzun kaputlu GT, V12 | 4,69 × 2,21 × 1,25 m | 1538 / 636 / 224 / 135 |
 | 2 | [Albanella](#albanella) | Spor sedan, 4 kapı | 4,78 × 2,21 × 1,42 m | 1484 / 593 / 238 / 126 |
 | 3 | [Razza](#razza) | Ortadan motorlu süper spor | 4,60 × 2,17 × 1,15 m | 1447 / 598 / 242 / 127 |
-| 4 | [Istrice](#istrice) | Hızlı küçük araba, 3 kapı | 3,98 × 2,16 × 1,48 m | 1455 / 593 / 244 / 125 |
-| 5 | [Muflone](#muflone) | Aile SUV'u, 5 kapı | 4,71 × 2,35 × 1,70 m | 1452 / 593 / 244 / 126 |
-| 6 | [Stambecco](#stambecco) | Köşeli arazi aracı, 5 kapı | 4,48 × 2,32 × 1,89 m | 1456 / 597 / 238 / 126 |
-| 7 | [Renna](#renna) | Çift kabinli kamyonet, V8 | 5,52 × 2,54 × 1,88 m | 1464 / 600 / 245 / 128 |
-| 8 | [Damigella](#damigella) | Üstü açık iki kişilik roadster | 4,07 × 2,25 × 1,20 m | 1249 / 559 / 235 / 125 |
-| 9 | [Montone](#montone) | Klasik kas arabası, V8 | 4,79 × 2,19 × 1,34 m | 1475 / 591 / 241 / 127 |
-| 10 | [Camoscio](#camoscio) | Avcı freni: spor kupe burnu, uzun tavan | 4,49 × 2,19 × 1,35 m | 1499 / 606 / 239 / 126 |
-| 11 | [Pellicano](#pellicano) | Tek hacimli aile aracı, 7 koltuk | 4,88 × 2,34 × 1,79 m | 1454 / 591 / 244 / 127 |
-| 12 | [Gheppio](#gheppio) | Arkadan motorlu spor | 4,38 × 2,14 × 1,26 m | 1496 / 592 / 238 / 126 |
-| 13 | [Garzetta](#garzetta) | Altmışların iki kapılı GT'si | 4,22 × 1,71 × 1,21 m | 1261 / 549 / 234 / 127 |
-| 14 | [Tasso](#tasso) | Seksenlerin ralli arabası, 3 kapı | 4,12 × 2,26 × 1,38 m | 1456 / 596 / 237 / 126 |
+| 4 | [Istrice](#istrice) | Hızlı küçük araba, 3 kapı | 3,98 × 2,16 × 1,48 m | 1482 / 588 / 240 / 127 |
+| 5 | [Muflone](#muflone) | Aile SUV'u, 5 kapı | 4,71 × 2,35 × 1,70 m | 1478 / 607 / 240 / 127 |
+| 6 | [Stambecco](#stambecco) | Köşeli arazi aracı, 5 kapı | 4,48 × 2,32 × 1,89 m | 1454 / 596 / 238 / 125 |
+| 7 | [Renna](#renna) | Çift kabinli kamyonet, V8 | 5,52 × 2,54 × 1,88 m | 1460 / 603 / 239 / 126 |
+| 8 | [Damigella](#damigella) | Üstü açık iki kişilik roadster | 4,07 × 2,25 × 1,20 m | 1192 / 536 / 226 / 125 |
+| 9 | [Montone](#montone) | Klasik kas arabası, V8 | 4,79 × 2,19 × 1,34 m | 1454 / 599 / 237 / 128 |
+| 10 | [Camoscio](#camoscio) | Avcı freni: spor kupe burnu, uzun tavan | 4,49 × 2,19 × 1,35 m | 1458 / 591 / 239 / 127 |
+| 11 | [Pellicano](#pellicano) | Tek hacimli aile aracı, 7 koltuk | 4,88 × 2,34 × 1,79 m | 1471 / 597 / 238 / 125 |
+| 12 | [Gheppio](#gheppio) | Arkadan motorlu spor | 4,38 × 2,14 × 1,26 m | 1463 / 602 / 242 / 127 |
+| 13 | [Garzetta](#garzetta) | Altmışların iki kapılı GT'si | 4,22 × 1,71 × 1,21 m | 1175 / 517 / 217 / 125 |
+| 14 | [Tasso](#tasso) | Seksenlerin ralli arabası, 3 kapı | 4,12 × 2,26 × 1,38 m | 1451 / 594 / 244 / 125 |
 | 15 | [Martora](#martora) | Elektrikli crossover, 5 kapı | 4,58 × 2,34 × 1,56 m | 1451 / 591 / 237 / 125 |
-| 16 | [Cigno](#cigno) | Uzun lüks sedan, V12 | 5,35 × 2,30 × 1,50 m | 1483 / 608 / 240 / 127 |
+| 16 | [Cigno](#cigno) | Uzun lüks sedan, V12 | 5,35 × 2,30 × 1,50 m | 1466 / 601 / 238 / 125 |
 | 17 | [Ghiro](#ghiro) | Şehir arabası, elektrikli, 3 kapı | 3,57 × 1,83 × 1,53 m | 1233 / 535 / 235 / 125 |
 
 En, açık aynalarla birliktedir.
@@ -184,12 +184,12 @@ Adı fındık faresi: iri gözlü, kıvrılıp uyuyan küçük hayvan. Tavan bur
 | Damigella | 2,76 | yok | %0,00 / %0,24 / %5 | değmiyor | 0 hata |
 | Montone | 1,14 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
 | Camoscio | 1,68 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
-| Pellicano | 2,41 | yok | %0,00 / %0,05 / %11 | değmiyor | 0 hata |
+| Pellicano | 2,40 | yok | %0,00 / %0,05 / %11 | değmiyor | 0 hata |
 | Gheppio | 1,69 | yok | %0,00 / %0,03 / %0 | değmiyor | 0 hata |
 | Garzetta | 1,14 | yok | %0,00 / %0,15 / %21 | değmiyor | 0 hata |
 | Tasso | 2,91 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
 | Martora | 1,87 | yok | %0,00 / %0,06 / %8 | değmiyor | 0 hata |
-| Cigno | 1,02 | yok | %0,00 / %0,01 / %2 | değmiyor | 0 hata |
+| Cigno | 1,14 | yok | %0,00 / %0,01 / %2 | değmiyor | 0 hata |
 | Ghiro | 1,93 | yok | %0,00 / %0,01 / %5 | değmiyor | 0 hata |
 
 Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir aynı.
@@ -214,6 +214,7 @@ Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir
 - **Camın altından geçen far türü arkada da çalışır:** Ghiro'nun stopu aynı huniyle siyah bir damlanın içinde durur.
 - **Kapı kaplamasının kenarı** artık kapının çizgisinde düzgün kesilir; önceden kapı açılınca tırtıklı görünüyordu.
 - **Arka yolcu ekranları** ve dar ekrana sığan yolculuk sayfası.
+- **Çift sac denetimi:** iki sac aynı alana düşerse, yani aralarındaki kesim tutmuyorsa sayfa bunu söyler ve `handtest` geçmez. İlk çalışmasında Cigno'nun içeriden kapalı kalan ön yan camını ve dört arabada kaynaşmış tampon çizgisini buldu; hepsi düzeltildi.
 - **Taşma sınaması** (`skintest`) artık ikinci renkteki tavan ve kaputu da dış yüzey sayar; önceden iki renkli bir arabada koltuk tavandan çıksa görmüyordu.
 - **Tavan kaplaması** sıkı ek yerlerini artık üstünden geçer; önceden tavanda ince parlak çizgiler kalıyordu.
 - **Sarmal halka far ve stop** (`yuvarlak … sarmal=`), yuvarlak farların etrafından dolaşan ızgara çıtaları.

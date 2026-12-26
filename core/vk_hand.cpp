@@ -83,4 +83,5 @@ VehicleMesh buildHand(const Spec& s, const GenOptions& opt, const std::string& t
     m.bmin[1] = 0; m.parts.erase(std::remove_if(m.parts.begin(), m.parts.end(), [](const Part& p) { return p.indices.empty(); }), m.parts.end());
     return m;
 }
+std::string handNotes(int hand) { std::string err; Spec s; if (hand < 2 || !handSpec(hand, s)) return err; GenOptions o; o.lod = 3; o.runtimeBody = true; buildHand(s, o, handPageText(hand - 1), &err); return err; }
 }  // namespace vg

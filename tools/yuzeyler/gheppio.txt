@@ -116,7 +116,6 @@ sac Engine_Cover net=kabin bak=ust : .1 -1.45
 sac Body net=kabin bak=ust : .1 -.2
 sac Body net=kabin bak=ust mal=Plastic_Black_Gloss : .690 .62
 sac Body net=kabin bak=ust mal=Plastic_Black_Satin dal=kaput_son : .1 1.02
-sac Body net=kabin bak=yan mal=Plastic_Black_Satin dal=kaput_son : .98 .735
 sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : .0 1.05
 sac Door_F net=kabin bak=yan mal=Plastic_Black_Gloss : -.58 1.0 | .52 .86
 sac Body net=kabin bak=yan mal=Glass_Privacy cam=.012 : -.72 1.0

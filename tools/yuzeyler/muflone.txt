@@ -65,8 +65,8 @@ kesim ayak_t bak=taban
 kesim kemer_on tur=kemer bak=kemer dingil=on r=.440 kare=2.3
 kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.440 kare=2.3
 kesim tampon_on bak=uzay son=kemer_on : .732 .996 1.80 | .83 .99 1.82 | .915 .90 1.86 | .940 .76 1.87 | .950 .66 1.84 | .952 .60 1.78
-kesim tampon_arka bak=yan bas=kemer_arka : -1.60 .705 | -2.24 .712
-kesim tampon_arka2 bak=arka : .92 .712 | .5 .716 | 0 .716
+kesim tampon_arka bak=yan bas=kemer_arka : -1.60 .708 | -2.08 .708 | -2.26 .726
+kesim tampon_arka2 bak=arka : .95 .715 | .5 .716 | 0 .716
 kesim esik tur=siki bak=yan bas=kemer_on son=kemer_arka : 1.10 .350 | .50 .345 | -.70 .345 | -1.06 .350
 kesim kapi1 : .64 1.25 | .64 .75 .12 | .60 .372 .05 | -.270 .372 .03 | -.310 .62 .30 | -.290 1.25
 kesim kapi2 bas=kapi1 : -.15 .376 | -.840 .372 .06 | -.965 .47 .10 | -1.010 .70 .20 | -1.165 .97 .20 | -1.225 1.25

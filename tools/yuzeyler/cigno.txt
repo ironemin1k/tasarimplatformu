@@ -64,8 +64,8 @@ kesim ayak_t bak=taban
 kesim kemer_on tur=kemer bak=kemer dingil=on r=.446
 kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.446
 kesim tampon_on bak=uzay son=kemer_on : .735 .866 2.03 | .81 .880 2.05 | .88 .83 2.08 | .915 .72 2.09 | .925 .62 2.05 | .93 .58 1.99
-kesim tampon_arka bak=yan bas=kemer_arka : -1.95 .562 | -2.66 .566
-kesim tampon_arka2 bak=arka : .90 .565 | .5 .568 | 0 .568
+kesim tampon_arka bak=yan bas=kemer_arka : -1.95 .562 | -2.48 .562 | -2.66 .580
+kesim tampon_arka2 bak=arka : .92 .568 | .5 .569 | 0 .569
 kesim kapi1 : .770 1.05 | .770 .70 .10 | .730 .262 .05 | -.210 .262 .03 | -.250 .50 .30 | -.230 1.05
 kesim kapi2 bas=kapi1 : -.09 .268 | -1.03 .262 .06 | -1.12 .36 .10 | -1.165 .58 .20 | -1.290 .83 .20 | -1.330 1.05
 kesim esik_on tur=siki bas=kapi1 : .715 .32 | .74 .165
@@ -87,14 +87,14 @@ kesim kaput_kabin net=kaput bak=ust tur=yok : 0 .64 | .9 .64
 
 # ---- kesimler: kabin
 kesim ayak_c net=kabin bak=taban
-kesim silecek net=kabin bak=ust tur=cam yumusak ayna0 : 0 .965 | .30 .947 | .56 .895 | .74 .810 | .82 .72
+kesim silecek net=kabin bak=ust tur=cam yumusak ayna0 : 0 .965 | .30 .947 | .56 .895 | .74 .810 | .797 .752
 kesim on_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 .075 | .30 .092 | .56 .145 | .640 .180
 kesim arka_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 -1.365 | .30 -1.352 | .52 -1.315 | .62 -1.265
 kesim arka_alt net=kabin bak=ust tur=cam yumusak ayna0 : 0 -2.030 | .30 -2.015 | .48 -1.960 | .585 -1.86
 kesim direk_on net=kabin bak=satir hat=ray pay=.026 tur=cam z=1.12/-.10 son=on_ust
 kesim direk_arka net=kabin bak=satir hat=ray pay=.040 tur=cam z=-1.05/-2.15 bas=arka_ust son=arka_alt
 kesim cam_ust net=kabin bak=satir hat=ray pay=-.034 tur=cam bas=silecek z=1.12/-1.60
-kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .670 .95 | .600 1.26
+kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .670 .93 | .590 1.30
 kesim cam_arka net=kabin bak=yan tur=cam son=cam_ust : -1.440 .98 | -1.395 1.12 .04 | -1.24 1.40
 kesim b1 net=kabin bak=yan tur=cam son=cam_ust : -.205 .95 | -.165 1.48
 kesim b2 net=kabin bak=yan tur=cam son=cam_ust : -.290 .95 | -.245 1.48
