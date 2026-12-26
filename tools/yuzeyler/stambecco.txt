@@ -200,7 +200,7 @@ cita Interior ag=gogus hat=bant mal=Dash_Plastic en=.0050 yuk=.0040
 kapus olcu=.330/.150 us=.40/.45 siper=.050 mal=Dash_Soft taban=Dash_Plastic yon=0/.14/-.99 : .400 1.228 .375
 kadran r=.054 olcek=0/6 bol=6/5 ad=RPM ibre=.13 kirmizi=5 cerceve=Dash_Metal yon=0/.14/-.99 : .478 1.226 .368
 kadran r=.054 olcek=0/180 bol=9/2 ad=KM ibre=.02 cerceve=Dash_Metal yon=0/.14/-.99 : .322 1.226 .368
-ekran olcu=.250/.105 kose=.008 kalin=.008 sayfa=harita agx=gogus : 0 3.5 .004
+ekran olcu=.250/.118 kose=.008 kalin=.008 sayfa=pusula saat=11:40 renk=Dash_UI_Accent agx=gogus : 0 3.5 .004
 hava tip=yuvarlak r=.036 cerceve=Dash_Metal agx=gogus iki : .700 3.5 .002
 hava tip=yuvarlak r=.036 cerceve=Dash_Metal agx=gogus : .185 3.5 .002 | -.185 3.5 .002
 boru Interior r=.0135 mal=Leather_Deve : -.265 1.118 .422 | -.265 1.118 .376 | -.290 1.118 .362 | -.600 1.118 .360 | -.625 1.118 .374 | -.625 1.118 .420
@@ -274,7 +274,7 @@ zemin y=.540 z=.70/-.98 x=.735 tunel=.130/.08 gogusluk=1.12 mal=Dash_Rubber duva
 paspas mal=Dash_Rubber kenar=Dash_Rubber : .43 .5405 .28 .46 .56
 paspas mal=Dash_Rubber kenar=Dash_Rubber : .43 .5405 -.60 .46 .26
 pedal n=3 x=.39 y=.69 z=.58 dinlenme
-direksiyon yer=.400/1.250/.130 r=.192 egim=30 kol=0/180/270 en=.044/.028 gobek=.130/.110/.030 mal=Leather_Deve ust=Leather_Deve gobekmal=Dash_Plastic isaret=Dash_Metal tus kolon=.20
+direksiyon yer=.400/1.250/.130 r=.192 egim=30 kol=0/180/270 yarik=0 delik en=.046/.034 kolkalin=.005 gobektip=yuvarlak gobek=.104/.104/.030 mal=Leather_Deve ust=Leather_Deve gobekmal=Dash_Plastic isaret=Dash_Metal tus kolon=.20
 kemer : .706 1.560 -.290 | .704 1.40 -.300 | .704 1.10 -.31 | .712 .66 -.30
 tavan mal=Headliner_Light pay=.016
 gunesluk mal=Headliner_Light x=.40 z=.30 olcu=.40/.15 pay=.028

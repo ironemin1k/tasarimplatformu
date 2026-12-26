@@ -14,11 +14,11 @@ ist on3 p *2.5  : .655 .718 1.940 | .705 .726 1.975 | .742 .697 2.046 | .768 .59
 ist on3b p      : .715 .752 1.780 | .785 .766 1.805 | .848 .734 1.870 | .886 .612 1.890 | .884 .450 1.890 | .874 .330 1.878 | .888 .210 1.882 | .86 .190 1.850
 ist on4 z 1.70  : .735 .800 | .815 .818 | .898 .778 | .930 .640 | .924 .470 | .912 .340 | .917 .208 | .89 .188
 ist dinO z 1.435 : .750 .850 | .832 .866 | .920 .820 | .950 .680 | .946 .500 | .930 .340 | .920 .206 | .89 .186
-ist arkO z 1.05 : .765 .895 | .838 .906 | .920 .850 | .938 .710 | .928 .490 | .898 .330 | .920 .203 | .89 .183
-ist kapO z .62  : .735 .930 | .842 .928 | .917 .866 | .931 .730 | .914 .510 | .876 .340 | .915 .200 | .885 .180
-ist kapM z .10  : .725 .952 | .848 .946 | .914 .878 ^.016 | .932 .750 | .912 .540 | .866 .366 | .913 .200 | .880 .180
-ist kapA z -.45 : .715 .972 | .852 .960 | .914 .893 ^.030 | .942 .772 ^.020 | .920 .565 | .868 .390 | .914 .202 | .880 .182
-ist arkA z -.95 : .700 .990 | .858 .984 | .926 .925 ^.060 | .966 .802 ^.012 | .948 .600 | .902 .410 | .925 .208 | .885 .186
+ist arkO z 1.05 : .765 .895 | .838 .906 | .920 .850 | .940 .710 ^.010 | .934 .490 | .918 .330 | .905 .203 | .87 .183
+ist kapO z .62  : .735 .930 | .842 .928 | .917 .866 | .935 .730 ^.008 | .926 .510 | .908 .340 | .893 .200 | .862 .180
+ist kapM z .10  : .725 .952 | .848 .946 | .914 .878 ^.016 | .937 .750 ^.008 | .926 .540 | .905 .366 | .888 .200 | .856 .180
+ist kapA z -.45 : .715 .972 | .852 .960 | .914 .893 ^.030 | .946 .772 ^.009 | .932 .565 | .909 .390 | .890 .202 | .858 .182
+ist arkA z -.95 : .700 .990 | .858 .984 | .926 .925 ^.060 | .967 .802 ^.010 | .951 .600 | .926 .410 | .908 .208 | .872 .186
 ist dinA z -1.435 : .675 1.010 | .858 1.012 | .930 .958 ^.060 | .980 .832 ^.010 | .968 .620 | .946 .425 | .932 .240 | .900 .215
 ist son z -1.90 : .640 1.020 | .832 1.034 | .898 .976 ^.050 | .954 .850 ^.009 | .940 .620 | .922 .430 | .905 .290 | .870 .270
 ist ark3 p *2   : .600 1.000 -2.170 | .778 1.045 -2.240 | .840 .985 -2.258 | .880 .858 -2.268 ^.009 | .868 .620 -2.270 | .850 .445 -2.250 | .830 .325 -2.220 | .80 .305 -2.185
@@ -184,8 +184,8 @@ dikis ag=gogus hat=alin pay=-.012 cift=.006
 dikis ag=gogus hat=bant pay=.012
 # gösterge: siperin altında geniş ekran; ortada sürücüye dönük ekran
 kapus olcu=.330/.150 us=.62/.70 siper=.060 mal=Leather_Koyu taban=Leather_Koyu yon=0/.20/-.98 : .370 .925 .205
-ekran olcu=.300/.118 kose=.030 sayfa=gosterge renk=Dash_UI_Accent yon=0/.20/-.98 : .370 .923 .200
-ekran olcu=.300/.170 kose=.012 kalin=.014 sayfa=harita cerceve2=Dash_Chrome yon=.16/.14/-.97 : -.005 .948 .205
+ekran olcu=.300/.118 kose=.030 sayfa=gosterge tarz=serit saat=8:45 renk=Dash_UI_Accent yon=0/.20/-.98 : .370 .923 .200
+ekran olcu=.178/.262 kose=.014 kalin=.012 sayfa=dikey saat=8:45 renk=Dash_UI_Accent cerceve2=Dash_Chrome yon=.16/.22/-.96 : -.005 .905 .200
 hava tip=yarik olcu=.150/.020 cerceve=Dash_Metal agx=gogus iki : .615 3.52 .003
 hava tip=yarik olcu=.130/.020 cerceve=Dash_Metal agx=gogus iki : .245 3.52 .003
 ekran olcu=.230/.042 kose=.006 kalin=.006 sayfa=iklim ag=gogus : 0 4.68 .004
@@ -275,7 +275,7 @@ zemin y=.205 z=.56/-.90 x=.72 tunel=.12/.10 gogusluk=.86
 paspas : .40 .2055 .06 .40 .56
 paspas : .40 .2055 -.76 .40 .22
 pedal n=2 x=.37 y=.34 z=.40 dinlenme
-direksiyon yer=.370/.858/.045 r=.183 egim=22 kol=0/180/270 en=.040/.024 gobek=.120/.092/.030 duz=.055 mal=Leather_Koyu ust=Leather_Koyu gobekmal=Leather_Koyu isaret=Dash_Chrome tus kulak=Dash_Dark_Metal kolon=.20
+direksiyon yer=.370/.858/.045 r=.183 egim=22 kol=2/178/270 levha=.074/.036/.062 kakma=Dash_Chrome kolmal=Leather_Koyu gobektip=kalkan gobek=.118/.108/.026 duz=.055 mal=Leather_Koyu ust=Leather_Koyu gobekmal=Leather_Koyu isaret=Dash_Chrome tus kulak=Dash_Dark_Metal kolon=.20
 kemer : .676 1.140 -.470 | .668 1.00 -.475 | .668 .70 -.470 | .672 .32 -.44
 tavan mal=Headliner_Light pay=.015
 gunesluk mal=Headliner_Light x=.36 z=-.10 olcu=.36/.14 pay=.024

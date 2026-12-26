@@ -212,7 +212,7 @@ kapat Interior mal=Leather_Taba yon=0/0/1 : .44 .168 -.835 | .665 .168 -.800 | .
 zemin y=.168 z=.44/-.84 x=.665 tunel=.110/.10 gogusluk=.74
 paspas : .385 .1685 -.02 .38 .52
 pedal n=3 x=.345 y=.29 z=.30 dinlenme
-direksiyon yer=.345/.715/-.045 r=.176 egim=20 kol=0/180/270 en=.034/.018 gobek=.090/.080/.028 mal=Leather_Taba ust=Leather_Taba gobekmal=Leather_Fume isaret=Bronze_Satin kolon=.18 ince
+direksiyon yer=.345/.715/-.045 r=.176 egim=20 kol=0/180/270 yarik=0 delik en=.034/.022 kolkalin=.0035 gobektip=yuvarlak gobek=.076/.076/.028 mal=Leather_Taba ust=Leather_Taba gobekmal=Leather_Fume isaret=Bronze_Satin kolon=.18 ince
 kemer : .640 .735 -.720 | .642 .62 -.700 | .645 .45 -.660 | .648 .24 -.62
 tavan mal=Leather_Fume pay=.010
 icayna yer=0/1.105/.250

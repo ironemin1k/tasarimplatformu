@@ -188,8 +188,8 @@ cita Interior ag=gogus hat=bant mal=Bronze_Satin en=.0045 yuk=.0028
 dikis ag=gogus hat=alin pay=-.014 cift=.007
 dikis ag=gogus hat=kucak pay=.014
 kapus olcu=.350/.150 us=.55/.62 siper=.060 mal=Leather_Gece taban=Leather_Gece yon=0/.18/-.98 : .420 1.246 .585
-ekran olcu=.318/.118 kose=.020 sayfa=gosterge renk=Bronze_Satin yon=0/.18/-.98 : .420 1.244 .580
-ekran olcu=.330/.195 kose=.012 kalin=.016 sayfa=harita cerceve2=Bronze_Satin yon=.12/.12/-.98 : 0 1.205 .600
+ekran olcu=.318/.118 kose=.020 sayfa=gosterge saat=6:15 renk=Bronze_Satin yon=0/.18/-.98 : .420 1.244 .580
+ekran olcu=.330/.195 kose=.012 kalin=.016 sayfa=yuk saat=6:15 renk=Bronze_Satin cerceve2=Bronze_Satin yon=.12/.12/-.98 : 0 1.205 .600
 hava tip=yarik olcu=.170/.024 cerceve=Bronze_Satin agx=gogus iki : .665 3.5 .003
 hava tip=yarik olcu=.100/.024 cerceve=Bronze_Satin agx=gogus iki : .245 3.5 .003
 ekran olcu=.240/.040 kose=.006 kalin=.006 sayfa=iklim ag=gogus : 0 5.40 .004
@@ -279,7 +279,7 @@ zemin y=.520 z=1.06/-1.06 x=.770 tunel=.150/.08 gogusluk=1.14
 paspas : .46 .5205 .56 .46 .56
 paspas : .46 .5205 -.32 .46 .26
 pedal n=2 x=.41 y=.67 z=.90 dinlenme
-direksiyon yer=.420/1.215/.415 r=.190 egim=24 kol=0/180/270 en=.044/.028 gobek=.130/.105/.032 mal=Leather_Gece ust=Dash_Trim_Walnut_Kiris gobekmal=Leather_Gece isaret=Bronze_Satin tus kulak=Bronze_Satin kolon=.22
+direksiyon yer=.420/1.215/.415 r=.190 egim=24 kol=10/170/-42/222 levha=.052/.030/.048 kakma=Bronze_Satin kolmal=Leather_Gece gobek=.130/.105/.032 mal=Leather_Gece ust=Dash_Trim_Walnut_Kiris gobekmal=Leather_Gece isaret=Bronze_Satin tus kulak=Bronze_Satin kolon=.22
 kemer : .742 1.560 .020 | .738 1.42 .010 | .738 1.10 .00 | .748 .66 .01
 tavan mal=Headliner_Light pay=.016
 gunesluk mal=Headliner_Light x=.42 z=.34 olcu=.40/.15 pay=.026

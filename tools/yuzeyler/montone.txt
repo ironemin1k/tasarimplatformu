@@ -14,11 +14,11 @@ ist on3 p *3    : .655 .782 2.060 | .800 .812 2.235 | .852 .788 2.335 | .892 .65
 ist on3b p      : .705 .802 1.950 | .832 .828 2.040 | .900 .802 2.095 | .940 .668 2.110 | .944 .480 2.116 | .934 .350 2.106 | .922 .218 2.080 |.882 .188 2.040
 ist on4 z 1.800 : .728 .826 | .843 .849 | .917 .818 | .952 .676 | .950 .480 | .938 .345 | .930 .212 | .890 .186
 ist dinO z 1.460 : .736 .846 | .847 .867 | .924 .831 | .958 .682 | .952 .490 | .938 .345 | .925 .208 | .885 .184
-ist arkO z 1.050 : .732 .866 | .841 .883 | .911 .839 | .937 .690 | .924 .490 | .900 .335 | .915 .204 | .878 .182
-ist kapO z .700 : .722 .880 | .832 .892 | .893 .843 ^.020 | .916 .700 | .897 .500 | .869 .340 | .906 .202 | .872 .180
-ist kapM z .100 : .708 .896 | .822 .904 | .881 .851 ^.026 | .905 .715 | .884 .520 | .852 .360 | .902 .202 | .868 .180
-ist kapA z -.500 : .694 .912 | .826 .924 | .895 .876 ^.030 | .922 .745 | .902 .550 | .866 .380 | .906 .204 | .872 .182
-ist arkA z -.900 : .676 .926 | .836 .946 | .923 .905 ^.036 | .956 .780 | .937 .580 | .898 .400 | .918 .210 | .880 .190
+ist arkO z 1.050 : .732 .866 | .841 .883 | .911 .839 | .938 .690 | .930 .490 | .916 .335 | .914 .204 | .878 .182
+ist kapO z .700 : .722 .880 | .832 .892 | .893 .843 ^.020 | .918 .700 | .912 .500 | .902 .340 | .904 .202 | .872 .180
+ist kapM z .100 : .708 .896 | .822 .904 | .881 .851 ^.026 | .908 .715 | .902 .520 | .893 .360 | .900 .202 | .868 .180
+ist kapA z -.500 : .694 .912 | .826 .924 | .895 .876 ^.030 | .925 .745 | .916 .550 | .900 .380 | .904 .204 | .872 .182
+ist arkA z -.900 : .676 .926 | .836 .946 | .923 .905 ^.036 | .957 .780 | .944 .580 | .918 .400 | .916 .210 | .880 .190
 ist dinA z -1.340 : .652 .938 | .838 .963 | .937 .925 ^.038 | .978 .806 | .968 .600 | .946 .420 | .936 .235 | .896 .215
 ist son z -1.850 : .612 .944 | .815 .968 | .912 .934 ^.030 | .952 .815 | .946 .610 | .928 .420 | .913 .285 | .876 .262
 ist ark3 p *3   : .575 .942 -2.140 | .768 .974 -2.305 | .846 .936 -2.345 | .884 .815 -2.345 | .884 .620 -2.330 | .872 .440 -2.305 | .860 .315 -2.270 | .830 .290 -2.225
@@ -71,10 +71,11 @@ kesim kapi1 : .54 1.05 | .54 .70 .10 | .51 .235 .05 | -.60 .235 .04 | -.735 .42 
 kesim esik_on tur=siki bas=kapi1 : .480 .30 | .505 .15
 kesim bagaj_t bak=arka son=tampon_arka2 : .555 1.10 | .555 .86
 # ağız: kaşın altında boydan boya karanlık
-kesim agiz tur=agiz bak=on : 0 .728 | .765 .728 .03 | .825 .700 .03 | .812 .535 .05 | .745 .505 .03 | 0 .505
-kesim alt_agiz tur=agiz bak=on : 0 .388 | .520 .388 .02 | .575 .350 .02 | .530 .285 .02 | 0 .285
+# koç alnı: burun kemiği ortada aşağı iner, ağız onun iki yanında boynuz gibi kalınlaşarak farı sarar
+kesim agiz tur=agiz bak=on : 0 .628 | .115 .630 .10 | .560 .738 .12 | .806 .741 .05 | .852 .650 .05 | .826 .508 .05 | 0 .500
+kesim alt_agiz tur=agiz bak=on : 0 .405 | .560 .398 .02 | .635 .345 .02 | .570 .268 .02 | 0 .268
 # arka yüz: aynı boynuzlar koyu bir çerçevede
-kesim panel tur=agiz bak=arka : 0 .852 | .725 .852 .03 | .785 .825 .03 | .772 .690 .05 | .705 .662 .03 | 0 .662
+kesim panel tur=agiz bak=arka : 0 .766 | .115 .768 .09 | .500 .850 .10 | .742 .852 .04 | .788 .780 .05 | .768 .668 .04 | 0 .662
 kesim dif tur=siki bak=uzay son=kemer_arka : 0 .420 -2.38 | .46 .418 -2.37 | .66 .40 -2.35 | .86 .375 -2.28 | .925 .365 -2.00 | .945 .36 -1.76 | .95 .36 -1.66
 
 kesim kubbe net=kaput bak=satir hat=oluk pay=.012 tur=yok z=2.35/.40
@@ -117,18 +118,18 @@ sac Body net=kabin bak=yan mal=Glass_Privacy cam=.012 : -.95 1.02
 sac Trunk_Lid net=kabin bak=ust : .1 -2.0
 
 # ---- farlar: boynuz
-yuvarlak Far_Buyuk r=.082 tur=on mal=Lamp_Low isik=Lamp_DRL sarmal=1.25/.86/.46/80 halka=Trim_Dark cam=Glass_Lamp_Outer derin=.075 : .688 .618 2.311
-yuvarlak Far_Kucuk r=.054 tur=on mal=Lamp_High isik=Lamp_DRL halka=Trim_Dark cam=Glass_Lamp_Outer derin=.055 bombe=.010 : .520 .606 2.306
-yuvarlak Sinyal r=.026 tur=on mal=Lamp_Turn_Front halka=Trim_Dark derin=.030 bombe=.008 : .715 .345 2.335
-yuvarlak Stop_Buyuk r=.070 tur=arka mal=Tail_Light sarmal=1.5/.82/.22/80 halka=Trim_Dark : .662 .760 -2.408
-yuvarlak Stop_Kucuk r=.046 tur=arka mal=Tail_Brake halka=Trim_Dark : .520 .752 -2.410
+yuvarlak Far_Buyuk r=.096 tur=on mal=Lamp_Low isik=Lamp_DRL sarmal=1.25/.86/.46/80 halka=Trim_Dark cam=Glass_Lamp_Outer derin=.080 : .708 .618 2.309
+yuvarlak Far_Kucuk r=.030 tur=on mal=Lamp_High halka=Trim_Dark cam=Glass_Lamp_Outer derin=.040 bombe=.007 : .706 .336 2.330
+yuvarlak Sinyal r=.034 tur=on mal=Lamp_Turn_Front halka=Trim_Dark derin=.032 bombe=.008 : .552 .600 2.312
+yuvarlak Stop_Buyuk r=.078 tur=arka mal=Tail_Light sarmal=1.5/.82/.22/80 halka=Trim_Dark : .678 .757 -2.408
+yuvarlak Stop_Kucuk r=.042 tur=arka mal=Tail_Brake halka=Trim_Dark : .540 .757 -2.410
 yuvarlak Geri r=.026 tur=arka mal=Tail_Reverse halka=Trim_Dark cam=Glass_Lamp_Outer derin=.030 bombe=.008 : .715 .500 -2.370
-yuvarlak Stop_Sinyal r=.046 tur=arka mal=Tail_Turn halka=Trim_Dark : .405 .752 -2.412
+yuvarlak Stop_Sinyal r=.030 tur=arka mal=Tail_Turn halka=Trim_Dark derin=.035 bombe=.008 : .450 .755 -2.412
 
 # ---- ağız, tamponlar
-izgara Grille bak=on desen=yatay adim=.0185 kesit=.0035/.022 mal=Plastic_Black_Gloss uc=Trim_Dark ice=.034 derin=.11 cerceve=.009 cmal=Trim_Chrome : .05 .62
+izgara Grille bak=on desen=yatay adim=.0185 kesit=.0035/.022 mal=Plastic_Black_Gloss uc=Trim_Dark ice=.030 derin=.11 cerceve=.008 cmal=Trim_Chrome : .05 .56
 izgara Grille bak=on desen=petek adim=.024 kesit=.003/.010 ice=.012 derin=.06 mal=Plastic_Black_Satin : .05 .34
-izgara Tail_Panel bak=arka desen=yatay adim=.0185 kesit=.0035/.012 mal=Plastic_Black_Gloss ice=.014 derin=.030 taban=Plastic_Black_Satin cerceve=.007 cmal=Trim_Chrome : .05 .75
+izgara Tail_Panel bak=arka desen=yatay adim=.0185 kesit=.0035/.012 mal=Plastic_Black_Gloss ice=.014 derin=.030 taban=Plastic_Black_Satin cerceve=.006 cmal=Trim_Chrome : .05 .74
 cita Bumper_Cover_F bak=on mal=Trim_Chrome en=.013 yuk=.0045 tip=yarim : -0.85 0.457 | -0.78 0.452 | -0.6 0.449 | -0.3 0.448 | 0.3 0.448 | 0.6 0.449 | 0.78 0.452 | 0.85 0.457
 cita Bumper_Cover_R bak=arka mal=Trim_Chrome en=.013 yuk=.0045 tip=yarim : -0.82 0.612 | -0.75 0.608 | -0.6 0.606 | -0.3 0.605 | 0.3 0.605 | 0.6 0.606 | 0.75 0.608 | 0.82 0.612
 etek Splitter yer=on z=9/1.95 tasma=.020 y=.158 kalin=.012 mal=Plastic_Black_Satin
@@ -141,7 +142,7 @@ kapikolu Door_F tip=klasik mal=Trim_Chrome : -.56 .790
 silecek x=.52/.02 x2=.02/-.46
 plaka arka yukari=.520 yazi=MONTONE lamba
 yazi MONTONE bak=yan boy=.022 aralik=1.0 parca=Badge_F mal=Trim_Chrome : .83 .745
-isaret bak=on en=.003/.007/.003 yuk=.004 ayna mal=Trim_Chrome : .004 .640 | .020 .655 | .040 .650 | .046 .628 | .032 .614 | .022 .624
+isaret bak=on en=.003/.007/.003 yuk=.004 ayna mal=Trim_Chrome : .004 .700 | .020 .715 | .040 .710 | .046 .688 | .032 .674 | .022 .684
 
 # ---- tekerlek: beş kalın kol, derin parlak dudak
 jant icbukey=.055/.085 egri=1.15 govde=Trim_Dark yuz=Trim_Dark dudak=Rim_Machined genisdudak=.030

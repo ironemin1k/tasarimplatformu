@@ -11,11 +11,11 @@ ist on3 p *2.5 : .655 .718 1.940 | .705 .726 1.975 | .742 .697 2.046 | .768 .592
 ist on3b p : .715 .752 1.780 | .785 .766 1.805 | .848 .734 1.870 | .886 .612 1.890 | .884 .450 1.890 | .874 .330 1.878 | .888 .210 1.882 | .86 .190 1.850
 ist on4 z 1.70 : .735 .800 | .815 .818 | .898 .778 | .930 .640 | .924 .470 | .912 .340 | .917 .208 | .89 .188
 ist dinO z 1.435 : .750 .850 | .832 .866 | .920 .820 | .950 .680 | .946 .500 | .930 .340 | .920 .206 | .89 .186
-ist arkO z 1.05 : .765 .895 | .838 .906 | .920 .850 | .938 .710 | .928 .490 | .898 .330 | .920 .203 | .89 .183
-ist kapO z .62 : .735 .930 | .842 .928 | .917 .866 | .931 .730 | .914 .510 | .876 .340 | .915 .200 | .885 .180
-ist kapM z .10 : .725 .952 | .848 .946 | .914 .878 ^.016 | .932 .750 | .912 .540 | .866 .366 | .913 .200 | .880 .180
-ist kapA z -.45 : .715 .972 | .852 .960 | .914 .893 ^.030 | .942 .772 ^.020 | .920 .565 | .868 .390 | .914 .202 | .880 .182
-ist arkA z -.95 : .700 .990 | .858 .984 | .926 .925 ^.060 | .966 .802 ^.012 | .948 .600 | .902 .410 | .925 .208 | .885 .186
+ist arkO z 1.05 : .765 .895 | .838 .906 | .920 .850 | .940 .710 ^.010 | .934 .490 | .918 .330 | .905 .203 | .87 .183
+ist kapO z .62 : .735 .930 | .842 .928 | .917 .866 | .935 .730 ^.008 | .926 .510 | .908 .340 | .893 .200 | .862 .180
+ist kapM z .10 : .725 .952 | .848 .946 | .914 .878 ^.016 | .937 .750 ^.008 | .926 .540 | .905 .366 | .888 .200 | .856 .180
+ist kapA z -.45 : .715 .972 | .852 .960 | .914 .893 ^.030 | .946 .772 ^.009 | .932 .565 | .909 .390 | .890 .202 | .858 .182
+ist arkA z -.95 : .700 .990 | .858 .984 | .926 .925 ^.060 | .967 .802 ^.010 | .951 .600 | .926 .410 | .908 .208 | .872 .186
 ist dinA z -1.435 : .675 1.010 | .858 1.012 | .930 .958 ^.060 | .980 .832 ^.010 | .968 .620 | .946 .425 | .932 .240 | .900 .215
 ist son z -1.90 : .640 1.020 | .832 1.034 | .898 .976 ^.050 | .954 .850 ^.009 | .940 .620 | .922 .430 | .905 .290 | .870 .270
 ist ark3 p *2 : .600 1.000 -2.170 | .778 1.045 -2.240 | .840 .985 -2.258 | .880 .858 -2.268 ^.009 | .868 .620 -2.270 | .850 .445 -2.250 | .830 .325 -2.220 | .80 .305 -2.185
@@ -151,8 +151,8 @@ ist g3 x .57 : .925 .78 | .950 .38 | .940 .222 | .912 .210 | .862 .200 | .784 .2
 ist g4 x .70 : .912 .75 | .934 .31 | .928 .175 | .900 .165 | .851 .156 | .776 .165 | .680 .205 | .59 .30
 ist g5 x .775 : .904 .73 | .920 .26 | .916 .140 | .889 .130 | .842 .122 | .770 .130 | .680 .165 | .59 .26
 otur gogus cizgi=silecek alt=.018 ic=-.010
-bant gogus yer=cam/yuz mal=Leather_Koyu yumusak)~"
-R"~(=.0006
+bant gogus yer=cam/yuz mal=Le)~"
+R"~(ather_Koyu yumusak=.0006
 bant gogus yer=yuz/bant mal=Dash_Trim_Walnut_Mese
 bant gogus yer=bant/diz mal=Leather_Tas yumusak=.0008
 bant gogus yer=diz/dip mal=Dash_Plastic
@@ -161,8 +161,8 @@ cita Interior ag=gogus hat=bant mal=Dash_Metal en=.0050 yuk=.0028
 dikis ag=gogus hat=alin pay=-.012 cift=.006
 dikis ag=gogus hat=bant pay=.012
 kapus olcu=.330/.150 us=.62/.70 siper=.060 mal=Leather_Koyu taban=Leather_Koyu yon=0/.20/-.98 : .370 .925 .205
-ekran olcu=.300/.118 kose=.030 sayfa=gosterge renk=Dash_UI_Accent yon=0/.20/-.98 : .370 .923 .200
-ekran olcu=.300/.170 kose=.012 kalin=.014 sayfa=harita cerceve2=Dash_Chrome yon=.16/.14/-.97 : -.005 .948 .205
+ekran olcu=.300/.118 kose=.030 sayfa=gosterge tarz=serit saat=8:45 renk=Dash_UI_Accent yon=0/.20/-.98 : .370 .923 .200
+ekran olcu=.178/.262 kose=.014 kalin=.012 sayfa=dikey saat=8:45 renk=Dash_UI_Accent cerceve2=Dash_Chrome yon=.16/.22/-.96 : -.005 .905 .200
 hava tip=yarik olcu=.150/.020 cerceve=Dash_Metal agx=gogus iki : .615 3.52 .003
 hava tip=yarik olcu=.130/.020 cerceve=Dash_Metal agx=gogus iki : .245 3.52 .003
 ekran olcu=.230/.042 kose=.006 kalin=.006 sayfa=iklim ag=gogus : 0 4.68 .004
@@ -249,7 +249,7 @@ zemin y=.205 z=.56/-.90 x=.72 tunel=.12/.10 gogusluk=.86
 paspas : .40 .2055 .06 .40 .56
 paspas : .40 .2055 -.76 .40 .22
 pedal n=2 x=.37 y=.34 z=.40 dinlenme
-direksiyon yer=.370/.858/.045 r=.183 egim=22 kol=0/180/270 en=.040/.024 gobek=.120/.092/.030 duz=.055 mal=Leather_Koyu ust=Leather_Koyu gobekmal=Leather_Koyu isaret=Dash_Chrome tus kulak=Dash_Dark_Metal kolon=.20
+direksiyon yer=.370/.858/.045 r=.183 egim=22 kol=2/178/270 levha=.074/.036/.062 kakma=Dash_Chrome kolmal=Leather_Koyu gobektip=kalkan gobek=.118/.108/.026 duz=.055 mal=Leather_Koyu ust=Leather_Koyu gobekmal=Leather_Koyu isaret=Dash_Chrome tus kulak=Dash_Dark_Metal kolon=.20
 kemer : .676 1.140 -.470 | .668 1.00 -.475 | .668 .70 -.470 | .672 .32 -.44
 tavan mal=Headliner_Light pay=.015
 gunesluk mal=Headliner_Light x=.36 z=-.10 olcu=.36/.14 pay=.024
@@ -476,7 +476,7 @@ kapat Interior mal=Leather_Suet yon=0/0/1 : 0 .798 -.544 | .660 .798 -.544 | .60
 zemin y=.170 z=.96/-.52 x=.690 tunel=.100/.12 gogusluk=.76
 paspas : .40 .1705 .46 .42 .50
 pedal n=3 x=.34 y=.32 z=.86 dinlenme
-direksiyon yer=.360/.735/.270 r=.172 egim=20 kol=0/180/270 en=.034/.020 gobek=.100/.090/.034 duz=.05 mal=Leather_Suet ust=Leather_Suet gobekmal=Leather_Koyu isaret=Dash_Chrome tus kulak=Dash_Carbon kolon=.20
+direksiyon yer=.360/.735/.270 r=.172 egim=20 kol=5/175/270 levha=.062/.036/.056 pencere=.016 kolmal=Dash_Carbon gobektip=yuvarlak gobek=.088/.088/.034 duz=.05 mal=Leather_Suet ust=Leather_Suet gobekmal=Leather_Koyu isaret=Dash_Chrome tus kulak=Dash_Carbon kolon=.20
 kemer : .664 .975 -.440 | .655 .86 -.430 | .650 .52 -.40 | .650 .22 -.36
 tavan mal=Leather_Suet pay=.012 arka=-.55
 gunesluk mal=Leather_Suet x=.34 z=.18 olcu=.33/.12 pay=.020
@@ -486,108 +486,112 @@ sandik z=1.92/1.20 x=.42 y=.28 ust=.545 mal=Carpet
 bolme z=-.66/-1.86 x=.62/.60 y=.30 ust=.68/.78 radyatorsuz
 motor tip=arka yer=0/.735/-1.12 olcu=.66/.30/.72 silindir=4 kapak=Caliper_Paint mal=Alu_Satin yazi=RAZZA)~"},
 {"Istrice", "Hızlı küçük araba, 3 kapı", R"~(renk govde=.60/.335/.012 ikinci=.02/.02/.02 kaplama=1
-teker dingil=1.355/-1.310 r=.325/.325 en=.235/.235 jant=.245/.245 iz=.776/.776
+teker dingil=1.345/-1.255 r=.335/.335 en=.240/.240 jant=.252/.252 iz=.776/.776
 agirlik kg=1310
 ag tekne u0=ayna u1=ayna yogun=108 duz=8
 hat ic 0 | kret .010 | omuz .014 | yan 0 | karin 0 | oyuk 0 | etek .010 | alt 0
-ist on0 x 0 : .742 1.880 | .758 1.975 | .735 2.058 | .640 2.108 | .480 2.128 | .340 2.122 | .200 2.136 | .165 2.075
-ist on1 p : .30 .743 1.872 | .30 .759 1.965 | .30 .736 2.046 | .30 .640 2.096 | .30 .480 2.116 | .30 .340 2.110 | .30 .200 2.124 | .30 .165 2.063
-ist on2 p : .54 .752 1.830 | .56 .766 1.900 | .57 .742 1.985 | .585 .645 2.038 | .585 .480 2.062 | .58 .340 2.056 | .595 .198 2.068 | .585 .165 2.008
-ist on3 p *2.5 : .655 .772 1.715 | .705 .786 1.756 | .745 .758 1.838 | .782 .655 1.892 | .788 .480 1.916 | .782 .340 1.910 | .795 .196 1.922 | .77 .165 1.868
-ist on3b p : .710 .802 1.590 | .780 .820 1.612 | .842 .788 1.670 | .876 .670 1.704 | .882 .480 1.722 | .876 .340 1.716 | .886 .195 1.726 | .855 .165 1.686
-ist dinO z 1.340 : .722 .842 | .795 .860 | .882 .828 | .930 .695 | .928 .50 | .912 .34 | .912 .195 | .875 .165
-ist arkO z .930 : .728 .878 | .795 .893 | .860 .850 | .893 .715 | .884 .49 | .864 .34 | .896 .193 | .865 .165
-ist kapO z .550 : .722 .902 | .792 .912 | .849 .864 ^.012 | .881 .735 | .866 .51 | .838 .35 | .890 .192 | .860 .165
-ist kapM z .000 : .715 .922 | .798 .931 | .851 .877 ^.018 | .883 .755 | .864 .53 | .832 .37 | .888 .192 | .858 .165
-ist kapA z -.550 : .705 .940 | .804 .953 | .861 .897 ^.022 | .892 .775 | .874 .55 | .842 .38 | .890 .194 | .860 .167
-ist arkA z -.880 : .680 .944 | .810 .967 | .880 .917 ^.026 | .912 .795 | .900 .58 | .870 .40 | .900 .200 | .870 .172
-ist dinA z -1.300 : .640 .940 | .808 .976 | .898 .935 ^.028 | .944 .815 | .939 .62 | .920 .42 | .918 .225 | .880 .210
-ist son z -1.600 : .590 .925 | .785 .974 | .868 .932 ^.024 | .905 .815 | .902 .62 | .886 .43 | .886 .285 | .850 .258
-ist ark3 p *2 : .530 .900 -1.760 | .710 .966 -1.850 | .788 .932 -1.866 | .826 .820 -1.878 | .826 .620 -1.888 | .816 .440 -1.888 | .806 .315 -1.862 | .775 .288 -1.82
-ist ark2 p : .460 .890 -1.820 | .605 .962 -1.928 | .655 .932 -1.944 | .690 .820 -1.958 | .690 .620 -1.972 | .680 .440 -1.976 | .672 .320 -1.950 | .65 .292 -1.90
-ist ark1 x .30 : .885 -1.850 | .960 -1.960 | .932 -1.974 | .820 -1.988 | .620 -2.003 | .440 -2.008 | .322 -1.984 | .295 -1.935
-ist ark0 x 0 : .885 -1.855 | .959 -1.966 | .932 -1.980 | .820 -1.994 | .620 -2.010 | .440 -2.015 | .322 -1.991 | .295 -1.940
+ist on0 x 0 : .742 1.856 | .758 1.948 | .735 2.029 | .640 2.078 | .480 2.097 | .340 2.091 | .200 2.105 | .165 2.046
+ist on1 p : .30 .743 1.848 | .30 .759 1.939 | .30 .736 2.017 | .30 .640 2.066 | .30 .480 2.086 | .30 .340 2.080 | .30 .200 2.093 | .30 .165 2.034
+ist on2 p : .54 .752 1.807 | .56 .766 1.875 | .57 .742 1.958 | .585 .645 2.010 | .585 .480 2.033 | .58 .340 2.027 | .595 .198 2.039 | .585 .165 1.980
+ist on3 p *2.5 : .655 .772 1.695 | .705 .786 1.735 | .745 .758 1.815 | .782 .655 1.868 | .788 .480 1.891 | .782 .340 1.885 | .795 .196 1.897 | .77 .165 1.844
+ist on3b p : .710 .802 1.574 | .780 .820 1.595 | .842 .788 1.652 | .876 .670 1.685 | .882 .480 1.702 | .876 .340 1.696 | .886 .195 1.706 | .855 .165 1.667
+ist dinO z 1.330 : .722 .842 | .795 .860 | .882 .828 | .930 .695 | .928 .50 | .912 .34 | .912 .195 | .875 .165
+ist arkO z .930 : .728 .878 | .795 .893 | .860 .850 | .898 .715 | .896 .49 | .886 .34 | .896 .193 | .865 .165
+ist kapO z .550 : .722 .902 | .792 .912 | .849 .864 ^.012 | .884 .735 | .884 .51 | .876 .35 | .886 .192 | .860 .165
+ist kapM z .000 : .715 .922 | .798 .931 | .851 .877 ^.018 | .886 .755 | .884 .53 | .876 .37 | .884 .192 | .858 .165
+ist kapA z -.538 : .705 .940 | .804 .953 | .861 .897 ^.022 | .894 .775 | .892 .55 | .882 .38 | .888 .194 | .860 .167
+ist arkA z -.851 : .680 .944 | .810 .967 | .880 .917 ^.026 | .914 .795 | .910 .58 | .896 .40 | .900 .200 | .870 .172
+ist dinA z -1.246 : .640 .940 | .808 .976 | .898 .935 ^.028 | .944 .815 | .939 .62 | .920 .42 | .918 .225 | .880 .210
+ist son z -1.506 : .590 .925 | .785 .974 | .868 .932 ^.024 | .905 .815 | .902 .62 | .886 .43 | .886 .285 | .850 .258
+ist ark3 p *2 : .530 .900 -1.644 | .710 .966 -1.722 | .788 .932 -1.736 | .826 .820 -1.746 | .826 .620 -1.755 | .816 .440 -1.755 | .806 .315 -1.733 | .775 .288 -1.696
+ist ark2 p : .460 .890 -1.696 | .605 .962 -1.790 | .655 .932 -1.804 | .690 .820 -1.816 | .690 .620 -1.828 | .680 .440 -1.831 | .672 .320 -1.809 | .65 .292 -1.765
+ist ark1 x .30 : .885 -1.722 | .960 -1.817 | .932 -1.830 | .820 -1.842 | .620 -1.855 | .440 -1.859 | .322 -1.838 | .295 -1.796
+ist ark0 x 0 : .885 -1.727 | .959 -1.823 | .932 -1.835 | .820 -1.847 | .620 -1.861 | .440 -1.865 | .322 -1.844 | .295 -1.800
 ag kaput v0=ayna yogun=36 duz=6
 hat orta 0 | sirt .016 | dis 0 | kenar 0
-ist k0 z 2.22 : 0 .680 | .20 .680 | .46 .670 | .80 .640
-ist k1 z 2.08 : 0 .735 | .21 .736 | .47 .728 | .80 .700
-ist k2 z 1.92 : 0 .776 | .23 .778 | .49 .770 | .80 .748
-ist k3 z 1.72 : 0 .815 | .255 .819 | .52 .808 | .82 .788
-ist k4 z 1.48 : 0 .852 | .285 .858 | .55 .845 | .84 .828
-ist k5 z 1.20 : 0 .888 | .31 .896 | .57 .881 | .84 .862
-ist k6 z .90 : 0 .922 | .34 .931 | .59 .913 | .84 .890
-ist k7 z .60 : 0 .953 | .36 .962 | .61 .940 | .84 .912
-ist k8 z .30 : 0 .985 | .38 .993 | .62 .968 | .84 .935
-kaput_kenar : 0 1.945 | .20 1.938 | .40 1.905 | .55 1.840 | .650 1.740 | .702 1.610 | .728 1.430 | .740 1.200 | .744 .900 | .742 .650 | .738 .45
+ist k0 z 2.189 : 0 .680 | .20 .680 | .46 .670 | .80 .640
+ist k1 z 2.051 : 0 .735 | .21 .736 | .47 .728 | .80 .700
+ist k2 z 1.895 : 0 .776 | .23 .778 | .49 .770 | .80 .748
+ist k3 z 1.700 : 0 .815 | .255 .819 | .52 .808 | .82 .788
+ist k4 z 1.467 : 0 .852 | .285 .858 | .55 .845 | .84 .828
+ist k5 z 1.194 : 0 .888 | .31 .896 | .57 .881 | .84 .862
+ist k6 z .900 : 0 .922 | .34 .931 | .59 .913 | .84 .890
+ist k7 z .600 : 0 .953 | .36 .962 | .61 .940 | .84 .912
+ist k8 z .300 : 0 .985 | .38 .993 | .62 .968 | .84 .935
+kaput_kenar : 0 1.919 | .20 1.912 | .40 1.880 | .55 1.817 | .650 1.720 | .702 1.593 | .728 1.418 | .740 1.194 | .744 .900 | .742 .650 | .738 .450
 kaput_otur ic=.012 alt=.004 boy=.20
 ag kabin v1=ayna yogun=80 duz=4
 hat taban 0 | cam 0 | ray .020 | tavan 0 | orta 0
-ist c0 z 1.12 : .76 .700 | .750 .740 | .70 .775 | .42 .790 | 0 .795
-ist c1 z .88 : .755 .800 | .744 .845 | .705 .885 | .43 .915 | 0 .927
-ist c2 z .60 : .75 .840 | .734 .920 | .680 1.010 | .42 1.092 | 0 1.112
-ist c3 z .32 : .745 .870 | .715 1.000 | .640 1.170 | .40 1.258 | 0 1.279
-ist c4 z .07 : .74 .890 | .698 1.055 | .606 1.292 | .375 1.366 | 0 1.383
-ist c5 z -.18 : .735 .905 | .688 1.085 | .586 1.345 | .36 1.406 | 0 1.420
-ist c6 z -.55 : .73 .915 | .682 1.100 | .575 1.357 | .35 1.412 | 0 1.425
-ist c7 z -.95 : .72 .920 | .672 1.100 | .567 1.352 | .345 1.405 | 0 1.419
-ist c8 z -1.32 : .70 .920 | .656 1.090 | .557 1.342 | .34 1.392 | 0 1.405
-ist c8b z -1.60 : .678 .918 | .643 1.082 | .548 1.331 | .338 1.379 | 0 1.391
-ist c9 p *1.6 : .672 .915 -1.660 | .634 1.075 -1.670 | .540 1.318 -1.735 | .335 1.366 -1.790 | 0 1.378 -1.802
-ist c9b p *1.6 : .668 .910 -1.690 | .630 1.070 -1.700 | .538 1.296 -1.742 | .335 1.342 -1.786 | 0 1.352 -1.798
-ist c9c p : .664 .905 -1.720 | .626 1.060 -1.730 | .538 1.265 -1.745 | .335 1.306 -1.740 | 0 1.314 -1.750
-ist c10 p : .645 .890 -1.820 | .612 1.020 -1.825 | .534 1.140 -1.828 | .335 1.165 -1.838 | 0 1.172 -1.846
-ist c11 p : .625 .860 -1.895 | .598 .955 -1.900 | .528 .990 -1.915 | .33 1.000 -1.928 | 0 1.004 -1.935
-ist c12 p : .600 .790 -1.915 | .580 .850 -1.925 | .515 .875 -1.940 | .33 .880 -1.955 | 0 .884 -1.962
-kaynak : -1.44 0 | -1.60 .030 | -1.80 .028 | -1.90 0
+ist c0 z 1.117 : .76 .700 | .750 .740 | .70 .775 | .42 .790 | 0 .795
+ist c1 z .880 : .755 .800 | .744 .845 | .705 .885 | .43 .915 | 0 .927
+ist c2 z .600 : .75 .840 | .734 .920 | .680 1.020 | .42 1.116 | 0 1.138
+ist c3 z .320 : .745 .870 | .715 1.008 | .640 1.203 | .40 1.300 | 0 1.324
+ist c4 z .070 : .74 .890 | .698 1.072 | .606 1.338 | .375 1.420 | 0 1.439
+ist c5 z -.180 : .735 .905 | .688 1.107 | .586 1.397 | .36 1.464 | 0 1.480
+ist c6 z -.538 : .73 .915 | .682 1.125 | .575 1.410 | .35 1.471 | 0 1.485
+ist c7 z -.916 : .72 .920 | .672 1.125 | .567 1.405 | .345 1.463 | 0 1.479
+ist c8 z -1.264 : .70 .920 | .656 1.113 | .557 1.393 | .34 1.449 | 0 1.463
+ist c8b z -1.506 : .678 .918 | .643 1.104 | .548 1.381 | .338 1.435 | 0 1.448
+ist c9 p *1.6 : .672 .915 -1.558 | .634 1.096 -1.566 | .540 1.367 -1.623 | .335 1.420 -1.670 | 0 1.433 -1.681
+ist c9b p *1.6 : .668 .910 -1.584 | .630 1.090 -1.592 | .538 1.342 -1.629 | .335 1.393 -1.667 | 0 1.405 -1.677
+ist c9c p : .664 .905 -1.610 | .626 1.078 -1.618 | .538 1.308 -1.631 | .335 1.354 -1.627 | 0 1.362 -1.636
+ist c10 p : .645 .890 -1.696 | .612 1.032 -1.701 | .534 1.169 -1.703 | .335 1.197 -1.712 | 0 1.205 -1.719
+ist c11 p : .625 .860 -1.761 | .598 .956 -1.765 | .528 .997 -1.778 | .33 1.008 -1.790 | 0 1.013 -1.796
+ist c12 p : .600 .790 -1.778 | .580 .850 -1.787 | .515 .875 -1.800 | .33 .880 -1.813 | 0 .884 -1.819
+kaynak : -1.367 0 | -1.506 .030 | -1.679 .028 | -1.765 0
 kesim kaput_t bak=kaput
 kesim ayak_t bak=taban
-kesim kemer_on tur=kemer bak=kemer dingil=on r=.382
-kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.382
-kesim tampon_on bak=uzay son=kemer_on : .702 .800 1.60 | .80 .800 1.62 | .885 .72 1.65 | .905 .60 1.66 | .912 .52 1.64 | .912 .48 1.58
-kesim tampon_arka bak=yan bas=kemer_arka : -1.48 .600 | -1.92 .605
+kesim kemer_on tur=kemer bak=kemer dingil=on r=.393
+kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.393
+kesim tampon_on bak=uzay son=kemer_on : .702 .800 1.583 | .80 .800 1.603 | .885 .72 1.632 | .905 .60 1.642 | .912 .52 1.622 | .912 .48 1.564
+kesim tampon_arka bak=yan bas=kemer_arka : -1.402 .600 | -1.783 .605
 kesim tampon_arka2 bak=arka : .90 .606 | .5 .610 | 0 .610
-kesim kapi1 : .46 1.05 | .46 .70 .10 | .43 .230 .05 | -.50 .230 .04 | -.66 .42 .22 | -.70 .70 .15 | -.66 1.05
+kesim kapi1 : .460 1.05 | .460 .70 .10 | .430 .230 .05 | -.490 .230 .04 | -.643 .42 .22 | -.681 .70 .15 | -.643 1.05
 kesim esik_on tur=siki bas=kapi1 : .400 .29 | .420 .14
+kesim ok tur=siki bak=yan bas=kemer_on son=kemer_arka : 1.10 .330 | .46 .350 | -.40 .430 | -.88 .500 | -1.05 .53
 kesim bagaj_t bak=arka son=tampon_arka2 : .585 1.10 | .585 .70 .05 | .54 .58
-kesim far_alt tur=siki bak=uzay yumusak ayna0 : 0 .652 2.10 | .30 .652 2.09 | .58 .654 2.03 | .76 .664 1.91 | .868 .712 1.70
-kesim far_ust tur=siki bak=uzay yumusak ayna0 : 0 .710 2.07 | .30 .710 2.06 | .56 .716 2.00 | .73 .738 1.87 | .868 .712 1.70
+kesim far_alt tur=siki bak=uzay yumusak ayna0 : 0 .652 2.070 | .30 .652 2.060 | .58 .654 2.002 | .76 .664 1.885 | .868 .712 1.681
+kesim far_ust tur=siki bak=uzay yumusak ayna0 : 0 .710 2.041 | .30 .710 2.031 | .56 .716 1.973 | .73 .738 1.846 | .868 .712 1.681
 kesim agiz tur=agiz bak=on : 0 .565 | .600 .565 .02 | .665 .510 .03 | .610 .300 .04 | .480 .238 .04 | 0 .238
 kesim perde tur=agiz bak=on kapali : .728 .520 .014 | .790 .515 .014 | .792 .310 .03 | .700 .290 .02
-kesim stop_alt tur=siki bak=uzay yumusak ayna0 : 0 .792 -2.00 | .30 .792 -1.99 | .585 .784 -1.96 | .74 .762 -1.91 | .850 .776 -1.78 | .910 .838 -1.60
-kesim stop_ust tur=siki bak=uzay yumusak ayna0 : 0 .872 -1.99 | .30 .873 -1.98 | .585 .884 -1.955 | .725 .904 -1.90 | .835 .898 -1.77 | .910 .838 -1.60
-kesim dif tur=siki bak=uzay son=kemer_arka : 0 .420 -2.01 | .46 .418 -1.99 | .62 .39 -1.95 | .78 .37 -1.86 | .87 .36 -1.72 | .905 .355 -1.60 | .91 .35 -1.54
+kesim stop_alt tur=siki bak=uzay yumusak ayna0 : 0 .792 -1.852 | .30 .792 -1.843 | .585 .784 -1.817 | .74 .762 -1.774 | .850 .776 -1.662 | .910 .838 -1.506
+kesim stop_ust tur=siki bak=uzay yumusak ayna0 : 0 .872 -1.843 | .30 .873 -1.835 | .585 .884 -1.813 | .725 .904 -1.765 | .835 .898 -1.653 | .910 .838 -1.506
+kesim dif tur=siki bak=uzay son=kemer_arka : 0 .420 -1.861 | .46 .418 -1.843 | .62 .39 -1.809 | .78 .37 -1.731 | .87 .36 -1.610 | .905 .355 -1.506 | .91 .35 -1.454
 kesim kaput_k net=kaput bak=kaput
-kesim kaput_son net=kaput bak=ust yumusak ayna0 : 0 .905 | .30 .885 | .55 .825 | .70 .74 | .80 .66
-kesim kaput_kabin net=kaput bak=ust tur=yok : 0 .60 | .9 .60
+kesim kaput_son net=kaput bak=ust yumusak ayna0 : 0 .905 | .30 .885 | .55 .825 | .70 .740 | .80 .660
+kesim kaput_kabin net=kaput bak=ust tur=yok : 0 .600 | .9 .600
 kesim ayak_c net=kabin bak=taban
-kesim silecek net=kabin bak=ust tur=cam yumusak ayna0 : 0 .850 | .30 .830 | .55 .775 | .70 .69 | .78 .60
+kesim silecek net=kabin bak=ust tur=cam yumusak ayna0 : 0 .850 | .30 .830 | .55 .775 | .70 .690 | .78 .600
 kesim on_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 -.035 | .30 -.018 | .53 .030 | .61 .065
-kesim direk_on net=kabin bak=satir hat=ray pay=.028 tur=cam z=1.0/-.1 son=on_ust
-kesim arka_ust net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.290 | .30 1.284 | .46 1.266 | .54 1.246
-kesim arka_alt net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.026 | .30 1.024 | .46 1.018 | .54 1.010
-kesim direk_arka net=kabin bak=arka tur=cam bas=arka_ust son=arka_alt : .500 1.30 | .492 1.12 | .488 .96
-kesim cam_ust net=kabin bak=satir hat=ray pay=-.034 tur=cam bas=silecek z=1.0/-1.6
-kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .47 .90 | .38 1.20
-kesim cam_arka net=kabin bak=yan tur=cam son=cam_ust : -1.40 .92 | -1.345 1.08 | -1.22 1.34
-kesim b1 net=kabin bak=yan tur=cam son=cam_ust : -.625 .90 | -.575 1.42
-kesim b2 net=kabin bak=yan tur=cam son=cam_ust : -.700 .90 | -.655 1.42
-kesim bagaj net=kabin bak=uzay : 0 1.394 -1.560 | .36 1.378 -1.555 | .505 1.330 -1.600 .05 | .575 1.180 -1.760 | .592 1.03 -1.840 | .592 .90 -1.905
+kesim direk_on net=kabin bak=satir hat=ray pay=.028 tur=cam z=1.000/-.100 son=on_ust
+kesim arka_ust net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.336 | .30 1.329 | .46 1.309 | .54 1.287
+kesim arka_alt net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.039 | .30 1.036 | .46 1.029 | .54 1.020
+kesim direk_arka net=kabin bak=arka tur=cam bas=arka_ust son=arka_alt : .500 1.347 | .492 1.147 | .488 .962
+kesim cam_ust net=kabin bak=satir hat=ray pay=-.034 tur=cam bas=silecek z=1.000/-1.506
+kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .470 .900 | .380 1.236
+kesim cam_arka net=kabin bak=yan tur=cam son=cam_ust : -1.120 .910 | -1.085 1.120 | -1.040 1.400
+kesim b1 net=kabin bak=yan tur=cam son=cam_ust : -.610 .900 | -.562 1.480
+kesim b2 net=kabin bak=yan tur=cam son=cam_ust : -.681 .900 | -.638 1.480
+kesim bagaj net=kabin bak=uzay : 0 1.451 -1.471 | .36 1.433 -1.467 | .505 1.380 -1.506 .05 | .575 1.214 -1.644 | .592 1.043 -1.714 | .592 .900 -1.770
 sac Bumper_Cover_F bak=on : .02 .60
-sac Fender : 1.25 .78
-sac Door_F : .0 .6
-sac Quarter : -1.27 .88
+sac Fender : 1.243 .78
+sac Door_F : .000 .6
+sac Fender mal=Paint_Second : .70 .26
+sac Door_F mal=Paint_Second : .0 .30
+sac Quarter mal=Paint_Second : -.80 .30
+sac Quarter : -1.217 .88
 sac Bumper_Cover_R bak=arka : .1 .52
 sac Bumper_Cover_R bak=arka mal=Plastic_Black_Satin : .1 .36
 sac Trunk_Lid bak=arka : .1 .92 | .1 .70
-sac Hood net=kaput bak=ust : .1 1.4
-sac Body net=kabin bak=ust mal=Glass_Windscreen cam=.02 : .1 .45
-sac Body net=kabin bak=ust mal=Paint_Second : .1 -.6
-sac Body net=kabin bak=ust mal=Plastic_Black_Satin dal=kaput_son : .1 .87
-sac Trunk_Lid net=kabin bak=arka mal=Glass_Privacy cam=.02 : .1 1.15
-sac Trunk_Lid net=kabin bak=arka mal=Paint_Second : .1 1.335 | .1 1.0 | .56 1.05
-sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : -.2 1.1
-sac Door_F net=kabin bak=yan mal=Plastic_Black_Gloss : -.655 1.1 | .52 .96
-sac Body net=kabin bak=yan mal=Glass_Privacy cam=.012 : -1.0 1.1
+sac Hood net=kaput bak=ust : .1 1.389
+sac Body net=kabin bak=ust mal=Glass_Windscreen cam=.02 : .1 .450
+sac Body net=kabin bak=ust mal=Paint_Second : .1 -.586
+sac Body net=kabin bak=ust mal=Plastic_Black_Satin dal=kaput_son : .1 .870
+sac Trunk_Lid net=kabin bak=arka mal=Glass_Privacy cam=.02 : .1 1.180
+sac Trunk_Lid net=kabin bak=arka mal=Paint_Second : .1 1.386 | .1 1.008 | .56 1.067
+sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : -.200 1.125
+sac Door_F net=kabin bak=yan mal=Plastic_Black_Gloss : -.638 1.125 | .520 .962
+sac Body net=kabin bak=yan mal=Glass_Privacy cam=.012 : -.963 1.125
 lamba far alt=far_alt ust=far_ust tur=on derin=.055 kenar=.004 :
 kanat far n=64 s=.012/.60 w=.12/.88 d=.006/.030 kalin=.0022 mal=Lamp_Black kenar=Lamp_DRL
 kup far mal=Lamp_Low en=.042/.028 kose=.004 : .672 .52 .021 | .740 .52 .021 | .806 .54 .021
@@ -603,11 +607,11 @@ serit stopi mal=Tail_Reverse en=.004 yuk=.010 : .02 .05 .008 | .60 .05 .008
 serit stopi mal=Tail_Brake en=.003 yuk=.010 : .02 .95 .008 | .97 .95 .008
 izgara Grille bak=on desen=dikey adim=.0215 kesit=.0050/.026 mal=Plastic_Black_Gloss ice=.012 derin=.09 : .05 .42
 izgara Grille bak=on desen=bos derin=.10 duvar=Bay_Liner taban=Panel_Gap : .75 .42
-etek Splitter yer=on z=9/1.74 tasma=.014 y=.140 kalin=.012 mal=Plastic_Black_Gloss
-etek Sill yer=yan z=.90/-.86 tasma=.016 y=.140 kalin=.014 mal=Plastic_Black_Gloss
+etek Splitter yer=on z=9/1.720 tasma=.014 y=.140 kalin=.012 mal=Plastic_Black_Gloss
+etek Sill yer=yan z=.90/-.80 tasma=.016 y=.140 kalin=.014 mal=Plastic_Black_Gloss
 taban y=.155
-difuzor z=-1.62 y=.32 x=.76 kanat=.13/.28 boy=.09 mal=Plastic_Black_Satin
-egzoz oval=.120/.062 : .500 .345 -2.020
+difuzor z=-1.50 y=.32 x=.76 kanat=.13/.28 boy=.09 mal=Plastic_Black_Satin
+egzoz oval=.120/.062 : .500 .345 -1.872
 ayna tip=kutu yer=.880/1.010/.40 olcu=.195/.120/.095 mal=Paint_Second ayak=.822/.420 sinyal
 kapikolu Door_F tip=gomme : -.52 .800
 silecek x=.52/.02 x2=.02/-.46
@@ -619,7 +623,7 @@ kol 7 ayna : 0 5 .0100 0 .034 .0020 4 | .30 9 .0085 0 .030 .0022 6 | .66 15 .008
 bijon n=5 cap=.054
 gobekkapak r=.030 isaret=Trim_Chrome
 fren r=.175/.150
-goz yer=.355/1.180/-.270
+goz yer=.355/1.200/-.270
 malzeme Seat_Gri gibi=Seat_Cloth taban=.060/.062/.068
 malzeme Leather_Kara gibi=Leather_Secondary taban=.018/.018/.020
 malzeme Headliner_Kara gibi=Headliner_Suede taban=.030/.030/.033
@@ -632,20 +636,20 @@ ist g0 x 0 : .930 .780 | .962 .420 | .948 .285 | .922 .270 | .850 .278 | .790 .2
 ist g1 x .17 : .930 .770 | .963 .410 | .950 .278 | .924 .263 | .850 .271 | .790 .286 | .690 .305 | .56 .39
 ist g2 x .355 : .922 .740 | .962 .385 | .951 .262 | .925 .247 | .850 .255 | .790 .272 | .690 .300 | .57 .38
 ist g3 x .55 : .912 .700 | .955 .350 | .945 .240 | .920 .226 | .848 .234 | .785 .250 | .690 .280 | .57 .35
-ist g4 x .67 : .900 .660 | .940 .300 | .930 .205 | .906 .193 | .838 .201 | .776 .215 | .680 .240 | .57 .30
+ist g4 x .6)~"
+R"~(7 : .900 .660 | .940 .300 | .930 .205 | .906 .193 | .838 .201 | .776 .215 | .680 .240 | .57 .30
 ist g5 x .745 : .892 .630 | .925 .260 | .916 .175 | .893 .165 | .828 .173 | .768 .185 | .670 .205 | .57 .26
 otur gogus cizgi=silecek alt=.018 ic=-.010
 bant gogus yer=cam/yuz mal=Dash_Gri
-bant gogus yer=yuz/bant mal=Dash_Plastic desen=enine adim=.0125 derin=.0)~"
-R"~(035
+bant gogus yer=yuz/bant mal=Dash_Plastic desen=enine adim=.0125 derin=.0035
 bant gogus yer=bant/diz mal=Dash_Gri
 bant gogus yer=diz/dip mal=Dash_Plastic
 cita Interior ag=gogus hat=yuz mal=Dash_Sari en=.0030 yuk=.0020
 cita Interior ag=gogus hat=bant mal=Dash_Metal en=.0035 yuk=.0022
 dikis ag=gogus hat=alin pay=-.012 cift=.006
 kapus olcu=.320/.150 us=.55/.62 siper=.055 mal=Dash_Gri taban=Dash_Plastic yon=0/.18/-.98 : .355 .945 .225
-ekran olcu=.262/.108 kose=.014 sayfa=gosterge renk=Dash_Sari yon=0/.18/-.98 : .355 .942 .218
-ekran olcu=.250/.150 kose=.010 kalin=.012 sayfa=harita cerceve2=Dash_Metal yon=.14/.14/-.97 : -.010 .960 .240
+ekran olcu=.262/.108 kose=.014 sayfa=gosterge tarz=tek saat=21:07 renk=Dash_Sari yon=0/.18/-.98 : .355 .942 .218
+ekran olcu=.262/.124 kose=.010 kalin=.012 sayfa=tur saat=21:07 renk=Dash_Sari cerceve2=Dash_Metal yon=.14/.14/-.97 : -.010 .960 .240
 hava tip=kutu olcu=.100/.050 cerceve=Dash_Metal agx=gogus iki : .640 3.5 .003
 hava tip=kutu olcu=.100/.050 cerceve=Dash_Metal agx=gogus : .085 3.5 .003 | -.085 3.5 .003
 dugme r=.019 h=.020 mal=Dash_Metal halka=Dash_Sari agx=gogus : .075 4.55 | 0 4.55 | -.075 4.55
@@ -679,50 +683,50 @@ ist d4 z -.42 : .735 .935 | .712 .930 | .720 .842 | .640 .695 | .656 .635 | .712
 ist d5 z -.62 : .73 .94 | .708 .935 | .712 .852 | .665 .740 | .676 .68 | .708 .45 | .705 .20
 ist d6 z -.72 : .725 .945 | .702 .94 | .706 .860 | .680 .770 | .684 .70 | .702 .46 | .70 .20
 ist d7 z -.98 : .715 .95 | .690 .945 | .696 .870 | .660 .770 | .664 .70 | .690 .48 | .69 .22
-ist d8 z -1.25 : .70 .95 | .675 .945 | .672 .880 | .645 .80 | .645 .74 | .645 .60 | .645 .45
-ist d9 z -1.55 : .68 .94 | .655 .935 | .640 .880 | .630 .82 | .628 .76 | .628 .62 | .628 .50
+ist d8 z -1.20 : .70 .95 | .675 .945 | .672 .880 | .645 .80 | .645 .74 | .645 .60 | .645 .45
+ist d9 z -1.46 : .68 .94 | .655 .935 | .640 .880 | .630 .82 | .628 .76 | .628 .62 | .628 .50
 bant kapi_ic yer=bel/cukur mal=Dash_Gri z=.58/.445
-bant kapi_ic yer=bel/omuz mal=Dash_Gri z=.445/-.645 parca=Door_F
-bant kapi_ic yer=omuz/cukur mal=Dash_Gri z=.445/-.645 parca=Door_F
-bant kapi_ic yer=cukur/2.5 mal=Dash_Plastic z=.445/-.645 parca=Door_F desen=enine adim=.0125 derin=.0035
-bant kapi_ic yer=2.5/kolalti mal=Leather_Kara z=.445/-.645 parca=Door_F
-bant kapi_ic yer=kolalti/etek mal=Seat_Gri z=.445/-.645 parca=Door_F
-bant kapi_ic yer=etek/dip mal=Dash_Plastic z=.445/-.645 parca=Door_F
-bant kapi_ic yer=bel/omuz mal=Dash_Gri z=-.655/-1.55
-bant kapi_ic yer=omuz/cukur mal=Dash_Gri z=-.655/-1.55
-bant kapi_ic yer=cukur/dip mal=Dash_Plastic z=-.655/-1.55
-cita Door_F agz=kapi_ic mal=Dash_Sari en=.0030 yuk=.0020 duz : .445 2 | -.645 2
-cita Door_F agz=kapi_ic mal=Dash_Metal en=.0035 yuk=.0022 duz : .445 2.5 | -.645 2.5
-dikis agz=kapi_ic parca=Door_F duz pay=-.010 : .43 3 | -.63 3
+bant kapi_ic yer=bel/omuz mal=Dash_Gri z=.445/-.630 parca=Door_F
+bant kapi_ic yer=omuz/cukur mal=Dash_Gri z=.445/-.630 parca=Door_F
+bant kapi_ic yer=cukur/2.5 mal=Dash_Plastic z=.445/-.630 parca=Door_F desen=enine adim=.0125 derin=.0035
+bant kapi_ic yer=2.5/kolalti mal=Leather_Kara z=.445/-.630 parca=Door_F
+bant kapi_ic yer=kolalti/etek mal=Seat_Gri z=.445/-.630 parca=Door_F
+bant kapi_ic yer=etek/dip mal=Dash_Plastic z=.445/-.630 parca=Door_F
+bant kapi_ic yer=bel/omuz mal=Dash_Gri z=-.640/-1.46
+bant kapi_ic yer=omuz/cukur mal=Dash_Gri z=-.640/-1.46
+bant kapi_ic yer=cukur/dip mal=Dash_Plastic z=-.640/-1.46
+cita Door_F agz=kapi_ic mal=Dash_Sari en=.0030 yuk=.0020 duz : .445 2 | -.630 2
+cita Door_F agz=kapi_ic mal=Dash_Metal en=.0035 yuk=.0022 duz : .445 2.5 | -.630 2.5
+dikis agz=kapi_ic parca=Door_F duz pay=-.010 : .43 3 | -.615 3
 tut parca=Door_F mal=Dash_Sari kesit=.012/.020 cikma=.034 agz=kapi_ic : -.02 2.74 | -.36 2.66
 acma parca=Door_F mal=Dash_Metal agz=kapi_ic iki : .135 1.55
 hoparlor r=.070 parca=Door_F mal=Dash_Metal agz=kapi_ic iki : .22 4.55
 tuslar n=2 olcu=.018/.028 yuk=.005 taban=Dash_Gloss parca=Door_F yazisiz agz=kapi_ic iki yon=0/1/0 : -.16 2.985 .004
 ekle koltuk_kova ad=koltuk
 koltuk koltuk ic=Seat_Gri yan=Leather_Kara dis=Leather_Kara kabuk=Dash_Plastic bol=1/3 desen=enine adim=.030 derin=.006 soluk=.10/.08 yumusak=.0008 biye=Dash_Sari ray=-.30 alti=.05 kemer=-.045 : .355 .520 -.200 1 .92 | -.355 .520 -.200 1 .92
-ekle bank ad=arka kay=0/.02/.20
+ekle bank ad=arka kay=0/.02/.25
 bant arka yer=orta/2 mal=Leather_Kara yumusak=.0006
 bant arka yer=2/4 mal=Seat_Gri desen=enine adim=.034 derin=.005 soluk=.10/.12
 bant arka yer=4/kenar mal=Leather_Kara yumusak=.0006
-baslik olcu=.245/.130/.085 mal=Leather_Kara direk=.04 yon=0/.10/1 iki : .335 1.115 -1.325
+baslik olcu=.245/.130/.085 mal=Leather_Kara direk=.04 yon=0/.10/1 iki : .335 1.115 -1.275
 kapat Interior mal=Carpet yon=-1/0/0 : .705 .20 .44 | .690 .20 .60 | .690 .80 .60 | .705 .80 .44
-kapat Interior mal=Carpet yon=0/0/-1 : 0 .56 -1.375 | .630 .56 -1.375 | .610 1.035 -1.392 | 0 1.040 -1.392
-raf cizgi=arka_alt mal=Carpet y=.985 z=-1.40 x=.64 kavis=0
+kapat Interior mal=Carpet yon=0/0/-1 : 0 .56 -1.325 | .630 .56 -1.325 | .610 1.035 -1.342 | 0 1.040 -1.342
+raf cizgi=arka_alt mal=Carpet y=.985 z=-1.345 x=.64 kavis=0
 zemin y=.195 z=.60/-.74 x=.700 tunel=.115/.10 gogusluk=.86
 paspas : .40 .1955 .12 .40 .52
 paspas : .39 .1955 -.56 .38 .20
 pedal n=3 x=.35 y=.34 z=.46 dinlenme
-direksiyon yer=.355/.880/.085 r=.180 egim=22 kol=0/180/270 en=.038/.022 gobek=.112/.100/.034 duz=.05 mal=Leather_Kara ust=Leather_Kara gobekmal=Leather_Kara isaret=Dash_Metal tus kulak=Dash_Sari kolon=.20
-kemer : .634 1.165 -.600 | .640 1.02 -.590 | .640 .70 -.56 | .650 .30 -.50
+direksiyon yer=.355/.880/.085 r=.180 egim=22 kol=0/180/270 levha=.060/.030/.050 kakma=Dash_Sari kolmal=Dash_Plastic gobek=.112/.100/.034 duz=.05 mal=Leather_Kara ust=Leather_Kara gobekmal=Leather_Kara isaret=Dash_Metal tus kulak=Dash_Sari kolon=.20
+kemer : .630 1.200 -.590 | .640 1.02 -.590 | .640 .70 -.56 | .650 .30 -.50
 tavan mal=Headliner_Kara pay=.015
 gunesluk mal=Headliner_Kara x=.35 z=-.02 olcu=.34/.14 pay=.024
-icayna yer=0/1.250/.140
+icayna yer=0/1.285/.140
 kaput_ic
-bolme z=1.84/.80 x=.60/.54 y=.40 ust=.80/.66
-motor tip=duz yer=0/.775/1.22 olcu=.80/.22/.40 kapak=Paint_Second mal=Dash_Sari yazi=ISTRICE
+bolme z=1.81/.80 x=.60/.54 y=.40 ust=.80/.66
+motor tip=duz yer=0/.775/1.21 olcu=.80/.22/.40 kapak=Paint_Second mal=Dash_Sari yazi=ISTRICE
 depolar yer=.42/.76/.98
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.014
-kasa z=-1.40/-1.93 x=.62/.56 y=.60 yan=.24)~"},
+kasa z=-1.36/-1.785 x=.62/.56 y=.60 yan=.24)~"},
 {"Muflone", "Aile SUV'u, 5 kapı", R"~(renk govde=.060/.135/.100 ikinci=.02/.02/.02 kaplama=1
 teker dingil=1.450/-1.410 r=.380/.380 en=.255/.255 jant=.272/.272 iz=.815/.815
 agirlik kg=2040
@@ -734,11 +738,11 @@ ist on2 p : .55 .936 2.040 | .58 .953 2.120 | .60 .925 2.205 | .616 .805 2.256 |
 ist on3 p *2.5 : .690 .960 1.920 | .742 .978 1.965 | .787 .945 2.046 | .827 .810 2.100 | .836 .620 2.120 | .830 .460 2.112 | .838 .296 2.104 | .81 .252 2.050
 ist on3b p : .738 .992 1.780 | .815 1.012 1.800 | .886 .974 1.860 | .927 .820 1.896 | .936 .620 1.910 | .930 .460 1.900 | .937 .294 1.894 | .90 .250 1.850
 ist dinO z 1.470 : .745 1.030 | .832 1.050 | .918 1.008 | .960 .840 | .962 .63 | .950 .45 | .953 .292 | .915 .250
-ist arkO z 1.000 : .752 1.068 | .832 1.082 | .904 1.028 | .936 .860 | .930 .62 | .914 .45 | .942 .290 | .905 .250
-ist kapO z .600 : .746 1.088 | .828 1.098 | .891 1.038 ^.014 | .922 .875 | .911 .64 | .888 .46 | .935 .288 | .900 .250
-ist kapM z .000 : .740 1.098 | .828 1.110 | .891 1.049 ^.020 | .922 .890 | .907 .66 | .882 .47 | .932 .288 | .898 .250
-ist kapA z -.550 : .732 1.105 | .833 1.124 | .899 1.062 ^.026 | .930 .905 | .914 .68 | .888 .48 | .934 .290 | .900 .250
-ist arkA z -1.000 : .700 1.105 | .838 1.140 | .915 1.082 ^.030 | .950 .925 | .939 .70 | .912 .50 | .944 .295 | .908 .255
+ist arkO z 1.000 : .752 1.068 | .832 1.082 | .904 1.028 | .940 .860 | .938 .62 | .932 .45 | .942 .290 | .905 .250
+ist kapO z .600 : .746 1.088 | .828 1.098 | .891 1.038 ^.014 | .926 .875 | .925 .64 | .920 .46 | .932 .288 | .900 .250
+ist kapM z .000 : .740 1.098 | .828 1.110 | .891 1.049 ^.020 | .926 .890 | .925 .66 | .918 .47 | .929 .288 | .898 .250
+ist kapA z -.550 : .732 1.105 | .833 1.124 | .899 1.062 ^.026 | .934 .905 | .931 .68 | .923 .48 | .931 .290 | .900 .250
+ist arkA z -1.000 : .700 1.105 | .838 1.140 | .915 1.082 ^.030 | .953 .925 | .948 .70 | .936 .50 | .943 .295 | .908 .255
 ist dinA z -1.420 : .650 1.095 | .834 1.152 | .924 1.100 ^.032 | .966 .950 | .962 .73 | .948 .53 | .949 .330 | .912 .295
 ist son z -1.800 : .600 1.075 | .814 1.152 | .902 1.100 ^.028 | .943 .950 | .940 .73 | .924 .54 | .919 .370 | .880 .335
 ist ark3 p *2 : .540 1.045 -2.050 | .748 1.143 -2.160 | .826 1.098 -2.180 | .864 .955 -2.200 | .864 .740 -2.216 | .852 .550 -2.216 | .842 .410 -2.190 | .805 .375 -2.140
@@ -898,8 +902,8 @@ cita Interior ag=gogus hat=yuz mal=Dash_Metal en=.0040 yuk=.0024
 cita Interior ag=gogus hat=bant mal=Dash_Metal en=.0060 yuk=.0034
 dikis ag=gogus hat=alin pay=-.014 cift=.006
 dikis ag=gogus hat=bant pay=.014
-ekran olcu=.540/.124 kose=.014 kalin=.010 sayfa=harita yon=0/.12/-.99 : -.050 1.150 .312
-ekran olcu=.310/.124 kose=.014 kalin=.010 sayfa=gosterge renk=Dash_UI_Accent yon=0/.12/-.99 : .385 1.150 .306
+ekran olcu=.540/.124 kose=.014 kalin=.010 sayfa=ufuk saat=16:20 yon=0/.12/-.99 : -.050 1.150 .312
+ekran olcu=.310/.124 kose=.014 kalin=.010 sayfa=gosterge tarz=serit saat=16:20 renk=Dash_UI_Accent yon=0/.12/-.99 : .385 1.150 .306
 hava tip=yarik olcu=.170/.016 cerceve=Dash_Metal agx=gogus iki : .625 4.45 .003
 hava tip=yarik olcu=.170/.016 cerceve=Dash_Metal agx=gogus : .135 4.45 .003 | -.135 4.45 .003
 ekran olcu=.250/.040 kose=.006 kalin=.006 sayfa=iklim ag=gogus : 0 4.86 .004
@@ -987,7 +991,7 @@ zemin y=.355 z=.80/-.92 x=.722 tunel=.140/.08 gogusluk=1.02
 paspas : .42 .3555 .30 .44 .56
 paspas : .42 .3555 -.68 .44 .24
 pedal n=2 x=.385 y=.51 z=.66 dinlenme
-direksiyon yer=.385/1.050/.050 r=.186 egim=24 kol=0/180/270 en=.042/.026 gobek=.130/.100/.034 duz=.03 mal=Leather_Kahve ust=Leather_Krem gobekmal=Leather_Kahve isaret=Dash_Chrome tus kulak=Dash_Dark_Metal kolon=.20
+direksiyon yer=.385/1.050/.050 r=.186 egim=24 kol=-9/189 levha=.090/.048/.084 kakma=Dash_Chrome kolmal=Leather_Kahve gobektip=yamuk gobek=.150/.098/.030 duz=.03 mal=Leather_Kahve ust=Leather_Krem gobekmal=Leather_Kahve isaret=Dash_Chrome tus kulak=Dash_Dark_Metal kolon=.20
 kemer : .672 1.375 -.300 | .668 1.20 -.315 | .668 .88 -.33 | .690 .47 -.33
 tavan mal=Headliner_Light pay=.016
 gunesluk mal=Headliner_Light x=.38 z=.075 olcu=.38/.16 pay=.026
@@ -1177,7 +1181,7 @@ cita Interior ag=gogus hat=bant mal=Dash_Plastic en=.0050 yuk=.0040
 kapus olcu=.330/.150 us=.40/.45 siper=.050 mal=Dash_Soft taban=Dash_Plastic yon=0/.14/-.99 : .400 1.228 .375
 kadran r=.054 olcek=0/6 bol=6/5 ad=RPM ibre=.13 kirmizi=5 cerceve=Dash_Metal yon=0/.14/-.99 : .478 1.226 .368
 kadran r=.054 olcek=0/180 bol=9/2 ad=KM ibre=.02 cerceve=Dash_Metal yon=0/.14/-.99 : .322 1.226 .368
-ekran olcu=.250/.105 kose=.008 kalin=.008 sayfa=harita agx=gogus : 0 3.5 .004
+ekran olcu=.250/.118 kose=.008 kalin=.008 sayfa=pusula saat=11:40 renk=Dash_UI_Accent agx=gogus : 0 3.5 .004
 hava tip=yuvarlak r=.036 cerceve=Dash_Metal agx=gogus iki : .700 3.5 .002
 hava tip=yuvarlak r=.036 cerceve=Dash_Metal agx=gogus : .185 3.5 .002 | -.185 3.5 .002
 boru Interior r=.0135 mal=Leather_Deve : -.265 1.118 .422 | -.265 1.118 .376 | -.290 1.118 .362 | -.600 1.118 .360 | -.625 1.118 .374 | -.625 1.118 .420
@@ -1248,7 +1252,7 @@ zemin y=.540 z=.70/-.98 x=.735 tunel=.130/.08 gogusluk=1.12 mal=Dash_Rubber duva
 paspas mal=Dash_Rubber kenar=Dash_Rubber : .43 .5405 .28 .46 .56
 paspas mal=Dash_Rubber kenar=Dash_Rubber : .43 .5405 -.60 .46 .26
 pedal n=3 x=.39 y=.69 z=.58 dinlenme
-direksiyon yer=.400/1.250/.130 r=.192 egim=30 kol=0/180/270 en=.044/.028 gobek=.130/.110/.030 mal=Leather_Deve ust=Leather_Deve gobekmal=Dash_Plastic isaret=Dash_Metal tus kolon=.20
+direksiyon yer=.400/1.250/.130 r=.192 egim=30 kol=0/180/270 yarik=0 delik en=.046/.034 kolkalin=.005 gobektip=yuvarlak gobek=.104/.104/.030 mal=Leather_Deve ust=Leather_Deve gobekmal=Dash_Plastic isaret=Dash_Metal tus kolon=.20
 kemer : .706 1.560 -.290 | .704 1.40 -.300 | .704 1.10 -.31 | .712 .66 -.30
 tavan mal=Headliner_Light pay=.016
 gunesluk mal=Headliner_Light x=.40 z=.30 olcu=.40/.15 pay=.028
@@ -1427,8 +1431,8 @@ cita Interior ag=gogus hat=bant mal=Bronze_Satin en=.0045 yuk=.0028
 dikis ag=gogus hat=alin pay=-.014 cift=.007
 dikis ag=gogus hat=kucak pay=.014
 kapus olcu=.350/.150 us=.55/.62 siper=.060 mal=Leather_Gece taban=Leather_Gece yon=0/.18/-.98 : .420 1.246 .585
-ekran olcu=.318/.118 kose=.020 sayfa=gosterge renk=Bronze_Satin yon=0/.18/-.98 : .420 1.244 .580
-ekran olcu=.330/.195 kose=.012 kalin=.016 sayfa=harita cerceve2=Bronze_Satin yon=.12/.12/-.98 : 0 1.205 .600
+ekran olcu=.318/.118 kose=.020 sayfa=gosterge saat=6:15 renk=Bronze_Satin yon=0/.18/-.98 : .420 1.244 .580
+ekran olcu=.330/.195 kose=.012 kalin=.016 sayfa=yuk saat=6:15 renk=Bronze_Satin cerceve2=Bronze_Satin yon=.12/.12/-.98 : 0 1.205 .600
 hava tip=yarik olcu=.170/.024 cerceve=Bronze_Satin agx=gogus iki : .665 3.5 .003
 hava tip=yarik olcu=.100/.024 cerceve=Bronze_Satin agx=gogus iki : .245 3.5 .003
 ekran olcu=.240/.040 kose=.006 kalin=.006 sayfa=iklim ag=gogus : 0 5.40 .004
@@ -1515,7 +1519,7 @@ zemin y=.520 z=1.06/-1.06 x=.770 tunel=.150/.08 gogusluk=1.14
 paspas : .46 .5205 .56 .46 .56
 paspas : .46 .5205 -.32 .46 .26
 pedal n=2 x=.41 y=.67 z=.90 dinlenme
-direksiyon yer=.420/1.215/.415 r=.190 egim=24 kol=0/180/270 en=.044/.028 gobek=.130/.105/.032 mal=Leather_Gece ust=Dash_Trim_Walnut_Kiris gobekmal=Leather_Gece isaret=Bronze_Satin tus kulak=Bronze_Satin kolon=.22
+direksiyon yer=.420/1.215/.415 r=.190 egim=24 kol=10/170/-42/222 levha=.052/.030/.048 kakma=Bronze_Satin kolmal=Leather_Gece gobek=.130/.105/.032 mal=Leather_Gece ust=Dash_Trim_Walnut_Kiris gobekmal=Leather_Gece isaret=Bronze_Satin tus kulak=Bronze_Satin kolon=.22
 kemer : .742 1.560 .020 | .738 1.42 .010 | .738 1.10 .00 | .748 .66 .01
 tavan mal=Headliner_Light pay=.016
 gunesluk mal=Headliner_Light x=.42 z=.34 olcu=.40/.15 pay=.026
@@ -1714,7 +1718,7 @@ kapat Interior mal=Leather_Taba yon=0/0/1 : .44 .168 -.835 | .665 .168 -.800 | .
 zemin y=.168 z=.44/-.84 x=.665 tunel=.110/.10 gogusluk=.74
 paspas : .385 .1685 -.02 .38 .52
 pedal n=3 x=.345 y=.29 z=.30 dinlenme
-direksiyon yer=.345/.715/-.045 r=.176 egim=20 kol=0/180/270 en=.034/.018 gobek=.090/.080/.028 mal=Leather_Taba ust=Leather_Taba gobekmal=Leather_Fume isaret=Bronze_Satin kolon=.18 ince
+direksiyon yer=.345/.715/-.045 r=.176 egim=20 kol=0/180/270 yarik=0 delik en=.034/.022 kolkalin=.0035 gobektip=yuvarlak gobek=.076/.076/.028 mal=Leather_Taba ust=Leather_Taba gobekmal=Leather_Fume isaret=Bronze_Satin kolon=.18 ince
 kemer : .640 .735 -.720 | .642 .62 -.700 | .645 .45 -.660 | .648 .24 -.62
 tavan mal=Leather_Fume pay=.010
 icayna yer=0/1.105/.250
@@ -1736,11 +1740,11 @@ ist on3 p *3 : .655 .782 2.060 | .800 .812 2.235 | .852 .788 2.335 | .892 .655 2
 ist on3b p : .705 .802 1.950 | .832 .828 2.040 | .900 .802 2.095 | .940 .668 2.110 | .944 .480 2.116 | .934 .350 2.106 | .922 .218 2.080 |.882 .188 2.040
 ist on4 z 1.800 : .728 .826 | .843 .849 | .917 .818 | .952 .676 | .950 .480 | .938 .345 | .930 .212 | .890 .186
 ist dinO z 1.460 : .736 .846 | .847 .867 | .924 .831 | .958 .682 | .952 .490 | .938 .345 | .925 .208 | .885 .184
-ist arkO z 1.050 : .732 .866 | .841 .883 | .911 .839 | .937 .690 | .924 .490 | .900 .335 | .915 .204 | .878 .182
-ist kapO z .700 : .722 .880 | .832 .892 | .893 .843 ^.020 | .916 .700 | .897 .500 | .869 .340 | .906 .202 | .872 .180
-ist kapM z .100 : .708 .896 | .822 .904 | .881 .851 ^.026 | .905 .715 | .884 .520 | .852 .360 | .902 .202 | .868 .180
-ist kapA z -.500 : .694 .912 | .826 .924 | .895 .876 ^.030 | .922 .745 | .902 .550 | .866 .380 | .906 .204 | .872 .182
-ist arkA z -.900 : .676 .926 | .836 .946 | .923 .905 ^.036 | .956 .780 | .937 .580 | .898 .400 | .918 .210 | .880 .190
+ist arkO z 1.050 : .732 .866 | .841 .883 | .911 .839 | .938 .690 | .930 .490 | .916 .335 | .914 .204 | .878 .182
+ist kapO z .700 : .722 .880 | .832 .892 | .893 .843 ^.020 | .918 .700 | .912 .500 | .902 .340 | .904 .202 | .872 .180
+ist kapM z .100 : .708 .896 | .822 .904 | .881 .851 ^.026 | .908 .715 | .902 .520 | .893 .360 | .900 .202 | .868 .180
+ist kapA z -.500 : .694 .912 | .826 .924 | .895 .876 ^.030 | .925 .745 | .916 .550 | .900 .380 | .904 .204 | .872 .182
+ist arkA z -.900 : .676 .926 | .836 .946 | .923 .905 ^.036 | .957 .780 | .944 .580 | .918 .400 | .916 .210 | .880 .190
 ist dinA z -1.340 : .652 .938 | .838 .963 | .937 .925 ^.038 | .978 .806 | .968 .600 | .946 .420 | .936 .235 | .896 .215
 ist son z -1.850 : .612 .944 | .815 .968 | .912 .934 ^.030 | .952 .815 | .946 .610 | .928 .420 | .913 .285 | .876 .262
 ist ark3 p *3 : .575 .942 -2.140 | .768 .974 -2.305 | .846 .936 -2.345 | .884 .815 -2.345 | .884 .620 -2.330 | .872 .440 -2.305 | .860 .315 -2.270 | .830 .290 -2.225
@@ -1787,9 +1791,9 @@ kesim tampon_arka2 bak=arka : .815 .893 | .5 .894 | 0 .894
 kesim kapi1 : .54 1.05 | .54 .70 .10 | .51 .235 .05 | -.60 .235 .04 | -.735 .42 .20 | -.765 .70 .15 | -.725 1.05
 kesim esik_on tur=siki bas=kapi1 : .480 .30 | .505 .15
 kesim bagaj_t bak=arka son=tampon_arka2 : .555 1.10 | .555 .86
-kesim agiz tur=agiz bak=on : 0 .728 | .765 .728 .03 | .825 .700 .03 | .812 .535 .05 | .745 .505 .03 | 0 .505
-kesim alt_agiz tur=agiz bak=on : 0 .388 | .520 .388 .02 | .575 .350 .02 | .530 .285 .02 | 0 .285
-kesim panel tur=agiz bak=arka : 0 .852 | .725 .852 .03 | .785 .825 .03 | .772 .690 .05 | .705 .662 .03 | 0 .662
+kesim agiz tur=agiz bak=on : 0 .628 | .115 .630 .10 | .560 .738 .12 | .806 .741 .05 | .852 .650 .05 | .826 .508 .05 | 0 .500
+kesim alt_agiz tur=agiz bak=on : 0 .405 | .560 .398 .02 | .635 .345 .02 | .570 .268 .02 | 0 .268
+kesim panel tur=agiz bak=arka : 0 .766 | .115 .768 .09 | .500 .850 .10 | .742 .852 .04 | .788 .780 .05 | .768 .668 .04 | 0 .662
 kesim dif tur=siki bak=uzay son=kemer_arka : 0 .420 -2.38 | .46 .418 -2.37 | .66 .40 -2.35 | .86 .375 -2.28 | .925 .365 -2.00 | .945 .36 -1.76 | .95 .36 -1.66
 kesim kubbe net=kaput bak=satir hat=oluk pay=.012 tur=yok z=2.35/.40
 kesim kaput_k net=kaput bak=kaput
@@ -1825,16 +1829,16 @@ sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : -.2 1.05
 sac Door_F net=kabin bak=yan mal=Plastic_Black_Gloss : -.71 1.05 | .49 .915
 sac Body net=kabin bak=yan mal=Glass_Privacy cam=.012 : -.95 1.02
 sac Trunk_Lid net=kabin bak=ust : .1 -2.0
-yuvarlak Far_Buyuk r=.082 tur=on mal=Lamp_Low isik=Lamp_DRL sarmal=1.25/.86/.46/80 halka=Trim_Dark cam=Glass_Lamp_Outer derin=.075 : .688 .618 2.311
-yuvarlak Far_Kucuk r=.054 tur=on mal=Lamp_High isik=Lamp_DRL halka=Trim_Dark cam=Glass_Lamp_Outer derin=.055 bombe=.010 : .520 .606 2.306
-yuvarlak Sinyal r=.026 tur=on mal=Lamp_Turn_Front halka=Trim_Dark derin=.030 bombe=.008 : .715 .345 2.335
-yuvarlak Stop_Buyuk r=.070 tur=arka mal=Tail_Light sarmal=1.5/.82/.22/80 halka=Trim_Dark : .662 .760 -2.408
-yuvarlak Stop_Kucuk r=.046 tur=arka mal=Tail_Brake halka=Trim_Dark : .520 .752 -2.410
+yuvarlak Far_Buyuk r=.096 tur=on mal=Lamp_Low isik=Lamp_DRL sarmal=1.25/.86/.46/80 halka=Trim_Dark cam=Glass_Lamp_Outer derin=.080 : .708 .618 2.309
+yuvarlak Far_Kucuk r=.030 tur=on mal=Lamp_High halka=Trim_Dark cam=Glass_Lamp_Outer derin=.040 bombe=.007 : .706 .336 2.330
+yuvarlak Sinyal r=.034 tur=on mal=Lamp_Turn_Front halka=Trim_Dark derin=.032 bombe=.008 : .552 .600 2.312
+yuvarlak Stop_Buyuk r=.078 tur=arka mal=Tail_Light sarmal=1.5/.82/.22/80 halka=Trim_Dark : .678 .757 -2.408
+yuvarlak Stop_Kucuk r=.042 tur=arka mal=Tail_Brake halka=Trim_Dark : .540 .757 -2.410
 yuvarlak Geri r=.026 tur=arka mal=Tail_Reverse halka=Trim_Dark cam=Glass_Lamp_Outer derin=.030 bombe=.008 : .715 .500 -2.370
-yuvarlak Stop_Sinyal r=.046 tur=arka mal=Tail_Turn halka=Trim_Dark : .405 .752 -2.412
-izgara Grille bak=on desen=yatay adim=.0185 kesit=.0035/.022 mal=Plastic_Black_Gloss uc=Trim_Dark ice=.034 derin=.11 cerceve=.009 cmal=Trim_Chrome : .05 .62
+yuvarlak Stop_Sinyal r=.030 tur=arka mal=Tail_Turn halka=Trim_Dark derin=.035 bombe=.008 : .450 .755 -2.412
+izgara Grille bak=on desen=yatay adim=.0185 kesit=.0035/.022 mal=Plastic_Black_Gloss uc=Trim_Dark ice=.030 derin=.11 cerceve=.008 cmal=Trim_Chrome : .05 .56
 izgara Grille bak=on desen=petek adim=.024 kesit=.003/.010 ice=.012 derin=.06 mal=Plastic_Black_Satin : .05 .34
-izgara Tail_Panel bak=arka desen=yatay adim=.0185 kesit=.0035/.012 mal=Plastic_Black_Gloss ice=.014 derin=.030 taban=Plastic_Black_Satin cerceve=.007 cmal=Trim_Chrome : .05 .75
+izgara Tail_Panel bak=arka desen=yatay adim=.0185 kesit=.0035/.012 mal=Plastic_Black_Gloss ice=.014 derin=.030 taban=Plastic_Black_Satin cerceve=.006 cmal=Trim_Chrome : .05 .74
 cita Bumper_Cover_F bak=on mal=Trim_Chrome en=.013 yuk=.0045 tip=yarim : -0.85 0.457 | -0.78 0.452 | -0.6 0.449 | -0.3 0.448 | 0.3 0.448 | 0.6 0.449 | 0.78 0.452 | 0.85 0.457
 cita Bumper_Cover_R bak=arka mal=Trim_Chrome en=.013 yuk=.0045 tip=yarim : -0.82 0.612 | -0.75 0.608 | -0.6 0.606 | -0.3 0.605 | 0.3 0.605 | 0.6 0.606 | 0.75 0.608 | 0.82 0.612
 etek Splitter yer=on z=9/1.95 tasma=.020 y=.158 kalin=.012 mal=Plastic_Black_Satin
@@ -1847,7 +1851,7 @@ kapikolu Door_F tip=klasik mal=Trim_Chrome : -.56 .790
 silecek x=.52/.02 x2=.02/-.46
 plaka arka yukari=.520 yazi=MONTONE lamba
 yazi MONTONE bak=yan boy=.022 aralik=1.0 parca=Badge_F mal=Trim_Chrome : .83 .745
-isaret bak=on en=.003/.007/.003 yuk=.004 ayna mal=Trim_Chrome : .004 .640 | .020 .655 | .040 .650 | .046 .628 | .032 .614 | .022 .624
+isaret bak=on en=.003/.007/.003 yuk=.004 ayna mal=Trim_Chrome : .004 .700 | .020 .715 | .040 .710 | .046 .688 | .032 .674 | .022 .684
 jant icbukey=.055/.085 egri=1.15 govde=Trim_Dark yuz=Trim_Dark dudak=Rim_Machined genisdudak=.030
 kol 5 : 0 0 .0330 0 .044 .0050 0 | .30 0 .0265 0 .038 .0060 0 | .70 0 .0240 .004 .032 .0050 0 | 1 0 .0330 .010 .024 0 0
 bijon n=5 cap=.060 mal=Trim_Chrome
@@ -1869,8 +1873,8 @@ ist g1 x .17 : .963 .610 | .952 .230 | .937 .072 | .905 .056 | .808 .074 | .752 
 ist g2 x .365 : .955 .585 | .951 .215 | .937 .060 | .905 .045 | .808 .062 | .752 .080 | .650 .118 | .53 .20
 ist g3 x .57 : .940 .545 | .945 .185 | .932 .042 | .901 .028 | .806 .045 | .750 .062 | .650 .100 | .53 .18
 ist g4 x .70 : .925 .500 | .930 .145 | .918 .015 | .888 .003 | .796 .020 | .742 .036 | .645 .070 | .53 .15
-ist g5 x .770 : .912 .470 | .914 .110 | .904 -.010 | .876 -.020 | .788 -.0)~"
-R"~(04 | .735 .010 | .640 .040 | .53 .12
+ist g5 x .770 : .912 .470 | .914 .)~"
+R"~(110 | .904 -.010 | .876 -.020 | .788 -.004 | .735 .010 | .640 .040 | .53 .12
 otur gogus cizgi=silecek alt=.018 ic=-.010
 bant gogus yer=cam/yuz mal=Dash_Kara yumusak=.0005
 bant gogus yer=yuz/bant mal=Dash_Firca
@@ -1965,3 +1969,521 @@ motor tip=v8 yer=0/.730/1.26 olcu=.62/.24/.68 kapak=Engine_Kan mal=Alu_Satin yaz
 depolar yer=.45/.74/1.04
 sandik z=-1.86/-2.30 x=.50 y=.42 ust=.90
 kapak_ic Trunk_Lid mal=Carpet pay=.014)~"},
+{"Camoscio", "Avcı freni: spor kupe burnu, uzun tavan", R"~(renk govde=.175/.022/.062 ikinci=.02/.02/.02 kaplama=1
+teker dingil=1.460/-1.340 r=.345/.350 en=.245/.275 jant=.255/.258 iz=.800/.800
+agirlik kg=1590
+ag tekne u0=ayna u1=ayna yogun=120 duz=6
+hat ic 0 | kret .010 | omuz .014 | yan 0 | karin .010 | oyuk 0 | etek .010 | alt 0
+ist on0 x 0 : .718 2.100 | .734 2.212 | .708 2.258 | .616 2.277 | .470 2.281 | .340 2.271 | .210 2.266 | .185 2.203
+ist on1 p : .30 .722 2.095 | .31 .738 2.205 | .32 .712 2.250 | .325 .618 2.268 | .325 .472 2.272 | .325 .340 2.262 | .325 .210 2.258 | .31 .185 2.195
+ist on2 p : .54 .735 2.070 | .585 .752 2.175 | .615 .725 2.215 | .632 .625 2.232 | .635 .475 2.236 | .628 .340 2.226 | .625 .210 2.222 | .60 .185 2.160
+ist on3 p *2.5 : .655 .757 2.000 | .735 .776 2.085 | .795 .748 2.120 | .832 .640 2.135 | .838 .480 2.140 | .828 .345 2.130 | .822 .212 2.125 | .79 .185 2.065
+ist on3b p : .705 .780 1.920 | .800 .802 1.965 | .878 .772 1.985 | .918 .655 1.990 | .924 .485 1.995 | .915 .345 1.985 | .905 .212 1.975 | .868 .185 1.930
+ist on4 z 1.780 : .728 .806 | .826 .830 | .910 .795 | .946 .670 | .946 .490 | .934 .345 | .922 .210 | .882 .185
+ist dinO z 1.460 : .738 .836 | .842 .858 | .922 .824 | .950 .690 | .948 .500 | .936 .345 | .920 .205 | .880 .182
+ist arkO z 1.040 : .732 .862 | .838 .880 | .905 .840 | .904 .690 | .930 .500 | .912 .335 | .897 .200 | .862 .180
+ist kapO z .620 : .722 .882 | .828 .892 | .884 .848 | .872 .690 | .914 .495 | .898 .330 | .884 .198 | .855 .178
+ist kapM z .050 : .708 .900 | .818 .908 | .873 .862 | .862 .700 | .908 .505 | .892 .335 | .880 .197 | .850 .177
+ist kapA z -.500 : .696 .918 | .824 .930 | .890 .888 | .880 .722 | .914 .530 | .896 .350 | .884 .199 | .853 .178
+ist arkA z -.920 : .680 .934 | .836 .954 | .922 .918 | .930 .765 | .940 .565 | .916 .375 | .902 .205 | .866 .184
+ist dinA z -1.340 : .655 .946 | .838 .972 | .938 .940 | .972 .800 | .964 .600 | .944 .410 | .930 .235 | .888 .212
+ist son z -1.740 : .610 .945 | .812 .976 | .908 .944 | .945 .805 | .938 .610 | .920 .420 | .905 .290 | .868 .265
+ist ark3 p *2 : .555 .925 -1.930 | .735 .968 -2.020 | .815 .938 -2.035 | .850 .805 -2.045 | .850 .610 -2.055 | .840 .430 -2.050 | .828 .315 -2.025 | .795 .288 -1.980
+ist ark2 p : .50 .910 -1.990 | .630 .962 -2.105 | .680 .936 -2.122 | .712 .805 -2.132 | .712 .610 -2.145 | .702 .430 -2.143 | .692 .320 -2.115 | .67 .292 -2.065
+ist ark1 x .32 : .903 -2.020 | .958 -2.140 | .934 -2.156 | .803 -2.165 | .610 -2.178 | .432 -2.177 | .322 -2.150 | .295 -2.100
+ist ark0 x 0 : .903 -2.026 | .957 -2.147 | .933 -2.163 | .803 -2.172 | .610 -2.185 | .432 -2.184 | .322 -2.157 | .295 -2.107
+ag kaput v0=ayna yogun=40 duz=6
+hat orta .03 | sirt .016 | dis 0 | kenar 0
+ist k0 z 2.42 : 0 .655 | .20 .650 | .48 .648 | .82 .630
+ist k1 z 2.25 : 0 .705 | .21 .699 | .49 .697 | .82 .685
+ist k2 z 2.05 : 0 .752 | .23 .745 | .50 .743 | .82 .735
+ist k3 z 1.80 : 0 .797 | .25 .789 | .53 .789 | .84 .782
+ist k4 z 1.50 : 0 .838 | .275 .829 | .55 .829 | .84 .820
+ist k5 z 1.15 : 0 .876 | .30 .868 | .57 .863 | .84 .848
+ist k6 z .80 : 0 .910 | .32 .903 | .59 .892 | .84 .870
+ist k7 z .45 : 0 .940 | .34 .934 | .61 .918 | .84 .888
+kaput_kenar : 0 2.100 | .22 2.092 | .42 2.055 | .57 1.985 | .665 1.880 | .712 1.740 | .734 1.500 | .744 1.100 | .742 .800 | .738 .500
+kaput_otur ic=.012 alt=.004 boy=.20
+ag kabin v1=ayna yogun=88 duz=4
+hat taban 0 | cam 0 | ray .018 | tavan 0 | orta 0
+ist c0 z 1.04 : .776 .740 | .768 .765 | .725 .785 | .42 .796 | 0 .800
+ist c1 z .82 : .776 .805 | .765 .835 | .728 .855 | .43 .872 | 0 .880
+ist c1b z .69 : .775 .845 | .759 .888 | .717 .922 | .425 .944 | 0 .954
+ist c2 z .54 : .774 .865 | .750 .930 | .695 .998 | .42 1.034 | 0 1.050
+ist c3 z .30 : .771 .878 | .733 .985 | .653 1.112 | .40 1.170 | 0 1.189
+ist c4 z .07 : .767 .888 | .716 1.020 | .616 1.208 | .38 1.274 | 0 1.292
+ist c5 z -.17 : .761 .896 | .705 1.040 | .589 1.262 | .365 1.322 | 0 1.338
+ist c6 z -.50 : .755 .906 | .698 1.048 | .577 1.276 | .355 1.334 | 0 1.349
+ist c7 z -.90 : .746 .916 | .690 1.048 | .570 1.264 | .35 1.322 | 0 1.337
+ist c8 z -1.30 : .732 .926 | .677 1.044 | .562 1.236 | .345 1.292 | 0 1.306
+ist c9 z -1.62 : .712 .934 | .658 1.034 | .550 1.200 | .34 1.252 | 0 1.265
+ist c9b p *1.6 : .698 .936 -1.755 | .645 1.026 -1.765 | .541 1.172 -1.800 | .335 1.221 -1.840 | 0 1.233 -1.852
+ist c9c p *1.6 : .695 .932 -1.780 | .642 1.021 -1.790 | .539 1.154 -1.806 | .335 1.199 -1.836 | 0 1.210 -1.848
+ist c9d p : .690 .928 -1.810 | .638 1.012 -1.820 | .538 1.128 -1.815 | .335 1.168 -1.805 | 0 1.178 -1.812
+ist c10 p : .672 .915 -1.900 | .624 .982 -1.905 | .534 1.052 -1.905 | .335 1.078 -1.912 | 0 1.085 -1.918
+ist c11 p : .648 .885 -1.995 | .605 .938 -2.000 | .528 .975 -2.010 | .33 .988 -2.022 | 0 .993 -2.028
+ist c12 p : .620 .810 -2.055 | .586 .850 -2.065 | .515 .872 -2.080 | .33 .880 -2.095 | 0 .884 -2.102
+kaynak : -1.52 0 | -1.68 .030 | -1.90 .028 | -2.02 0
+kesim kaput_t bak=kaput
+kesim ayak_t bak=taban
+kesim kemer_on tur=kemer bak=kemer dingil=on r=.409
+kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.410
+kesim tampon_on bak=uzay son=kemer_on : .706 .782 1.79 | .82 .824 1.80 | .905 .790 1.805 | .942 .665 1.80 | .945 .560 1.80 | .945 .50 1.76
+kesim tampon_arka bak=yan bas=kemer_arka : -1.52 .590 | -2.08 .575
+kesim tampon_arka2 bak=arka : .90 .580 | .5 .572 | 0 .572
+kesim kapi1 : .54 1.05 | .54 .70 .10 | .51 .235 .05 | -.60 .235 .04 | -.735 .42 .20 | -.765 .70 .15 | -.725 1.05
+kesim esik_on tur=siki bas=kapi1 : .480 .30 | .505 .15
+kesim bagaj_t bak=arka son=tampon_arka2 : .588 1.10 | .588 .66 .05 | .55 .54
+kesim far_alt tur=siki bak=uzay yumusak : .690 .405 2.205 | .775 .430 2.165 | .815 .530 2.150 | .850 .622 2.100 | .910 .690 1.960 | .945 .742 1.690
+kesim far_ust tur=siki bak=uzay yumusak : .690 .405 2.205 | .672 .500 2.220 | .690 .605 2.205 | .765 .690 2.140 | .868 .742 1.970 | .945 .742 1.690
+kesim agiz tur=agiz bak=on : 0 .588 | .520 .582 .04 | .612 .505 .05 | .592 .330 .05 | .520 .262 .04 | 0 .258
+kesim nefes tur=agiz bak=yan kapali : .905 .735 .012 | .868 .738 .012 | .812 .470 .015 | .846 .466 .015
+kesim stop_alt tur=siki bak=uzay yumusak : .635 .615 -2.150 | .735 .625 -2.130 | .805 .690 -2.080 | .868 .762 -1.990 | .930 .815 -1.700
+kesim stop_ust tur=siki bak=uzay yumusak : .635 .615 -2.150 | .628 .720 -2.140 | .690 .808 -2.125 | .800 .852 -2.040 | .930 .815 -1.700
+kesim dif tur=siki bak=uzay son=kemer_arka : 0 .425 -2.18 | .46 .423 -2.17 | .66 .405 -2.14 | .82 .38 -2.05 | .90 .37 -1.86 | .925 .365 -1.70 | .93 .36 -1.62
+kesim kaput_k net=kaput bak=kaput
+kesim kaput_son net=kaput bak=ust yumusak ayna0 : 0 .780 | .30 .762 | .55 .705 | .72 .615 | .82 .54
+kesim kaput_kabin net=kaput bak=ust tur=yok : 0 .48 | .9 .48
+kesim ayak_c net=kabin bak=taban
+kesim silecek net=kabin bak=ust tur=cam yumusak ayna0 : 0 .705 | .30 .688 | .55 .635 | .71 .55 | .79 .46
+kesim on_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 -.040 | .30 -.026 | .54 .020 | .625 .050
+kesim direk_on net=kabin bak=satir hat=ray pay=.026 tur=cam z=.88/-.1 son=on_ust
+kesim arka_ust net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.156 | .30 1.150 | .46 1.134 | .54 1.112
+kesim arka_alt net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.012 | .30 1.010 | .46 1.004 | .54 .996
+kesim direk_arka net=kabin bak=arka tur=cam bas=arka_ust son=arka_alt : .502 1.17 | .494 1.06 | .488 .96
+kesim cam_ust net=kabin bak=satir hat=ray pay=-.032 tur=cam bas=silecek z=.86/-1.66
+kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .455 .87 | .345 1.15
+kesim cam_arka net=kabin bak=yan tur=cam son=cam_ust : -1.300 .915 | -1.420 .985 .05 | -1.560 1.075 .10 | -1.62 1.20
+kesim b1 net=kabin bak=yan tur=cam son=cam_ust : -.690 .88 | -.640 1.36
+kesim b2 net=kabin bak=yan tur=cam son=cam_ust : -.765 .88 | -.710 1.36
+kesim bagaj net=kabin bak=uzay : 0 1.246 -1.735 | .36 1.232 -1.730 | .505 1.186 -1.760 .05 | .588 1.075 -1.838 | .598 1.00 -1.905 | .598 .90 -1.990
+sac Bumper_Cover_F bak=on : .02 .65
+sac Fender : 1.10 .84
+sac Door_F : .0 .6
+sac Quarter : -1.30 .90
+sac Bumper_Cover_R bak=arka : .1 .50
+sac Bumper_Cover_R bak=arka mal=Plastic_Black_Satin : .1 .36
+sac Trunk_Lid bak=arka : .1 .90 | .1 .70
+sac Hood net=kaput bak=ust : .1 1.4
+sac Body net=kabin bak=ust mal=Glass_Windscreen cam=.02 : .1 .35
+sac Body net=kabin bak=ust : .1 -.6
+sac Body net=kabin bak=ust mal=Plastic_Black_Satin dal=kaput_son : .1 .74
+sac Trunk_Lid net=kabin bak=arka mal=Glass_Privacy cam=.02 : .1 1.08
+sac Trunk_Lid net=kabin bak=arka : .1 1.19 | .1 .985 | .56 1.02
+sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : -.2 1.05
+sac Door_F net=kabin bak=yan mal=Plastic_Black_Gloss : -.71 1.05 | .49 .915
+sac Body net=kabin bak=yan mal=Glass_Privacy cam=.012 : -.95 1.02
+lamba far alt=far_alt ust=far_ust tur=on derin=.060 kenar=.004 :
+kanat far n=22 s=.06/.66 w=.24/.95 d=.006/.034 kalin=.0020 mal=Lamp_Black kenar=Lamp_Black
+kup far mal=Lamp_Low en=.066/.044 kose=.006 : .165 .52 .026 | .280 .52 .026 | .395 .53 .026
+serit far mal=Lamp_DRL en=.004/.008/.009/.008/.004 yuk=.016 : .05 .10 .010 | .25 .09 .010 | .50 .12 .010 | .75 .22 .009 | .97 .50 .007
+serit far mal=Lamp_Turn_Front en=.003/.005/.003 yuk=.010 : .52 .62 .010 | .72 .58 .010 | .92 .55 .008
+lamba stop alt=stop_alt ust=stop_ust tur=arka derin=.045 :
+serit stop mal=Tail_Light en=.005/.011/.012/.009/.004 yuk=.016 : .05 .30 .008 | .25 .28 .008 | .50 .32 .008 | .75 .40 .008 | .97 .52 .006
+serit stop mal=Tail_Brake en=.004/.007/.006/.003 yuk=.012 : .16 .66 .008 | .36 .68 .008 | .56 .68 .008 | .74 .64 .008
+serit stop mal=Tail_Turn en=.003/.004/.003 yuk=.010 : .60 .86 .008 | .78 .80 .008 | .93 .70 .007
+serit stop mal=Tail_Reverse en=.004/.005/.003 yuk=.010 : .12 .88 .008 | .28 .90 .008 | .44 .90 .008
+izgara Grille bak=on desen=yatay adim=.052 kesit=.008/.050 mal=Plastic_Black_Gloss uc=Trim_Satin ice=.012 derin=.10 yatik=.10 cerceve=.007 cmal=Trim_Satin : .05 .42
+izgara Fender_Vent bak=yan desen=bos derin=.05 duvar=Panel_Gap taban=Panel_Gap cerceve=.006 cmal=Trim_Satin : .858 .60
+etek Splitter yer=on z=9/1.86 tasma=.018 y=.150 kalin=.012 mal=Plastic_Black_Gloss
+etek Sill yer=yan z=1.00/-.90 tasma=.014 y=.152 kalin=.013 mal=Plastic_Black_Gloss
+taban y=.162
+difuzor z=-1.72 y=.30 x=.78 kanat=.14/.32 boy=.09 mal=Plastic_Black_Satin
+egzoz r=.044 : .600 .345 -2.150 | .490 .345 -2.165
+ayna tip=damla yer=.895/.985/.34 olcu=.200/.100/.085 mal=Trim_Satin ayak=.828/.360 sinyal kavis=.02
+kapikolu Door_F tip=gomme : -.58 .795
+silecek x=.52/.02 x2=.02/-.46
+plaka arka yukari=.500 yazi=CAMOSCIO lamba
+yazi CAMOSCIO bak=arka boy=.020 aralik=1.4 parca=Badge_Lid mal=Trim_Satin : 0 .800
+isaret bak=on en=.002/.006/.002 ayna mal=Trim_Satin : .012 .640 | .016 .668 | .024 .686 | .036 .690 | .043 .682
+cita Body cizgi=cam_ust pay=-.014 en=.014 yuk=.004 mal=Trim_Satin
+jant icbukey=.040/.060 egri=1.4
+kol 5 ayna : 0 7 .0125 0 .036 .0028 6 | .30 9 .0105 0 .032 .0030 8 | .66 13 .0095 0 .028 .0026 8 | .90 20 .0110 0 .024 .001 0 | 1 24 .020 0 .022 0 0
+bijon n=5 cap=.056
+gobekkapak r=.031 isaret=Trim_Chrome
+fren r=.185/.170
+goz yer=.365/1.115/-.480
+malzeme Suet_Guderi gibi=Headliner_Suede taban=.300/.185/.105
+malzeme Leather_Guderi gibi=Leather_Main taban=.265/.155/.085
+malzeme Leather_Erik gibi=Leather_Secondary taban=.050/.013/.024
+malzeme Headliner_Krem gibi=Headliner_Suede taban=.46/.40/.32
+malzeme Dash_Erik gibi=Dash_Soft taban=.040/.014/.022
+malzeme Dash_Trim_Walnut_Disbudak gibi=Dash_Trim_Oak taban=.31/.205/.125 puruz=.42
+malzeme Dash_Thread gibi=Dash_Thread taban=.50/.34/.20
+malzeme Engine_Erik gibi=Engine_Cover_Paint taban=.10/.018/.045
+ag gogus u0=ayna yogun=44 duz=3
+hat cam 0 | ust 0 | alin .014 | yuz .005 | bant .005 | alt .012 | diz .02 | dip 0
+ist g0 x 0 : .962 .620 | .962 .215 | .948 .090 | .920 .082 | .846 .150 | .788 .070 | .690 .108 | .54 .20
+ist g1 x .17 : .960 .610 | .962 .210 | .949 .084 | .921 .076 | .846 .144 | .788 .064 | .690 .106 | .54 .20
+ist g2 x .365 : .952 .585 | .959 .195 | .947 .070 | .920 .062 | .845 .130 | .787 .050 | .690 .098 | .54 .20
+ist g3 x .57 : .938 .545 | .951 .165 | .940 .050 | .914 .042 | .841 .108 | .783 .)~"
+R"~(030 | .686 .078 | .54 .18
+ist g4 x .70 : .923 .500 | .936 .125 | .925 .020 | .900 .013 | .830 .074 | .774 .004 | .678 .046 | .53 .15
+ist g5 x .765 : .910 .470 | .920 .090 | .910 -.006 | .886 -.012 | .820 .044 | .766 -.018 | .670 .020 | .53 .12
+otur gogus cizgi=silecek alt=.018 ic=-.010
+bant gogus yer=cam/ust mal=Dash_Erik
+bant gogus yer=ust/yuz mal=Suet_Guderi yumusak=.0004
+bant gogus yer=yuz/bant mal=Dash_Erik
+bant gogus yer=bant/alt mal=Dash_Trim_Walnut_Disbudak
+bant gogus yer=alt/diz mal=Leather_Erik yumusak=.0008
+bant gogus yer=diz/dip mal=Dash_Plastic
+cita Interior ag=gogus hat=alt mal=Dash_Metal en=.0040 yuk=.0024
+dikis ag=gogus hat=alin pay=-.014 cift=.006
+kadran r=.054 olcek=0/8 bol=8/5 ad=RPM ibre=.12 kirmizi=7 cerceve=Dash_Metal kovan=.030 kovanmal=Leather_Erik yon=0/.18/-.98 : .437 .918 .018
+kadran r=.054 olcek=0/260 bol=13/2 atla=2 ad=KM ibre=.02 cerceve=Dash_Metal kovan=.030 kovanmal=Leather_Erik yon=0/.18/-.98 : .293 .918 .018
+kadran r=.034 olcek=0/12 bol=12/5 atla=3 ad= ibre=.84 cerceve=Dash_Metal kovan=.012 kovanmal=Dash_Metal yon=.10/.20/-.97 : .000 .905 .078
+ekran olcu=.215/.050 kose=.008 kalin=.006 sayfa=tepe saat=17:35 renk=Dash_UI_Accent agx=gogus : 0 4.5 .004
+hava tip=yarik olcu=.200/.014 cerceve=Dash_Metal agx=gogus iki : .600 3.5 .002
+hava tip=yarik olcu=.150/.014 cerceve=Dash_Metal agx=gogus : -.200 3.5 .002
+dugme r=.015 h=.018 mal=Dash_Metal halka=Dash_Trim_Walnut_Disbudak agx=gogus : .165 4.55 | -.165 4.55
+yazi CAMOSCIO agx=gogus boy=.014 aralik=1.2 kalin=.0022 mal=Dash_Metal : -.42 4.5
+ag omurga v0=ayna yogun=40 duz=3
+hat orta 0 | sirt 0 | kenar .010 | yan 0 | dip 0
+ist m0 p : 0 .690 .100 | .078 .688 .100 | .112 .672 .102 | .122 .59 .11 | .132 .19 .14
+ist m1 p : 0 .610 .030 | .078 .608 .030 | .112 .592 .032 | .122 .53 .04 | .132 .19 .04
+ist m2 p : 0 .548 -.090 | .080 .546 -.090 | .114 .530 -.088 | .123 .48 -.09 | .132 .19 -.09
+ist m3 p : 0 .520 -.240 | .080 .518 -.240 | .114 .502 -.240 | .123 .46 -.24 | .132 .19 -.24
+ist m4 p : 0 .518 -.390 | .080 .516 -.390 | .112 .500 -.390 | .121 .46 -.39 | .130 .19 -.39
+ist m5 p : 0 .568 -.500 | .080 .566 -.500 | .114 .550 -.500 | .122 .49 -.50 | .130 .19 -.50
+ist m6 p : 0 .592 -.690 | .080 .589 -.690 | .114 .573 -.690 | .122 .50 -.69 | .130 .19 -.69
+ist m7 p : 0 .520 -.765 | .078 .517 -.765 | .110 .505 -.763 | .120 .44 -.76 | .130 .19 -.755
+bant omurga yer=orta/kenar mal=Dash_Trim_Walnut_Disbudak s=0/.62
+bant omurga yer=orta/kenar mal=Leather_Guderi s=.62/1
+bant omurga yer=kenar/dip mal=Leather_Erik
+cita Interior ag=omurga hat=kenar mal=Dash_Metal en=.0045 yuk=.0026
+dikis ag=omurga hat=kenar pay=.012
+vites tip=topuz h=.085 mal=Dash_Metal ust=Dash_Trim_Walnut_Disbudak korukmal=Leather_Erik agz=omurga : -.215 0
+mandal n=4 ara=.026 agz=omurga : -.045 0
+oyuk omurga r=.037 derin=.055 cerceve=Dash_Metal agz=omurga : -.395 .0
+ag kapi_ic yogun=40 duz=3
+hat bel 0 | omuz .010 | cukur 0 | kolustu .012 | kolalti .012 | etek 0 | dip 0
+otur kapi_ic
+ist d0 z .56 : .770 .885 | .753 .880 | .743 .81 | .737 .715 | .735 .63 | .731 .43 | .724 .20
+ist d1 z .25 : .765 .893 | .743 .890 | .739 .813 | .725 .718 | .728 .648 | .735 .43 | .730 .20
+ist d2 z .05 : .763 .90 | .741 .896 | .745 .815 | .690 .692 | .700 .632 | .737 .43 | .732 .20
+ist d3 z -.20 : .760 .907 | .738 .902 | .746 .815 | .664 .672 | .680 .612 | .738 .43 | .732 .20
+ist d4 z -.46 : .758 .912 | .736 .907 | .744 .818 | .664 .672 | .680 .612 | .737 .43 | .732 .20
+ist d5 z -.68 : .753 .917 | .732 .912 | .736 .828 | .690 .717 | .700 .657 | .733 .43 | .729 .20
+ist d6 z -.79 : .748 .922 | .726 .917 | .730 .836 | .702 .750 | .706 .68 | .726 .44 | .724 .20
+ist d7 z -1.05 : .738 .926 | .714 .921 | .718 .846 | .672 .755 | .676 .68 | .690 .48 | .690 .30
+ist d8 z -1.30 : .722 .930 | .697 .925 | .690 .856 | .652 .785 | .648 .72 | .640 .60 | .640 .47
+ist d9 z -1.62 : .700 .932 | .676 .926 | .655 .870 | .634 .81 | .630 .75 | .628 .62 | .628 .52
+bant kapi_ic yer=bel/cukur mal=Dash_Erik z=.62/.525
+bant kapi_ic yer=bel/omuz mal=Dash_Erik z=.525/-.715 parca=Door_F
+bant kapi_ic yer=omuz/cukur mal=Suet_Guderi z=.525/-.715 parca=Door_F yumusak=.0004
+bant kapi_ic yer=cukur/2.5 mal=Dash_Trim_Walnut_Disbudak z=.525/-.715 parca=Door_F
+bant kapi_ic yer=2.5/kolalti mal=Leather_Erik z=.525/-.715 parca=Door_F
+bant kapi_ic yer=kolalti/etek mal=Suet_Guderi z=.525/-.715 parca=Door_F desen=petek adim=.040 derin=.004 soluk=.06/.06
+bant kapi_ic yer=etek/dip mal=Carpet z=.525/-.715 parca=Door_F
+bant kapi_ic yer=bel/omuz mal=Dash_Erik z=-.725/-1.62
+bant kapi_ic yer=omuz/kolalti mal=Leather_Guderi z=-.725/-1.62 yumusak=.0006
+bant kapi_ic yer=kolalti/dip mal=Leather_Erik z=-.725/-1.62
+cita Door_F agz=kapi_ic mal=Dash_Metal en=.0040 yuk=.0024 duz : .525 2 | -.715 2
+cita Door_F agz=kapi_ic mal=Dash_Metal en=.0045 yuk=.0026 duz : .525 2.5 | -.715 2.5
+cita Door_F agz=kapi_ic mal=Dash_Metal en=.0045 yuk=.0026 duz : .525 5 | -.715 5
+dikis agz=kapi_ic parca=Door_F duz pay=-.010 : .51 3 | -.70 3
+tut parca=Door_F mal=Dash_Metal kesit=.012/.020 cikma=.034 agz=kapi_ic : -.02 2.74 | -.36 2.66
+acma parca=Door_F mal=Dash_Metal agz=kapi_ic iki : .175 1.75
+hoparlor r=.070 parca=Door_F mal=Dash_Metal agz=kapi_ic iki : .27 4.55
+tuslar n=2 olcu=.018/.028 yuk=.005 taban=Dash_Gloss parca=Door_F yazisiz agz=kapi_ic iki yon=0/1/0 : -.16 2.985 .004
+ekle koltuk_spor ad=koltuk
+koltuk koltuk ic=Suet_Guderi yan=Leather_Guderi dis=Leather_Erik kabuk=Leather_Erik bol=1/3 desen=petek adim=.044 derin=.005 soluk=.10/.08 yumusak=.0010 biye=Leather_Erik ray=-.27 yankapak=-.20 kemer=-.045 : .365 .470 -.405 | -.365 .470 -.405
+baslik olcu=.250/.140/.095 mal=Leather_Guderi direk=.05 yon=0/.12/1 iki : .365 1.140 -.755
+ekle bank ad=arka olcek=.93/1/1 kay=0/-.06/.08
+bant arka yer=orta/2 mal=Leather_Erik yumusak=.0006
+bant arka yer=2/4 mal=Suet_Guderi desen=petek adim=.044 derin=.005 soluk=.10/.12 yumusak=.0008
+bant arka yer=4/kenar mal=Leather_Erik yumusak=.0006
+dikis ag=arka hat=ic pay=.006
+kapat Interior mal=Carpet yon=-1/0/0 : .728 .20 .30 | .715 .20 .46 | .715 .78 .46 | .728 .78 .30
+kapat Interior mal=Carpet yon=0/0/-1 : 0 .50 -1.475 | .605 .50 -1.475 | .585 .960 -1.492 | 0 .962 -1.492
+raf cizgi=arka_alt mal=Carpet y=.945 z=-1.485 x=.62 kavis=0
+zemin y=.195 z=.47/-.94 x=.722 tunel=.120/.10 gogusluk=.82
+paspas : .41 .1955 .00 .40 .54
+paspas : .40 .1955 -.76 .38 .20
+pedal n=3 x=.365 y=.325 z=.290 dinlenme
+direksiyon yer=.365/.835/-.085 r=.182 egim=22 kol=0/180/270 levha=.052/.024/.040 pencere=.012 kolmal=Dash_Metal gobektip=yuvarlak gobek=.086/.086/.03 kalin=.0135 mal=Leather_Erik ust=Suet_Guderi gobekmal=Leather_Erik isaret=Dash_Metal kolon=.20
+kemer : .640 1.112 -.722 | .664 .98 -.712 | .668 .68 -.69 | .676 .30 -.64
+tavan mal=Headliner_Krem pay=.015
+gunesluk mal=Headliner_Krem x=.36 z=-.115 olcu=.34/.13 pay=.024
+icayna yer=0/1.205/.030
+kaput_ic
+bolme z=1.92/.88 x=.62/.60 y=.40 ust=.78/.70
+motor tip=duz yer=0/.715/1.27 olcu=.50/.26/.80 kapak=Engine_Erik mal=Alu_Satin yazi=CAMOSCIO
+depolar yer=.45/.73/1.03
+kasa z=-1.50/-2.06 x=.62/.56 y=.52 yan=.24
+kapak_ic Trunk_Lid mal=Carpet pay=.014)~"},
+{"Pellicano", "Tek hacimli aile aracı, 7 koltuk", R"~(renk govde=.66/.65/.61 ikinci=.54/.335/.080 kaplama=1
+teker dingil=1.520/-1.520 r=.365/.365 en=.245/.245 jant=.262/.262 iz=.815/.815
+agirlik kg=2160
+ag tekne u0=ayna u1=ayna yogun=116 duz=7
+hat ic 0 | kret .014 | omuz .022 | yan 0 | karin 0 | oyuk 0 | etek .012 | alt 0
+ist on0 x 0 : .815 2.195 | .835 2.285 | .800 2.345 | .680 2.385 | .530 2.395 | .400 2.385 | .270 2.365 | .235 2.300
+ist on1 p : .30 .817 2.183 | .30 .837 2.273 | .30 .802 2.333 | .30 .680 2.373 | .30 .530 2.383 | .30 .400 2.373 | .30 .270 2.353 | .30 .235 2.288
+ist on2 p : .54 .826 2.130 | .575 .846 2.205 | .600 .810 2.265 | .615 .685 2.306 | .620 .530 2.318 | .615 .400 2.308 | .615 .270 2.288 | .60 .235 2.225
+ist on3 p *1.8 : .665 .856 1.980 | .735 .876 2.025 | .785 .839 2.090 | .822 .700 2.135 | .832 .530 2.150 | .826 .400 2.140 | .822 .268 2.122 | .79 .235 2.060
+ist on3b p : .715 .901 1.800 | .800 .921 1.825 | .872 .880 1.870 | .912 .725 1.905 | .922 .540 1.918 | .915 .400 1.910 | .908 .266 1.895 | .875 .235 1.850
+ist dinO z 1.520 : .742 .966 | .828 .986 | .908 .940 | .947 .765 | .950 .565 | .940 .420 | .935 .262 | .900 .228
+ist arkO z 1.050 : .752 1.012 | .832 1.030 | .905 .978 | .938 .800 | .939 .585 | .931 .420 | .928 .258 | .895 .225
+ist kapO z .650 : .752 1.037 | .832 1.054 | .901 1.000 | .934 .820 | .935 .600 | .927 .430 | .924 .256 | .892 .224
+ist kapM z .000 : .750 1.054 | .832 1.072 | .901 1.018 | .935 .840 | .936 .615 | .928 .440 | .924 .256 | .892 .224
+ist kapA z -.600 : .748 1.064 | .833 1.084 | .903 1.030 | .938 .850 | .938 .625 | .930 .450 | .925 .258 | .893 .226
+ist arkA z -1.050 : .740 1.070 | .835 1.092 | .909 1.038 | .946 .860 | .945 .635 | .936 .460 | .930 .264 | .898 .230
+ist dinA z -1.520 : .722 1.072 | .834 1.098 | .913 1.045 | .953 .870 | .953 .650 | .943 .480 | .935 .295 | .900 .262
+ist son z -1.950 : .685 1.067 | .820 1.098 | .902 1.045 | .942 .870 | .940 .650 | .930 .480 | .922 .335 | .885 .300
+ist ark3 p *1.8 : .600 1.042 -2.200 | .765 1.090 -2.285 | .836 1.044 -2.305 | .870 .870 -2.325 | .870 .655 -2.335 | .860 .490 -2.330 | .850 .365 -2.305 | .815 .335 -2.255
+ist ark2 p : .520 1.032 -2.280 | .650 1.084 -2.385 | .700 1.041 -2.402 | .732 .870 -2.422 | .732 .655 -2.435 | .722 .490 -2.432 | .712 .368 -2.405 | .69 .338 -2.350
+ist ark1 x .30 : 1.026 -2.315 | 1.082 -2.425 | 1.039 -2.442 | .870 -2.462 | .655 -2.475 | .490 -2.472 | .370 -2.445 | .340 -2.390
+ist ark0 x 0 : 1.026 -2.321 | 1.081 -2.431 | 1.039 -2.448 | .870 -2.468 | .655 -2.481 | .490 -2.478 | .370 -2.451 | .340 -2.396
+ag kaput v0=ayna yogun=32 duz=6
+hat orta 0 | sirt .03 | dis 0 | kenar 0
+ist k0 z 2.50 : 0 .690 | .22 .690 | .48 .685 | .82 .660
+ist k1 z 2.35 : 0 .780 | .23 .780 | .49 .773 | .82 .748
+ist k2 z 2.18 : 0 .846 | .25 .848 | .51 .840 | .83 .818
+ist k3 z 2.00 : 0 .905 | .28 .908 | .54 .899 | .84 .882
+ist k4 z 1.80 : 0 .964 | .31 .967 | .57 .956 | .86 .937
+ist k5 z 1.55 : 0 1.030 | .335 1.032 | .59 1.017 | .86 .990
+ist k6 z 1.25 : 0 1.105 | .36 1.106 | .61 1.088 | .86 1.045
+kaput_kenar : 0 2.195 | .22 2.187 | .42 2.150 | .57 2.080 | .665 1.980 | .715 1.855 | .738 1.700 | .745 1.550 | .743 1.420 | .740 1.300
+kaput_otur ic=.012 alt=.004 boy=.18
+ag kabin v1=ayna yogun=88 duz=4
+hat taban 0 | cam 0 | ray .024 | tavan 0 | orta 0
+ist c0 z 1.95 : .792 .800 | .782 .835 | .73 .868 | .43 .885 | 0 .890
+ist c1 z 1.70 : .792 .885 | .780 .930 | .735 .972 | .44 1.000 | 0 1.010
+ist c2 z 1.40 : .790 .960 | .770 1.050 | .712 1.140 | .435 1.206 | 0 1.223
+ist c3 z 1.05 : .786 1.005 | .755 1.165 | .678 1.342 | .42 1.426 | 0 1.446
+ist c4 z .72 : .782 1.030 | .741 1.250 | .650 1.516 | .405 1.598 | 0 1.617
+ist c5 z .42 : .778 1.045 | .730 1.300 | .632 1.634 | .395 1.709 | 0 1.726
+ist c6 z .10 : .775 1.055 | .722 1.325 | .622 1.692 | .385 1.759 | 0 1.774
+ist c7 z -.45 : .771 1.065 | .717 1.335 | .616 1.713 | .38 1.776 | 0 1.791
+ist c8 z -1.00 : .766 1.070 | .714 1.335 | .612 1.710 | .378 1.771 | 0 1.786
+ist c8b z -1.55 : .756 1.070 | .707 1.325 | .607 1.692 | .375 1.752 | 0 1.766
+ist c9 z -1.95 : .736 1.068 | .694 1.310 | .600 1.666 | .37 1.724 | 0 1.738
+ist c10 p *1.6 : .723 1.062 -2.100 | .682 1.298 -2.115 | .592 1.640 -2.165 | .365 1.697 -2.215 | 0 1.710 -2.226
+ist c10b p *1.6 : .719 1.057 -2.130 | .678 1.288 -2.145 | .590 1.616 -2.172 | .365 1.669 -2.210 | 0 1.681 -2.221
+ist c10c p : .715 1.050 -2.160 | .674 1.275 -2.170 | .588 1.578 -2.176 | .365 1.622 -2.178 | 0 1.632 -2.185
+ist c11 p : .694 1.030 -2.270 | .660 1.210 -2.275 | .582 1.370 -2.268 | .36 1.400 -2.275 | 0 1.408 -2.282
+ist c12 p : .672 .990 -2.340 | .642 1.110 -2.345 | .572 1.165 -2.355 | .355 1.178 -2.367 | 0 1.183 -2.373
+ist c13 p : .645 .890 -2.360 | .620 .950 -2.370 | .557 .985 -2.380 | .35 .992 -2.393 | 0 .996 -2.398
+kaynak : -2.05 0 | -2.16 .030 | -2.27 .026 | -2.33 0
+kesim kaput_t bak=kaput
+kesim ayak_t bak=taban
+kesim kemer_on tur=kemer bak=kemer dingil=on r=.428
+kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.424
+kesim tampon_on bak=uzay son=kemer_on : .715 .926 1.735 | .82 .945 1.75 | .895 .88 1.80 | .925 .76 1.86 | .940 .66 1.88 | .945 .60 1.86
+kesim tampon_arka bak=yan bas=kemer_arka : -1.72 .655 | -2.36 .660
+kesim tampon_arka2 bak=arka : .95 .660 | .5 .662 | 0 .662
+kesim gaga tur=siki bak=uzay ayna0 yumusak son=kemer_on : 0 .565 2.395 | .30 .562 2.383 | .60 .550 2.325 | .80 .522 2.17 | .90 .490 2.00 | .935 .470 1.90
+kesim esik tur=siki bak=yan bas=kemer_on son=kemer_arka : 1.16 .420 | .50 .412 | -.70 .412 | -1.16 .420
+kesim gaga_a tur=siki bak=uzay ayna0 yumusak son=kemer_arka : 0 .535 -2.480 | .30 .533 -2.47 | .60 .522 -2.45 | .80 .500 -2.36 | .90 .482 -2.18 | .935 .470 -1.92
+kesim kapi1 : 1.02 1.25 | 1.02 .75 .12 | .965 .335 .05 | .110 .335 .03 | .065 .58 .30 | .085 1.25
+kesim kapi2 bas=kapi1 : .22 .339 | -.880 .339 .05 | -.955 .44 .08 | -.985 .80 .10 | -.985 1.25
+kesim bagaj_t bak=arka son=tampon_arka2 : .632 1.30 | .632 .78 .05 | .60 .60
+kesim far_alt tur=siki bak=uzay yumusak : .495 .735 2.335 | .570 .660 2.300 | .700 .640 2.225 | .830 .672 2.080 | .905 .765 1.900
+kesim far_ust tur=siki bak=uzay yumusak : .495 .735 2.335 | .570 .800 2.265 | .700 .828 2.160 | .825 .830 2.030 | .905 .765 1.900
+kesim agiz tur=agiz bak=on : 0 .455 | .430 .450 .03 | .505 .400 .03 | .450 .325 .03 | 0 .318
+kesim stop_alt tur=siki bak=uzay yumusak : .655 .800 -2.42 | .730 .725 -2.41 | .840 .735 -2.33 | .905 .800 -2.20 | .945 .895 -1.99
+kesim stop_ust tur=siki bak=uzay yumusak : .655 .800 -2.42 | .665 .930 -2.415 | .770 .982 -2.36 | .880 .965 -2.24 | .945 .895 -1.99
+kesim dif tur=siki bak=uzay son=kemer_arka : 0 .410 -2.47 | .56 .408 -2.45 | .72 .40 -2.41 | .85 .39 -2.30 | .925 .385 -2.12 | .935 .38 -2.02 | .94 .378 -1.93
+kesim kaput_k net=kaput bak=kaput
+kesim kaput_son net=kaput bak=ust yumusak ayna0 : 0 1.665 | .30 1.648 | .57 1.580 | .72 1.495 | .82 1.41
+kesim kaput_kabin net=kaput bak=ust tur=yok : 0 1.33 | .9 1.33
+kesim ayak_c net=kabin bak=taban
+kesim silecek net=kabin bak=ust tur=cam yumusak ayna0 : 0 1.605 | .30 1.588 | .57 1.525 | .73 1.440 | .81 1.35
+kesim on_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 .430 | .30 .447 | .54 .500 | .635 .545
+kesim direk_on net=kabin bak=satir hat=ray pay=.030 tur=cam z=1.75/.3 son=on_ust
+kesim cati net=kabin bak=ust tur=cam ayna0 : 0 .285 | .440 .300 .06 | .455 .200 .03 | .455 -1.520 .06 | 0 -1.560
+kesim arka_ust net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.605 | .30 1.598 | .47 1.580 | .565 1.557
+kesim arka_alt net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.250 | .30 1.247 | .47 1.240 | .565 1.231
+kesim direk_arka net=kabin bak=arka tur=cam bas=arka_ust son=arka_alt : .538 1.63 | .532 1.40 | .526 1.18
+kesim cam_ust net=kabin bak=satir hat=ray pay=-.038 tur=cam bas=silecek z=1.75/-2.06
+kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : 1.330 .955 | 1.255 1.11 | 1.18 1.40
+kesim a1 net=kabin bak=yan tur=cam son=cam_ust : 1.050 .99 | 1.000 1.50
+kesim a2 net=kabin bak=yan tur=cam son=cam_ust : .975 .99 | .925 1.55
+kesim b1 net=kabin bak=yan tur=cam son=cam_ust : .125 1.03 | .165 1.74
+kesim b2 net=kabin bak=yan tur=cam son=cam_ust : .040 1.03 | .080 1.74
+kesim c1 net=kabin bak=yan tur=cam son=cam_ust : -.945 1.04 | -.905 1.74
+kesim c2 net=kabin bak=yan tur=cam son=cam_ust : -1.050 1.04 | -1.010 1.74
+kesim cam_arka net=kabin bak=yan tur=cam son=cam_ust : -1.985 1.06 | -1.975 1.25 .10 | -1.860 1.72
+kesim bagaj net=kabin bak=uzay : 0 1.720 -2.05 | .36 1.705 -2.045 | .550 1.650 -2.090 .05 | .628 1.45 -2.20 | .642 1.24 -2.275 | .642 1.04 -2.335
+sac Bumper_Cover_F bak=on : .02 .68
+sac Bumper_Cover_F bak=on mal=Paint_Second : .02 .50
+sac Fender : 1.30 .97
+sac Door_F : .5 .7
+sac Door_R : -.45 .7
+sac Quarter : -1.52 1.02
+sac Door_F mal=Paint_Second : .5 .375
+sac Door_R mal=Paint_Second : -.45 .375
+sac Sill mal=Paint_Second : .0 .30
+sac Bumper_Cover_R bak=arka : .1 .60
+sac Bumper_Cover_R bak=arka mal=Paint_Second : .1 .47
+sac Bumper_Cover_R bak=arka mal=Plastic_Black_Satin : .1 .39
+sac Trunk_Lid bak=arka : .1 1.0 | .1 .80
+sac Hood net=kaput bak=ust : .1 1.9
+sac Body net=kabin bak=ust mal=Glass_Windscreen cam=.02 : .1 1.0
+sac Body net=kabin bak=ust mal=Glass_Privacy cam=.02 : .1 -.6
+sac Body net=kabin bak=ust : .1 .36
+sac Body net=kabin bak=ust mal=Plastic_Black_Satin dal=kaput_son : .1 1.635
+sac Trunk_Lid net=kabin bak=arka mal=Glass_Privacy cam=.02 : .1 1.42
+sac Trunk_Lid net=kabin bak=arka : .1 1.665 | .1 1.215 | .60 1.27
+sac Body net=kabin bak=yan mal=Glass_Side cam=.012 : 1.13 1.12
+sac Body net=kabin bak=yan mal=Plastic_Black_Gloss : 1.36 1.00
+sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : .5 1.3
+sac Door_R net=kabin bak=yan mal=Glass_Privacy cam=.012 : -.5 1.3
+sac Door_F net=kabin bak=yan mal=Plastic_Black_Gloss : .10 1.3 | 1.00 1.20
+sac Door_R net=kabin bak=yan mal=Plastic_Black_Gloss : -.975 1.3
+sac Body net=kabin bak=yan mal=Glass_Privacy cam=.012 : -1.5 1.3
+lamba far alt=far_alt ust=far_ust tur=on derin=.065 kenar=.004 :
+mercek far mal=Lamp_Low r=.044 yuva=.016 halka=Trim_Satin : .30 .47 .022 | .53 .47 .022
+serit far mal=Lamp_DRL en=.005/.009/.010/.009/.005 yuk=.016 : .05 .28 .010 | .28 .10 .010 | .52 .09 .010 | .76 .12 .010 | .95 .36 .008
+serit far mal=Lamp_DRL en=.003/.005/.005/.004 yuk=.014 : .06 .70 .010 | .30 .90 .010 | .55 .91 .010 | .80 .88 .010
+serit far mal=Lamp_Turn_Front en=.003/.005/.003 yuk=.010 : .68 .60 .010 | .80 .54 .010 | .91 .50 .008
+lamba stop alt=stop_alt ust=stop_ust tur=arka derin=.050 :
+serit stop mal=Tail_Light en=.005/.010/.012/.010/.005 yuk=.016 : .06 .28 .008 | .28 .11 .008 | .52 .10 .008 | .76 .13 .008 | .95 .36 .007
+serit stop mal=Tail_Light en=.004/.008/.008/.005 yuk=.016 : .06 .72 .008 | .30 .90 .008 | .55 .91 .008 | .80 .87 .008
+serit stop mal=Tail_Brake en=.012/.018/.012 yuk=.016 : .22 .50 .008 | .42 .50 .008 | .60 .50 .008
+serit stop mal=Tail_Turn en=.004/.007/.003 yuk=.012 : .66 .56 .009 | .78 .52 .009 | .91 .48 .008
+serit stop mal=Tail_Reverse en=.004/.005/.003 yuk=.012 : .20 .70 .009 | .42 .72 .009 | .62 .70 .009
+izgara Grille bak=on desen=petek adim=.028 kesit=.0035/.012 ice=.014 derin=.08 mal=Plastic_Black_Satin cerceve=.008 cmal=Trim_Dark : .05 .39
+etek Splitter yer=on z=9/1.98 tasma=.010 y=.215 kalin=.016 mal=Plastic_Black_Satin
+taban y=.225
+ayna tip=damla yer=.955/1.130/.905 olcu=.215/.145/.105 mal=Paint_Second ayak=.850/.930 sinyal kavis=.02
+kapikolu Door_F tip=gomme : .200 .915
+kapikolu Door_R tip=gomme : -.060 .915
+cita Quarter bak=yan mal=Plastic_Black_Gloss en=.016 yuk=.0025 : -1.010 .945 | -1.40 .951 | -1.80 .953 | -2.05 .955
+silecek x=.56/.03 x2=.01/-.50
+plaka arka yukari=.760 yazi=PELLICANO lamba kapak
+yazi PELLICANO bak=arka boy=.024 aralik=1.4 parca=Badge_Lid mal=Trim_Dark : 0 1.010
+isaret bak=on en=.003/.010/.003 ayna mal=Trim_Dark : .002 .700 | .026 .712 | .058 .706 | .084 .688
+jant icbukey=.012/.012 egri=1.1
+kol 5 : 0 0 .0300 0 .034 .0060 0 | .35 0 .0360 0 .030 .0080 4 | .72 0 .0420 .001 .028 .0080 4 | 1 0 .050 0 .022 0 0
+kol 5 don=36 : 0 0 .0070 -.004 .030 .0012 0 | .40 0 .0060 -.004 .028 .0012 0 | .80 0 .0060 -.003 .024 .0012 0 | 1 0 .012 -.002 .020 0 0
+bijon n=5 c)~"
+R"~(ap=.056
+gobekkapak r=.034 isaret=Trim_Chrome
+fren r=.180/.170
+goz yer=.385/1.415/0.070
+goz2 yer=0/1.270/1.190
+malzeme Seat_Yun gibi=Seat_Wool taban=.42/.39/.34
+malzeme Seat_Hardal gibi=Seat_Wool taban=.40/.235/.055
+malzeme Dash_Yun gibi=Dash_Wool taban=.33/.31/.28
+malzeme Leather_Tas gibi=Leather_Main taban=.36/.33/.29
+malzeme Leather_Komur gibi=Leather_Secondary taban=.045/.045/.048
+malzeme Dash_Hardal gibi=Dash_Metal taban=.42/.25/.06 metal=0 puruz=.40
+malzeme Dash_Thread gibi=Dash_Thread taban=.55/.33/.08
+malzeme Dash_Trim_Walnut_Mese gibi=Dash_Trim_Oak taban=.36/.27/.18 puruz=.50
+ag gogus u0=ayna yogun=44 duz=3
+hat cam 0 | ust 0 | alin .014 | yuz .006 | bant .006 | alt .014 | diz .02 | dip 0
+ist g0 x 0 : 1.150 1.300 | 1.180 0.890 | 1.162 0.735 | 1.130 0.718 | 1.060 0.720 | 0.980 0.725 | 0.880 0.735 | 0.750 0.830
+ist g1 x .20 : 1.150 1.290 | 1.182 0.880 | 1.164 0.725 | 1.132 0.708 | 1.061 0.710 | 0.980 0.716 | 0.880 0.735 | 0.750 0.830
+ist g2 x .385 : 1.142 1.260 | 1.180 0.850 | 1.164 0.705 | 1.133 0.689 | 1.062 0.691 | 0.980 0.700 | 0.880 0.730 | 0.760 0.820
+ist g3 x .58 : 1.128 1.210 | 1.164 0.810 | 1.151 0.680 | 1.127 0.665 | 1.058 0.667 | 0.976 0.678 | 0.880 0.715 | 0.760 0.790
+ist g4 x .69 : 1.085 1.160 | 1.120 0.760 | 1.112 0.640 | 1.090 0.628 | 1.048 0.631 | 0.968 0.642 | 0.870 0.675 | 0.760 0.740
+ist g5 x .752 : 1.040 1.120 | 1.066 0.720 | 1.060 0.605 | 1.048 0.595 | 1.010 0.598 | 0.960 0.610 | 0.865 0.640 | 0.760 0.700
+otur gogus cizgi=silecek alt=.018 ic=-.010
+bant gogus yer=cam/ust mal=Dash_Soft
+bant gogus yer=ust/yuz mal=Dash_Yun
+bant gogus yer=yuz/bant mal=Dash_Yun
+bant gogus yer=bant/alt mal=Dash_Trim_Walnut_Mese
+bant gogus yer=alt/diz mal=Leather_Tas yumusak=.0010
+bant gogus yer=diz/dip mal=Dash_Plastic
+cita Interior ag=gogus hat=bant mal=Dash_Hardal en=.0050 yuk=.0028
+dikis ag=gogus hat=alin pay=-.014 cift=.006
+ekran olcu=.300/.112 kose=.052 kalin=.014 sayfa=gosterge tarz=serit saat=7:55 renk=Dash_UI_Accent cerceve2=Dash_Hardal yon=0/.14/-.99 : .385 1.222 .680
+ekran olcu=.330/.190 kose=.040 kalin=.014 sayfa=tepe saat=7:55 renk=Dash_UI_Accent cerceve2=Dash_Hardal yon=.10/.20/-.97 : .000 1.190 .690
+hava tip=yarik olcu=.200/.016 cerceve=Dash_Hardal agx=gogus iki : .610 3.45 .003
+hava tip=yarik olcu=.170/.016 cerceve=Dash_Hardal agx=gogus : -.290 3.45 .003
+dugme r=.022 h=.020 mal=Dash_Trim_Walnut_Mese halka=Dash_Hardal agx=gogus : .110 4.45 | 0 4.45 | -.110 4.45
+yazi PELLICANO agx=gogus boy=.012 aralik=1.3 kalin=.0018 mal=Dash_Hardal : -.46 4.5
+ag omurga v0=ayna yogun=40 duz=3
+hat orta 0 | sirt 0 | kenar .014 | yan 0 | dip 0
+ist m0 p : 0 .780 .640 | .110 .778 .640 | .150 .760 .642 | .158 .70 .64 | .150 .650 .64
+ist m1 p : 0 .770 .560 | .110 .768 .560 | .150 .750 .560 | .158 .70 .56 | .150 .640 .56
+ist m2 p : 0 .762 .420 | .110 .760 .420 | .150 .742 .420 | .158 .69 .42 | .150 .630 .42
+ist m3 p : 0 .762 .250 | .110 .760 .250 | .150 .742 .250 | .158 .69 .25 | .150 .625 .25
+ist m4 p : 0 .770 .100 | .110 .768 .100 | .150 .750 .100 | .158 .69 .10 | .150 .625 .10
+ist m5 p : 0 .782 -.040 | .110 .780 -.040 | .148 .762 -.040 | .156 .70 -.04 | .148 .630 -.04
+ist m6 p : 0 .720 -.085 | .105 .717 -.085 | .140 .705 -.083 | .150 .66 -.08 | .145 .600 -.078
+bant omurga yer=orta/kenar mal=Dash_Trim_Walnut_Mese s=0/.55
+bant omurga yer=orta/kenar mal=Leather_Komur s=.55/1
+bant omurga yer=kenar/dip mal=Leather_Tas
+cita Interior ag=omurga hat=kenar mal=Dash_Metal en=.0050 yuk=.0028
+dikis ag=omurga hat=kenar pay=.014
+vites tip=kisa mal=Dash_Hardal agz=omurga : .480 .30
+dugme r=.026 h=.018 mal=Dash_Metal halka=Dash_Chrome agz=omurga : .350 0
+oyuk omurga r=.040 derin=.060 cerceve=Dash_Chrome agz=omurga : .220 .42 | .220 -.42
+boru Interior kesit=.050/.060 kose=.012 mal=Leather_Komur iki : .095 .410 .50 | .095 .640 .50
+boru Interior kesit=.050/.060 kose=.012 mal=Leather_Komur iki : .095 .410 .06 | .095 .640 .06
+ag kapi_ic yogun=40 duz=3
+hat bel 0 | omuz .012 | cukur 0 | kolustu .014 | kolalti .014 | etek 0 | dip 0
+otur kapi_ic
+ist d00 z 1.42 : .765 .960 | .748 .955 | .740 .935 | .738 .910 | .737 .890 | .735 .870 | .732 .850
+ist d0 z 1.010 : 0.765 1.030 | 0.748 1.025 | 0.738 1.000 | 0.728 0.930 | 0.726 0.840 | 0.726 0.620 | 0.722 0.420
+ist d1 z .670 : 0.762 1.050 | 0.738 1.045 | 0.734 1.015 | 0.712 0.940 | 0.716 0.860 | 0.728 0.620 | 0.724 0.420
+ist d2 z .470 : 0.760 1.060 | 0.736 1.055 | 0.740 1.020 | 0.680 0.925 | 0.690 0.850 | 0.730 0.620 | 0.726 0.420
+ist d3 z .270 : 0.758 1.070 | 0.734 1.065 | 0.744 1.025 | 0.652 0.910 | 0.668 0.840 | 0.732 0.620 | 0.727 0.420
+ist d4 z .130 : 0.757 1.075 | 0.732 1.070 | 0.742 1.030 | 0.660 0.915 | 0.676 0.845 | 0.730 0.620 | 0.727 0.420
+ist d5 z .060 : 0.756 1.080 | 0.730 1.075 | 0.734 1.035 | 0.690 0.935 | 0.700 0.870 | 0.728 0.620 | 0.727 0.420
+ist d6 z -.080 : 0.755 1.080 | 0.728 1.075 | 0.732 1.035 | 0.688 0.935 | 0.698 0.870 | 0.727 0.620 | 0.726 0.420
+ist d7 z -.350 : 0.755 1.085 | 0.727 1.080 | 0.734 1.038 | 0.652 0.915 | 0.668 0.845 | 0.725 0.620 | 0.724 0.420
+ist d8 z -.700 : 0.752 1.085 | 0.725 1.080 | 0.732 1.040 | 0.652 0.915 | 0.668 0.845 | 0.722 0.620 | 0.720 0.420
+ist d8b z -.950 : 0.748 1.085 | 0.722 1.080 | 0.728 1.040 | 0.690 0.945 | 0.696 0.880 | 0.716 0.640 | 0.714 0.440
+ist d9 z -1.140 : 0.742 1.085 | 0.716 1.080 | 0.714 1.045 | 0.680 0.960 | 0.680 0.890 | 0.680 0.740 | 0.680 0.600
+ist d10 z -1.450 : 0.735 1.080 | 0.708 1.075 | 0.700 1.040 | 0.672 0.965 | 0.670 0.900 | 0.668 0.780 | 0.668 0.660
+ist d11 z -2.080 : 0.700 1.070 | 0.672 1.065 | 0.660 1.030 | 0.640 0.960 | 0.638 0.900 | 0.636 0.760 | 0.636 0.640
+bant kapi_ic yer=bel/cukur mal=Dash_Yun z=1.420/1.012
+bant kapi_ic yer=cukur/dip mal=Dash_Plastic z=1.420/1.012
+bant kapi_ic yer=bel/omuz mal=Dash_Soft z=1.005/.100 parca=Door_F
+bant kapi_ic yer=omuz/cukur mal=Dash_Yun z=1.005/.100 parca=Door_F
+bant kapi_ic yer=cukur/2.45 mal=Dash_Trim_Walnut_Mese z=1.005/.100 parca=Door_F
+bant kapi_ic yer=2.45/kolalti mal=Leather_Tas z=1.005/.100 parca=Door_F yumusak=.0008
+bant kapi_ic yer=kolalti/etek mal=Dash_Yun z=1.005/.100 parca=Door_F
+bant kapi_ic yer=etek/dip mal=Dash_Plastic z=1.005/.100 parca=Door_F
+bant kapi_ic yer=bel/cukur mal=Dash_Yun z=.085/-.970 parca=Door_R
+bant kapi_ic yer=cukur/2.45 mal=Dash_Trim_Walnut_Mese z=.085/-.970 parca=Door_R
+bant kapi_ic yer=2.45/kolalti mal=Leather_Tas z=.085/-.970 parca=Door_R yumusak=.0008
+bant kapi_ic yer=kolalti/etek mal=Dash_Yun z=.085/-.970 parca=Door_R
+bant kapi_ic yer=etek/dip mal=Dash_Plastic z=.085/-.970 parca=Door_R
+bant kapi_ic yer=bel/cukur mal=Dash_Yun z=-.990/-2.080
+bant kapi_ic yer=cukur/dip mal=Carpet z=-.990/-2.080
+cita Door_F agz=kapi_ic mal=Dash_Hardal en=.0045 yuk=.0026 duz : 1.005 2 | .100 2
+cita Door_F agz=kapi_ic mal=Dash_Hardal en=.0050 yuk=.0028 duz : 1.005 2.45 | .100 2.45
+cita Door_R agz=kapi_ic mal=Dash_Hardal en=.0045 yuk=.0026 duz : .085 2 | -.970 2
+cita Door_R agz=kapi_ic mal=Dash_Hardal en=.0050 yuk=.0028 duz : .085 2.45 | -.970 2.45
+dikis agz=kapi_ic parca=Door_F duz pay=-.010 : 1.000 3 | 0.130 3
+dikis agz=kapi_ic parca=Door_R duz pay=-.010 : 0.090 3 | -0.720 3
+tut parca=Door_F mal=Dash_Metal kesit=.014/.020 cikma=.034 agz=kapi_ic : 0.510 2.74 | 0.220 2.64
+tut parca=Door_R mal=Dash_Metal kesit=.014/.020 cikma=.034 agz=kapi_ic : -0.150 2.74 | -0.430 2.64
+acma parca=Door_F mal=Dash_Chrome agz=kapi_ic iki : 0.630 1.55
+acma parca=Door_R mal=Dash_Chrome agz=kapi_ic iki : -0.060 1.55
+hoparlor r=.075 parca=Door_F mal=Dash_Hardal agz=kapi_ic iki : 0.730 4.5
+hoparlor r=.060 parca=Door_R mal=Dash_Hardal agz=kapi_ic iki : -0.110 4.5
+tuslar n=4 olcu=.018/.028 yuk=.005 taban=Dash_Gloss parca=Door_F yazisiz agz=kapi_ic iki yon=0/1/0 : 0.370 2.985 .004
+tuslar n=1 olcu=.018/.028 yuk=.005 taban=Dash_Gloss parca=Door_R yazisiz agz=kapi_ic iki yon=0/1/0 : -0.210 2.985 .004
+ekle koltuk_genis ad=koltuk
+koltuk koltuk ic=Seat_Yun yan=Leather_Tas dis=Leather_Tas kabuk=Leather_Komur bol=1/3 desen=enine adim=.070 derin=.006 soluk=.14/.12 yumusak=.0010 biye=Dash_Hardal ray=-.33 kemer=-.045 : .385 .785 .150 | -.385 .785 .150 | .375 .785 -.780 .96 | -.375 .785 -.780 .96
+baslik olcu=.280/.175/.110 mal=Seat_Yun direk=.05 yon=0/.12/1 iki : .385 1.480 -.215 | .375 1.480 -1.145
+ekle bank ad=arka olcek=.93/.95/.95 kay=0/.335/-.450
+bant arka yer=orta/2 mal=Leather_Tas yumusak=.0008
+bant arka yer=2/4 mal=Seat_Yun desen=enine adim=.070 derin=.006 soluk=.10/.14 yumusak=.0008
+bant arka yer=4/kenar mal=Leather_Tas yumusak=.0008
+dikis ag=arka hat=ic pay=.006
+dikis ag=arka hat=yan pay=-.006
+baslik olcu=.250/.140/.090 mal=Seat_Yun direk=.05 yon=0/.10/1 iki : .340 1.395 -1.900
+kapat Interior mal=Carpet yon=0/0/-1 : 0 .80 -1.960 | .620 .80 -1.960 | .600 1.345 -1.985 | 0 1.350 -1.985
+kapat Interior mal=Carpet yon=-1/0/0 : .728 .41 .99 | .690 .41 1.10 | .690 .98 1.18 | .728 .98 .99
+yan arka mal=Leather_Tas y=.415
+raf cizgi=arka_alt mal=Carpet y=1.215 z=-1.985 x=.655 kavis=0
+zemin y=.405 z=1.080/-1.420 x=.722 tunel=.05/.004 gogusluk=1.00
+paspas : .42 0.405 0.690 .44 .56
+paspas : .42 0.405 -0.290 .44 .24
+pedal n=2 x=.385 y=0.560 z=.985 dinlenme
+direksiyon yer=.385/1.065/.425 r=.184 egim=26 kol=-14/194 levha=.080/.040/.070 kakma=Dash_Hardal kolmal=Leather_Komur gobek=.150/.080/.038 duz=.13 mal=Leather_Tas ust=Leather_Tas gobekmal=Leather_Komur isaret=Dash_Hardal tus kolon=.22
+kemer : .690 1.430 .090 | .690 1.25 .078 | .694 .93 .06 | .706 .52 .06
+tavan mal=Headliner_Light pay=.016
+gunesluk mal=Headliner_Light x=.38 z=.455 olcu=.36/.13 pay=.026
+icayna yer=0/1.555/.590
+kaput_ic
+bolme z=2.06/1.70 x=.49/.49 y=.52 ust=.775/.92
+motor tip=ortu yer=0/.70/1.88 olcu=.70/.14/.26 kapak=Paint_Second mal=Alu_Satin yazi=PELLICANO
+kapak_ic Trunk_Lid mal=Dash_Plastic pay=.016
+kasa z=-1.99/-2.33 x=.63/.60 y=.69 yan=.28)~"},

@@ -243,7 +243,7 @@ kapat Interior mal=Leather_Suet yon=0/0/1 : 0 .798 -.544 | .660 .798 -.544 | .60
 zemin y=.170 z=.96/-.52 x=.690 tunel=.100/.12 gogusluk=.76
 paspas : .40 .1705 .46 .42 .50
 pedal n=3 x=.34 y=.32 z=.86 dinlenme
-direksiyon yer=.360/.735/.270 r=.172 egim=20 kol=0/180/270 en=.034/.020 gobek=.100/.090/.034 duz=.05 mal=Leather_Suet ust=Leather_Suet gobekmal=Leather_Koyu isaret=Dash_Chrome tus kulak=Dash_Carbon kolon=.20
+direksiyon yer=.360/.735/.270 r=.172 egim=20 kol=5/175/270 levha=.062/.036/.056 pencere=.016 kolmal=Dash_Carbon gobektip=yuvarlak gobek=.088/.088/.034 duz=.05 mal=Leather_Suet ust=Leather_Suet gobekmal=Leather_Koyu isaret=Dash_Chrome tus kulak=Dash_Carbon kolon=.20
 kemer : .664 .975 -.440 | .655 .86 -.430 | .650 .52 -.40 | .650 .22 -.36
 tavan mal=Leather_Suet pay=.012 arka=-.55
 gunesluk mal=Leather_Suet x=.34 z=.18 olcu=.33/.12 pay=.020
