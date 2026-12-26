@@ -141,12 +141,23 @@ void Line::build(const std::vector<V>& keys, bool m0, bool m1) {
     if (m0) for (int i = x; i >= 1; --i) { q.push_back(flipX(k[size_t(i)])); s.push_back(2 * t[0] - t[size_t(i)]); }
     for (int i = 0; i < n; ++i) { q.push_back(k[size_t(i)]); s.push_back(t[size_t(i)]); }
     if (m1) for (int i = 1; i <= x; ++i) { q.push_back(flipX(k[size_t(n - 1 - i)])); s.push_back(2 * t.back() - t[size_t(n - 1 - i)]); }
-    for (int c = 0; c < 3; ++c) { std::vector<double> y; for (auto& p : q) y.push_back(c == 0 ? p.x : c == 1 ? p.y : p.z); auto r = second(s, y); m[c].assign(r.begin() + (m0 ? x : 0), r.begin() + (m0 ? x : 0) + n); }
+    for (int c = 0; c < 3; ++c) { std::vector<double> y; for (auto& p : q) y.push_back(c == 0 ? p.x : c == 1 ? p.y : p.z); auto r = second(s, y); m[c].assign(r.begin() + (m0 ? x : 0), r.begin() + (m0 ? x : 0) + n);
+        if (taut <= 0) continue;
+        // slopes that never carry the row past a drawn point (Fritsch, Butland), mixed with the free ones
+        const int N = int(s.size()); g[c].assign(size_t(n), 0);
+        for (int i = 0; i < n; ++i) {
+            const int j = i + (m0 ? x : 0); const auto slope = [&](int a) { return (y[size_t(a + 1)] - y[size_t(a)]) / (s[size_t(a + 1)] - s[size_t(a)]); };
+            const double own = j + 1 < N ? slope(j) - (s[size_t(j + 1)] - s[size_t(j)]) * (2 * r[size_t(j)] + r[size_t(j + 1)]) / 6 : slope(j - 1) + (s[size_t(j)] - s[size_t(j - 1)]) * (r[size_t(j - 1)] + 2 * r[size_t(j)]) / 6;
+            double held = own; if (j > 0 && j + 1 < N) { const double p = slope(j - 1), q2 = slope(j), h0 = s[size_t(j)] - s[size_t(j - 1)], h1 = s[size_t(j + 1)] - s[size_t(j)]; held = p * q2 <= 0 ? 0 : 3 * (h0 + h1) / ((2 * h1 + h0) / p + (h1 + 2 * h0) / q2); } else held = j == 0 ? slope(0) : slope(N - 2);
+            g[c][size_t(i)] = mix(own, held, taut);
+        }
+    }
 }
 V Line::at(double s) const {
     const int n = int(t.size()); s = std::min(t.back(), std::max(t[0], s)); int i = 1; while (i + 1 < n && t[size_t(i)] < s) ++i;
     const double h = t[size_t(i)] - t[size_t(i - 1)], a = (t[size_t(i)] - s) / h, b = 1 - a, p = (a * a * a - a) * h * h / 6, q = (b * b * b - b) * h * h / 6;
     const V A = k[size_t(i - 1)], B = k[size_t(i)];
+    if (taut > 0) { const double c0 = a * a * b * h, c1 = -a * b * b * h, u = a * a * (1 + 2 * b), w = b * b * (1 + 2 * a); const size_t x = size_t(i - 1), y = size_t(i); return {u * A.x + w * B.x + c0 * g[0][x] + c1 * g[0][y], u * A.y + w * B.y + c0 * g[1][x] + c1 * g[1][y], u * A.z + w * B.z + c0 * g[2][x] + c1 * g[2][y]}; }
     return {a * A.x + b * B.x + p * m[0][size_t(i - 1)] + q * m[0][size_t(i)], a * A.y + b * B.y + p * m[1][size_t(i - 1)] + q * m[1][size_t(i)], a * A.z + b * B.z + p * m[2][size_t(i - 1)] + q * m[2][size_t(i)]};
 }
 Net weave(const Sheet& s, std::vector<int>* rowOf) {
@@ -162,7 +173,7 @@ Net weave(const Sheet& s, std::vector<int>* rowOf) {
     }
     std::vector<std::vector<V>> f(static_cast<size_t>(K)); std::vector<std::vector<double>> R(static_cast<size_t>(K)), C(static_cast<size_t>(K));
     for (int k = 0; k < K; ++k) {
-        Line L; L.t = t; std::vector<V> q, e; for (int i = 0; i < S; ++i) q.push_back(s.at[size_t(i)][size_t(k)]);
+        Line L; L.t = t; L.taut = s.taut; std::vector<V> q, e; for (int i = 0; i < S; ++i) q.push_back(s.at[size_t(i)][size_t(k)]);
         L.build(q, s.u0 == MIRROR, s.u1 == MIRROR); for (int j = 0; j < M; ++j) f[size_t(k)].push_back(L.at(where[size_t(j)]));
         fairRow(f[size_t(k)], s.fair, s.u0, s.u1);
         for (int j = 0; j < M; ++j) {      // softness and crown: straight between the stations, eased
@@ -234,7 +245,7 @@ bool readDraft(const std::string& text, Draft& d, std::string* err) {
         if (w == "ag") {
             s >> cur; Sheet q; std::string o;
             while (s >> o) { const size_t e = o.find('='); const std::string k = o.substr(0, e), v = e == std::string::npos ? "" : o.substr(e + 1); const End m = v == "ayna" ? MIRROR : FREE;
-                if (k == "u0") q.u0 = m; else if (k == "u1") q.u1 = m; else if (k == "v0") q.v0 = m; else if (k == "v1") q.v1 = m; else if (k == "yogun") q.dense = std::stoi(v); else if (k == "duz") q.fair = std::stod(v); else return bad(o); }
+                if (k == "u0") q.u0 = m; else if (k == "u1") q.u1 = m; else if (k == "v0") q.v0 = m; else if (k == "v1") q.v1 = m; else if (k == "yogun") q.dense = std::stoi(v); else if (k == "duz") q.fair = std::stod(v); else if (k == "gergin") q.taut = std::stod(v); else return bad(o); }
             d.sheet[cur] = q;
         } else if (w == "hat") {
             std::string rest; std::getline(s, rest); std::istringstream r(rest); std::string part;

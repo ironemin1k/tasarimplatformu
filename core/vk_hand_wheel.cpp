@@ -8,6 +8,7 @@
 //   pencere [ayna] : deg r fillet | ...                                                    a window in it, repeated n times (r as part of the rim's radius)
 //   bijon n=5 cap=.057 r=.0105 [mal=..] [gomme]          nuts;     gobekkapak r=.032 [mal=..] [yuz=..] [bombe=.004] [cikma=.0]          middle cap;   halka r=.8/.84 cikma=.002 mal=..    ring on the face (parts of the radius)
 //   lastik [tip=yol|arazi|klasik] [beyaz=.30/.42] [yazisiz]          tyre;  beyaz: white band between these parts of the wall's height
+//   yedek [PART] : x y z [scale]          the spare wheel, standing with its face to the back
 //   fren [r=.2/.19] [kampana] [piston=3/2] [disk=DISC MATERIAL]
 #include "vk_hand.h"
 #include "vk_wheel.h"
@@ -78,5 +79,11 @@ void wheels(Car& c) {
         else { add("Brake_Disc", PK_WHEEL_ROT, shop::disc(c, br), 36); add(k ? "CaliperRear" : "CaliperFront", PK_WHEEL_FIXED, shop::caliper(c, br), 34); }
         { Msh u; const int satin = c.mat("Plastic_Black_Satin"); turned(u, AXLE, {{0, -.115}, {.045, -.115}, {.048, -br.x - .050}, {.078, -br.x - .040}, {.078, -br.x - .030}, {0, -br.x - .030}}, c.seg(28, 8), {satin}, true); if (c.lod < 3) for (int s = -1; s <= 1; s += 2) tube(u, {{.05 + br.x, -.03 * s, .02 * s}, {.085, -.10, .05 * s}, {.11, -.135, .06 * s}}, .013, 8, satin); add("Upright", PK_WHEEL_FIXED, u, 40); }
     }
+    // the spare: one of the rear wheels again, its face turned to the back
+    if (auto* it = c.first("yedek")) for (auto& p : it->pt) { if (p.size() < 3) { c.fail(*it, "x y z gerekir"); continue; } const std::string name = it->name.empty() ? "Trunk_Spare" : it->name; const double k = p.size() > 3 ? p[3] : 1; Part& t = c.part(name.c_str(), kindOf(name));
+        // its rubber has a name of its own: what a renderer does with "Tyre" is measured from the axle of a turning wheel
+        if (!c.mats.count("Rubber_Spare")) { Material m = c.out.materials[size_t(c.mat("Tyre_Rubber"))]; m.name = "Rubber_Spare"; c.mats[m.name] = int(c.out.materials.size()); c.out.materials.push_back(m); }
+        for (auto& w : c.out.wheelRear) { if (w.kind != PK_WHEEL_ROT || w.name == "Brake_Disc") continue; const uint32_t b = uint32_t(t.verts.size()); for (auto v : w.verts) { const float x = v.pos[0], z = v.pos[2], nx = v.nrm[0], nz = v.nrm[2]; v.pos[0] = float(p[0] - k * z); v.pos[1] = float(p[1] + k * v.pos[1]); v.pos[2] = float(p[2] + k * x); v.nrm[0] = -nz; v.nrm[2] = nx; v.uv[1] = RG_TAIL; t.verts.push_back(v); }
+            for (auto& q : w.submeshes) { t.submeshes.push_back({c.out.materials[size_t(q.material)].name.rfind("Tyre", 0) == 0 ? c.mat("Rubber_Spare") : q.material, uint32_t(t.indices.size()), q.indexCount}); for (uint32_t i = q.firstIndex; i < q.firstIndex + q.indexCount; ++i) t.indices.push_back(b + w.indices[i]); } } }
 }
 }  // namespace vg::hand

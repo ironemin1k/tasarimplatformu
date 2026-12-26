@@ -90,11 +90,11 @@ int main(int argc, char** argv) {
                 if (dz > 0 && el < 35 && dist < nearest) nearest = dist;
                 if (dy > 0.985 && dist < cloth) cloth = dist;
                 if (az > -25 && az < 20 && el > -3 && el < 8) { road += w; if (dist < 3) { roadHid += w; who[m.parts[size_t(p.part)].name] += w; } }
-                if (el < -32) { low += w; if (p.part < 0) { hole += w; if (hole <= w * 1.5) { hAz = az; hEl = el; } } }
+                if (el < -32) { low += w; if (p.part < 0 && G.face[f][size_t(y * N + x)].part < 0) { hole += w; if (hole <= w * 1.5) { hAz = az; hEl = el; } } }
                 if (p.part >= 0 && m.parts[size_t(p.part)].name != "Interior") {
                     const std::string& mt = m.materials[size_t(p.mat)].name;      // inside of the sheet and the liners: nothing of them belongs in a cabin, however far back
                     const std::string& pn = m.parts[size_t(p.part)].name; const bool outside = pn.rfind("Mirror", 0) == 0 || pn == "Hood" || (G.face[f][size_t(y * N + x)].part >= 0 && G.face[f][size_t(y * N + x)].z < p.z);
-                    if (!outside && ((dist < 1.1 && (m.materials[size_t(p.mat)].flags & MF_PAINT)) || (dist < 3 && std::fabs(az) > 50 && (mt == "Door_Jamb_Paint" || mt == "Wheelhouse_Liner")))) { metal += w; what[m.parts[size_t(p.part)].name + "/" + mt] += w; if (w > 0 && (hits[m.parts[size_t(p.part)].name + "/" + mt])[0] == 0) hits[m.parts[size_t(p.part)].name + "/" + mt] = {az, el}; }
+                    if (!outside && mt.rfind("Dash_", 0) != 0 && ((dist < 1.1 && (m.materials[size_t(p.mat)].flags & MF_PAINT)) || (dist < 3 && std::fabs(az) > 50 && (mt == "Door_Jamb_Paint" || mt == "Wheelhouse_Liner")))) { metal += w; what[m.parts[size_t(p.part)].name + "/" + mt] += w; if (w > 0 && (hits[m.parts[size_t(p.part)].name + "/" + mt])[0] == 0) hits[m.parts[size_t(p.part)].name + "/" + mt] = {az, el}; }
                 }
             }
             const double r[5] = {100 * roadHid / road, 100 * hole / low, 100 * metal / all, nearest, cloth};

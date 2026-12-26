@@ -49,6 +49,7 @@ struct Sheet {                                   // what a drawing says
     std::vector<double> close;                   // [station]: how much closer the net's own stations stand here (tight corners)
     End u0 = FREE, u1 = FREE, v0 = FREE, v1 = FREE;
     int dense = 72; double fair = 0;
+    double taut = 0;                             // 0: rows bend freely through the stations; 1: like a stretched band, never past a drawn point
 };
 Net weave(const Sheet& s, std::vector<int>* rowOf = nullptr);
 void split(Net& n);                                                        // the same surface with twice as many stations and rows
@@ -59,7 +60,8 @@ void settle(Net& n, const Net& to, const std::vector<V>& line, double reach);
 //             // rowOf[k]: the row of the net that is feature k
 
 // ---- the text a car is drawn in (tools/yuzeyler/*.txt)
-//   ag <name> [u0=ayna] [u1=ayna] [v0=ayna] [v1=ayna] [yogun=72] [duz=0.5]      a surface; ayna: mirrored over the middle of the car
+//   ag <name> [u0=ayna] [u1=ayna] [v0=ayna] [v1=ayna] [yogun=72] [duz=0.5] [gergin=0]   a surface; ayna: mirrored over the middle of the car
+//                      gergin=1: rows run straight from station to station and turn only at them (boxy cars drawn with a ruler)
 //   hat <feature> <r> | <feature> <r> | ...                                     its features, with the half width of the turn (m)
 //   ist <name> x|z|p <at> [*close] : a b [~crown] [^r] | ...                             a station: x: points (y z), z: points (x y), p: (x y z)
 //   cizgi <name> [ayna0] [ayna1] : a b [c] | a b [c] | ...                      a curve through points, in a view or in space
@@ -84,7 +86,7 @@ bool readDraft(const std::string& text, Draft& d, std::string* err);
 extern const char* (*sharedPage)(const std::string& name);                 // where shared pages come from; set by vk_hand
 
 // smooth curve through keys (C2 cubic, chord length); mirrored ends
-struct Line { std::vector<V> k; std::vector<double> t, m[3]; void build(const std::vector<V>& keys, bool mirror0, bool mirror1); V at(double s) const; double end() const { return t.empty() ? 0 : t.back(); } };
+struct Line { std::vector<V> k; double taut = 0; std::vector<double> t, m[3], g[3]; void build(const std::vector<V>& keys, bool mirror0, bool mirror1); V at(double s) const; double end() const { return t.empty() ? 0 : t.back(); } };
 
 // ---- meshes
 struct Skin { std::vector<V> P, N; std::vector<std::array<int, 3>> F; };      // front side: normals point outwards
