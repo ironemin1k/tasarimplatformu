@@ -162,7 +162,7 @@ ayna tip=kutu yer=.985/1.300/.520 olcu=.170/.220/.085 mal=Plastic_Black_Satin ay
 kapikolu Door_F tip=cubuk mal=Plastic_Black_Satin : -.150 1.010
 kapikolu Door_R tip=cubuk mal=Plastic_Black_Satin : -.905 1.060
 silecek x=.60/.06 x2=.04/-.50 pay=.016 kavis=.007
-plaka arka yukari=.585 yazi=STAMBECCO lamba kapak
+plaka arka yukari=.585 yazi=STAMBECCO lamba
 yazi STAMBECCO bak=arka boy=.022 aralik=1.0 parca=Badge_Lid mal=Paint_Second : .455 .760
 yedek : -.06 1.080 -2.150 .96
 boru Roof_Rail kesit=.026/.026 kose=.008 mal=Plastic_Black_Satin iki : .655 1.846 .18 | .655 1.876 .08 | .655 1.880 -1.52 | .655 1.848 -1.62
@@ -240,19 +240,19 @@ ist d8 z -1.02 : .768 1.158 | .745 1.156 | .744 1.08 | .720 1.00 | .722 .93 | .7
 ist d9 z -1.30 : .762 1.158 | .738 1.155 | .734 1.09 | .726 1.02 | .724 .96 | .722 .82 | .72 .70
 ist d10 z -1.86 : .748 1.15 | .724 1.147 | .720 1.08 | .714 1.01 | .712 .95 | .710 .82 | .708 .70
 bant kapi_ic yer=bel/cukur mal=Dash_Soft z=.68/.605
-bant kapi_ic yer=bel/omuz mal=Dash_Paint z=.605/-.262 parca=Door_F
-bant kapi_ic yer=omuz/cukur mal=Dash_Paint z=.605/-.262 parca=Door_F
-bant kapi_ic yer=cukur/kolustu mal=Seat_Kum z=.605/-.262 parca=Door_F
-bant kapi_ic yer=kolustu/kolalti mal=Leather_Deve z=.605/-.262 parca=Door_F
-bant kapi_ic yer=kolalti/dip mal=Dash_Plastic z=.605/-.262 parca=Door_F
-bant kapi_ic yer=bel/dip mal=Dash_Plastic z=-.262/-.270 parca=Door_R
-bant kapi_ic yer=bel/cukur mal=Dash_Paint z=-.270/-1.04 parca=Door_R
-bant kapi_ic yer=cukur/kolustu mal=Seat_Kum z=-.270/-1.04 parca=Door_R
-bant kapi_ic yer=kolustu/kolalti mal=Leather_Deve z=-.270/-1.04 parca=Door_R
-bant kapi_ic yer=kolalti/dip mal=Dash_Plastic z=-.270/-1.04 parca=Door_R
+bant kapi_ic yer=bel/omuz mal=Dash_Paint z=.605/-.296 parca=Door_F
+bant kapi_ic yer=omuz/cukur mal=Dash_Paint z=.605/-.296 parca=Door_F
+bant kapi_ic yer=cukur/kolustu mal=Seat_Kum z=.605/-.296 parca=Door_F
+bant kapi_ic yer=kolustu/kolalti mal=Leather_Deve z=.605/-.296 parca=Door_F
+bant kapi_ic yer=kolalti/dip mal=Dash_Plastic z=.605/-.296 parca=Door_F
+bant kapi_ic yer=bel/dip mal=Dash_Plastic z=-.296/-.305
+bant kapi_ic yer=bel/cukur mal=Dash_Paint z=-.305/-1.04 parca=Door_R
+bant kapi_ic yer=cukur/kolustu mal=Seat_Kum z=-.305/-1.04 parca=Door_R
+bant kapi_ic yer=kolustu/kolalti mal=Leather_Deve z=-.305/-1.04 parca=Door_R
+bant kapi_ic yer=kolalti/dip mal=Dash_Plastic z=-.305/-1.04 parca=Door_R
 bant kapi_ic yer=bel/dip mal=Dash_Plastic z=-1.045/-1.86
-cita Door_F agz=kapi_ic mal=Dash_Plastic en=.0050 yuk=.0036 duz : .605 2 | -.262 2
-cita Door_R agz=kapi_ic mal=Dash_Plastic en=.0050 yuk=.0036 duz : -.270 2 | -1.04 2
+cita Door_F agz=kapi_ic mal=Dash_Plastic en=.0050 yuk=.0036 duz : .605 2 | -.296 2
+cita Door_R agz=kapi_ic mal=Dash_Plastic en=.0050 yuk=.0036 duz : -.305 2 | -1.04 2
 tut parca=Door_F mal=Leather_Deve kesit=.016/.022 cikma=.040 agz=kapi_ic : .16 2.70 | -.12 2.70
 tut parca=Door_R mal=Leather_Deve kesit=.016/.022 cikma=.040 agz=kapi_ic : -.50 2.70 | -.76 2.70
 acma parca=Door_F mal=Dash_Metal agz=kapi_ic iki : .30 1.5
@@ -268,7 +268,7 @@ bant arka yer=2/4 mal=Seat_Kum desen=oluk adim=.050 derin=.007 soluk=.10/.12
 bant arka yer=4/kenar mal=Leather_Deve
 yan arka mal=Leather_Deve
 baslik olcu=.245/.140/.090 mal=Leather_Deve direk=.05 yon=0/.10/1 iki : .390 1.548 -1.395
-kapat Interior mal=Leather_Kara yon=0/0/-1 : 0 .82 -1.455 | .700 .82 -1.455 | .670 1.449 -1.462 | 0 1.452 -1.462
+kapat Interior mal=Leather_Kara yon=0/0/-1 : 0 .77 -1.455 | .700 .77 -1.455 | .670 1.449 -1.462 | 0 1.452 -1.462
 kapat Interior mal=Dash_Plastic yon=-1/0/0 : .738 .55 .58 | .730 .55 .76 | .730 1.12 .76 | .738 1.12 .58
 zemin y=.540 z=.70/-.98 x=.735 tunel=.130/.08 gogusluk=1.12 mal=Dash_Rubber duvar=Dash_Plastic
 paspas mal=Dash_Rubber kenar=Dash_Rubber : .43 .5405 .28 .46 .56

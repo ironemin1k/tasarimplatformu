@@ -7,6 +7,7 @@
 //   depolar yer=..                                              battery, tanks, fuse box, hoses round it (with bolme)
 //   sandik PART z=on/arka x=.5 y=.35 ust=.72 [mal=Carpet] [kose=.05] [agiz=MAT]        lined box: boot, front luggage space
 //   kasa z=on/arka x=.70 y=.55 [mal=..]                         load floor of a hatchback or wagon, up to the seat backs
+//   yatak z=on/arka x=.78 y=.80 ust=1.20 [mal=Cladding] [halka=Trim_Dark]        open load bed of a pickup: ribbed floor, wheel tubs, side walls, front wall, lashing rings
 #include "vk_hand.h"
 #include <algorithm>
 #include <cmath>
@@ -66,10 +67,25 @@ void chest(Car& c, const Item& it) {
 void loadFloor(Car& c, const Item& it) {
     const double z1 = it.num("z", -1.2), z0 = it.num("z", -2.0, 1), X = it.num("x", .68), y = it.num("y", .56), x2 = it.num("x", .52, 1), side = it.num("yan", .22); const int mat = c.m(it, "mal", "Carpet"), wall = c.m(it, "duvar", "Dash_Plastic"), metal = c.mat("Dash_Metal"); Msh m; const int n = c.seg(26, 8); auto W = [&](double z) { return mix(X, x2, 1 - ramp(.10, .22, std::fabs(z - c.axle[1]) - c.tyreR[1] + .10)); }; const std::vector<P2> sec{{0, 0}, {.96, 0}, {1.0, .012}, {1.0, side}}; sheet(m, n + 1, 4, [&](int i, int j) { const double z = mix(z1, z0, double(i) / n), w = W(z); return V{sec[size_t(j)].x * w + (j == 3 ? .05 * (X / w) : 0), y + sec[size_t(j)].y, z}; }, [&](int, int j) { return j < 2 ? mat : wall; }); m.towards(0, {0, 1, 0}); if (c.lod < 2) for (double x : {.16, .36}) { sweep(m, {{x, y + .003, z1 - .06}, {x, y + .003, z0 + .08}}, {0, 1, 0}, rrect(.022, .006, .002, 2), [](int) { return 1.0; }, metal); } { const size_t f0 = m.F.size(); const int b = m.v({0, y, z0}); m.v({x2, y, z0}); m.v({x2, y - .30, z0 - .02}); m.v({0, y - .30, z0 - .02}); m.quad(b, b + 1, b + 2, b + 3, wall); m.towards(f0, {0, 0, -1}); } merged(c, "Interior", m, 40, PK_STATIC, RG_INTERIOR);
 }
+void loadBed(Car& c, const Item& it) {
+    const double z1 = it.num("z", -1.1), z0 = it.num("z", -2.6, 1), X = it.num("x", .78), y = it.num("y", .80), top = it.num("ust", 1.20), ax = c.axle[1], reach = c.tyreR[1] + it.num("pay", .085), tx = c.track[1] - .5 * c.tyreW[1] - .045, ty = std::max(y + .02, 2 * c.tyreR[1] + it.num("yay", .085)); const int mat = c.m(it, "mal", "Cladding"); const bool fine = c.lod < 2; Msh m;
+    // stations: even, and close together where the wheel tubs begin and end
+    std::vector<double> zs; for (int i = 0, n = c.seg(18, 5); i <= n; ++i) zs.push_back(mix(z1, z0, double(i) / n)); for (int s = -1; s <= 1; s += 2) for (double d : {-.034, -.026, -.016, -.006, .006, .016, .026, .034}) { const double z = ax + s * (reach - .02) + d; if (z < z1 && z > z0) zs.push_back(z); } std::sort(zs.begin(), zs.end(), [](double a, double b) { return a > b; }); zs.erase(std::unique(zs.begin(), zs.end(), [](double a, double b) { return std::fabs(a - b) < .002; }), zs.end());
+    // the section: ribbed floor, foot of the wall or of the tub, over the tub, up the wall with a pressed field
+    std::vector<P2> floorLine{{0, 0}}; if (fine) for (double x = .030; x + .066 < X - .03; x += .108) for (P2 p : {P2{x, 0}, P2{x + .008, .009}, P2{x + .052, .009}, P2{x + .060, 0}}) floorLine.push_back(p);
+    auto section = [&](double z) { const double q = ramp(-.030, .030, reach - .02 - std::fabs(z - ax)), w = mix(X, tx, q), e = .022; std::vector<P2> o; for (auto& p : floorLine) o.push_back({std::min(p.x, w - e), y + (p.x < w - e ? p.y : 0)}); const double h = mix(y + 2 * e, ty, q);
+        for (P2 p : {P2{w - e, y}, P2{w - .3 * e, y + .3 * e}, P2{w, y + e}, P2{w, h - e}, P2{w + .3 * e, h - .3 * e}, P2{std::min(X, w + e), h}, P2{std::max(w, X - e), h}, P2{X - .3 * e * q, h + .3 * e}, P2{X, h + e}}) o.push_back(p);
+        const double a = std::max(h + e, ty + .03), b = top - .05; for (P2 p : {P2{X, a}, P2{X + .010, a + .012}, P2{X + .010, b - .012}, P2{X, b}, P2{X, top - .008}, P2{X + .010, top}}) o.push_back(p); return o; };
+    const int nj = int(section(z1).size()); sheet(m, int(zs.size()), nj, [&](int i, int j) { const P2 p = section(zs[size_t(i)])[size_t(j)]; return V{p.x, p.y, zs[size_t(i)]}; }, [&](int, int) { return mat; }); m.towards(0, {-.3, 1, 0}); if (fine) backed(m, 0);
+    { const size_t f0 = m.F.size(); const std::vector<double> hy = fine ? std::vector<double>{0, .16, .19, .30, .33, .47, .50, .61, .64, .78, .81, 1} : std::vector<double>{0, 1}; sheet(m, 2, int(hy.size()), [&](int i, int j) { const double k = j % 4 == 2 || j % 4 == 3 ? .010 : 0; return V{i ? X + .012 : 0, mix(y, top, hy[size_t(j)]), z1 - (fine && j && j + 1 < int(hy.size()) ? k : 0)}; }, [&](int, int) { return mat; }); m.towards(f0, {0, 0, -1}); if (fine) backed(m, f0); }
+    { const size_t f0 = m.F.size(); const int b = m.v({0, y, z0}); m.v({X, y, z0}); m.v({X, y - .16, z0 + .01}); m.v({0, y - .16, z0 + .01}); m.quad(b, b + 1, b + 2, b + 3, mat); m.towards(f0, {0, 0, -1}); }
+    if (fine) for (double z : {z1 - .13, z0 + .16}) { const V o{X - .004, top - .115, z}; plate(m, plane(o, {0, 0, 1}, {0, 1, 0}), rrect(.060, .030, .006, 3), 0, .006, .0015, 2, c.m(it, "halka", "Trim_Dark"), c.m(it, "halka", "Trim_Dark")); std::vector<V> r; for (int i = 0; i < 14; ++i) { const double q = 2 * PI * i / 14; r.push_back({o.x - .012 - .006 * (1 - std::cos(q)), o.y - .016 + .020 * std::cos(q), z + .020 * std::sin(q)}); } tube(m, r, .0035, 7, c.m(it, "halka", "Trim_Dark"), true); }
+    merged(c, "Bed", m, 36, PK_STATIC, RG_TAIL);
+}
 }  // namespace
 
 void bay(Car& c) {
-    for (auto& it : c.D.item) { const std::string& k = it.kind; if (k == "kaput_ic") hoodInside(c, it); else if (k == "bolme") tub(c, it); else if (k == "motor") engine(c, it); else if (k == "depolar") around(c, it); else if (k == "sandik") chest(c, it); else if (k == "kasa") loadFloor(c, it);
+    for (auto& it : c.D.item) { const std::string& k = it.kind; if (k == "kaput_ic") hoodInside(c, it); else if (k == "bolme") tub(c, it); else if (k == "motor") engine(c, it); else if (k == "depolar") around(c, it); else if (k == "sandik") chest(c, it); else if (k == "kasa") loadFloor(c, it); else if (k == "yatak") loadBed(c, it);
         else if (k == "kapak_ic") { const int mat = c.m(it, "mal", "Dash_Plastic"); for (auto& s : c.skins) if (s.first.rfind(it.name + "/", 0) == 0) merged(c, it.name, liningOf(s.second, it.num("pay", .016)), mat, PK_TRUNK, RG_TAIL); } }
 }
 // painted sheet metal gets a dark back where the eye can reach behind it
