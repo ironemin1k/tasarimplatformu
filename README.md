@@ -10,7 +10,8 @@
 | ![Muflone, aile SUV'u](docs/qa/elle/muflone/on.jpg) | ![Stambecco, köşeli arazi aracı](docs/qa/elle/stambecco/on.jpg) | ![Renna, kamyonet](docs/qa/elle/renna/on.jpg) |
 | ![Damigella, roadster](docs/qa/elle/damigella/on.jpg) | ![Montone, kas arabası](docs/qa/elle/montone/on.jpg) | ![Camoscio, avcı freni](docs/qa/elle/camoscio/on.jpg) |
 | ![Pellicano, aile aracı](docs/qa/elle/pellicano/on.jpg) | ![Gheppio, arkadan motorlu spor](docs/qa/elle/gheppio/on.jpg) | ![Garzetta, altmışların GT'si](docs/qa/elle/garzetta/on.jpg) |
-| ![Tasso, seksenlerin ralli arabası](docs/qa/elle/tasso/on.jpg) | ![Martora, elektrikli crossover](docs/qa/elle/martora/on.jpg) | |
+| ![Tasso, seksenlerin ralli arabası](docs/qa/elle/tasso/on.jpg) | ![Martora, elektrikli crossover](docs/qa/elle/martora/on.jpg) | ![Cigno, uzun lüks sedan](docs/qa/elle/cigno/on.jpg) |
+| ![Ghiro, şehir arabası](docs/qa/elle/ghiro/on.jpg) | | |
 
 Her biri yüzey yüzey çizildi: gövdesi, camları, lambaları, jantları, kabini ve motor bölmesi yalnız ona ait. Tarifleri 126-130 bayt (`presets/ADI.vveh`); stüdyo amiral gemisi Levriero ile açılır, ötekiler **Gövde** sekmesinin başında kart olarak durur. [Bütün arabalar, kabinleri, sınamalar ve zayıf kalan yerler](docs/qa/elle/README.md) · [Levriero'nun raporu](docs/qa/levriero/README.md).
 

@@ -7,22 +7,24 @@ Görüntüler arabaların gerçek üçgenlerinden, stüdyonun kendi çizicisiyle
 | No | Araba | Tipi | Boy × en × yükseklik | LOD0 / 1 / 2 / 3 (bin üçgen) |
 |---|---|---|---|---|
 | 1 | [Levriero](../levriero/README.md) | Uzun kaputlu GT, V12 | 4,69 × 2,21 × 1,25 m | 1538 / 636 / 224 / 135 |
-| 2 | [Albanella](#albanella) | Spor sedan, 4 kapı | 4,78 × 2,21 × 1,42 m | 1482 / 593 / 238 / 126 |
-| 3 | [Razza](#razza) | Ortadan motorlu süper spor | 4,60 × 2,17 × 1,15 m | 1499 / 598 / 242 / 127 |
-| 4 | [Istrice](#istrice) | Hızlı küçük araba, 3 kapı | 3,98 × 2,16 × 1,48 m | 1454 / 592 / 244 / 125 |
+| 2 | [Albanella](#albanella) | Spor sedan, 4 kapı | 4,78 × 2,21 × 1,42 m | 1484 / 593 / 238 / 126 |
+| 3 | [Razza](#razza) | Ortadan motorlu süper spor | 4,60 × 2,17 × 1,15 m | 1447 / 598 / 242 / 127 |
+| 4 | [Istrice](#istrice) | Hızlı küçük araba, 3 kapı | 3,98 × 2,16 × 1,48 m | 1455 / 593 / 244 / 125 |
 | 5 | [Muflone](#muflone) | Aile SUV'u, 5 kapı | 4,71 × 2,35 × 1,70 m | 1452 / 593 / 244 / 126 |
 | 6 | [Stambecco](#stambecco) | Köşeli arazi aracı, 5 kapı | 4,48 × 2,32 × 1,89 m | 1456 / 597 / 238 / 126 |
 | 7 | [Renna](#renna) | Çift kabinli kamyonet, V8 | 5,52 × 2,54 × 1,88 m | 1464 / 600 / 245 / 128 |
-| 8 | [Damigella](#damigella) | Üstü açık iki kişilik roadster | 4,07 × 2,25 × 1,20 m | 1248 / 558 / 235 / 125 |
+| 8 | [Damigella](#damigella) | Üstü açık iki kişilik roadster | 4,07 × 2,25 × 1,20 m | 1249 / 559 / 235 / 125 |
 | 9 | [Montone](#montone) | Klasik kas arabası, V8 | 4,79 × 2,19 × 1,34 m | 1475 / 591 / 241 / 127 |
 | 10 | [Camoscio](#camoscio) | Avcı freni: spor kupe burnu, uzun tavan | 4,49 × 2,19 × 1,35 m | 1499 / 606 / 239 / 126 |
 | 11 | [Pellicano](#pellicano) | Tek hacimli aile aracı, 7 koltuk | 4,88 × 2,34 × 1,79 m | 1454 / 591 / 244 / 127 |
 | 12 | [Gheppio](#gheppio) | Arkadan motorlu spor | 4,38 × 2,14 × 1,26 m | 1496 / 592 / 238 / 126 |
-| 13 | [Garzetta](#garzetta) | Altmışların iki kapılı GT'si | 4,22 × 1,71 × 1,21 m | 1260 / 549 / 234 / 127 |
-| 14 | [Tasso](#tasso) | Seksenlerin ralli arabası, 3 kapı | 4,12 × 2,26 × 1,38 m | 1455 / 596 / 237 / 126 |
+| 13 | [Garzetta](#garzetta) | Altmışların iki kapılı GT'si | 4,22 × 1,71 × 1,21 m | 1261 / 549 / 234 / 127 |
+| 14 | [Tasso](#tasso) | Seksenlerin ralli arabası, 3 kapı | 4,12 × 2,26 × 1,38 m | 1456 / 596 / 237 / 126 |
 | 15 | [Martora](#martora) | Elektrikli crossover, 5 kapı | 4,58 × 2,34 × 1,56 m | 1451 / 591 / 237 / 125 |
+| 16 | [Cigno](#cigno) | Uzun lüks sedan, V12 | 5,35 × 2,30 × 1,50 m | 1483 / 608 / 240 / 127 |
+| 17 | [Ghiro](#ghiro) | Şehir arabası, elektrikli, 3 kapı | 3,57 × 1,83 × 1,53 m | 1233 / 535 / 235 / 125 |
 
-En, açık aynalarla birliktedir. Sıradaki tipler: uzun lüks sedan ve şehir arabası.
+En, açık aynalarla birliktedir.
 
 ## Albanella
 
@@ -150,6 +152,24 @@ Adı ağaç sansarı: kestane kürk, krem gerdan. Elektrikli crossover; yan yüz
 ![Kabin](martora/kabin.jpg)
 ![Yakından](martora/yakindan.jpg)
 
+## Cigno
+
+Adı kuğu. Altı koyu göl suyu, üstü inci beyaz; kaput, tavan ve bagaj kapağı ayrı renktedir. Izgara, karşı karşıya eğilen iki kuğu boynunun çizdiği lirdir. Farın iç ucu gagadan göze giden siyah çizgi gibi incelir, stoplar köşede dik duran iki boyundur, yandaki kıvrım suda kalan iz gibi arkaya doğru alçalır. Beş metre otuz beş; içeride dört ayrı koltuk, arkada uzun bir konsol ve iki ekran. Göğüste cilalı kök ceviz, krom yuvarlak üfleçler ve ibreli saat. Motor V12.
+
+![Önden](cigno/on.jpg)
+![Arkadan](cigno/arka.jpg)
+![Kabin](cigno/kabin.jpg)
+![Yakından](cigno/yakindan.jpg)
+
+## Ghiro
+
+Adı fındık faresi: iri gözlü, kıvrılıp uyuyan küçük hayvan. Tavan burundan kuyruğa tek yaydır. Yuvarlak farların çevresindeki siyah damla yukarı, aynaya doğru uzar; arkada aynı damlanın içinde iç içe kırmızı halkalar vardır. Jant yuvarlak delikli bir fındık kabuğudur. Kabini krem yün, gövde renginde parlak bir şerit, tek büyük kadran ve yuvarlak bir ekran.
+
+![Önden](ghiro/on.jpg)
+![Arkadan](ghiro/arka.jpg)
+![Kabin](ghiro/kabin.jpg)
+![Yakından](ghiro/yakindan.jpg)
+
 ## Sınamalar
 
 | Araba | Arkası görünen sac (binde, sınır 3) | Sacdan taşan parça | Sürücü koltuğu: delik / çıplak sac / kapanan yol | Teker (±30°, +50 mm) | Hasar parçaları |
@@ -169,6 +189,8 @@ Adı ağaç sansarı: kestane kürk, krem gerdan. Elektrikli crossover; yan yüz
 | Garzetta | 1,14 | yok | %0,00 / %0,15 / %21 | değmiyor | 0 hata |
 | Tasso | 2,91 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
 | Martora | 1,87 | yok | %0,00 / %0,06 / %8 | değmiyor | 0 hata |
+| Cigno | 1,02 | yok | %0,00 / %0,01 / %2 | değmiyor | 0 hata |
+| Ghiro | 1,93 | yok | %0,00 / %0,01 / %5 | değmiyor | 0 hata |
 
 Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir aynı.
 
@@ -189,6 +211,10 @@ Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir
 - **Telli jant** (`tel`): iki sıra çapraz örülmüş tel, kulaklı göbek somunu.
 - **Camın ardında yuvarlak far** (`yuvarlak … huni=`): altmışların arabalarındaki gibi. Cam sacla aynı yüzeydedir; kenarından halkaya gövde renginde kıvrımlı bir huni iner. Eğik bir çamurlukta duran far için ayrıca kovan var (`kovan=`). Stopta en dış halka ayrı bir ışık olabilir (`isik=`).
 - **Yol bilgisayarı** (`ekran sayfa=led`): seksenlerin yedi parçalı rakamları.
+- **Camın altından geçen far türü arkada da çalışır:** Ghiro'nun stopu aynı huniyle siyah bir damlanın içinde durur.
+- **Kapı kaplamasının kenarı** artık kapının çizgisinde düzgün kesilir; önceden kapı açılınca tırtıklı görünüyordu.
+- **Arka yolcu ekranları** ve dar ekrana sığan yolculuk sayfası.
+- **Taşma sınaması** (`skintest`) artık ikinci renkteki tavan ve kaputu da dış yüzey sayar; önceden iki renkli bir arabada koltuk tavandan çıksa görmüyordu.
 - **Tavan kaplaması** sıkı ek yerlerini artık üstünden geçer; önceden tavanda ince parlak çizgiler kalıyordu.
 - **Sarmal halka far ve stop** (`yuvarlak … sarmal=`), yuvarlak farların etrafından dolaşan ızgara çıtaları.
 - Elle çizilen her araba artık GitHub sınamalarında tek tek deneniyor.
@@ -198,10 +224,12 @@ Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir
 - Gerçek bir ekran kartında ve oyunun içinde denenmedi; bütün görüntüler yazılımla çizildi.
 - Lastik yanağı, fren diski, kalıp plastik ve karbon hesapla üretiliyor, taranmış değil.
 - Levriero'nun yanında bu arabaların motorları daha sade: çoğunda motor bir örtünün altında.
-- Arka koltuk sırası dört kapılılarda aynı iki kalıptan geliyor.
+- Arka koltuk sırası arabaların çoğunda aynı kalıptan geliyor; Cigno'da dört ayrı koltuk var.
+- Garzetta'da direksiyon ve göğüs, sürücünün gördüğü yolun %21'ini kapatıyor; öteki arabalarda en çok %11.
+- Tasso'da arkası görünen sac sınıra yakın (binde 2,91, sınır 3).
 - Pellicano'nun arka kapısı rayında kayar gibi çizildi, ama oyunda açılışı öteki kapılar gibi menteşelidir.
 - Muflone'nin stop camında 824 yüzün 23'ü ters bakıyor; gözle görülmüyor.
 
 ## Benzerlik
 
-Adlar ağda arandı; bu bir marka taraması değildir. İlk adları Astore, Alce ve Libellula olan üç araba, bu adlar gerçek motosiklet ve arabalarda geçtiği için Albanella, Renna ve Damigella oldu. Tipler kendi sınıflarının gerçek arabalarını andırır: Stambecco köşeli arazi araçlarını, Muflone büyük kalkan ızgaralı SUV'ları, Montone yetmişlerin kas arabalarını, Camoscio büyük avcı frenlerini, Pellicano tek hacimli elektrikli aile araçlarını, Gheppio doksanların kama biçimli sporlarını, Garzetta altmışların İtalyan ve İngiliz GT'lerini, Tasso seksenlerin ralli hatchback'lerini, Martora alçak tavanlı elektrikli crossover'ları. Yüzlerinde bir markanın imzası olan parça bilerek kullanılmadı.
+Adlar ağda arandı; bu bir marka taraması değildir. İlk adları Astore, Alce ve Libellula olan üç araba, bu adlar gerçek motosiklet ve arabalarda geçtiği için Albanella, Renna ve Damigella oldu. Tipler kendi sınıflarının gerçek arabalarını andırır: Stambecco köşeli arazi araçlarını, Muflone büyük kalkan ızgaralı SUV'ları, Montone yetmişlerin kas arabalarını, Camoscio büyük avcı frenlerini, Pellicano tek hacimli elektrikli aile araçlarını, Gheppio doksanların kama biçimli sporlarını, Garzetta altmışların İtalyan ve İngiliz GT'lerini, Tasso seksenlerin ralli hatchback'lerini, Martora alçak tavanlı elektrikli crossover'ları, Cigno iki renkli büyük makam arabalarını, Ghiro yuvarlak farlı küçük şehir arabalarını (en çok küçük İtalyan ve Çin elektriklilerini). Cigno'nun kaputundaki ince boyun soyut bir çizgidir; kuğu biçimli kaput süsü eski Amerikan arabalarında da vardı, oyunda ticari kullanımdan önce bir uzmana baktırmak iyi olur. Yüzlerinde bir markanın imzası olan parça bilerek kullanılmadı.
