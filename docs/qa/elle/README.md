@@ -17,8 +17,12 @@ Görüntüler arabaların gerçek üçgenlerinden, stüdyonun kendi çizicisiyle
 | 9 | [Montone](#montone) | Klasik kas arabası, V8 | 4,79 × 2,19 × 1,34 m | 1475 / 591 / 241 / 127 |
 | 10 | [Camoscio](#camoscio) | Avcı freni: spor kupe burnu, uzun tavan | 4,49 × 2,19 × 1,35 m | 1499 / 606 / 239 / 126 |
 | 11 | [Pellicano](#pellicano) | Tek hacimli aile aracı, 7 koltuk | 4,88 × 2,34 × 1,79 m | 1454 / 591 / 244 / 127 |
+| 12 | [Gheppio](#gheppio) | Arkadan motorlu spor | 4,38 × 2,14 × 1,26 m | 1496 / 592 / 238 / 126 |
+| 13 | [Garzetta](#garzetta) | Altmışların iki kapılı GT'si | 4,22 × 1,71 × 1,21 m | 1260 / 549 / 234 / 127 |
+| 14 | [Tasso](#tasso) | Seksenlerin ralli arabası, 3 kapı | 4,12 × 2,26 × 1,38 m | 1455 / 596 / 237 / 126 |
+| 15 | [Martora](#martora) | Elektrikli crossover, 5 kapı | 4,58 × 2,34 × 1,56 m | 1451 / 591 / 237 / 125 |
 
-En, açık aynalarla birliktedir. Sıradaki tipler: arkadan motorlu spor, altmışların GT'si, seksenlerin ralli arabası, elektrikli crossover, uzun lüks sedan, şehir arabası.
+En, açık aynalarla birliktedir. Sıradaki tipler: uzun lüks sedan ve şehir arabası.
 
 ## Albanella
 
@@ -110,6 +114,42 @@ Adı pelikan. Kaput camla aynı eğimde akar, tavan onu kuyruğa taşır; altta 
 ![Kabin](pellicano/kabin.jpg)
 ![Yakından](pellicano/yakindan.jpg)
 
+## Gheppio
+
+Adı kerkenez: havada asılı durup dalan küçük şahin. Gözünün altındaki siyah "gözyaşı" burada farın altından inen hava girişidir; ön cam direği kapkara, cam bir vizör gibi yanlara dolanır. Arka camın iki yanında uçan payandalar iner, motor tam kuyruktadır; stoplar açılmış kuyruk yelpazesi. Kabini taba deri, gövde mavisi kiriş, ortada sarı kadran ve viraj kuvvetini gösteren küçük bir ekran.
+
+![Önden](gheppio/on.jpg)
+![Arkadan](gheppio/arka.jpg)
+![Kabin](gheppio/kabin.jpg)
+![Yakından](gheppio/yakindan.jpg)
+
+## Garzetta
+
+Adı küçük ak balıkçıl. Altmışların uzun kaputlu GT'si: fildişi gövde, çamurluğa gömülü damla camların ardında yuvarlak farlar, kaputun ortasında gaga gibi incelen krom çizgi, telli jantlar ve üç yuvarlak stop. Kabinde ekran yoktur, çünkü o yıllarda olmazdı: krem kadranlar, krom anahtarlar, ince ahşap direksiyon, kırmızı halı.
+
+![Önden](garzetta/on.jpg)
+![Arkadan](garzetta/arka.jpg)
+![Kabin](garzetta/kabin.jpg)
+![Yakından](garzetta/yakindan.jpg)
+
+## Tasso
+
+Adı porsuk; kaputundaki siyah beyaz şerit onun yüzüdür. Seksenlerin ralli arabası: köşeli saclar, şişirilmiş çamurluklar, iki ek far, tavan kanadı, kırmızı paçalıklar, beyaz sekiz pencereli jant. İçeride takla kafesi, dört noktalı kemerler, yedek teker ve harita yerine yol bilgisayarının kırmızı yeşil rakamları.
+
+![Önden](tasso/on.jpg)
+![Arkadan](tasso/arka.jpg)
+![Kabin](tasso/kabin.jpg)
+![Yakından](tasso/yakindan.jpg)
+
+## Martora
+
+Adı ağaç sansarı: kestane kürk, krem gerdan. Elektrikli crossover; yan yüzdeki tek kıvrım sansarın sırtı gibi ön tekerin üstünden kalkıp arkaya iner. Kaş ince bir ışık, farlar köşede üst üste üç mercek; ağızda ızgara yerine ucu krem dilimler durur. Kabini krem yün, koyu kahve deri ve boydan boya ceviz; ekranı menzili ve enerji kullanımını gösterir.
+
+![Önden](martora/on.jpg)
+![Arkadan](martora/arka.jpg)
+![Kabin](martora/kabin.jpg)
+![Yakından](martora/yakindan.jpg)
+
 ## Sınamalar
 
 | Araba | Arkası görünen sac (binde, sınır 3) | Sacdan taşan parça | Sürücü koltuğu: delik / çıplak sac / kapanan yol | Teker (±30°, +50 mm) | Hasar parçaları |
@@ -125,6 +165,10 @@ Adı pelikan. Kaput camla aynı eğimde akar, tavan onu kuyruğa taşır; altta 
 | Montone | 1,14 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
 | Camoscio | 1,68 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
 | Pellicano | 2,41 | yok | %0,00 / %0,05 / %11 | değmiyor | 0 hata |
+| Gheppio | 1,69 | yok | %0,00 / %0,03 / %0 | değmiyor | 0 hata |
+| Garzetta | 1,14 | yok | %0,00 / %0,15 / %21 | değmiyor | 0 hata |
+| Tasso | 2,91 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
+| Martora | 1,87 | yok | %0,00 / %0,06 / %8 | değmiyor | 0 hata |
 
 Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir aynı.
 
@@ -143,6 +187,9 @@ Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir
 - **Direksiyonlar:** kalıplı kanatlar, içine oturan metal mızrak ya da yarık, delikli düz çubuklar, yuvarlak / kalkan / yamuk göbek. Şimdi her arabanınki ayrı.
 - **Izgara çerçevesi** içeri bükülen ağızlarda da düzgün döner.
 - **Telli jant** (`tel`): iki sıra çapraz örülmüş tel, kulaklı göbek somunu.
+- **Camın ardında yuvarlak far** (`yuvarlak … huni=`): altmışların arabalarındaki gibi. Cam sacla aynı yüzeydedir; kenarından halkaya gövde renginde kıvrımlı bir huni iner. Eğik bir çamurlukta duran far için ayrıca kovan var (`kovan=`). Stopta en dış halka ayrı bir ışık olabilir (`isik=`).
+- **Yol bilgisayarı** (`ekran sayfa=led`): seksenlerin yedi parçalı rakamları.
+- **Tavan kaplaması** sıkı ek yerlerini artık üstünden geçer; önceden tavanda ince parlak çizgiler kalıyordu.
 - **Sarmal halka far ve stop** (`yuvarlak … sarmal=`), yuvarlak farların etrafından dolaşan ızgara çıtaları.
 - Elle çizilen her araba artık GitHub sınamalarında tek tek deneniyor.
 
@@ -157,4 +204,4 @@ Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir
 
 ## Benzerlik
 
-Adlar ağda arandı; bu bir marka taraması değildir. İlk adları Astore, Alce ve Libellula olan üç araba, bu adlar gerçek motosiklet ve arabalarda geçtiği için Albanella, Renna ve Damigella oldu. Tipler kendi sınıflarının gerçek arabalarını andırır: Stambecco köşeli arazi araçlarını, Muflone büyük kalkan ızgaralı SUV'ları, Montone yetmişlerin kas arabalarını, Camoscio büyük avcı frenlerini, Pellicano tek hacimli elektrikli aile araçlarını. Yüzlerinde bir markanın imzası olan parça bilerek kullanılmadı.
+Adlar ağda arandı; bu bir marka taraması değildir. İlk adları Astore, Alce ve Libellula olan üç araba, bu adlar gerçek motosiklet ve arabalarda geçtiği için Albanella, Renna ve Damigella oldu. Tipler kendi sınıflarının gerçek arabalarını andırır: Stambecco köşeli arazi araçlarını, Muflone büyük kalkan ızgaralı SUV'ları, Montone yetmişlerin kas arabalarını, Camoscio büyük avcı frenlerini, Pellicano tek hacimli elektrikli aile araçlarını, Gheppio doksanların kama biçimli sporlarını, Garzetta altmışların İtalyan ve İngiliz GT'lerini, Tasso seksenlerin ralli hatchback'lerini, Martora alçak tavanlı elektrikli crossover'ları. Yüzlerinde bir markanın imzası olan parça bilerek kullanılmadı.

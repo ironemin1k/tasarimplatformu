@@ -67,6 +67,7 @@ P2v drawn(const Car& c, const Net& n, const Item& it, const std::string& view, d
     P2v flat; size_t firstOk = 0, lastOk = 0; std::vector<V> sp; (void)c; const bool closed = it.has("kapali"), soft = it.has("yumusak");
     if (view == "uzay") {
         std::vector<V> k; for (auto& p : it.pt) k.push_back({p[0], p.size() > 1 ? p[1] : 0, p.size() > 2 ? p[2] : 0}); if (k.size() < 2) return {};
+        if (it.has("otur")) { const P2v f = n.drape(k); if (f.size() == k.size()) for (size_t i = 0; i < k.size(); ++i) k[i] = n.at(f[i].x, f[i].y); }      // the places themselves are set down on the skin first
         if (soft) { Line l; l.build(k, it.has("ayna0"), it.has("ayna1")); const int N = std::max(4, int(l.end() / step)); for (int i = 0; i <= N; ++i) sp.push_back(l.at(l.end() * i / N)); } else for (size_t i = 0; i + 1 < k.size() + (closed ? 1 : 0); ++i) { const V a = k[i], b = k[(i + 1) % k.size()]; const int N = std::max(1, int(len(b - a) / step)); for (int q = 0; q < N; ++q) sp.push_back(a + (b - a) * (double(q) / N)); if (i + 2 == k.size() + (closed ? 1 : 0) && !closed) sp.push_back(b); }
         return n.drape(sp);
     }
