@@ -26,7 +26,7 @@ void clearArches(Car& c) {
 // a second face behind the named sheets of a part, `d` metres back; mat < 0: in the sheet's own material
 void doubled(Car& c, const std::string& part, const std::string& material, int mat, double d) {
     for (auto& p : c.out.parts) {
-        if (p.name.rfind(part, 0) != 0) continue; std::map<int, std::vector<uint32_t>> by; for (auto& s : p.submeshes) by[s.material].assign(p.indices.begin() + s.firstIndex, p.indices.begin() + s.firstIndex + s.indexCount);
+        if (p.name.rfind(part, 0) != 0) continue; std::map<int, std::vector<uint32_t>> by; for (auto& s : p.submeshes) { auto& b = by[s.material]; b.insert(b.end(), p.indices.begin() + s.firstIndex, p.indices.begin() + s.firstIndex + s.indexCount); }
         std::map<int, std::vector<uint32_t>> add; std::map<uint32_t, uint32_t> to; for (auto& kv : by) { if (!material.empty() && c.out.materials[size_t(kv.first)].name != material) continue; auto& a = add[mat < 0 ? kv.first : mat]; for (size_t i = 0; i + 2 < kv.second.size(); i += 3) for (int k : {0, 2, 1}) { const uint32_t v = kv.second[i + size_t(k)]; auto f = to.find(v); if (f == to.end()) { Vertex w = p.verts[v]; for (int e = 0; e < 3; ++e) { w.pos[e] -= float(d) * w.nrm[e]; w.nrm[e] = -w.nrm[e]; } f = to.emplace(v, uint32_t(p.verts.size())).first; p.verts.push_back(w); } a.push_back(f->second); } }
         if (add.empty()) continue; for (auto& kv : add) { auto& b = by[kv.first]; b.insert(b.end(), kv.second.begin(), kv.second.end()); }
         p.indices.clear(); p.submeshes.clear(); for (auto& kv : by) { p.submeshes.push_back({kv.first, uint32_t(p.indices.size()), uint32_t(kv.second.size())}); p.indices.insert(p.indices.end(), kv.second.begin(), kv.second.end()); } }
@@ -48,7 +48,9 @@ void budget(Car& c, size_t most) {
 }
 void finish(Car& c) {
     clearArches(c); closeBacks(c); const int dark = c.mat("Panel_Frame");
-    if (c.lod < 2) { doubled(c, "Wheelhouse", "Wheelhouse_Liner", -1, 0); doubled(c, "Body", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Door", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Underbody", "", -1, 0); }
+    if (c.lod < 2) { doubled(c, "Wheelhouse", "Wheelhouse_Liner", -1, 0); doubled(c, "Body", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Door", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Underbody", "", -1, 0);
+        // an engine behind the seats, under glass: the eye looks at the inside of the tail
+        if (const Item* t = c.first("bolme")) if (.5 * (t->num("z", 2.0) + t->num("z", .8, 1)) < 0) { doubled(c, "Body", "Paint_Body", dark, .0004); doubled(c, "Quarter", "Paint_Body", dark, .0004); doubled(c, "Bumper_Cover_R", "Paint_Body", dark, .0004); } }
     static const size_t most[4] = {1500000, 610000, 245000, 128000}; budget(c, most[c.lod]);
 }
 }  // namespace vg::hand
