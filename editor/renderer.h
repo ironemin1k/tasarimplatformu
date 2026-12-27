@@ -27,6 +27,7 @@ struct RenderSettings {
     bool photo = false;     // vignette
     bool backs = false;     // sheet check: whatever shows its back is pink
     bool zebra = false;     // surface check: painted panels mirror parallel light bars and nothing else
+    float roadTurn = 0;     // the scanned road and its sun turned about the car, in turns (.5: the light falls on the tail)
     float highlight = 0;    // 0..1 tint on vertices marked with uv.x = 1 (the picked region)
 };
 
@@ -75,7 +76,7 @@ private:
              progPrefilter_ = 0, progSky_ = 0, progResolve_ = 0, progBright_ = 0, progBlur_ = 0, progPost_ = 0, progOut_ = 0;
     unsigned envCube_ = 0, envSpec_ = 0, brdfLUT_ = 0, quadVAO_ = 0, groundVAO_ = 0, groundVBO_ = 0;
     unsigned shadowFBO_ = 0, shadowTex_ = 0, heightFBO_ = 0, heightTex_ = 0, contactFBO_ = 0, contactTex_ = 0;
-    int envBaked_ = -1, envRes_ = 512, shadowRes_ = 2048, samples_ = 4;
+    float turnBaked_ = 0, roadTurn_ = 0; int envBaked_ = -1, envRes_ = 512, shadowRes_ = 2048, samples_ = 4;
     int frames_ = 32;       // a still picture is refined over this many frames
     bool low_ = false;      // software OpenGL
     // targets that follow the picture size (owned by fbos_ and texs_)

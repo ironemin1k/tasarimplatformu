@@ -7,22 +7,22 @@ Görüntüler arabaların gerçek üçgenlerinden, stüdyonun kendi çizicisiyle
 | No | Araba | Tipi | Boy × en × yükseklik | LOD0 / 1 / 2 / 3 (bin üçgen) |
 |---|---|---|---|---|
 | 1 | [Levriero](../levriero/README.md) | Uzun kaputlu GT, V12 | 4,69 × 2,21 × 1,25 m | 1538 / 636 / 224 / 135 |
-| 2 | [Albanella](#albanella) | Spor sedan, 4 kapı | 4,80 × 2,21 × 1,42 m | 1453 / 597 / 238 / 126 |
-| 3 | [Razza](#razza) | Ortadan motorlu süper spor | 4,62 × 2,17 × 1,15 m | 1455 / 602 / 244 / 127 |
-| 4 | [Istrice](#istrice) | Hızlı küçük araba, 3 kapı | 3,99 × 2,16 × 1,48 m | 1447 / 589 / 240 / 127 |
-| 5 | [Muflone](#muflone) | Aile SUV'u, 5 kapı | 4,74 × 2,35 × 1,70 m | 1484 / 610 / 240 / 127 |
+| 2 | [Albanella](#albanella) | Spor sedan, 4 kapı | 4,80 × 2,21 × 1,42 m | 1454 / 597 / 238 / 126 |
+| 3 | [Razza](#razza) | Ortadan motorlu süper spor | 4,62 × 2,18 × 1,15 m | 1455 / 602 / 244 / 127 |
+| 4 | [Istrice](#istrice) | Hızlı küçük araba, 3 kapı | 3,99 × 2,16 × 1,48 m | 1449 / 590 / 240 / 127 |
+| 5 | [Muflone](#muflone) | Aile SUV'u, 5 kapı | 4,74 × 2,33 × 1,70 m | 1489 / 590 / 240 / 127 |
 | 6 | [Stambecco](#stambecco) | Köşeli arazi aracı, 5 kapı | 4,48 × 2,32 × 1,89 m | 1460 / 599 / 238 / 126 |
-| 7 | [Renna](#renna) | Çift kabinli kamyonet, V8 | 5,56 × 2,54 × 1,88 m | 1472 / 609 / 240 / 127 |
-| 8 | [Damigella](#damigella) | Üstü açık iki kişilik roadster | 4,08 × 2,25 × 1,20 m | 1407 / 590 / 239 / 125 |
-| 9 | [Montone](#montone) | Klasik kas arabası, V8 | 4,83 × 2,19 × 1,34 m | 1467 / 606 / 239 / 125 |
-| 10 | [Camoscio](#camoscio) | Avcı freni: spor kupe burnu, uzun tavan | 4,50 × 2,19 × 1,35 m | 1470 / 595 / 242 / 128 |
-| 11 | [Pellicano](#pellicano) | Tek hacimli aile aracı, 7 koltuk | 4,90 × 2,34 × 1,79 m | 1476 / 600 / 239 / 125 |
-| 12 | [Gheppio](#gheppio) | Arkadan motorlu spor | 4,41 × 2,14 × 1,26 m | 1477 / 607 / 244 / 128 |
-| 13 | [Garzetta](#garzetta) | Altmışların iki kapılı GT'si | 4,21 × 1,71 × 1,21 m | 1201 / 526 / 220 / 125 |
+| 7 | [Renna](#renna) | Çift kabinli kamyonet, V8 | 5,56 × 2,54 × 1,88 m | 1474 / 610 / 240 / 127 |
+| 8 | [Damigella](#damigella) | Üstü açık iki kişilik roadster | 4,08 × 2,25 × 1,20 m | 1421 / 591 / 240 / 125 |
+| 9 | [Montone](#montone) | Klasik kas arabası, V8 | 4,83 × 2,10 × 1,34 m | 1468 / 607 / 239 / 125 |
+| 10 | [Camoscio](#camoscio) | Avcı freni: spor kupe burnu, uzun tavan | 4,50 × 2,18 × 1,35 m | 1473 / 596 / 242 / 125 |
+| 11 | [Pellicano](#pellicano) | Tek hacimli aile aracı, 7 koltuk | 4,90 × 2,28 × 1,79 m | 1478 / 601 / 239 / 125 |
+| 12 | [Gheppio](#gheppio) | Arkadan motorlu spor | 4,41 × 2,18 × 1,26 m | 1477 / 607 / 244 / 128 |
+| 13 | [Garzetta](#garzetta) | Altmışların iki kapılı GT'si | 4,21 × 1,71 × 1,21 m | 1212 / 529 / 221 / 125 |
 | 14 | [Tasso](#tasso) | Seksenlerin ralli arabası, 3 kapı | 4,12 × 2,26 × 1,38 m | 1457 / 597 / 237 / 126 |
-| 15 | [Martora](#martora) | Elektrikli crossover, 5 kapı | 4,60 × 2,34 × 1,56 m | 1447 / 595 / 238 / 126 |
-| 16 | [Cigno](#cigno) | Uzun lüks sedan, V12 | 5,37 × 2,30 × 1,50 m | 1474 / 606 / 239 / 125 |
-| 17 | [Ghiro](#ghiro) | Şehir arabası, elektrikli, 3 kapı | 3,58 × 1,83 × 1,53 m | 1253 / 541 / 238 / 125 |
+| 15 | [Martora](#martora) | Elektrikli crossover, 5 kapı | 4,60 × 2,28 × 1,56 m | 1450 / 597 / 238 / 126 |
+| 16 | [Cigno](#cigno) | Uzun lüks sedan, V12 | 5,37 × 2,30 × 1,50 m | 1476 / 607 / 239 / 126 |
+| 17 | [Ghiro](#ghiro) | Şehir arabası, elektrikli, 3 kapı | 3,58 × 1,83 × 1,53 m | 1264 / 546 / 240 / 126 |
 
 En, açık aynalarla birliktedir.
 
@@ -183,21 +183,21 @@ Adı fındık faresi: iri gözlü, kıvrılıp uyuyan küçük hayvan. Tavan bur
 |---|---|---|---|---|---|
 | Levriero | 1,47 | yok | %0,00 / %0,00 / %4 | değmiyor | 0 hata |
 | Albanella | 1,24 | yok | %0,00 / %0,02 / %0 | değmiyor | 0 hata |
-| Razza | 2,14 | yok | %0,00 / %0,00 / %0 | değmiyor | 0 hata |
-| Istrice | 1,38 | yok | %0,00 / %0,00 / %0 | değmiyor | 0 hata |
-| Muflone | 2,46 | yok | %0,00 / %0,08 / %8 | değmiyor | 0 hata |
-| Stambecco | 2,43 | yok | %0,00 / %0,00 / %7 | değmiyor | 0 hata |
-| Renna | 1,95 | yok | %0,00 / %0,00 / %0 | değmiyor | 0 hata |
-| Damigella | 1,45 | yok | %0,00 / %0,15 / %8 | değmiyor | 0 hata |
-| Montone | 1,12 | yok | %0,00 / %0,00 / %5 | değmiyor | 0 hata |
-| Camoscio | 1,53 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
-| Pellicano | 1,64 | yok | %0,00 / %0,06 / %10 | değmiyor | 0 hata |
+| Razza | 2,16 | yok | %0,00 / %0,00 / %0 | değmiyor | 0 hata |
+| Istrice | 1,39 | yok | %0,00 / %0,00 / %0 | değmiyor | 0 hata |
+| Muflone | 2,51 | yok | %0,00 / %0,08 / %8 | değmiyor | 0 hata |
+| Stambecco | 2,41 | yok | %0,00 / %0,00 / %7 | değmiyor | 0 hata |
+| Renna | 1,98 | yok | %0,00 / %0,00 / %0 | değmiyor | 0 hata |
+| Damigella | 1,47 | yok | %0,00 / %0,15 / %8 | değmiyor | 0 hata |
+| Montone | 1,04 | yok | %0,00 / %0,00 / %5 | değmiyor | 0 hata |
+| Camoscio | 1,37 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
+| Pellicano | 1,59 | yok | %0,00 / %0,06 / %10 | değmiyor | 0 hata |
 | Gheppio | 1,07 | yok | %0,00 / %0,03 / %0 | değmiyor | 0 hata |
-| Garzetta | 0,94 | yok | %0,00 / %0,11 / %21 | değmiyor | 0 hata |
+| Garzetta | 0,98 | yok | %0,00 / %0,12 / %13 | değmiyor | 0 hata |
 | Tasso | 2,64 | yok | %0,00 / %0,00 / %6 | değmiyor | 0 hata |
-| Martora | 1,48 | yok | %0,00 / %0,06 / %7 | değmiyor | 0 hata |
+| Martora | 1,44 | yok | %0,00 / %0,06 / %7 | değmiyor | 0 hata |
 | Cigno | 1,01 | yok | %0,00 / %0,01 / %1 | değmiyor | 0 hata |
-| Ghiro | 1,93 | yok | %0,00 / %0,00 / %3 | değmiyor | 0 hata |
+| Ghiro | 1,95 | yok | %0,00 / %0,00 / %3 | değmiyor | 0 hata |
 
 Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir aynı.
 
@@ -221,6 +221,13 @@ Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir
 - **Kabin camın içinde kalır:** göğüs, kapı, yan döşeme ve iç ayna camın ve direklerin bir parmak içindedir. Yeni sınama `camtest`, kabinden bir şey önünde cam olmadan görünüyorsa kalır. İlk çalışmasında Camoscio'nun sacı eksik ön direğini, camdan dışarı çıkan ayna tabanlarını ve milim taşan döşeme kenarlarını buldu.
 - **Göğsün önü** koyu bir perdeyle cama bağlanır; önceden yüksek oturan sürücü oradan motoru görüyordu.
 - **Üst gövdenin dibindeki aralığın tabanı** kendi paneliyle birlikte açılır. Önceden kapı açılınca kapı boşluğunda siyah bir şerit havada kalıyordu.
+- **Biçimli kaputlar:** dokuz arabanın kaputu düz bir levha gibi duruyordu; şimdi ortası bombeli, cam direklerinden ızgaraya inen keskin çizgileri ve aralarında çukurları var.
+- **Kendi biçiminde dış ayna** (`ayna tip=cizim`): kabuğun dış çizgisi ve derinliği sayfada nokta nokta çizilir, alt yarısı ayrı renk ve basamaklıdır. Önceden yedi arabada aynı yumurta biçimli ayna vardı.
+- **Egzoz sacdan kendiliğinden çıkar** (`egzoz … : x y`): modül tamponun yüzeyini kendisi bulur; ağzı sacın içinde kalan bir egzoz varsa sayfa bunu söyler ve `handtest` geçmez. Arkalar yeniden çizilince yedi arabada egzoz ucu tamponun içine gömülmüştü; şimdi hepsi çerçeveli bir yuvada duruyor.
+- **Alt tampon:** koruma sacı, hava kanatçıkları ve kırmızı yansıtıcılar (`Tail_Reflex`).
+- **Kabinin altı:** koltuk etekleri, derin gözler ve bagaj sacı artık tabandan aşağı sarkmaz.
+- **Yolun ışığı döner** (stüdyoda **Güneş arkada**, `hand_shot --turn .5`): arabanın arkası da ön yüzü gibi güneşte görülür.
+- **Stüdyonun alt çubuğu** iki panelin arasına sığmazsa alt satıra geçer; önceden panellerin üstüne biniyordu.
 - **Düz ışık çizgisi** (`serit … yatay`), arkası dolu ek yeri (`arkali`), iki yüzlü sac (`cift`).
 - **Kapağı geçen kaynak** (`kaynak kapak=Trunk_Lid`): arka direğin çamurluğa eriyen kıvrımı bagaj kapağının aralığından geçer, kapakla birlikte açılır.
 - **Türüne göre ekran** (`ekran sayfa=`): tur tablosu, pusula ve eğim, yük planı, dikey yolculuk sayfası, yol kesiti, ibreli saat, enerji halkası, yükselti haritası, viraj kuvveti. Önceden her arabada aynı harita duruyordu.
@@ -244,7 +251,7 @@ Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir
 - Lastik yanağı, fren diski, kalıp plastik ve karbon hesapla üretiliyor, taranmış değil.
 - Levriero'nun yanında bu arabaların motorları daha sade: çoğunda motor bir örtünün altında.
 - Arka koltuk sırası arabaların çoğunda aynı kalıptan geliyor; Cigno'da dört ayrı koltuk var.
-- Garzetta'da direksiyon ve göğüs, sürücünün gördüğü yolun %21'ini kapatıyor; öteki arabalarda en çok %10.
+- Garzetta'da ince tavan çizgisi yüzünden camın üst kenarı ve direkler, sürücünün ileri baktığı alanın %13'ünü kapatıyor (önce %21'di); öteki arabalarda en çok %10.
 - Pellicano'nun arka kapısı rayında kayar gibi çizildi, ama oyunda açılışı öteki kapılar gibi menteşelidir.
 - Tasso'nun en uzak basamağında (LOD3) ön tamponun 1143 yüzünden 49'u ters bakıyor; o uzaklıktan görülmüyor.
 

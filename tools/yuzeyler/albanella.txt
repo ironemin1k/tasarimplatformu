@@ -81,7 +81,8 @@ kesim alt_agiz tur=agiz bak=on : 0 .270 | .52 .272 .02 | .60 .245 .012 | .56 .22
 # arka lamba bandı ve difüzör sınırı
 kesim stop_alt tur=siki bak=uzay yumusak ayna0 : 0 .838 -2.49 | .30 .836 -2.48 | .60 .828 -2.45 | .80 .820 -2.36 | .925 .835 -2.06
 kesim stop_ust tur=siki bak=uzay yumusak ayna0 : 0 .862 -2.50 | .30 .866 -2.49 | .60 .884 -2.45 | .80 .888 -2.34 | .925 .835 -2.06
-kesim dif tur=siki bak=uzay son=kemer_arka : 0 .455 -2.47 | .48 .452 -2.42 | .64 .40 -2.36 | .84 .372 -2.20 | .915 .366 -1.92 | .945 .36 -1.76 | .95 .36 -1.70
+kesim dif tur=siki bak=uzay otur yumusak son=kemer_arka : 0 .472 -2.48 | .40 .472 -2.465 | .66 .462 -2.41 | .81 .405 -2.25 | .915 .372 -1.95 | .945 .36 -1.76 | .95 .36 -1.70
+kesim egz tur=agiz bak=arka kapali : .440 .444 .022 | .642 .436 .034 | .648 .350 .034 | .446 .350 .022
 
 kesim kaput_k net=kaput bak=kaput
 kesim kaput_son net=kaput bak=camdibi pay=.024
@@ -145,9 +146,11 @@ izgara Grille bak=on desen=petek adim=.022 kesit=.003/.010 ice=.012 derin=.06 : 
 etek Splitter yer=on z=9/1.95 tasma=.012 y=.158 kalin=.010
 etek Sill yer=yan z=1.02/-1.02 tasma=.010 y=.158 kalin=.012 mal=Plastic_Black_Gloss
 taban y=.170
+blok Bumper_Cover_R olcu=.115/.020/.010 kose=.005 mal=Tail_Reflex bak=arka iki : .745 .500 -.0072
 difuzor z=-1.75 y=.30 x=.84 kanat=.13/.30 boy=.10 mal=Plastic_Black_Satin
-egzoz oval=.115/.058 mal=Exhaust_Steel : .52 .385 -2.452
-ayna tip=damla yer=.900/.995/.36 olcu=.205/.108/.088 ayak=.845/.385 sinyal kavis=.02
+izgara Tail_Vent bak=arka desen=bos derin=.10 duvar=Panel_Gap taban=Panel_Gap cerceve=.006 cmal=Trim_Dark : .54 .397
+egzoz oval=.142/.062 mal=Exhaust_Steel gomme cikma=.004 : .545 .397
+ayna tip=cizim yer=.885/1.012/.350 olcu=.225/.104/.092 egik=.13 bolum=.60 dolgun=.80 burun=.90 tut=.20 ayak=.838/.375 kolkesit=.0075/.066 kavis=.012 sinyal=.35/.94 : 0 .30 -.62 .55 | .04 .56 -.86 .80 | .20 .88 -1 1 | .50 1 -.88 .94 | .78 .92 -.52 .70 | .94 .72 -.14 .40 | .985 .60 .10 .22 | 1 .42 .26 .07
 kapikolu Door_F tip=gomme : -.33 .800
 kapikolu Door_R tip=gomme : -1.13 .815
 silecek x=.56/.03 x2=.01/-.50

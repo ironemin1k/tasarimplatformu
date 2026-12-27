@@ -990,28 +990,30 @@ static void bottomBar(float W, float H) {
     ImGui::SetNextWindowSize(ImVec2(0, 0));
     ImGui::Begin("##bottom", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
     static const char* envs[] = {"Stüdyo", "Açık hava", "Gece", "Yol"};      // the road is the scanned one; the drawn one stands in while the .vkit has none
+    const float room = bw - 2 * ImGui::GetStyle().WindowPadding.x;      // between the two panels; what does not fit there goes on a new row
+    auto beside = [&](const char* n, float gap) { const float w = ImGui::CalcTextSize(n).x + 2 * ImGui::GetStyle().FramePadding.x; if (ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x - ImGui::GetStyle().WindowPadding.x + gap * A.ui + w <= room) ImGui::SameLine(0, gap * A.ui); };
     int e = std::min(A.rs.env, 3);
     if (chips("env", envs, 4, &e)) A.rs.env = e == 3 ? 4 : e;
-    ImGui::SameLine(0, 18 * A.ui);
+    float gap = 24;
     auto toggle = [&](const char* n, bool* v) {
-        ImGui::SameLine(0, 6 * A.ui);
+        beside(n, gap); gap = 6;
         const bool active = *v;
         if (active) ImGui::PushStyleColor(ImGuiCol_Button, kAccentDim);
         if (ImGui::Button(n)) *v = !*v;
         if (active) ImGui::PopStyleColor();
     };
-    ImGui::SameLine(0, 18 * A.ui);
     toggle("Farlar", &A.rs.lightsOn);
     toggle("Fren", &A.rs.brake);
     bool d = A.doorGoal > 0.5f, h = A.hoodGoal > 0.5f, t = A.trunkGoal > 0.5f;
     toggle("Kapılar", &d); toggle("Kaput", &h); toggle("Bagaj", &t);
     A.doorGoal = d ? 1.f : 0.f; A.hoodGoal = h ? 1.f : 0.f; A.trunkGoal = t ? 1.f : 0.f;
     toggle("Döndür", &A.turntable);
-    ImGui::SameLine(0, 18 * A.ui);
+    if (A.rs.env == 4) { bool back = A.rs.roadTurn > .25f; toggle("Güneş arkada", &back); A.rs.roadTurn = back ? .5f : 0.f; }      // the front is lit as the place was scanned; this shows the tail in the same light
+    gap = 24;
     struct CamP { const char* n; float yaw, pitch, dist; };
     static const CamP cams[] = {{"Ön ¾", 0.78f, 0.14f, 7.6f}, {"Yan", 1.5708f, 0.05f, 8.6f}, {"Arka ¾", -2.35f, 0.16f, 7.6f}, {"Üst", 0.6f, 1.2f, 8.5f}};
     for (auto& c : cams) {
-        ImGui::SameLine(0, 6 * A.ui);
+        beside(c.n, gap); gap = 6;
         if (ImGui::Button(c.n)) {
             A.seat = false;
             A.camGoal.yaw = c.yaw; A.camGoal.pitch = c.pitch;
@@ -1019,7 +1021,7 @@ static void bottomBar(float W, float H) {
         }
     }
     if (A.tab != kTabLamp) { toggle("Sürücü", &A.seat); if (A.seat) A.turntable = false; }
-    ImGui::SameLine(0, 18 * A.ui);
+    beside("Fotoğraf", 18);
     if (ImGui::Button("Fotoğraf")) takePhoto();
     ImGui::End();
 }

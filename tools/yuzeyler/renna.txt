@@ -64,6 +64,7 @@ kesim tampon_yan bak=yan son=kemer_on : 2.60 .628 | 2.10 .628
 kesim yuz_on bak=yan son=tampon_yan : 2.330 1.40 | 2.330 .60
 kesim tampon_arka bak=yan bas=kemer_arka : -2.10 .690 | -2.75 .690
 kesim tampon_arka2 bak=arka : .99 .690 | .5 .690 | 0 .690
+kesim egz tur=agiz bak=arka kapali : .520 .622 .016 | .742 .618 .016 | .738 .546 .016 | .526 .546 .016
 kesim kapi1 : 1.02 1.40 | 1.02 .62 .06 | .985 .500 .04 | .085 .500 .02 | .050 .55 .03 | .045 1.40
 kesim kapi2 bas=kapi1 : .2 .504 | -.945 .504 .04 | -.990 .58 .06 | -1.015 1.40
 kesim ara bak=yan : -1.182 1.40 | -1.182 .60
@@ -145,7 +146,10 @@ boru Sill kesit=.090/.036 kose=.014 mal=Cladding iki : .930 .395 1.14 | .985 .38
 yazi RENNA bak=arka boy=.120 aralik=1.05 kalin=.005 ince=.13 parca=Badge_Lid mal=Paint_Body : 0 .945
 yazi V8 bak=yan boy=.030 aralik=.4 parca=Badge_S mal=Bronze_Satin iki : 1.20 1.085
 taban y=.380
-egzoz oval=.150/.070 : .60 .560 -2.770
+difuzor z=-2.36 y=.475 x=.84 boy=.04 mal=Plastic_Black_Satin
+blok Bumper_Cover_R olcu=.100/.030/.010 kose=.005 mal=Tail_Reflex bak=arka iki : .850 .630 -.0072
+izgara Tail_Vent bak=arka desen=bos derin=.10 duvar=Panel_Gap taban=Panel_Gap cerceve=.007 cmal=Trim_Satin : .63 .58
+egzoz kare=.168/.048 gomme cikma=.004 : .632 .583
 ayna tip=kutu yer=1.060/1.330/.800 olcu=.205/.225/.105 mal=Paint_Body alt=Plastic_Black_Satin ayak=.930/.760 sinyal
 kapikolu Door_F tip=cubuk mal=Trim_Dark : .200 1.030
 kapikolu Door_R tip=cubuk mal=Trim_Dark : -.770 1.040

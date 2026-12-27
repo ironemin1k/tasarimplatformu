@@ -79,7 +79,7 @@ kesim nefes tur=agiz bak=yan kapali : -.700 .640 .020 | -.845 .672 .014 | -.850 
 kesim stop_alt tur=siki bak=uzay yumusak : .235 .700 -2.185 | .420 .672 -2.165 | .640 .672 -2.125 | .820 .702 -2.02 | .955 .775 -1.74
 kesim stop_ust tur=siki bak=uzay yumusak : .235 .700 -2.185 | .420 .770 -2.165 | .640 .815 -2.110 | .820 .826 -1.99 | .955 .775 -1.74
 kesim petek tur=agiz bak=arka : 0 .520 | .560 .520 .030 | .640 .470 .030 | .600 .400 .030 | 0 .400
-kesim dif tur=siki bak=uzay son=kemer_arka : 0 .372 -2.13 | .50 .370 -2.10 | .68 .355 -2.05 | .82 .345 -1.92 | .895 .34 -1.76 | .925 .335 -1.62 | .935 .33 -1.54
+kesim dif tur=siki bak=uzay otur yumusak son=kemer_arka : 0 .372 -2.13 | .50 .370 -2.10 | .68 .355 -2.05 | .82 .345 -1.92 | .895 .34 -1.76 | .925 .335 -1.62 | .935 .33 -1.54
 
 kesim kaput_k net=kaput bak=kaput
 kesim kaput_son net=kaput bak=camdibi pay=.024
@@ -146,9 +146,10 @@ izgara Engine_Cover net=kabin bak=ust desen=yatay adim=.046 kesit=.006/.040 ice=
 etek Splitter yer=on z=9/1.66 tasma=.016 y=.116 kalin=.012 mal=Plastic_Black_Gloss
 etek Sill yer=yan z=.80/-.79 tasma=.016 y=.114 kalin=.014 mal=Plastic_Black_Gloss kalk=.008
 taban y=.124
+blok Bumper_Cover_R olcu=.100/.018/.010 kose=.005 mal=Tail_Reflex bak=arka iki : .765 .470 -.0072
 difuzor z=-1.50 y=.33 x=.74 kanat=.16/.34 boy=.075 mal=Plastic_Black_Satin
-egzoz r=.050 : .440 .460 -2.150
-ayna tip=damla yer=.880/.940/.52 olcu=.190/.095/.080 mal=Plastic_Black_Gloss ayak=.780/.500 sinyal kavis=.02
+egzoz r=.048 gomme cikma=.020 : .440 .460
+ayna tip=cizim yer=.862/.972/.500 olcu=.235/.078/.085 egik=.12 mal=Plastic_Black_Gloss bolum=.62 dolgun=.72 burun=.80 tut=.17 ayak=.776/.500 kolkesit=.0065/.060 kavis=.026 sinyal=.45/.95 : 0 .60 -.80 .62 | .03 .82 -.96 .84 | .16 1 -1 1 | .55 .92 -.72 .90 | .84 .92 -.22 .62 | .95 1 .14 .40 | .987 .98 .46 .22 | 1 .84 .64 .06
 kapikolu Door_F tip=gomme : -.52 .760
 silecek x=.50/.02 x2=.02/-.46
 plaka arka yukari=.545 yazi=GHEPPIO

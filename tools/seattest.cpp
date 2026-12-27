@@ -99,6 +99,7 @@ int main(int argc, char** argv) {
                 }
             }
             const double r[5] = {100 * roadHid / road, 100 * hole / low, 100 * metal / all, nearest, cloth};
+            if (file && roadHid > 0) { std::printf("  yolu kapatan:"); for (auto& e : who) if (e.second > .005 * road) std::printf(" %s %%%.0f", e.first.c_str(), 100 * e.second / road); std::printf("\n"); }
             const bool wrong = r[0] > 23 || r[1] > 0.02 || r[2] > 0.30 || r[3] < 0.13 || r[4] < 0.07;
             std::lock_guard<std::mutex> g(mx);
             for (int k = 0; k < 3; ++k) worst[k] = std::max(worst[k], r[k]);

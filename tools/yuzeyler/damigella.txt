@@ -28,13 +28,13 @@ ist ark5 p : 0 .746 -1.980 | .200 .765 -1.996 | .320 .764 -2.029 | .345 .678 -1.
 ist ark6 x 0 : .742 -1.986 | .756 -2.001 | .760 -2.036 | .676 -1.994 | .606 -1.993 | .560 -2.048 | .430 -2.029 | .297 -1.980 | .247 -1.902
 
 ag kaput v0=ayna yogun=40 duz=5
-hat orta 0 | sirt .03 | dis 0 | kenar 0
-ist k0 z 1.950 : 0 .540 | .340 .552 | .580 .560 | .820 .565
-ist k1 z 1.700 : 0 .626 | .340 .640 | .570 .636 | .820 .648
-ist k2 z 1.450 : 0 .690 | .340 .702 | .580 .704 | .820 .720
-ist k3 z 1.150 : 0 .738 | .340 .748 | .600 .737 | .820 .754
-ist k4 z .850 : 0 .772 | .340 .778 | .620 .744 | .820 .748
-ist k5 z .500 : 0 .796 | .340 .796 | .630 .756 | .820 .748
+hat orta .05 | sirt .014 | dis .05 | kenar 0
+ist k0 z 1.950 : 0 .535 | .240 .552 | .480 .545 | .820 .550
+ist k1 z 1.700 : 0 .622 | .260 .642 | .490 .627 | .820 .648
+ist k2 z 1.450 : 0 .685 | .295 .709 | .510 .694 | .820 .720
+ist k3 z 1.150 : 0 .734 | .335 .760 | .540 .736 | .820 .755
+ist k4 z .850 : 0 .770 | .375 .792 | .565 .756 | .820 .750
+ist k5 z .500 : 0 .795 | .405 .808 | .580 .770 | .820 .748
 kaput_kenar : 0 1.700 | .28 1.690 | .48 1.640 | .60 1.520 | .655 1.340 | .684 1.100 | .692 .800 | .692 .660 | .691 .575
 kaput_otur ic=.012 alt=.004 boy=.14
 
@@ -67,7 +67,7 @@ kesim agiz tur=agiz bak=on yumusak ayna0 : 0 .415 | .160 .413 | .290 .392 | .345
 kesim stop_ust tur=siki bak=uzay yumusak ayna0 : 0 .688 -2.013 | .30 .690 -2.004 | .560 .692 -1.975 | .720 .690 -1.885 | .835 .640 -1.690
 kesim stop_alt tur=siki bak=uzay yumusak ayna0 : 0 .656 -2.018 | .30 .656 -2.012 | .560 .625 -1.98 | .720 .585 -1.90 | .835 .640 -1.690
 kesim tampon_arka bak=uzay bas=kemer_arka son=stop_alt : .89 .44 -1.52 | .882 .49 -1.62 | .848 .57 -1.735 | .815 .66 -1.76
-kesim dif tur=siki bak=uzay son=kemer_arka : 0 .345 -2.00 | .35 .343 -1.99 | .62 .335 -1.95 | .76 .325 -1.86 | .85 .31 -1.66 | .87 .30 -1.52
+kesim dif tur=siki bak=uzay otur yumusak son=kemer_arka : 0 .345 -2.00 | .35 .343 -1.99 | .62 .335 -1.95 | .76 .325 -1.86 | .85 .31 -1.66 | .87 .30 -1.52
 
 kesim kaput_k net=kaput bak=kaput
 kesim kaput_son net=kaput bak=camdibi pay=.024
@@ -110,6 +110,8 @@ serit stop mal=Tail_Reverse en=.004/.005/.003 yuk=.012 : .56 .66 .009 | .70 .66 
 izgara Grille bak=on desen=petek adim=.026 kesit=.003/.012 ice=.012 derin=.09 mal=Plastic_Black_Satin cerceve=.008 cmal=Bronze_Satin : .05 .345
 etek Splitter yer=on z=9/1.66 tasma=.014 y=.150 kalin=.014 mal=Plastic_Black_Satin
 taban y=.137
+difuzor z=-1.42 y=.235 x=.70 boy=.05 kanat=.13/.30 mal=Plastic_Black_Satin
+blok Bumper_Cover_R olcu=.090/.018/.010 kose=.005 mal=Tail_Reflex bak=arka iki : .690 .420 -.0072
 egzoz r=.036 aci=0 : .52 .275 -1.985
 ayna tip=damla yer=.935/.905/.340 olcu=.190/.112/.092 ayak=.790/.345 mal=Paint_Body sinyal kavis=.02
 kapikolu Door_F tip=gomme : -.390 .640

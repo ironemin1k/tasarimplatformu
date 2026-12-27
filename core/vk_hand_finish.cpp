@@ -27,6 +27,8 @@ void clearArches(Car& c) {
 // Trim, dash and lining keep a finger's breadth inside the glass and the pillars: between two drawn stations a rim may swing out by
 // some millimetres, and it would show in the gap at the foot of the glass or stand right through the pane.
 void tuck(Car& c) {
+    // nothing of the cabin hangs out under the floor: seat skirts and deep wells end on it
+    if (const Item* fl = c.first("taban")) { const float low = float(fl->num("y", .165) + .004); for (auto& p : c.out.parts) if (p.name == "Interior") for (auto& v : p.verts) if (v.pos[1] < low) v.pos[1] = low; }
     const Net& C = c.net["kabin"]; if (!C.nu || c.base.size() < 2) return; const double keep = .015, out = .0105, far = .060, cell = .08; std::map<std::array<int, 3>, std::vector<std::pair<int, int>>> at;
     const auto key = [&](V p) { return std::array<int, 3>{int(std::floor(p.x / cell)), int(std::floor(p.y / cell)), int(std::floor(p.z / cell))}; }; for (int i = 0; i < C.nu; ++i) for (int j = 0; j < C.nv; ++j) at[key(C.at(i, j))].push_back({i, j});
     for (auto& p : c.out.parts) {

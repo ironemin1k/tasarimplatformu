@@ -1056,15 +1056,15 @@ void Renderer::loadRoad() {      // once, when somebody first goes there
 void Renderer::roadUniforms(unsigned p, const float* eye) {
     if (!panoTex_) return;
     const float far2 = eye ? std::sqrt(eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]) + 2.5f : 0.f;
-    glUniform4f(U(p, "uPanoAt"), pano_[0], std::max(pano_[1], far2), pano_[2], pano_[3]);
+    glUniform4f(U(p, "uPanoAt"), pano_[0], std::max(pano_[1], far2), pano_[2] + (pano_[3] < 0 ? -roadTurn_ : roadTurn_), pano_[3]);
     glUniform3fv(U(p, "uSkyPart"), 1, roadSky_); glUniform3fv(U(p, "uSunPart"), 1, roadLit_);
     tex(10, GL_TEXTURE_2D, panoTex_);
 }
 
-void Renderer::setEnv(int env) { if (env != envBaked_) { bakeEnv(env); still_ = 0; } }
+void Renderer::setEnv(int env) { if (env != envBaked_ || (env == 4 && roadTurn_ != turnBaked_)) { bakeEnv(env); still_ = 0; } }
 
 void Renderer::bakeEnv(int env) {
-    envBaked_ = env;
+    envBaked_ = env; turnBaked_ = roadTurn_;
     unsigned fbo; glGenFramebuffers(1, &fbo); glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND); glDisable(GL_CULL_FACE);
     glBindVertexArray(quadVAO_);
@@ -1363,11 +1363,11 @@ void Renderer::render(int w, int h, const Camera& cam, const RenderSettings& ask
     if (w <= 0 || h <= 0) return;
     RenderSettings rs = asked;
     if (rs.env == 4) { loadRoad(); if (!panoTex_) rs.env = 3; }      // a kit without the panorama: the drawn road
-    setEnv(rs.env);
+    roadTurn_ = rs.roadTurn; setEnv(rs.env);
     ensureTargets(w, h);
     gpuTimer(true);
     const float view_[] = {cam.yaw, cam.pitch, cam.dist, cam.target[0], cam.target[1], cam.target[2], cam.fov * 0.02f, cam.shiftX, rs.doors, rs.hood, rs.trunk,
-                           rs.wheelSpin, rs.wheelSteer, rs.exposure, rs.highlight, float(rs.lightsOn), float(rs.brake), float(rs.hazards), float(rs.reverse), float(rs.floorReflection), rs.photo ? 1.f : 0.f};
+                           rs.wheelSpin, rs.wheelSteer, rs.exposure, rs.highlight, float(rs.lightsOn), float(rs.brake), float(rs.hazards), float(rs.reverse), float(rs.floorReflection), rs.photo ? 1.f : 0.f, rs.roadTurn};
     const int nk = int(sizeof(view_) / 4);
     bool same = int(viewKey_.size()) == nk;
     for (int i = 0; same && i < nk; ++i) same = std::fabs(view_[i] - viewKey_[i]) < 5e-5f;   // a camera that is easing out counts as still
@@ -1391,7 +1391,7 @@ void Renderer::drawFrame(int w, int h, const Camera& cam, const RenderSettings& 
         {{-0.12f, 0.96f, 0.25f}, {0.55f, 0.62f, 0.75f}, 0.4f, 22.f, 7.0f, {0.035f, 0.035f, 0.038f}, 0.20f, 0.75f, 1.35f},     // night street
         {{0.4060f, 0.5300f, 0.7446f}, {12.2f, 11.1f, 9.6f}, 1.f, 3.f, 0.f, {0.098f, 0.096f, 0.092f}, 0.55f, 0.14f, 0.68f},      // mountain road, a clear morning
         {{0.5f, 0.3f, 0.8f}, {5.f, 4.5f, 3.6f}, 1.f, 3.f, 0.f, {0.088f, 0.086f, 0.086f}, 0.55f, 0.14f, 0.84f}};      // scanned road, late afternoon: the light comes with the scan
-    if (rs.env == 4) for (int k = 0; k < 3; ++k) { places[4].dir[k] = roadSun_[k]; places[4].col[k] = roadLight_[k]; }
+    if (rs.env == 4) for (int k = 0; k < 3; ++k) { const float a = roadTurn_ * 6.2831853f; places[4].dir[k] = k == 1 ? roadSun_[1] : k ? roadSun_[2] * std::cos(a) - roadSun_[0] * std::sin(a) : roadSun_[0] * std::cos(a) + roadSun_[2] * std::sin(a); places[4].col[k] = roadLight_[k]; }
     const Place& pl = places[rs.env >= 0 && rs.env < 5 ? rs.env : 0];
     float expo = rs.exposure * pl.exposure;
     float sun[3] = {pl.dir[0], pl.dir[1], pl.dir[2]}; v3n(sun);

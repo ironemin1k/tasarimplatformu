@@ -76,7 +76,8 @@ kesim agiz tur=agiz bak=on : 0 .628 | .115 .630 .10 | .560 .738 .12 | .806 .741 
 kesim alt_agiz tur=agiz bak=on : 0 .405 | .560 .398 .02 | .635 .345 .02 | .570 .268 .02 | 0 .268
 # arka yüz: aynı boynuzlar koyu bir çerçevede
 kesim panel tur=agiz bak=arka : 0 .766 | .115 .768 .09 | .500 .850 .10 | .742 .852 .04 | .788 .780 .05 | .768 .668 .04 | 0 .662
-kesim dif tur=siki bak=uzay son=kemer_arka : 0 .420 -2.38 | .46 .418 -2.37 | .66 .40 -2.35 | .86 .375 -2.28 | .925 .365 -2.00 | .945 .36 -1.76 | .95 .36 -1.66
+kesim dif tur=siki bak=uzay otur yumusak son=kemer_arka : 0 .452 -2.39 | .44 .452 -2.378 | .67 .444 -2.35 | .86 .385 -2.28 | .925 .365 -2.00 | .945 .36 -1.76 | .95 .36 -1.66
+kesim egz tur=agiz bak=arka kapali : .462 .426 .014 | .646 .420 .014 | .640 .340 .014 | .470 .340 .014
 
 kesim kubbe net=kaput bak=satir hat=oluk pay=.012 tur=yok z=2.35/.40
 kesim kaput_k net=kaput bak=kaput
@@ -136,8 +137,9 @@ etek Splitter yer=on z=9/1.95 tasma=.020 y=.158 kalin=.012 mal=Plastic_Black_Sat
 etek Sill yer=yan z=1.02/-.88 tasma=.006 y=.158 kalin=.012 mal=Plastic_Black_Satin
 taban y=.168
 difuzor z=-1.75 y=.30 x=.80 kanat=.16/.36 boy=.08 mal=Plastic_Black_Satin
-egzoz kare=.125/.056 mal=Exhaust_Steel : .560 .360 -2.360
-ayna tip=damla yer=.905/.985/.34 olcu=.190/.112/.090 ayak=.838/.360 sinyal kavis=.02
+izgara Tail_Vent bak=arka desen=bos derin=.10 duvar=Panel_Gap taban=Panel_Gap cerceve=.006 cmal=Trim_Chrome : .55 .38
+egzoz kare=.136/.054 mal=Exhaust_Steel gomme cikma=.004 : .554 .382
+ayna tip=cizim yer=.880/.995/.345 olcu=.165/.118/.150 egik=.04 bolum=.94 dolgun=.88 burun=1.45 basamak=0 tut=.36 ayak=.845/.385 mal=Paint_Body kol=Paint_Body kolkesit=.0105/.052 kavis=.004 : 0 .46 -.50 .52 | .04 .78 -.80 .82 | .18 1 -1 1 | .58 .96 -.94 .98 | .86 .74 -.70 .74 | .96 .50 -.46 .48 | .99 .30 -.28 .28 | 1 .14 -.12 .12
 kapikolu Door_F tip=klasik mal=Trim_Chrome : -.56 .790
 silecek x=.52/.02 x2=.02/-.46
 plaka arka yukari=.520 yazi=MONTONE
