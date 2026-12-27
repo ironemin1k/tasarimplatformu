@@ -16,6 +16,7 @@
 //   sac PART net=tekne bak=yan mal=Paint_Body [kenar=MATERIAL] [kabart=m] [cam=frit m] [yan|orta] : a b | ...      the fields holding these points
 //       bak=camdibi (no points)             the strip the screen comes out of: the cowl, laid lower with kabart=-.014
 //       dal=NAME [pay=m] [kalk=silecek]     the sheet dives under the net that line NAME is on, `pay` below it, and is back in its own place at the line `kalk` (a cowl from under the bonnet's rear edge to the foot of the screen)
+//   kapi_kabuk [ic=.74] [pay=.03]                          how far in the door's shell and the jamb run: to x = ic, at least `pay` inside the shut line's innermost point
 //   mente PART pivot=x/y/z eksen=x/y/z aci=rad             hinge, where the plain rule does not suit
 #include "vk_hand.h"
 #include <algorithm>
@@ -319,7 +320,7 @@ bool cuts(Car& c) {
 void doors(Car& c) {
     const Net& T = c.net["tekne"]; const int jamb = c.mat("Door_Jamb_Paint"), rubber = c.mat("Dash_Rubber"); const Item* k = c.first("kapi_kabuk"); const double X = k ? k->num("ic", .74) : .74;
     for (auto& kv : c.doorRing) {
-        P2v l = drapeStep(T, kv.second, c.lod ? .05 : .025); if (area(l) < 0) std::reverse(l.begin(), l.end()); const P2v in = net::inset(T, l, .0095); const int n = int(l.size()); std::vector<V> a, b, d, e, f, g; double x0 = 9; for (auto& q : l) x0 = std::min(x0, T.at(q.x, q.y).x); const double w = std::min(X, x0 - .03);
+        P2v l = drapeStep(T, kv.second, c.lod ? .05 : .025); if (area(l) < 0) std::reverse(l.begin(), l.end()); const P2v in = net::inset(T, l, .0095); const int n = int(l.size()); std::vector<V> a, b, d, e, f, g; double x0 = 9; for (auto& q : l) x0 = std::min(x0, T.at(q.x, q.y).x); const double w = std::min(X, x0 - (k ? k->num("pay", .03) : .03));
         // the shell and the jamb run inwards from the edge; where the shoulder falls towards the glass they stay under it
         const auto under = [&](P2 at, V r) { double u = at.x, v = at.y; const V edge = T.at(at.x, at.y); if (r.x > edge.x - 1e-6) return r; if (T.find(2, {r.x, r.z}, u, v)) { if (T.normal(u, v).y > .2) r.y = std::min(r.y, T.at(u, v).y - .006); } else if (T.normal(at.x, at.y).y > .5) r.y = std::min(r.y, T.at(at.x, 0).y - .006); return r; };
         for (int i = 0; i < n; ++i) { const V p = T.at(in[size_t(i)].x, in[size_t(i)].y), N = T.normal(in[size_t(i)].x, in[size_t(i)].y), q = T.at(l[size_t(i)].x, l[size_t(i)].y), M = T.normal(l[size_t(i)].x, l[size_t(i)].y); a.push_back(p - N * .0165); bool sill = l[size_t(i)].y < .5; for (auto& r : c.base) if (len(r - q) < .022) { sill = true; break; }

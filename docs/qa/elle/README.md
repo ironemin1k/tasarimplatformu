@@ -8,18 +8,18 @@ Görüntüler arabaların gerçek üçgenlerinden, stüdyonun kendi çizicisiyle
 |---|---|---|---|---|
 | 1 | [Levriero](../levriero/README.md) | Uzun kaputlu GT, V12 | 4,69 × 2,21 × 1,25 m | 1538 / 636 / 224 / 135 |
 | 2 | [Albanella](#albanella) | Spor sedan, 4 kapı | 4,80 × 2,21 × 1,42 m | 1454 / 597 / 238 / 126 |
-| 3 | [Razza](#razza) | Ortadan motorlu süper spor | 4,62 × 2,18 × 1,15 m | 1455 / 602 / 244 / 127 |
-| 4 | [Istrice](#istrice) | Hızlı küçük araba, 3 kapı | 3,99 × 2,16 × 1,48 m | 1449 / 590 / 240 / 127 |
+| 3 | [Razza](#razza) | Ortadan motorlu süper spor | 4,62 × 2,18 × 1,15 m | 1456 / 602 / 244 / 127 |
+| 4 | [Istrice](#istrice) | Hızlı küçük araba, 3 kapı | 3,99 × 2,16 × 1,48 m | 1450 / 590 / 240 / 127 |
 | 5 | [Muflone](#muflone) | Aile SUV'u, 5 kapı | 4,74 × 2,33 × 1,70 m | 1489 / 590 / 240 / 127 |
 | 6 | [Stambecco](#stambecco) | Köşeli arazi aracı, 5 kapı | 4,48 × 2,32 × 1,89 m | 1460 / 599 / 238 / 126 |
 | 7 | [Renna](#renna) | Çift kabinli kamyonet, V8 | 5,56 × 2,54 × 1,88 m | 1474 / 610 / 240 / 127 |
-| 8 | [Damigella](#damigella) | Üstü açık iki kişilik roadster | 4,08 × 2,25 × 1,20 m | 1421 / 591 / 240 / 125 |
+| 8 | [Damigella](#damigella) | Üstü açık iki kişilik roadster | 4,08 × 2,25 × 1,20 m | 1465 / 592 / 240 / 125 |
 | 9 | [Montone](#montone) | Klasik kas arabası, V8 | 4,83 × 2,10 × 1,34 m | 1468 / 607 / 239 / 125 |
 | 10 | [Camoscio](#camoscio) | Avcı freni: spor kupe burnu, uzun tavan | 4,50 × 2,18 × 1,35 m | 1473 / 596 / 242 / 125 |
 | 11 | [Pellicano](#pellicano) | Tek hacimli aile aracı, 7 koltuk | 4,90 × 2,28 × 1,79 m | 1478 / 601 / 239 / 125 |
 | 12 | [Gheppio](#gheppio) | Arkadan motorlu spor | 4,41 × 2,18 × 1,26 m | 1477 / 607 / 244 / 128 |
-| 13 | [Garzetta](#garzetta) | Altmışların iki kapılı GT'si | 4,21 × 1,71 × 1,21 m | 1212 / 529 / 221 / 125 |
-| 14 | [Tasso](#tasso) | Seksenlerin ralli arabası, 3 kapı | 4,12 × 2,26 × 1,38 m | 1457 / 597 / 237 / 126 |
+| 13 | [Garzetta](#garzetta) | Altmışların iki kapılı GT'si | 4,21 × 1,71 × 1,21 m | 1215 / 531 / 221 / 125 |
+| 14 | [Tasso](#tasso) | Seksenlerin ralli arabası, 3 kapı | 4,12 × 2,26 × 1,38 m | 1458 / 597 / 237 / 126 |
 | 15 | [Martora](#martora) | Elektrikli crossover, 5 kapı | 4,60 × 2,28 × 1,56 m | 1450 / 597 / 238 / 126 |
 | 16 | [Cigno](#cigno) | Uzun lüks sedan, V12 | 5,37 × 2,30 × 1,50 m | 1476 / 607 / 239 / 126 |
 | 17 | [Ghiro](#ghiro) | Şehir arabası, elektrikli, 3 kapı | 3,58 × 1,83 × 1,53 m | 1264 / 546 / 240 / 126 |
@@ -226,6 +226,8 @@ Levriero'nun ve 26 tasarımın üçgenleri bu işten önceki hâlleriyle birebir
 - **Egzoz sacdan kendiliğinden çıkar** (`egzoz … : x y`): modül tamponun yüzeyini kendisi bulur; ağzı sacın içinde kalan bir egzoz varsa sayfa bunu söyler ve `handtest` geçmez. Arkalar yeniden çizilince yedi arabada egzoz ucu tamponun içine gömülmüştü; şimdi hepsi çerçeveli bir yuvada duruyor.
 - **Alt tampon:** koruma sacı, hava kanatçıkları ve kırmızı yansıtıcılar (`Tail_Reflex`).
 - **Kabinin altı:** koltuk etekleri, derin gözler ve bagaj sacı artık tabandan aşağı sarkmaz.
+- **Koltuk tepesi biyesi** (`koltuk … tepe=.004`) ve kapı kabuğunun derinliği (`kapi_kabuk pay=`): Damigella'nın üstü açık kokpitinde ek yerleri, kapı arkası döşemesi, takla demirlerinin ayakları ve arka perde artık gövdeye oturur. Tasso'nun kemerleri koltuğa çerçeveli yuvalardan girer.
+- **Egzoz dumanının çıkış yeri** (`SKT_Exhaust…`) artık her yapılışta aynı ve doğru; `handtest` egzoz ve far noktalarının arabanın dışına düşmediğine de bakar.
 - **Yolun ışığı döner** (stüdyoda **Güneş arkada**, `hand_shot --turn .5`): arabanın arkası da ön yüzü gibi güneşte görülür.
 - **Stüdyonun alt çubuğu** iki panelin arasına sığmazsa alt satıra geçer; önceden panellerin üstüne biniyordu.
 - **Düz ışık çizgisi** (`serit … yatay`), arkası dolu ek yeri (`arkali`), iki yüzlü sac (`cift`).

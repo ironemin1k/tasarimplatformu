@@ -120,11 +120,13 @@ plaka arka yukari=.465 yazi=DAMIGELLA
 yazi DAMIGELLA bak=arka boy=.020 aralik=1.2 parca=Badge_R mal=Bronze_Satin : 0 .610
 isaret bak=on en=.002/.007/.002 ayna mal=Bronze_Satin : .004 .478 | .034 .492 | .072 .486
 isaret bak=on en=.002/.006/.002 ayna mal=Bronze_Satin : .004 .472 | .030 .474 | .056 .466
-boru Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -.975 | 0 .792 -1.12 | 0 .790 -1.245
+boru Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .7905 -.997 | 0 .792 -1.12 | 0 .790 -1.245
 boru Trunk_Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -1.258 | 0 .784 -1.55 | 0 .770 -1.86 | 0 .764 -1.900
 boru Badge_R kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .7635 -1.912 | 0 .757 -1.945 | 0 .752 -1.965
 blok Body olcu=.062/.030/.034 kose=.010 arkali mal=Plastic_Black_Satin iki : .578 1.141 .002
-boru Roll_Hoop r=.017 mal=Trim_Satin iki yay=.075 : .205 .80 -.945 | .205 1.045 -.915 | .485 1.045 -.915 | .485 .80 -.945
+boru Roll_Hoop r=.017 mal=Trim_Satin iki yay=.075 : .205 .790 -1.012 | .205 1.045 -.980 | .485 1.045 -.980 | .485 .800 -1.012
+boru Roll_Hoop r=.026/.026 mal=Bronze_Satin iki : .205 .800 -1.0107 | .205 .8475 -1.0048
+boru Roll_Hoop r=.026/.026 mal=Bronze_Satin iki : .485 .815 -1.0101 | .485 .8610 -1.0044
 
 # ---- tekerlek: damarlı kanat
 jant icbukey=.035/.050 egri=1.5
@@ -193,24 +195,36 @@ ist d2 z .02  : .702 .715 | .675 .713 | .669 .650 | .628 .552 | .640 .505 | .674
 ist d3 z -.16 : .702 .720 | .674 .718 | .670 .650 | .598 .540 | .616 .492 | .676 .36 | .675 .17
 ist d4 z -.34 : .702 .726 | .674 .724 | .669 .652 | .600 .540 | .618 .492 | .675 .36 | .675 .17
 ist d5 z -.48 : .700 .731 | .673 .729 | .665 .655 | .640 .560 | .646 .510 | .670 .36 | .672 .17
-ist d6 z -.62 : .698 .736 | .678 .734 | .664 .660 | .655 .58 | .656 .53 | .662 .37 | .664 .18
-ist d7 z -.80 : .690 .748 | .670 .745 | .658 .67 | .655 .60 | .655 .55 | .656 .38 | .658 .18
+ist d6 z -.62 : .702 .733 | .680 .732 | .664 .660 | .655 .58 | .656 .53 | .662 .37 | .664 .18
+ist d7 z -.71 : .7125 .7365 | .688 .7355 | .664 .665 | .655 .59 | .656 .54 | .660 .375 | .662 .18
+ist d8 z -.79 : .700 .7455 | .680 .7440 | .660 .670 | .655 .60 | .655 .55 | .656 .38 | .658 .18
+ist d9 z -.826 : .680 .7525 | .664 .7505 | .654 .672 | .652 .60 | .652 .55 | .653 .38 | .655 .18
 bant kapi_ic yer=bel/dip mal=Leather_Fume z=.42/.396
 bant kapi_ic yer=bel/cukur mal=Leather_Taba z=.396/-.540 parca=Door_F yumusak=.0006
 bant kapi_ic yer=cukur/kolustu mal=Dash_Paint z=.396/-.540 parca=Door_F
 bant kapi_ic yer=kolustu/etek mal=Leather_Taba z=.396/-.540 parca=Door_F yumusak=.0006
 bant kapi_ic yer=etek/dip mal=Leather_Fume z=.396/-.540 parca=Door_F
-bant kapi_ic yer=bel/dip mal=Leather_Taba z=-.550/-.80
+bant kapi_ic yer=bel/dip mal=Leather_Taba z=-.550/-.826
 cita Door_F agz=kapi_ic mal=Bronze_Satin en=.0040 yuk=.0024 duz : .396 2 | -.540 2
 cita Door_F agz=kapi_ic mal=Bronze_Satin en=.0040 yuk=.0024 duz : .396 3 | -.540 3
 tut parca=Door_F mal=Leather_Taba kesit=.012/.024 cikma=.032 agz=kapi_ic : .06 2.75 | -.24 2.70
 acma parca=Door_F mal=Bronze_Satin agz=kapi_ic iki : .21 2.5
 hoparlor r=.062 parca=Door_F mal=Dash_Metal cerceve=Bronze_Satin agz=kapi_ic iki : .22 4.70
+kapi_kabuk pay=-.004
 # koltuklar
 ekle koltuk_kova ad=koltuk
-koltuk koltuk ic=Leather_Taba yan=Leather_Taba dis=Leather_Fume kabuk=Leather_Fume bol=1/3 desen=oluk adim=.040 derin=.007 soluk=.10/.10 yumusak=.0008 biye=Leather_Fume ray=-.180 alti=.015 kemer=-.05 : .345 .352 -.420 .90 .86 | -.345 .352 -.420 .90 .86
-kapat Interior mal=Leather_Taba yon=0/0/1 : 0 .168 -.850 | .44 .168 -.835 | .44 .784 -.918 | 0 .782 -.958
-kapat Interior mal=Leather_Taba yon=0/0/1 : .44 .168 -.835 | .665 .168 -.800 | .672 .750 -.822 | .44 .784 -.918
+koltuk koltuk tepe=.0040 ic=Leather_Taba yan=Leather_Taba dis=Leather_Fume kabuk=Leather_Fume bol=1/3 desen=oluk adim=.040 derin=.007 soluk=.10/.10 yumusak=.0008 biye=Leather_Fume ray=-.180 alti=.015 kemer=-.05 : .345 .352 -.420 .90 .86 | -.345 .352 -.420 .90 .86
+# arka perde: üst kenarı gövdenin ağzını izler
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0 .168 -0.8500 | 0.03 .168 -0.8490 | 0.03 0.784 -0.996 | 0 0.783 -1.004
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.03 .168 -0.8490 | 0.07 .168 -0.8476 | 0.07 0.785 -0.976 | 0.03 0.784 -0.996
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.07 .168 -0.8476 | 0.13 .168 -0.8456 | 0.13 0.786 -0.96 | 0.07 0.785 -0.976
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.13 .168 -0.8456 | 0.22 .168 -0.8425 | 0.22 0.786 -0.947 | 0.13 0.786 -0.96
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.22 .168 -0.8425 | 0.33 .168 -0.8387 | 0.33 0.785 -0.936 | 0.22 0.786 -0.947
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.33 .168 -0.8387 | 0.44 .168 -0.8350 | 0.44 0.781 -0.923 | 0.33 0.785 -0.936
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.44 .168 -0.8350 | 0.52 .168 -0.8226 | 0.52 0.774 -0.908 | 0.44 0.781 -0.923
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.52 .168 -0.8226 | 0.6 .168 -0.8101 | 0.6 0.767 -0.888 | 0.52 0.774 -0.908
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.6 .168 -0.8101 | 0.645 .168 -0.8031 | 0.645 0.758 -0.864 | 0.6 0.767 -0.888
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.645 .168 -0.8031 | 0.665 .168 -0.8000 | 0.678 0.7495 -0.834 | 0.645 0.758 -0.864
 zemin y=.168 z=.44/-.84 x=.665 tunel=.110/.10 gogusluk=.74
 paspas : .385 .1685 -.02 .38 .52
 pedal n=3 x=.345 y=.29 z=.30 dinlenme

@@ -474,7 +474,7 @@ acma parca=Door_F mal=Dash_Chrome agz=kapi_ic iki : .235 2.20
 hoparlor r=.066 parca=Door_F mal=Dash_Metal agz=kapi_ic iki : .28 4.50
 tuslar n=2 olcu=.018/.028 yuk=.005 taban=Dash_Gloss parca=Door_F yazisiz agz=kapi_ic iki yon=0/1/0 : -.02 2.985 .004
 ekle koltuk_kova ad=koltuk
-koltuk koltuk ic=Leather_Kestane yan=Leather_Koyu dis=Leather_Koyu kabuk=Dash_Carbon bol=1/3 desen=oluk adim=.046 derin=.007 soluk=.10/.10 yumusak=.0008 biye=Leather_Kestane ray=-.180 alti=.015 kemer=-.05 : .360 .348 .030 .92 .87 | -.360 .348 .030 .92 .87
+koltuk koltuk tepe=.0040 ic=Leather_Kestane yan=Leather_Koyu dis=Leather_Koyu kabuk=Dash_Carbon bol=1/3 desen=oluk adim=.046 derin=.007 soluk=.10/.10 yumusak=.0008 biye=Leather_Kestane ray=-.180 alti=.015 kemer=-.05 : .360 .348 .030 .92 .87 | -.360 .348 .030 .92 .87
 kapat Interior mal=Carpet yon=-1/0/0 : .695 .17 .50 | .655 .17 1.00 | .655 .74 1.00 | .700 .66 .50
 kapat Interior mal=Leather_Koyu yon=0/0/1 : 0 .17 -.500 | .675 .17 -.500 | .660 .800 -.545 | 0 .800 -.545
 kapat Interior mal=Leather_Suet yon=0/0/1 : 0 .798 -.544 | .660 .798 -.544 | .600 .950 -.558 | 0 .950 -.558
@@ -710,7 +710,7 @@ acma parca=Door_F mal=Dash_Metal agz=kapi_ic iki : .135 1.55
 hoparlor r=.070 parca=Door_F mal=Dash_Metal agz=kapi_ic iki : .22 4.55
 tuslar n=2 olcu=.018/.028 yuk=.005 taban=Dash_Gloss parca=Door_F yazisiz agz=kapi_ic iki yon=0/1/0 : -.16 2.985 .004
 ekle koltuk_kova ad=koltuk
-koltuk koltuk ic=Seat_Gri yan=Leather_Kara dis=Leather_Kara kabuk=Dash_Plastic bol=1/3 desen=enine adim=.030 derin=.006 soluk=.10/.08 yumusak=.0008 biye=Dash_Sari ray=-.30 alti=.05 kemer=-.045 : .355 .520 -.200 1 .92 | -.355 .520 -.200 1 .92
+koltuk koltuk tepe=.0040 ic=Seat_Gri yan=Leather_Kara dis=Leather_Kara kabuk=Dash_Plastic bol=1/3 desen=enine adim=.030 derin=.006 soluk=.10/.08 yumusak=.0008 biye=Dash_Sari ray=-.30 alti=.05 kemer=-.045 : .355 .520 -.200 1 .92 | -.355 .520 -.200 1 .92
 ekle bank ad=arka kay=0/.02/.25
 bant arka yer=orta/2 mal=Leather_Kara yumusak=.0006
 bant arka yer=2/4 mal=Seat_Gri desen=enine adim=.034 derin=.005 soluk=.10/.12
@@ -1648,11 +1648,13 @@ plaka arka yukari=.465 yazi=DAMIGELLA
 yazi DAMIGELLA bak=arka boy=.020 aralik=1.2 parca=Badge_R mal=Bronze_Satin : 0 .610
 isaret bak=on en=.002/.007/.002 ayna mal=Bronze_Satin : .004 .478 | .034 .492 | .072 .486
 isaret bak=on en=.002/.006/.002 ayna mal=Bronze_Satin : .004 .472 | .030 .474 | .056 .466
-boru Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -.975 | 0 .792 -1.12 | 0 .790 -1.245
+boru Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .7905 -.997 | 0 .792 -1.12 | 0 .790 -1.245
 boru Trunk_Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -1.258 | 0 .784 -1.55 | 0 .770 -1.86 | 0 .764 -1.900
 boru Badge_R kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .7635 -1.912 | 0 .757 -1.945 | 0 .752 -1.965
 blok Body olcu=.062/.030/.034 kose=.010 arkali mal=Plastic_Black_Satin iki : .578 1.141 .002
-boru Roll_Hoop r=.017 mal=Trim_Satin iki yay=.075 : .205 .80 -.945 | .205 1.045 -.915 | .485 1.045 -.915 | .485 .80 -.945
+boru Roll_Hoop r=.017 mal=Trim_Satin iki yay=.075 : .205 .790 -1.012 | .205 1.045 -.980 | .485 1.045 -.980 | .485 .800 -1.012
+boru Roll_Hoop r=.026/.026 mal=Bronze_Satin iki : .205 .800 -1.0107 | .205 .8475 -1.0048
+boru Roll_Hoop r=.026/.026 mal=Bronze_Satin iki : .485 .815 -1.0101 | .485 .8610 -1.0044
 jant icbukey=.035/.050 egri=1.5
 kol 9 : 0 -2 .0085 0 .034 .0020 0 | .30 0 .0070 0 .030 .0022 -6 | .65 5 .0062 0 .026 .0020 -8 | .90 10 .0075 0 .022 .001 -4 | 1 12 .016 0 .020 0 0
 kol 9 : .34 2 .0045 .003 .024 .0014 0 | .62 -4 .0045 .002 .022 .0014 4 | .88 -9 .0060 .001 .020 .001 2 | 1 -11 .012 0 .018 0 0
@@ -1682,9 +1684,9 @@ cita Interior ag=gogus hat=bant mal=Bronze_Satin en=.0035 yuk=.0022
 dikis ag=gogus hat=alin pay=-.012 cift=.006
 kapus olcu=.290/.128 us=.50/.62 siper=.050 mal=Leather_Fume taban=Leather_Fume yon=0/.22/-.98 : .345 .788 .175
 kadran r=.052 olcek=0/8 bol=8/5 ad=RPM ibre=.22 kirmizi=7 cerceve=Bronze_Satin yon=0/.22/-.98 : .405 .786 .168
-kadran r=.052 olcek=0/240 bol=8/2 ad=KM ibre=.05 cerceve=Bronze_Satin yon=0/.22/-.98 : .285 .786 .168
-kadran r=.027 olcek=0/4 bol=4/2 ad=F ibre=.6 cerceve=Bronze_Satin agx=gogus : .07)~"
-R"~(5 3.5 .003 | 0 3.5 .003 | -.075 3.5 .003
+)~"
+R"~(kadran r=.052 olcek=0/240 bol=8/2 ad=KM ibre=.05 cerceve=Bronze_Satin yon=0/.22/-.98 : .285 .786 .168
+kadran r=.027 olcek=0/4 bol=4/2 ad=F ibre=.6 cerceve=Bronze_Satin agx=gogus : .075 3.5 .003 | 0 3.5 .003 | -.075 3.5 .003
 hava tip=yuvarlak r=.031 cerceve=Bronze_Satin agx=gogus iki : .600 3.5 .003
 hava tip=yuvarlak r=.031 cerceve=Bronze_Satin agx=gogus : .160 3.5 .003 | -.160 3.5 .003
 yazi DAMIGELLA agx=gogus boy=.011 aralik=1.1 kalin=.0024 mal=Bronze_Satin : -.385 3.5 .001
@@ -1716,23 +1718,34 @@ ist d2 z .02 : .702 .715 | .675 .713 | .669 .650 | .628 .552 | .640 .505 | .674 
 ist d3 z -.16 : .702 .720 | .674 .718 | .670 .650 | .598 .540 | .616 .492 | .676 .36 | .675 .17
 ist d4 z -.34 : .702 .726 | .674 .724 | .669 .652 | .600 .540 | .618 .492 | .675 .36 | .675 .17
 ist d5 z -.48 : .700 .731 | .673 .729 | .665 .655 | .640 .560 | .646 .510 | .670 .36 | .672 .17
-ist d6 z -.62 : .698 .736 | .678 .734 | .664 .660 | .655 .58 | .656 .53 | .662 .37 | .664 .18
-ist d7 z -.80 : .690 .748 | .670 .745 | .658 .67 | .655 .60 | .655 .55 | .656 .38 | .658 .18
+ist d6 z -.62 : .702 .733 | .680 .732 | .664 .660 | .655 .58 | .656 .53 | .662 .37 | .664 .18
+ist d7 z -.71 : .7125 .7365 | .688 .7355 | .664 .665 | .655 .59 | .656 .54 | .660 .375 | .662 .18
+ist d8 z -.79 : .700 .7455 | .680 .7440 | .660 .670 | .655 .60 | .655 .55 | .656 .38 | .658 .18
+ist d9 z -.826 : .680 .7525 | .664 .7505 | .654 .672 | .652 .60 | .652 .55 | .653 .38 | .655 .18
 bant kapi_ic yer=bel/dip mal=Leather_Fume z=.42/.396
 bant kapi_ic yer=bel/cukur mal=Leather_Taba z=.396/-.540 parca=Door_F yumusak=.0006
 bant kapi_ic yer=cukur/kolustu mal=Dash_Paint z=.396/-.540 parca=Door_F
 bant kapi_ic yer=kolustu/etek mal=Leather_Taba z=.396/-.540 parca=Door_F yumusak=.0006
 bant kapi_ic yer=etek/dip mal=Leather_Fume z=.396/-.540 parca=Door_F
-bant kapi_ic yer=bel/dip mal=Leather_Taba z=-.550/-.80
+bant kapi_ic yer=bel/dip mal=Leather_Taba z=-.550/-.826
 cita Door_F agz=kapi_ic mal=Bronze_Satin en=.0040 yuk=.0024 duz : .396 2 | -.540 2
 cita Door_F agz=kapi_ic mal=Bronze_Satin en=.0040 yuk=.0024 duz : .396 3 | -.540 3
 tut parca=Door_F mal=Leather_Taba kesit=.012/.024 cikma=.032 agz=kapi_ic : .06 2.75 | -.24 2.70
 acma parca=Door_F mal=Bronze_Satin agz=kapi_ic iki : .21 2.5
 hoparlor r=.062 parca=Door_F mal=Dash_Metal cerceve=Bronze_Satin agz=kapi_ic iki : .22 4.70
+kapi_kabuk pay=-.004
 ekle koltuk_kova ad=koltuk
-koltuk koltuk ic=Leather_Taba yan=Leather_Taba dis=Leather_Fume kabuk=Leather_Fume bol=1/3 desen=oluk adim=.040 derin=.007 soluk=.10/.10 yumusak=.0008 biye=Leather_Fume ray=-.180 alti=.015 kemer=-.05 : .345 .352 -.420 .90 .86 | -.345 .352 -.420 .90 .86
-kapat Interior mal=Leather_Taba yon=0/0/1 : 0 .168 -.850 | .44 .168 -.835 | .44 .784 -.918 | 0 .782 -.958
-kapat Interior mal=Leather_Taba yon=0/0/1 : .44 .168 -.835 | .665 .168 -.800 | .672 .750 -.822 | .44 .784 -.918
+koltuk koltuk tepe=.0040 ic=Leather_Taba yan=Leather_Taba dis=Leather_Fume kabuk=Leather_Fume bol=1/3 desen=oluk adim=.040 derin=.007 soluk=.10/.10 yumusak=.0008 biye=Leather_Fume ray=-.180 alti=.015 kemer=-.05 : .345 .352 -.420 .90 .86 | -.345 .352 -.420 .90 .86
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0 .168 -0.8500 | 0.03 .168 -0.8490 | 0.03 0.784 -0.996 | 0 0.783 -1.004
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.03 .168 -0.8490 | 0.07 .168 -0.8476 | 0.07 0.785 -0.976 | 0.03 0.784 -0.996
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.07 .168 -0.8476 | 0.13 .168 -0.8456 | 0.13 0.786 -0.96 | 0.07 0.785 -0.976
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.13 .168 -0.8456 | 0.22 .168 -0.8425 | 0.22 0.786 -0.947 | 0.13 0.786 -0.96
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.22 .168 -0.8425 | 0.33 .168 -0.8387 | 0.33 0.785 -0.936 | 0.22 0.786 -0.947
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.33 .168 -0.8387 | 0.44 .168 -0.8350 | 0.44 0.781 -0.923 | 0.33 0.785 -0.936
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.44 .168 -0.8350 | 0.52 .168 -0.8226 | 0.52 0.774 -0.908 | 0.44 0.781 -0.923
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.52 .168 -0.8226 | 0.6 .168 -0.8101 | 0.6 0.767 -0.888 | 0.52 0.774 -0.908
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.6 .168 -0.8101 | 0.645 .168 -0.8031 | 0.645 0.758 -0.864 | 0.6 0.767 -0.888
+kapat Interior mal=Leather_Taba yon=0/0/1 : 0.645 .168 -0.8031 | 0.665 .168 -0.8000 | 0.678 0.7495 -0.834 | 0.645 0.758 -0.864
 zemin y=.168 z=.44/-.84 x=.665 tunel=.110/.10 gogusluk=.74
 paspas : .385 .1685 -.02 .38 .52
 pedal n=3 x=.345 y=.29 z=.30 dinlenme
@@ -2743,7 +2756,7 @@ acma parca=Door_F mal=Dash_Chrome agz=kapi_ic iki : 0.460 1.75
 hoparlor r=.070 parca=Door_F mal=Dash_Chrome agz=kapi_ic iki : 0.555 4.55
 tuslar n=2 olcu=.018/.028 yuk=.005 taban=Dash_Gloss parca=Door_F yazisiz agz=kapi_ic iki yon=0/1/0 : 0.125 2.985 .004
 ekle koltuk_kova ad=koltuk
-koltuk koltuk ic=Leather_Kiremit yan=Leather_Kara dis=Leather_Kara kabuk=Dash_Boya bol=1/3 desen=enine adim=.052 derin=.008 soluk=.10/.10 yumusak=.0008 biye=Leather_Kiremit ray=-.200 alti=.015 kemer=-.05 : .365 .372 -.120 .94 .90 | -.365 .372 -.120 .94 .90
+koltuk koltuk tepe=.0040 ic=Leather_Kiremit yan=Leather_Kara dis=Leather_Kara kabuk=Dash_Boya bol=1/3 desen=enine adim=.052 derin=.008 soluk=.10/.10 yumusak=.0008 biye=Leather_Kiremit ray=-.200 alti=.015 kemer=-.05 : .365 .372 -.120 .94 .90 | -.365 .372 -.120 .94 .90
 ekle bank ad=arka olcek=.88/.92/.86 kay=0/-.070/.175
 bant arka yer=orta/2 mal=Leather_Kara yumusak=.0006
 bant arka yer=2/4 mal=Leather_Kiremit desen=enine adim=.052 derin=.007 soluk=.10/.12 yumusak=.0008
@@ -2972,7 +2985,7 @@ tut parca=Door_F mal=Leather_Zift kesit=.012/.024 cikma=.032 agz=kapi_ic : -0.05
 acma parca=Door_F mal=Dash_Chrome agz=kapi_ic iki : 0.100 2.5
 hoparlor r=.062 parca=Door_F mal=Dash_Metal cerceve=Dash_Chrome agz=kapi_ic iki : 0.110 4.70
 ekle koltuk_kova ad=koltuk
-koltuk koltuk ic=Leather_Zift yan=Leather_Zift dis=Leather_Mat kabuk=Leather_Mat bol=1/3 desen=oluk adim=.036 derin=.008 soluk=.10/.10 yumusak=.0008 biye=Leather_Mat ray=-.180 alti=.015 kemer=-.05 : .345 0.380 -0.530 .90 .86 | -.345 0.380 -0.530 .90 .86
+koltuk koltuk tepe=.0040 ic=Leather_Zift yan=Leather_Zift dis=Leather_Mat kabuk=Leather_Mat bol=1/3 desen=oluk adim=.036 derin=.008 soluk=.10/.10 yumusak=.0008 biye=Leather_Mat ray=-.180 alti=.015 kemer=-.05 : .345 0.380 -0.530 .90 .86 | -.345 0.380 -0.530 .90 .86
 kapat Interior mal=Carpet_Kizil yon=0/0/1 : 0 .208 -.945 | .655 .208 -.925 | .645 .700 -1.000 | 0 .700 -1.030
 kapat Interior mal=Carpet_Kizil yon=0/1/0 : 0 .699 -1.028 | .652 .699 -.92 | .600 .700 -1.560 | 0 .720 -1.590
 kapat Interior mal=Carpet_Kizil yon=-1/0/0 : .650 .690 -.92 | .598 .885 -.92 | .532 .862 -1.55 | .600 .690 -1.56
@@ -3233,12 +3246,18 @@ acma parca=Door_F mal=Dash_Metal agz=kapi_ic iki : -0.100 1.55
 hoparlor r=.070 parca=Door_F mal=Dash_Metal agz=kapi_ic iki : -0.015 4.55
 tuslar n=2 olcu=.018/.028 yuk=.005 taban=Dash_Gloss parca=Door_F yazisiz agz=kapi_ic iki yon=0/1/0 : -0.395 2.985 .004
 ekle koltuk_kova ad=koltuk
-koltuk koltuk ic=Seat_Kareli yan=Seat_Gri dis=Seat_Gri kabuk=Dash_Kafes bol=1/3 desen=petek adim=.040 derin=.004 soluk=.10/.08 yumusak=.0006 biye=Dash_Kirmizi ray=-.28 alti=.05 : .355 .490 -.435 1 .92 | -.355 .490 -.435 1 .92
+koltuk koltuk tepe=.0040 ic=Seat_Kareli yan=Seat_Gri dis=Seat_Gri kabuk=Dash_Kafes bol=1/3 desen=petek adim=.040 derin=.004 soluk=.10/.08 yumusak=.0006 biye=Dash_Kirmizi ray=-.28 alti=.05 : .355 .490 -.435 1 .92 | -.355 .490 -.435 1 .92
 boru Interior kesit=.046/.0032 kose=.001 mal=Dash_Kirmizi yumusak iki : 0.429 1.030 -0.800 | 0.429 1.012 -0.773 | 0.427 0.930 -0.746 | 0.421 0.807 -0.700 | 0.411 0.670 -0.654 | 0.395 0.560 -0.622 | 0.375 0.505 -0.585 | 0.367 0.492 -0.560
 boru Interior kesit=.046/.0032 kose=.001 mal=Dash_Kirmizi yumusak iki : 0.281 1.030 -0.800 | 0.281 1.012 -0.773 | 0.283 0.930 -0.746 | 0.289 0.807 -0.700 | 0.299 0.670 -0.654 | 0.315 0.560 -0.622 | 0.335 0.505 -0.585 | 0.343 0.492 -0.560
 boru Interior kesit=.046/.0032 kose=.001 mal=Dash_Kirmizi yumusak iki : 0.587 0.500 -0.545 | 0.571 0.545 -0.530 | 0.505 0.470 -0.530 | 0.435 0.462 -0.535 | 0.375 0.482 -0.545
 boru Interior kesit=.046/.0032 kose=.001 mal=Dash_Kirmizi yumusak iki : 0.123 0.500 -0.545 | 0.139 0.545 -0.530 | 0.205 0.470 -0.530 | 0.275 0.462 -0.535 | 0.335 0.482 -0.545
 torna Interior mal=Dash_Metal/Dash_Kirmizi profil=.030:-.004/.030:.006/.026:.009/.012:.009/.011:.012/0:.012 yon=0/.75/.66 iki : .355 .492 -.545
+boru Interior kesit=.012/.014 kose=.005 mal=Dash_Plastic iki yay=.009 : 0.429 1.036 -.7885 | 0.464 1.036 -.7885 | 0.464 1.006 -.7845 | 0.394 1.006 -.7845 | 0.394 1.036 -.7885 | 0.4295 1.036 -.7885
+kapat Interior mal=Panel_Gap yon=0/0/1 : 0.394 1.006 -.7815 | 0.464 1.006 -.7815 | 0.464 1.036 -.7850 | 0.394 1.036 -.7850
+kapat Interior mal=Panel_Gap yon=0/0/1 : -0.464 1.006 -.7815 | -0.394 1.006 -.7815 | -0.394 1.036 -.7850 | -0.464 1.036 -.7850
+boru Interior kesit=.012/.014 kose=.005 mal=Dash_Plastic iki yay=.009 : 0.281 1.036 -.7885 | 0.316 1.036 -.7885 | 0.316 1.006 -.7845 | 0.246 1.006 -.7845 | 0.246 1.036 -.7885 | 0.2815 1.036 -.7885
+kapat Interior mal=Panel_Gap yon=0/0/1 : 0.246 1.006 -.7815 | 0.316 1.006 -.7815 | 0.316 1.036 -.7850 | 0.246 1.036 -.7850
+kapat Interior mal=Panel_Gap yon=0/0/1 : -0.316 1.006 -.7815 | -0.246 1.006 -.7815 | -0.246 1.036 -.7850 | -0.316 1.036 -.7850
 boru Interior r=.019 mal=Dash_Kafes iki yay=.11 : .645 .205 -.830 | .665 .860 -.830 | .585 1.300 -.830 | 0 1.322 -.830
 boru Interior r=.017 mal=Dash_Kafes iki : .578 1.270 -.845 | .610 .660 -1.520
 boru Interior r=.017 mal=Dash_Kafes : -.630 .300 -.835 | .560 1.250 -.835

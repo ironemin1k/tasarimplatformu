@@ -235,7 +235,7 @@ hoparlor r=.066 parca=Door_F mal=Dash_Metal agz=kapi_ic iki : .28 4.50
 tuslar n=2 olcu=.018/.028 yuk=.005 taban=Dash_Gloss parca=Door_F yazisiz agz=kapi_ic iki yon=0/1/0 : -.02 2.985 .004
 # koltuklar: tek parça kova
 ekle koltuk_kova ad=koltuk
-koltuk koltuk ic=Leather_Kestane yan=Leather_Koyu dis=Leather_Koyu kabuk=Dash_Carbon bol=1/3 desen=oluk adim=.046 derin=.007 soluk=.10/.10 yumusak=.0008 biye=Leather_Kestane ray=-.180 alti=.015 kemer=-.05 : .360 .348 .030 .92 .87 | -.360 .348 .030 .92 .87
+koltuk koltuk tepe=.0040 ic=Leather_Kestane yan=Leather_Koyu dis=Leather_Koyu kabuk=Dash_Carbon bol=1/3 desen=oluk adim=.046 derin=.007 soluk=.10/.10 yumusak=.0008 biye=Leather_Kestane ray=-.180 alti=.015 kemer=-.05 : .360 .348 .030 .92 .87 | -.360 .348 .030 .92 .87
 # ayak boşluğunun yan duvarı
 kapat Interior mal=Carpet yon=-1/0/0 : .695 .17 .50 | .655 .17 1.00 | .655 .74 1.00 | .700 .66 .50
 # arka duvar
