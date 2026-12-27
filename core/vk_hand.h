@@ -12,6 +12,7 @@
 // The words are listed with their keys at the head of the file that makes them (vk_hand_*.cpp).
 #pragma once
 #include "vk_parts.h"
+#include <array>
 #include <set>
 
 namespace vg {
@@ -89,6 +90,7 @@ const Face* fieldAt(Car& c, const Item& it, const std::vector<double>& p, const 
 // a line on a net: cizgi=CUT [bas=CUT] [son=CUT] [z=a/b] [x=a/b] or the item's own points; pay moves it sideways
 bool runOn(Car& c, const Item& it, P2v& uv, const Net** n);
 
+std::array<double, 5> evenArc(const std::vector<P2>& e); double arcAt(const std::array<double, 5>& g, double x);      // a smooth even curve z(x) through places seen from above
 Net& sheetOf(Car& c, const std::string& name);      // a drawn sheet, woven when first asked for
 bool surfaces(Car& c);        // nets, foot of the upper body
 bool cuts(Car& c);            // lines -> fields -> panels, gaps, welds

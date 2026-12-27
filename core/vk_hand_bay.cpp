@@ -9,12 +9,23 @@
 //   sandik PART z=on/arka x=.5 y=.35 ust=.72 [mal=Carpet] [kose=.05] [agiz=MAT]        lined box: boot, front luggage space
 //   kasa z=on/arka x=.70 y=.55 [mal=..]                         load floor of a hatchback or wagon, up to the seat backs
 //   yatak z=on/arka x=.78 y=.80 ust=1.20 [mal=Cladding] [halka=Trim_Dark]        open load bed of a pickup: ribbed floor, wheel tubs, side walls, front wall, lashing rings
+#include <map>
+#include <array>
 #include "vk_hand.h"
 #include <algorithm>
 #include <cmath>
 
 namespace vg::hand {
 namespace {
+// The lining of a lid ends where the lid gets thinner than its own depth (the lip at the tail), else it comes out through the outer sheet
+Skin insideOf(const Skin& s, Skin in) {
+    const double g = .03; std::map<std::array<int, 3>, std::vector<int>> cell; const auto slot = [&](double q) { return int(std::floor(q / g)); };
+    for (size_t t = 0; t < s.F.size(); ++t) { const V a = s.P[size_t(s.F[t][0])], b = s.P[size_t(s.F[t][1])], d = s.P[size_t(s.F[t][2])]; const V lo{std::min({a.x, b.x, d.x}), std::min({a.y, b.y, d.y}), std::min({a.z, b.z, d.z})}, hi{std::max({a.x, b.x, d.x}), std::max({a.y, b.y, d.y}), std::max({a.z, b.z, d.z})}; for (int x = slot(lo.x - g); x <= slot(hi.x + g); ++x) for (int y = slot(lo.y - g); y <= slot(hi.y + g); ++y) for (int z = slot(lo.z - g); z <= slot(hi.z + g); ++z) cell[{x, y, z}].push_back(int(t)); }
+    // the place of a triangle nearest to p
+    const auto on = [](V p, V a, V b, V c) { const V e = b - a, f = c - a, q = p - a; const double d1 = dot(e, q), d2 = dot(f, q), d3 = dot(e, p - b), d4 = dot(f, p - b), d5 = dot(e, p - c), d6 = dot(f, p - c); if (d1 <= 0 && d2 <= 0) return a; if (d3 >= 0 && d4 <= d3) return b; if (d6 >= 0 && d5 <= d6) return c; const double vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4; if (vc <= 0 && d1 >= 0 && d3 <= 0) return a + e * (d1 / (d1 - d3)); if (vb <= 0 && d2 >= 0 && d6 <= 0) return a + f * (d2 / (d2 - d6)); if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return b + (c - b) * ((d4 - d3) / (d4 - d3 + d5 - d6)); const double k = 1 / (va + vb + vc); return a + e * (vb * k) + f * (vc * k); };
+    std::vector<char> out(in.P.size(), 0); for (size_t i = 0; i < in.P.size(); ++i) { const V p = in.P[i]; const auto f = cell.find({slot(p.x), slot(p.y), slot(p.z)}); if (f == cell.end()) continue; double best = 1e9, h = -1; for (int t : f->second) { const auto& F = s.F[size_t(t)]; const V q = on(p, s.P[size_t(F[0])], s.P[size_t(F[1])], s.P[size_t(F[2])]); const double d = len(p - q); if (d < best) { best = d; h = dot(p - q, s.N[size_t(F[0])] + s.N[size_t(F[1])] + s.N[size_t(F[2])]); } } if (h > 0 || best < .005) out[i] = 1; }
+    size_t n = 0; for (auto& f : in.F) if (!out[size_t(f[0])] && !out[size_t(f[1])] && !out[size_t(f[2])]) in.F[n++] = f; in.F.resize(n); return in;
+}
 void hoodInside(Car& c, const Item& it) {
     const int jamb = c.mat("Door_Jamb_Paint"), felt = c.m(it, "kece", "Hood_Felt"); auto f = c.skins.find("Hood/kaput"); if (f == c.skins.end()) return; const Skin& s = f->second; if (c.lod > 1) { merged(c, "Hood", liningOf(s, .015), jamb, PK_HOOD, RG_HOOD); return; }
     const Net& K = c.net["kaput"]; double z0 = 9, z1 = -9, X = 0; for (auto& p : s.P) { z0 = std::min(z0, p.z); z1 = std::max(z1, p.z); X = std::max(X, p.x); }
@@ -115,7 +126,7 @@ void loadBed(Car& c, const Item& it) {
 
 void bay(Car& c) {
     for (auto& it : c.D.item) { const std::string& k = it.kind; if (k == "kaput_ic") hoodInside(c, it); else if (k == "bolme") tub(c, it); else if (k == "motor") engine(c, it); else if (k == "depolar") around(c, it); else if (k == "sandik") chest(c, it); else if (k == "kasa") loadFloor(c, it); else if (k == "yatak") loadBed(c, it);
-        else if (k == "kapak_ic") { const int mat = c.m(it, "mal", "Dash_Plastic"); for (auto& s : c.skins) if (s.first.rfind(it.name + "/", 0) == 0) merged(c, it.name, liningOf(s.second, it.num("pay", .016)), mat, PK_TRUNK, RG_TAIL); } }
+        else if (k == "kapak_ic") { const int mat = c.m(it, "mal", "Dash_Plastic"); for (auto& s : c.skins) if (s.first.rfind(it.name + "/", 0) == 0) merged(c, it.name, insideOf(s.second, liningOf(s.second, it.num("pay", .016))), mat, PK_TRUNK, RG_TAIL); } }
 }
 // painted sheet metal gets a dark back where the eye can reach behind it
 void closeBacks(Car& c) {

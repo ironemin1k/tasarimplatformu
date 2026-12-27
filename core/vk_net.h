@@ -29,6 +29,7 @@ struct Net {
     V at(double u, double v, V* du = nullptr, V* dv = nullptr) const;      // u in [0, nu - 1], v in [0, nv - 1]
     V normal(double u, double v) const;          // unit; du x dv, turned by `flip`
     bool flip = false;
+    bool care = false;                           // drawn page: edges stay inside thin lips, offsets are walked over creases, lines are looked for on the right side of a lip
     double lenU(double v) const; double lenV(double u) const;
     // the point where the surface meets a given (a, b) of a view: 0 side (z, y), 1 front (x, y), 2 top (x, z)
     bool find(int view, P2 want, double& u, double& v) const;

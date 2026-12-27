@@ -26,9 +26,9 @@ int main(int argc, char** argv) {
     const double cell = .04; std::unordered_map<long, std::vector<int>> grid; std::vector<Tri> tris;
     auto key = [&](int x, int y, int z) { return (long(x + 500) * 1000 + (y + 500)) * 1000 + (z + 500); }; auto slot = [&](double q) { return int(std::floor(q / cell)); };
     auto at = [](const Vertex& v) { return P3{v.pos[0], v.pos[1], v.pos[2]}; };
-    // the second colour is skin too where it is on the outside: a roof, a bonnet, a lid
+    // the second colour and the black frames of the windows are skin too where they are on the outside: a roof, a pillar, a lid
     auto panel = [](const std::string& p) { for (const char* k : {"Body", "Hood", "Door", "Trunk_Lid", "Fender", "Quarter", "Bumper_Cover", "Roof"}) if (p.find(k) == 0) return true; return false; };
-    auto isSkin = [&](const std::string& n, const std::string& part) { return n.find("Paint_Body") == 0 || n.find("Glass") != std::string::npos || (n.find("Paint_Second") == 0 && panel(part)); };
+    auto isSkin = [&](const std::string& n, const std::string& part) { return n.find("Paint_Body") == 0 || n.find("Glass") != std::string::npos || ((n.find("Paint_Second") == 0 || n.find("Plastic_Black_Gloss") == 0) && panel(part)); };
     auto outside = [](const std::string& p) { return p.find("Mirror") == 0 || p.find("Badge") == 0 || p.find("Wheel") == 0; };
     for (auto& p : m.parts) for (auto& sm : p.submeshes) if (!outside(p.name)) for (uint32_t i = sm.firstIndex; i + 2 < sm.firstIndex + sm.indexCount; i += 3) {
         Tri t{at(p.verts[p.indices[i]]), at(p.verts[p.indices[i + 1]]), at(p.verts[p.indices[i + 2]]), {}, isSkin(m.materials[sm.material].name, p.name)}; t.n = cross(t.b - t.a, t.c - t.a); const double l = std::sqrt(dot(t.n, t.n)); if (l < 1e-12) continue; for (double& q : t.n) q /= l;
@@ -48,7 +48,8 @@ int main(int argc, char** argv) {
     for (auto& p : m.parts) for (auto& sm : p.submeshes) { const std::string& mat = m.materials[sm.material].name; if (outside(p.name) || isSkin(mat, p.name)) continue;
         for (uint32_t i = sm.firstIndex; i < sm.firstIndex + sm.indexCount; ++i) { const P3 q = at(p.verts[p.indices[i]]); auto it = grid.find(key(slot(q[0]), slot(q[1]), slot(q[2]))); if (it == grid.end()) continue; double best = .04; int id = -1;
             for (int k : it->second) { const Tri& t = tris[size_t(k)]; if (!t.skin) continue; const double d = dot(q - t.a, t.n); if (std::fabs(d) < std::fabs(best) && t.holds(along(q, t.n, -d))) { best = d; id = k; } }
-            if (id < 0 || best < (mat == "Panel_Gap" ? .0007 : .0002) || (best > .012 && p.name.find("Headlamp") == 0) || !ringed(q, tris[size_t(id)].n)) continue; Found& f = bad[p.name + " / " + mat]; ++f.n; if (best > f.most) { f.most = best; f.p = q; } } }
+            if (id < 0 || best < (mat == "Panel_Gap" ? .0007 : .0002) || (best > .012 && p.name.find("Headlamp") == 0) || !ringed(q, tris[size_t(id)].n)) continue; bool under = false; P3 o = along(q, tris[size_t(id)].n, .0004); for (int k = 0; k < 6 && !under; ++k) { const Tri& up = tris[size_t(id)]; const int hit = first(o, up.n); if (hit < 0) break; const Tri& t = tris[size_t(hit)]; under = t.skin; o = along(o, up.n, dot(t.a - o, t.n) / dot(up.n, t.n) + .0004); } if (under) continue;      // another sheet lies over it: nobody sees it
+            Found& f = bad[p.name + " / " + mat]; ++f.n; if (best > f.most) { f.most = best; f.p = q; } } }
     std::printf("%s LOD%d: %s\n", s.name, o.lod, bad.empty() ? "sacdan taşan parça yok" : "sacdan taşan parça var"); for (auto& f : bad) std::printf("  %-44s %5d köşe, en çok %.1f mm  (%.3f %.3f %.3f)\n", f.first.c_str(), f.second.n, 1000 * f.second.most, f.second.p[0], f.second.p[1], f.second.p[2]);
     return bad.empty() ? 0 : 1;
 }

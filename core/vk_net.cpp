@@ -1,5 +1,6 @@
 // vk_net.cpp - hand drawn surfaces (see vk_net.h)
 #include "vk_net.h"
+#include <array>
 #include <cctype>
 #include "vk_cdt.h"
 #include <algorithm>
@@ -112,7 +113,10 @@ P2v Net::drape(const std::vector<V>& line) const {
     P2v o; P2 g{0, 0};
     for (size_t k = 0; k < line.size(); ++k) {
         if (!k) { double best = 1e9; for (int i = 0; i < nu; ++i) for (int j = 0; j < nv; ++j) { const double d = len(at(i, j) - line[0]); if (d < best) { best = d; g = {double(i), double(j)}; } } }
-        nearest(line[k], g.x, g.y); o.push_back(g);
+        nearest(line[k], g.x, g.y);
+        // round a sharp lip the walk can stay on the wrong side: a place well off the line is looked for again from the nearest node
+        const double off = len(at(g.x, g.y) - line[k]); if (care && off > .006) { double best = 1e9; P2 h = g; for (int i = 0; i < nu; ++i) for (int j = 0; j < nv; ++j) { const double d = len(at(i, j) - line[k]); if (d < best) { best = d; h = {double(i), double(j)}; } } nearest(line[k], h.x, h.y); if (len(at(h.x, h.y) - line[k]) < .5 * off) g = h; }
+        o.push_back(g);
     }
     return o;
 }
@@ -411,13 +415,33 @@ Skin skin(const Net& n, const std::vector<Cut>& cuts, const Density& d) {
     std::vector<int> use(s.P.size(), -1); Skin q; for (auto& f : s.F) for (int& v : f) { int& k = use[size_t(v)]; if (k < 0) { k = int(q.P.size()); q.P.push_back(s.P[size_t(v)]); q.N.push_back(s.N[size_t(v)]); } v = k; }
     q.F = std::move(s.F); return q;
 }
+// How far under the skin a place lies, whichever part of the skin is nearest: samples of the whole net in cells, then the exact foot
+struct Under {      // less than nothing: outside
+    const Net& n; double cell = .02; std::unordered_map<long, std::vector<P2>>* at = nullptr;
+    static long key(V p, double g) { return (long(std::floor(p.x / g)) + 1000) * 100000000L + (long(std::floor(p.y / g)) + 1000) * 10000L + long(std::floor(p.z / g)) + 5000; }
+    explicit Under(const Net& net) : n(net) {
+        if (!n.care) return; struct Kept { double sum = 0; size_t size = 0; std::unordered_map<long, std::vector<P2>> at; }; static thread_local std::array<Kept, 3> kept; static thread_local size_t turn = 0;
+        double sum = 0; for (size_t i = 0; i < n.P.size(); ++i) sum += (n.P[i].x + 2.3 * n.P[i].y + 3.7 * n.P[i].z) * double(i % 97 + 1); for (auto& k : kept) if (k.size == n.P.size() && k.sum == sum) { at = &k.at; return; }
+        Kept& k = kept[turn++ % kept.size()]; k.sum = sum; k.size = n.P.size(); k.at.clear(); const double g = .010;
+        for (int i = 0; i + 1 < n.nu; ++i) for (int j = 0; j + 1 < n.nv; ++j) { const V a = n.at(i, j), b = n.at(i + 1, j), c = n.at(i, j + 1), d = n.at(i + 1, j + 1); const int A = std::min(12, 1 + int(std::max(len(b - a), len(d - c)) / g)), B = std::min(12, 1 + int(std::max(len(c - a), len(d - b)) / g)); for (int x = 0; x < A; ++x) for (int y = 0; y < B; ++y) { const P2 q{i + double(x) / A, j + double(y) / B}; k.at[key(n.at(q.x, q.y), cell)].push_back(q); } }
+        at = &k.at;
+    }
+    double operator()(V p) const {
+        double best = 1e9; P2 w; for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y) for (int z = -1; z <= 1; ++z) { const auto f = at->find(key(p + V{x * cell, y * cell, z * cell}, cell)); if (f == at->end()) continue; for (auto& q : f->second) { const double d = len(n.at(q.x, q.y) - p); if (d < best) { best = d; w = q; } } }
+        if (best > 1) return cell; P2 e = w; const double d = n.nearest(p, e.x, e.y); if (d < best) { best = d; w = e; } return dot(p - n.at(w.x, w.y), n.normal(w.x, w.y)) > 0 ? -best : best;
+    }
+};
+// How deep an edge may reach in: over the thin rim of a lip no deeper than the middle of the metal, or it comes out on the other side
+static double thin(const Under& u, V p, V N, double depth) {
+    if (!u.at) return depth; for (double t = 1; t > .15; t -= .1) if (u(p - N * (t * depth)) >= .85 * t * depth) return t * depth; return .1 * depth;
+}
 Skin hem(const Net& n, const P2v& l, bool closed, const Hem& h) {
-    Skin s; const int k = int(l.size()), R = h.steps + 2; std::vector<V> S, N; for (auto& q : l) { S.push_back(n.at(q.x, q.y)); N.push_back(n.normal(q.x, q.y)); }
+    const Under under(n); Skin s; const int k = int(l.size()), R = h.steps + 2; std::vector<V> S, N; for (auto& q : l) { S.push_back(n.at(q.x, q.y)); N.push_back(n.normal(q.x, q.y)); }
     for (int i = 0; i < k; ++i) {
         const V a = S[size_t(closed ? (i + k - 1) % k : std::max(0, i - 1))], b = S[size_t(closed ? (i + 1) % k : std::min(k - 1, i + 1))]; const V T = unit(b - a); V m = N[size_t(i)], out = unit(n.flip ? cross(m, T) : cross(T, m));
         if (!closed && (i == 0 || i == k - 1) && std::fabs(S[size_t(i)].x) < 1e-4) { m = unit(V{0, m.y, m.z}); out = V{0, out.y, out.z}; if (len(out) > .2) out = unit(out - m * dot(out, m)); else out = unit(n.flip ? cross(m, V{i ? -1.0 : 1.0, 0, 0}) : cross(V{i ? -1.0 : 1.0, 0, 0}, m)); S[size_t(i)].x = 0; }      // on the car's middle plane the hem stands in that plane, so the two halves meet
         for (int j = 0; j <= h.steps; ++j) { const double w = 0.5 * PI * j / h.steps; s.P.push_back(S[size_t(i)] + out * (h.r * std::sin(w)) - m * (h.r * (1 - std::cos(w)))); s.N.push_back(m * std::cos(w) + out * std::sin(w)); }
-        s.P.push_back(S[size_t(i)] + out * (h.r - h.lean) - m * h.depth); s.N.push_back(out);
+        s.P.push_back(S[size_t(i)] + out * (h.r - h.lean) - m * thin(under, S[size_t(i)], m, h.depth)); s.N.push_back(out);
     }
     for (int i = 0; i < (closed ? k : k - 1); ++i) for (int j = 0; j + 1 < R; ++j) {
         const int a = i * R + j, b = ((i + 1) % k) * R + j; const V g = cross(s.P[size_t(b)] - s.P[size_t(a)], s.P[size_t(a + 1)] - s.P[size_t(a)]);
@@ -431,7 +455,10 @@ P2v shift(const Net& n, const P2v& o, double dist) {
     std::vector<V> S; for (auto& q : o) S.push_back(n.at(q.x, q.y));
     for (size_t i = 0; i < k; ++i) {
         const V N = n.normal(o[i].x, o[i].y) * (n.flip ? -1 : 1); const V t0 = unit(S[i] - S[i ? i - 1 : 0]), t1 = unit(S[std::min(k - 1, i + 1)] - S[i]); const V T = unit(t0 + t1);
-        const double c = i && i + 1 < k ? std::max(0.4, std::sqrt(0.5 * (1 + dot(t0, t1)))) : 1; const P2 d = step(n, o[i], cross(N, T) * (dist / c)); r.push_back({o[i].x + d.x, o[i].y + d.y});
+        const double c = i && i + 1 < k ? std::max(0.4, std::sqrt(0.5 * (1 + dot(t0, t1)))) : 1; const V away = cross(N, T); const P2 d = step(n, o[i], away * (dist / c)); P2 q{o[i].x + d.x, o[i].y + d.y};
+        // over a crease the grid is not even: one long step lands beside the mark, so walk there in short ones
+        if (n.care && len(n.at(q.x, q.y) - S[i] - away * (dist / c)) > .05 * std::fabs(dist / c)) { P2 w = o[i]; const int K = 16; for (int j = 0; j < K; ++j) { V go = S[i] + away * (dist / c * (j + 1) / K) - n.at(w.x, w.y); const V m = n.normal(w.x, w.y); go = go - m * dot(go, m); const P2 e = step(n, w, go); w = {w.x + e.x, w.y + e.y}; } if (len(n.at(w.x, w.y) - S[i] - away * (dist / c)) < len(n.at(q.x, q.y) - S[i] - away * (dist / c))) q = w; }
+        r.push_back(q);
     }
     return r;
 }
@@ -529,10 +556,10 @@ P2v rim(const Net& n, const std::vector<Piece>& o, const Density& d, const Panel
     P2v l; for (auto& q : assemble(n, o, false, d, s)) l.push_back(q.p); return untangle(std::move(l));
 }
 Skin backing(const Net& n, const P2v& l, bool closed, double depth, double half) {
-    Skin s; const int k = int(l.size()); std::vector<V> S; for (auto& q : l) S.push_back(n.at(q.x, q.y));
+    const Under under(n); Skin s; const int k = int(l.size()); std::vector<V> S, U; for (auto& q : l) { S.push_back(n.at(q.x, q.y)); U.push_back(n.normal(q.x, q.y)); }
     for (int i = 0; i < k; ++i) {
-        const V N = n.normal(l[size_t(i)].x, l[size_t(i)].y), T = unit(S[size_t(closed ? (i + 1) % k : std::min(k - 1, i + 1))] - S[size_t(closed ? (i + k - 1) % k : std::max(0, i - 1))]), o = unit(cross(T, N));
-        for (int j = -1; j <= 1; j += 2) { s.P.push_back(S[size_t(i)] - N * depth + o * (half * j)); s.N.push_back(N); }
+        const V N = U[size_t(i)], T = unit(S[size_t(closed ? (i + 1) % k : std::min(k - 1, i + 1))] - S[size_t(closed ? (i + k - 1) % k : std::max(0, i - 1))]), o = unit(cross(T, N));
+        const double low = thin(under, S[size_t(i)], N, depth); for (int j = -1; j <= 1; j += 2) { double w = half; while (low < depth && w > .005 && under(S[size_t(i)] - N * low + o * (w * j)) < .7 * low) w *= .8; s.P.push_back(S[size_t(i)] - N * low + o * (w * j)); s.N.push_back(N); }
     }
     for (int i = 0; i < (closed ? k : k - 1); ++i) { const int a = 2 * i, b = 2 * ((i + 1) % k); const V g = cross(s.P[size_t(b)] - s.P[size_t(a)], s.P[size_t(a + 1)] - s.P[size_t(a)]); if (dot(g, s.N[size_t(a)]) > 0) { s.F.push_back({a, b, b + 1}); s.F.push_back({a, b + 1, a + 1}); } else { s.F.push_back({a, b + 1, b}); s.F.push_back({a, a + 1, b + 1}); } }
     return s;
