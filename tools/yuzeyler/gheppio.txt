@@ -194,7 +194,7 @@ kapus olcu=.330/.150 us=.80/.84 siper=.060 mal=Dash_Gri taban=Dash_Plastic yon=0
 kadran r=.064 olcek=0/9 bol=9/5 ad=RPM ibre=.12 kirmizi=8 cerceve=Dash_Halka yon=0/.18/-.98 : .365 .868 .319
 kadran r=.034 olcek=0/300 bol=6/2 ad=KM ibre=.03 cerceve=Dash_Chrome yon=0/.18/-.98 : .469 .860 .321
 kadran r=.034 olcek=40/140 bol=5/2 ad=OIL ibre=.45 cerceve=Dash_Chrome yon=0/.18/-.98 : .261 .860 .321
-ekran olcu=.196/.100 kose=.050 kalin=.012 sayfa=denge saat=18:20 renk=Dash_UI_Accent cerceve2=Dash_Halka yon=.16/.20/-.97 : .045 .935 .440
+ekran olcu=.196/.100 kose=.050 kalin=.012 sayfa=denge saat=18:20 renk=Dash_UI_Accent cerceve2=Dash_Halka yon=.16/.20/-.97 : .045 .950 .436
 hava tip=yuvarlak r=.032 cerceve=Dash_Chrome agx=gogus iki : .650 3.5 .002
 hava tip=yuvarlak r=.032 cerceve=Dash_Chrome agx=gogus : .085 3.5 .002 | -.010 3.5 .002
 mandal n=4 ara=.026 agx=gogus : .040 4.50
@@ -268,7 +268,7 @@ direksiyon yer=.365/.800/.205 r=.176 egim=20 kol=-6/186/270 levha=.058/.030/.050
 kemer : .598 1.080 -.437 | .650 .945 -.427 | .662 .645 -.405 | .672 .265 -.355
 tavan mal=Headliner_Gri pay=.015
 gunesluk mal=Headliner_Gri x=.36 z=.050 olcu=.32/.12 pay=.022
-icayna yer=0/1.165/0.315
+icayna yer=0/1.135/.240
 
 # ================ açılınca görünenler
 kaput_ic

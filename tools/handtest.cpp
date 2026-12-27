@@ -25,6 +25,8 @@ int main(int argc, char** argv) {
         for (int lod = 0; lod < 4; ++lod) {
             GenOptions o; o.lod = lod; o.runtimeBody = true; const VehicleMesh m = assemble(*kit, s, o); const std::string L = "LOD" + std::to_string(lod) + " "; const size_t n = m.triangleCount();
             std::printf("  LOD%d %7zu üçgen, %zu parça, %.2f x %.2f x %.2f m\n", lod, n, m.parts.size(), m.bmax[2] - m.bmin[2], m.bmax[0] - m.bmin[0], m.bmax[1]);
+            // things every car has: one that a slip of the pen loses shows up in no other test
+            if (lod == 0) for (const char* need : {"Dash_Mirror", "Glass_Windscreen", "Tail_Light", "Lamp_DRL", "Tyre_Rubber"}) { bool have = false; for (auto* list : {&m.parts, &m.wheel}) for (auto& p : *list) for (auto& q : p.submeshes) have = have || (q.indexCount && m.materials[size_t(q.material)].name == need); if (!have) fail(L + "eksik: " + need); }
             if (n > most[lod] || n < 20000 || (last && n >= last)) fail(L + "üçgen sayısı"); last = n;
             size_t lost = 0, turned = 0, all = 0, broken = 0, thin = 0; std::set<int> used;
             for (auto* list : {&m.parts, &m.wheel, &m.wheelRear}) for (auto& p : *list) {
