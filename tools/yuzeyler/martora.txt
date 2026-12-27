@@ -131,7 +131,7 @@ sac Body net=kabin bak=ust : .1 .16
 sac Body net=kaput bak=camdibi mal=Plastic_Black_Satin kabart=-.014
 sac Trunk_Lid net=kabin bak=ust mal=Glass_Privacy cam=.02 : .1 -1.6
 sac Trunk_Lid net=kabin bak=ust : .1 -1.14 | .1 -2.07
-sac Body net=kabin bak=yan mal=Plastic_Black_Gloss : .93 .93
+sac Body net=kabin bak=yan mal=Plastic_Black_Gloss : .89 1.02
 sac Body net=kabin bak=yan mal=Glass_Side cam=.012 : .775 1.05
 sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : .2 1.2
 sac Door_R net=kabin bak=yan mal=Glass_Privacy cam=.012 : -.6 1.25
@@ -144,9 +144,9 @@ lamba kas alt=kas_alt ust=kas_ust tur=on derin=.045 kenar=.004 :
 serit kas mal=Lamp_DRL en=.003/.009/.011/.009/.003 yuk=.014 : .02 .50 .008 | .28 .72 .008 | .55 .74 .008 | .80 .70 .008 | .98 .50 .007
 serit kas mal=Lamp_Turn_Front en=.003/.005/.005/.003 yuk=.010 : .30 .26 .010 | .52 .24 .010 | .74 .26 .010 | .92 .38 .008
 lamba yanak alt=yan_alt ust=yan_ust ic=yan_ic dis=yan_dis tur=on derin=.065 kenar=.005 bak=on : .78 .54
-kup yanak mal=Lamp_Low en=.060/.046 kose=.008 halka=Trim_Satin : .46 .80 .022
-kup yanak mal=Lamp_Low en=.060/.046 kose=.008 halka=Trim_Satin : .46 .53 .022
-kup yanak mal=Lamp_High en=.060/.046 kose=.008 halka=Trim_Satin : .46 .27 .024
+kup yanak mal=Lamp_Low en=.058/.038 kose=.008 halka=Trim_Satin : .46 .84 .022
+kup yanak mal=Lamp_Low en=.058/.038 kose=.008 halka=Trim_Satin : .46 .43 .022
+kup yanak mal=Lamp_High en=.058/.038 kose=.008 halka=Trim_Satin : .46 .16 .024
 lamba stop alt=stop_alt ust=stop_ust tur=arka derin=.040 kapak :
 serit stop mal=Tail_Light en=.009/.009/.010/.013/.012/.003 yuk=.016 : .003 .60 .008 | .30 .60 .008 | .55 .60 .008 | .72 .62 .008 | .86 .62 .008 | .98 .50 .007
 serit stop mal=Tail_Brake en=.005/.007/.005 yuk=.014 : .04 .22 .009 | .20 .22 .009 | .36 .22 .009

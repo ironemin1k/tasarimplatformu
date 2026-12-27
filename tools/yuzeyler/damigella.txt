@@ -56,7 +56,7 @@ kesim kemer_on tur=kemer bak=kemer dingil=on r=.389 kare=2.1
 kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.392 kare=2.1
 kesim tampon_on bak=uzay otur yumusak son=kemer_on : .640 .672 1.395 | .72 .72 1.430 | .78 .734 1.445 | .832 .645 1.460 | .85 .56 1.470 | .86 .46 1.48
 kesim kapi1 bak=uzay : .660 .712 .400 | .740 .752 .400 | .780 .763 .400 | .838 .690 .400 | .857 .530 .400 | .840 .360 .395 .06 | .842 .232 .350 .05 | .845 .230 -.460 .05 | .855 .360 -.530 .08 | .874 .540 -.545 | .855 .705 -.545 | .785 .776 -.545 | .735 .763 -.545 | .660 .738 -.545
-kesim esik tur=siki bak=yan bas=kemer_on son=kemer_arka : 1.00 .205 | .60 .200 | -.45 .200 | -.95 .207
+kesim esik tur=siki arkali bak=yan bas=kemer_on son=kemer_arka : 1.00 .205 | .60 .200 | -.45 .200 | -.95 .207
 kesim esik_on tur=siki bas=kapi1 son=esik : .330 .26 | .335 .18
 kesim bagaj_t bak=ust : .004 -1.250 | .46 -1.262 .06 | .575 -1.330 .10 | .560 -1.760 .12 | .44 -1.880 .10 | .12 -1.904 | .004 -1.904
 # petekli göz
@@ -121,7 +121,7 @@ isaret bak=on en=.002/.006/.002 ayna mal=Bronze_Satin : .004 .472 | .030 .474 | 
 boru Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -.975 | 0 .792 -1.12 | 0 .790 -1.245
 boru Trunk_Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -1.258 | 0 .784 -1.55 | 0 .770 -1.86 | 0 .764 -1.900
 boru Badge_R kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .7635 -1.912 | 0 .757 -1.945 | 0 .752 -1.965
-blok Body olcu=.052/.026/.026 kose=.009 mal=Plastic_Black_Satin iki : .578 1.1475 .012
+blok Body olcu=.062/.030/.034 kose=.010 arkali mal=Plastic_Black_Satin iki : .578 1.141 .002
 boru Roll_Hoop r=.017 mal=Trim_Satin iki yay=.075 : .205 .80 -.945 | .205 1.045 -.915 | .485 1.045 -.915 | .485 .80 -.945
 
 # ---- tekerlek: damarlı kanat
@@ -224,3 +224,7 @@ motor tip=duz yer=0/.645/1.10 olcu=.50/.22/.56 kapak=Bronze_Satin mal=Alu_Satin 
 depolar yer=.34/.64/.79
 sandik z=-1.31/-1.80 x=.46 y=.40 ust=.74
 kapak_ic Trunk_Lid mal=Carpet pay=.014
+cift Body mal=Paint_Body renk=Paint_Body
+cift Quarter mal=Paint_Body
+cift Interior mal=Leather_Fume renk=Leather_Fume
+cift Interior mal=Dash_Plastic renk=Dash_Plastic

@@ -1577,7 +1577,7 @@ kesim kemer_on tur=kemer bak=kemer dingil=on r=.389 kare=2.1
 kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.392 kare=2.1
 kesim tampon_on bak=uzay otur yumusak son=kemer_on : .640 .672 1.395 | .72 .72 1.430 | .78 .734 1.445 | .832 .645 1.460 | .85 .56 1.470 | .86 .46 1.48
 kesim kapi1 bak=uzay : .660 .712 .400 | .740 .752 .400 | .780 .763 .400 | .838 .690 .400 | .857 .530 .400 | .840 .360 .395 .06 | .842 .232 .350 .05 | .845 .230 -.460 .05 | .855 .360 -.530 .08 | .874 .540 -.545 | .855 .705 -.545 | .785 .776 -.545 | .735 .763 -.545 | .660 .738 -.545
-kesim esik tur=siki bak=yan bas=kemer_on son=kemer_arka : 1.00 .205 | .60 .200 | -.45 .200 | -.95 .207
+kesim esik tur=siki arkali bak=yan bas=kemer_on son=kemer_arka : 1.00 .205 | .60 .200 | -.45 .200 | -.95 .207
 kesim esik_on tur=siki bas=kapi1 son=esik : .330 .26 | .335 .18
 kesim bagaj_t bak=ust : .004 -1.250 | .46 -1.262 .06 | .575 -1.330 .10 | .560 -1.760 .12 | .44 -1.880 .10 | .12 -1.904 | .004 -1.904
 kesim far_alt tur=siki bak=on yumusak : .400 .530 | .530 .458 | .690 .468 | .785 .555 | .815 .648
@@ -1631,7 +1631,7 @@ isaret bak=on en=.002/.006/.002 ayna mal=Bronze_Satin : .004 .472 | .030 .474 | 
 boru Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -.975 | 0 .792 -1.12 | 0 .790 -1.245
 boru Trunk_Spine kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .790 -1.258 | 0 .784 -1.55 | 0 .770 -1.86 | 0 .764 -1.900
 boru Badge_R kesit=.030/.016 kose=.005 mal=Bronze_Satin yumusak : 0 .7635 -1.912 | 0 .757 -1.945 | 0 .752 -1.965
-blok Body olcu=.052/.026/.026 kose=.009 mal=Plastic_Black_Satin iki : .578 1.1475 .012
+blok Body olcu=.062/.030/.034 kose=.010 arkali mal=Plastic_Black_Satin iki : .578 1.141 .002
 boru Roll_Hoop r=.017 mal=Trim_Satin iki yay=.075 : .205 .80 -.945 | .205 1.045 -.915 | .485 1.045 -.915 | .485 .80 -.945
 jant icbukey=.035/.050 egri=1.5
 kol 9 : 0 -2 .0085 0 .034 .0020 0 | .30 0 .0070 0 .030 .0022 -6 | .65 5 .0062 0 .026 .0020 -8 | .90 10 .0075 0 .022 .001 -4 | 1 12 .016 0 .020 0 0
@@ -1665,8 +1665,8 @@ kadran r=.052 olcek=0/8 bol=8/5 ad=RPM ibre=.22 kirmizi=7 cerceve=Bronze_Satin y
 kadran r=.052 olcek=0/240 bol=8/2 ad=KM ibre=.05 cerceve=Bronze_Satin yon=0/.22/-.98 : .285 .786 .168
 kadran r=.027 olcek=0/4 bol=4/2 ad=F ibre=.6 cerceve=Bronze_Satin agx=gogus : .075 3.5 .003 | 0 3.5 .003 | -.075 3.5 .003
 hava tip=yuvarlak r=.031 cerceve=Bronze_Satin agx=gogus iki : .600 3.5 .003
-hava tip=yuvarlak r=.031 cerceve=Bronze_Satin agx=gogus : .160 3.5 .003 | -.160 3.5 .00)~"
-R"~(3
+hava tip=yuvarlak r=.031 cerceve=Bronze_Satin agx=gogus : .160 3.5 .003 | )~"
+R"~(-.160 3.5 .003
 yazi DAMIGELLA agx=gogus boy=.011 aralik=1.1 kalin=.0024 mal=Bronze_Satin : -.385 3.5 .001
 dugme r=.016 h=.018 mal=Bronze_Satin halka=Dash_Metal agx=gogus : .072 5.45 | 0 5.45 | -.072 5.45
 mandal n=4 ara=.022 agx=gogus : 0 5.80
@@ -1725,7 +1725,11 @@ bolme z=1.50/.72 x=.50/.54 y=.36 ust=.585/.66
 motor tip=duz yer=0/.645/1.10 olcu=.50/.22/.56 kapak=Bronze_Satin mal=Alu_Satin yazi=DAMIGELLA
 depolar yer=.34/.64/.79
 sandik z=-1.31/-1.80 x=.46 y=.40 ust=.74
-kapak_ic Trunk_Lid mal=Carpet pay=.014)~"},
+kapak_ic Trunk_Lid mal=Carpet pay=.014
+cift Body mal=Paint_Body renk=Paint_Body
+cift Quarter mal=Paint_Body
+cift Interior mal=Leather_Fume renk=Leather_Fume
+cift Interior mal=Dash_Plastic renk=Dash_Plastic)~"},
 {"Montone", "Klasik kas arabası, V8", R"~(renk govde=.60/.555/.455 ikinci=.018/.018/.020 kaplama=.75
 teker dingil=1.460/-1.340 r=.345/.355 en=.245/.285 jant=.238/.244 iz=.805/.805
 agirlik kg=1640
@@ -2043,7 +2047,7 @@ kesim kaput_son net=kaput bak=camdibi pay=.024
 kesim kaput_kabin net=kaput bak=camdibi pay=-.035 tur=yok
 kesim ayak_c net=kabin bak=taban
 kesim silecek net=kabin bak=camdibi tur=cam
-kesim on_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 -.040 | .30 -.026 | .54 .020 | .625 .050
+kesim on_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 -.040 | .30 -.026 | .54 .020 | .590 .037
 kesim direk_on net=kabin bak=satir hat=ray pay=.026 tur=cam z=.88/-.1 son=on_ust
 kesim arka_ust net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.156 | .30 1.150 | .46 1.134 | .54 1.112
 kesim arka_alt net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.012 | .30 1.010 | .46 1.004 | .54 .996
@@ -2322,7 +2326,7 @@ sac Body net=kaput bak=camdibi mal=Plastic_Black_Satin kabart=-.014
 sac Trunk_Lid net=kabin bak=arka mal=Glass_Privacy cam=.02 : .1 1.42
 sac Trunk_Lid net=kabin bak=arka : .1 1.665 | .1 1.215 | .60 1.27
 sac Body net=kabin bak=yan mal=Glass_Side cam=.012 : 1.13 1.12
-sac Body net=kabin bak=yan mal=Plastic_Black_Gloss : 1.36 1.00
+sac Body net=kabin bak=yan mal=Plastic_Black_Gloss : 1.34 1.09
 sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : .5 1.3
 sac Door_R net=kabin bak=yan mal=Glass_Privacy cam=.012 : -.5 1.3
 sac Door_F net=kabin bak=yan mal=Plastic_Black_Gloss : .10 1.3 | 1.00 1.20
@@ -3086,11 +3090,11 @@ mercek far mal=Lamp_High r=.040 yuva=.010 halka=Trim_Satin : .52 .5 .024
 serit far mal=Lamp_DRL en=.004 yuk=.012 duz : .03 .10 .010 | .72 .10 .010
 serit far mal=Lamp_Turn_Front en=.018 yuk=.012 duz : .80 .50 .012 | .97 .50 .012
 lamba stop alt=stop_alt ust=stop_ust ic=stop_ic dis=stop_dis tur=arka derin=.040 bak=arka : .75 .72
-serit stop mal=Tail_Light en=.016 yuk=.012 duz : .05 .14 .008 | .95 .14 .008
-serit stop mal=Tail_Brake en=.016 yuk=.012 duz : .05 .32 .008 | .95 .32 .008
-serit stop mal=Tail_Light en=.016 yuk=.012 duz : .05 .50 .008 | .95 .50 .008
-serit stop mal=Tail_Turn en=.016 yuk=.012 duz : .05 .68 .008 | .95 .68 .008
-serit stop mal=Tail_Reverse en=.016 yuk=.012 duz : .05 .86 .008 | .95 .86 .008
+serit stop mal=Tail_Light en=.016 yuk=.012 duz yatay : .05 .14 .008 | .95 .14 .008
+serit stop mal=Tail_Brake en=.016 yuk=.012 duz yatay : .05 .32 .008 | .95 .32 .008
+serit stop mal=Tail_Light en=.016 yuk=.012 duz yatay : .05 .50 .008 | .95 .50 .008
+serit stop mal=Tail_Turn en=.016 yuk=.012 duz yatay : .05 .68 .008 | .95 .68 .008
+serit stop mal=Tail_Reverse en=.016 yuk=.012 duz yatay : .05 .86 .008 | .95 .86 .008
 yuvarlak Sis r=.066 tur=on mal=Lamp_High halka=Plastic_Black_Satin kovan=Plastic_Black_Satin kovanboy=.06 derin=.055 bombe=.010 : .104 .552 2.078
 izgara Grille bak=on desen=yatay adim=.026 kesit=.003/.018 ice=.014 derin=.09 mal=Plastic_Black_Satin : .05 .33 | .60 .33
 izgara Hood net=kaput bak=ust desen=yatay adim=.040 kesit=.003/.036 ice=.004 derin=.05 mal=Plastic_Black_Satin egim=28 : .36 1.16
@@ -3106,8 +3110,8 @@ kapikolu Door_F tip=cep mal=Plastic_Black_Satin : -.585 .760
 silecek x=.52/.02 x2=.02/-.48
 plaka arka yukari=.535 yazi=TASSO kapak
 yazi TASSO bak=arka boy=.085 aralik=1.5 ince=.12 parca=Badge_Lid mal=Paint_Second : 0 .690
-isaret bak=on en=.004/.012/.004 ayna)~"
-R"~( mal=Trim_Dark : .010 .470 | .034 .486 | .062 .486 | .090 .472
+isaret)~"
+R"~( bak=on en=.004/.012/.004 ayna mal=Trim_Dark : .010 .470 | .034 .486 | .062 .486 | .090 .472
 jant icbukey=.026/.026 egri=1.1 gobek=.052 govde=Paint_Second yuz=Paint_Second
 disk disk1 profil=.22:.030/.36:.026/.50:.012/.70:.004/.84:.008/.93:.026 n=8 mal=Paint_Second kalin=.012 :
 pencere ayna : 0 .44 .006 | 13 .47 .010 | 22 .80 .014 | 0 .86 .014
@@ -3342,7 +3346,7 @@ sac Body net=kabin bak=ust : .1 .16
 sac Body net=kaput bak=camdibi mal=Plastic_Black_Satin kabart=-.014
 sac Trunk_Lid net=kabin bak=ust mal=Glass_Privacy cam=.02 : .1 -1.6
 sac Trunk_Lid net=kabin bak=ust : .1 -1.14 | .1 -2.07
-sac Body net=kabin bak=yan mal=Plastic_Black_Gloss : .93 .93
+sac Body net=kabin bak=yan mal=Plastic_Black_Gloss : .89 1.02
 sac Body net=kabin bak=yan mal=Glass_Side cam=.012 : .775 1.05
 sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : .2 1.2
 sac Door_R net=kabin bak=yan mal=Glass_Privacy cam=.012 : -.6 1.25
@@ -3353,9 +3357,9 @@ lamba kas alt=kas_alt ust=kas_ust tur=on derin=.045 kenar=.004 :
 serit kas mal=Lamp_DRL en=.003/.009/.011/.009/.003 yuk=.014 : .02 .50 .008 | .28 .72 .008 | .55 .74 .008 | .80 .70 .008 | .98 .50 .007
 serit kas mal=Lamp_Turn_Front en=.003/.005/.005/.003 yuk=.010 : .30 .26 .010 | .52 .24 .010 | .74 .26 .010 | .92 .38 .008
 lamba yanak alt=yan_alt ust=yan_ust ic=yan_ic dis=yan_dis tur=on derin=.065 kenar=.005 bak=on : .78 .54
-kup yanak mal=Lamp_Low en=.060/.046 kose=.008 halka=Trim_Satin : .46 .80 .022
-kup yanak mal=Lamp_Low en=.060/.046 kose=.008 halka=Trim_Satin : .46 .53 .022
-kup yanak mal=Lamp_High en=.060/.046 kose=.008 halka=Trim_Satin : .46 .27 .024
+kup yanak mal=Lamp_Low en=.058/.038 kose=.008 halka=Trim_Satin : .46 .84 .022
+kup yanak mal=Lamp_Low en=.058/.038 kose=.008 halka=Trim_Satin : .46 .43 .022
+kup yanak mal=Lamp_High en=.058/.038 kose=.008 halka=Trim_Satin : .46 .16 .024
 lamba stop alt=stop_alt ust=stop_ust tur=arka derin=.040 kapak :
 serit stop mal=Tail_Light en=.009/.009/.010/.013/.012/.003 yuk=.016 : .003 .60 .008 | .30 .60 .008 | .55 .60 .008 | .72 .62 .008 | .86 .62 .008 | .98 .50 .007
 serit stop mal=Tail_Brake en=.005/.007/.005 yuk=.014 : .04 .22 .009 | .20 .22 .009 | .36 .22 .009
@@ -3373,8 +3377,8 @@ yazi MARTORA bak=arka boy=.024 aralik=1.3 parca=Badge_Lid mal=Trim_Dark : 0 .948
 isaret bak=on en=.003/.011/.003 ayna mal=Trim_Dark : .002 .590 | .026 .606 | .056 .602 | .082 .582
 jant icbukey=.016/.018 egri=1.15 govde=Trim_Dark
 kol 5 ayna : 0 4 .0180 0 .036 .0040 2 | .35 8 .0200 0 .032 .0050 3 | .70 13 .0210 .001 .030 .0050 4 | 1 17 .034 0 .024 0 0
-kol 5 don=36 yuz=Trim_Dark : 0 0 .0110 .006 .032 .0020 0 |)~"
-R"~( .40 0 .0120 .005 .030 .0020 0 | .80 0 .0150 .003 .026 .0020 0 | 1 0 .026 .001 .020 0 0
+kol 5 don=36 yuz=Trim_Dark : 0 0 .0110 .006 .032 .0020 0 )~"
+R"~(| .40 0 .0120 .005 .030 .0020 0 | .80 0 .0150 .003 .026 .0020 0 | 1 0 .026 .001 .020 0 0
 bijon n=5 cap=.056 gomme
 gobekkapak r=.034 isaret=Trim_Chrome
 fren r=.185/.175

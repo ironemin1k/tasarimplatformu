@@ -142,11 +142,11 @@ mercek far mal=Lamp_High r=.040 yuva=.010 halka=Trim_Satin : .52 .5 .024
 serit far mal=Lamp_DRL en=.004 yuk=.012 duz : .03 .10 .010 | .72 .10 .010
 serit far mal=Lamp_Turn_Front en=.018 yuk=.012 duz : .80 .50 .012 | .97 .50 .012
 lamba stop alt=stop_alt ust=stop_ust ic=stop_ic dis=stop_dis tur=arka derin=.040 bak=arka : .75 .72
-serit stop mal=Tail_Light en=.016 yuk=.012 duz : .05 .14 .008 | .95 .14 .008
-serit stop mal=Tail_Brake en=.016 yuk=.012 duz : .05 .32 .008 | .95 .32 .008
-serit stop mal=Tail_Light en=.016 yuk=.012 duz : .05 .50 .008 | .95 .50 .008
-serit stop mal=Tail_Turn en=.016 yuk=.012 duz : .05 .68 .008 | .95 .68 .008
-serit stop mal=Tail_Reverse en=.016 yuk=.012 duz : .05 .86 .008 | .95 .86 .008
+serit stop mal=Tail_Light en=.016 yuk=.012 duz yatay : .05 .14 .008 | .95 .14 .008
+serit stop mal=Tail_Brake en=.016 yuk=.012 duz yatay : .05 .32 .008 | .95 .32 .008
+serit stop mal=Tail_Light en=.016 yuk=.012 duz yatay : .05 .50 .008 | .95 .50 .008
+serit stop mal=Tail_Turn en=.016 yuk=.012 duz yatay : .05 .68 .008 | .95 .68 .008
+serit stop mal=Tail_Reverse en=.016 yuk=.012 duz yatay : .05 .86 .008 | .95 .86 .008
 yuvarlak Sis r=.066 tur=on mal=Lamp_High halka=Plastic_Black_Satin kovan=Plastic_Black_Satin kovanboy=.06 derin=.055 bombe=.010 : .104 .552 2.078
 
 # ---- ağızlar

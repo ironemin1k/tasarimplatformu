@@ -76,9 +76,10 @@ jobs:
       - run: build/seattest valtorre.vkit 1 40 1
       - run: build/drivetest valtorre.vkit
       # the cars drawn by hand: every level of detail, recipe and colours; then for each of them: no sheet seen from behind,
-      # nothing through the skin, the driver's view, wheel travel, pieces and hulls
+      # nothing of the cabin seen without glass before it, nothing through the skin, the driver's view, wheel travel, pieces and hulls
       - run: mkdir -p elle && build/handtest valtorre.vkit --presets elle && for p in elle/*.vveh; do cmp $p presets/$(basename $p); done
       - run: ls elle/*.vveh | xargs -P 4 -I{} build/leaktest valtorre.vkit {} 3
+      - run: ls elle/*.vveh | grep -v damigella | xargs -P 4 -I{} build/camtest valtorre.vkit {} .15
       - run: ls elle/*.vveh | xargs -P 4 -I{} build/skintest valtorre.vkit {}
       - run: ls elle/*.vveh | xargs -P 4 -I{} build/seattest valtorre.vkit {} 1 1
       - run: ls elle/*.vveh | xargs -P 4 -I{} build/drivetest valtorre.vkit {}

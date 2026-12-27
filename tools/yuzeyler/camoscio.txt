@@ -90,7 +90,7 @@ kesim kaput_kabin net=kaput bak=camdibi pay=-.035 tur=yok
 # ---- kesimler: kabin
 kesim ayak_c net=kabin bak=taban
 kesim silecek net=kabin bak=camdibi tur=cam
-kesim on_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 -.040 | .30 -.026 | .54 .020 | .625 .050
+kesim on_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 -.040 | .30 -.026 | .54 .020 | .590 .037
 kesim direk_on net=kabin bak=satir hat=ray pay=.026 tur=cam z=.88/-.1 son=on_ust
 kesim arka_ust net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.156 | .30 1.150 | .46 1.134 | .54 1.112
 kesim arka_alt net=kabin bak=arka tur=cam yumusak ayna0 : 0 1.012 | .30 1.010 | .46 1.004 | .54 .996

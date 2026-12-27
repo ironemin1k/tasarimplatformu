@@ -3,6 +3,7 @@
 #include "vk_hand.h"
 #include "../third_party/meshoptimizer/meshoptimizer.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace vg::hand {
@@ -21,6 +22,20 @@ void clearArches(Car& c) {
         if (!any) continue; // normals of what was moved
         std::vector<V> n(p.verts.size()); for (size_t i = 0; i + 2 < p.indices.size(); i += 3) { const uint32_t a = p.indices[i], b = p.indices[i + 1], d = p.indices[i + 2]; auto P = [&](uint32_t k) { return V{p.verts[k].pos[0], p.verts[k].pos[1], p.verts[k].pos[2]}; }; const V f = cross(P(b) - P(a), P(d) - P(a)); for (uint32_t k : {a, b, d}) n[k] = n[k] + f; }
         for (size_t i = 0; i < p.verts.size(); ++i) if (own[i]) { auto& v = p.verts[i]; bool near = false; for (int ax = 0; ax < 2; ++ax) near = near || (round(v, ax) < far && std::fabs(v.pos[0]) > inner(ax) - .03); if (!near || len(n[i]) < 1e-12) continue; const V u = unit(n[i]); v.nrm[0] = float(u.x); v.nrm[1] = float(u.y); v.nrm[2] = float(u.z); }
+    }
+}
+// Trim, dash and lining keep a finger's breadth inside the glass and the pillars: between two drawn stations a rim may swing out by
+// some millimetres, and it would show in the gap at the foot of the glass or stand right through the pane.
+void tuck(Car& c) {
+    const Net& C = c.net["kabin"]; if (!C.nu || c.base.size() < 2) return; const double keep = .015, out = .0105, far = .060, cell = .08; std::map<std::array<int, 3>, std::vector<std::pair<int, int>>> at;
+    const auto key = [&](V p) { return std::array<int, 3>{int(std::floor(p.x / cell)), int(std::floor(p.y / cell)), int(std::floor(p.z / cell))}; }; for (int i = 0; i < C.nu; ++i) for (int j = 0; j < C.nv; ++j) at[key(C.at(i, j))].push_back({i, j});
+    for (auto& p : c.out.parts) {
+        const bool cabin = p.name == "Interior"; if (!cabin && p.name.rfind("Door", 0) != 0) continue; std::vector<char> own(p.verts.size(), 0);
+        for (auto& s : p.submeshes) { const Material& m = c.out.materials[size_t(s.material)]; const auto has = [&](const char* w) { return m.name.find(w) != std::string::npos; }; if (m.opacity < .99f || has("Glass") || has("Rubber") || has("Gap") || has("Jamb") || has("Mirror") || !(cabin || m.role == R_LEATHER || has("Carpet") || has("Dash") || has("Leather"))) continue; for (uint32_t i = s.firstIndex; i < s.firstIndex + s.indexCount; ++i) own[p.indices[i]] = 1; }
+        for (size_t i = 0; i < p.verts.size(); ++i) if (own[i]) { Vertex& v = p.verts[i]; const bool right = v.pos[0] < 0; V q{std::fabs(double(v.pos[0])), v.pos[1], v.pos[2]}; double foot = -9, b = 1e9; for (auto& r : c.base) { const double d = std::hypot(r.x - q.x, r.z - q.z); if (d < b) { b = d; foot = r.y; } } const double w = ramp(foot - .022, foot - .005, q.y); if (w <= 0) continue;
+            const auto k = key(q); double d = 1e9; double u = 0, t = 0; for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y) for (int z = -1; z <= 1; ++z) { auto f = at.find({k[0] + x, k[1] + y, k[2] + z}); if (f != at.end()) for (auto& g : f->second) { const double e = len(C.at(g.first, g.second) - q); if (e < d) { d = e; u = g.first; t = g.second; } } } if (d > .09) continue;
+            C.nearest(q, u, t); const V N = C.normal(u, t), f = C.at(u, t); const double s = dot(q - f, N); if (s <= -keep || s > far || len(q - f - N * s) > .010) continue; q = q - N * (w * (s + keep - (keep - out) * std::min(1.0, (s + keep) / (keep + .02))));      // pressed together: what lay in front stays in front
+            v.pos[0] = float(right ? -q.x : q.x); v.pos[1] = float(q.y); v.pos[2] = float(q.z); }
     }
 }
 // a second face behind the named sheets of a part, `d` metres back; mat < 0: in the sheet's own material
@@ -47,10 +62,12 @@ void budget(Car& c, size_t most) {
     }
 }
 void finish(Car& c) {
-    clearArches(c); closeBacks(c); const int dark = c.mat("Panel_Frame");
+    clearArches(c); tuck(c); closeBacks(c); const int dark = c.mat("Panel_Frame");
     if (c.lod < 2) { doubled(c, "Wheelhouse", "Wheelhouse_Liner", -1, 0); doubled(c, "Body", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Door", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Trunk", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Underbody", "", -1, 0);
         // an engine behind the seats, under glass: the eye looks at the inside of the tail
         if (const Item* t = c.first("bolme")) if (.5 * (t->num("z", 2.0) + t->num("z", .8, 1)) < 0) { doubled(c, "Body", "Paint_Body", dark, .0004); doubled(c, "Quarter", "Paint_Body", dark, .0004); doubled(c, "Bumper_Cover_R", "Paint_Body", dark, .0004); } }
+    // cift PART mal=MAT [renk=MAT]: the eye gets behind these sheets (an open car's screen frame, the lining behind its seats)
+    if (c.lod < 3) for (auto* i : c.all("cift")) doubled(c, i->name, i->str("mal"), c.m(*i, "renk", "Panel_Frame"), .0006);
     static const size_t most[4] = {1500000, 610000, 245000, 128000}; budget(c, most[c.lod]);
 }
 }  // namespace vg::hand
