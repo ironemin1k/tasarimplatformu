@@ -8,7 +8,7 @@ Modüldeki her araba (elle çizilen 17 araba, 26 tasarım, rastgele üretilenler
 
 ## Oyuna bağlama
 
-Dört parça var, hepsi `core/` içinde, motordan bağımsız C++17, OpenGL ya da Vulkan istemez:
+Beş parça var, hepsi `core/` içinde, motordan bağımsız C++17, OpenGL ya da Vulkan istemez:
 
 | Dosya | İşi |
 |---|---|
