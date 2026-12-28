@@ -2,6 +2,8 @@
 // clear-coat paint, glossy floor, contact shadow and ambient occlusion, bloom, filmic tone curve)
 #pragma once
 #include "../core/vehgen.h"
+#include "../core/vk_crash.h"
+#include <array>
 #include <vector>
 #include <string>
 
@@ -39,6 +41,9 @@ public:
     bool init(std::string* err);
     void shutdown();
     void setVehicle(const vg::VehicleMesh& m);
+    // a wrecked car: its parts with their damage paint, bent wheels, and the pieces that came off
+    void setWreck(const vg::CrashMesh& w);
+    void poseWreck(const float body[12], const std::vector<std::array<float, 12>>& off);      // rotation by rows, then shift; off: one per CrashMesh::off
     void setMaterials(const std::vector<vg::Material>& mats);
     // renders into the given framebuffer (0 = window) at w x h
     void render(int w, int h, const Camera& cam, const RenderSettings& rs, unsigned targetFbo = 0);
@@ -58,7 +63,8 @@ private:
     unsigned query_[4] = {}; bool queryDrew_[4] = {}; int queryAt_ = 0; double gpuSum_ = 0; int gpuN_ = 0;
     void gpuTimer(bool begin);
     struct GPUPart {
-        unsigned vao = 0, vbo = 0, ibo = 0;
+        unsigned vao = 0, vbo = 0, ibo = 0, dbo = 0;      // dbo: damage paint, wrecks only
+        bool worn = false, tyre = false; int loose = -1;      // loose: which of the pieces that came off
         std::vector<vg::Submesh> subs;
         std::vector<float> section;   // 4 per submesh: radii and width of round detail (tyre, disc)
         int kind = 0;
@@ -95,6 +101,8 @@ private:
     void drawParts(unsigned prog, Pass pass, const RenderSettings& rs);
     void partMatrix(const GPUPart& p, const RenderSettings& rs, float* m) const;
     void uploadPart(GPUPart& g, const vg::Part& p);
+    void uploadDamage(GPUPart& g, const std::vector<vg::DamagePaint>& d);
+    bool wrecked_ = false, wheelOff_[4] = {}; float body_[12] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, wheelPose_[4][9] = {}, flat_[4] = {}, wheelR_[2] = {}; std::vector<std::array<float, 12>> offPose_;
     void freeParts();
     // the panes of the mirrors, found when a car is loaded; their picture is drawn only when somebody sits in it
     struct Pane { float c[3] = {}, n[3] = {}, hw = 0, hh = 0; int part = 0; bool inner = false; };

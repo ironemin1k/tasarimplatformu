@@ -1,6 +1,7 @@
 // renderer.cpp - preview renderer (see renderer.h)
 #include "gl_loader.h"
 #include "renderer.h"
+#include "../core/vk_damage_glsl.h"
 #include "vk_detail.h"
 #include <cmath>
 #include <cstring>
@@ -400,14 +401,17 @@ vec3 floorLight(vec2 p, vec3 up, float sun) {
 vec3 groundShade(vec2 p, float sun) { return uSkyPart * openAt(p) + uSunPart * sun; }
 )";
 
-const char* kPBRVS = R"(#version 330 core
+const char* kPBRVS = R"(
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV;
-uniform mat4 uModel, uVP; uniform int uMirrorY; uniform samplerCube uSpec; uniform float uMaxLod;
+layout(location=3) in vec4 aD;      // damage: DamagePaint (uWreck 0: none)
+uniform mat4 uModel, uVP; uniform int uMirrorY, uWreck; uniform samplerCube uSpec; uniform float uMaxLod; out vec4 vD;
+uniform vec4 uFlat; uniform vec2 uFlatR;      // a burst tyre: hub and how far it has sunk; radius (0: whole)
 centroid out vec3 vP; centroid out vec3 vN; out vec3 vNs; out vec2 vUV; out vec3 vO; out vec3 vON; flat out vec3 vUp;
 void main() {
     vO = aP; vON = aN;
     vec4 w = uModel * vec4(aP, 1.0);
     vec3 n = mat3(uModel) * aN;
+    w.xyz = vgFlatTyre(w.xyz, n, uFlat.xyz, uFlatR.x, uFlat.w); vD = uWreck == 1 ? aD : vec4(0.0);
     vP = w.xyz; vN = vNs = n; vUV = aUV; vUp = textureLod(uSpec, vec3(0, 1, 0), uMaxLod).rgb;
     if (uMirrorY == 1) w.y = -w.y;
     gl_Position = uVP * w;
@@ -417,7 +421,7 @@ void main() {
 // MIRROR: the car as the floor sees it. It is shaded from the mirrored camera (uCam), so the picture
 // in the floor is the true reflection, not the front of the car turned upside down.
 const char* kPBRFS = R"(
-centroid in vec3 vP; centroid in vec3 vN; in vec3 vNs; in vec2 vUV; in vec3 vO; in vec3 vON; flat in vec3 vUp;
+centroid in vec3 vP; centroid in vec3 vN; in vec3 vNs; in vec2 vUV; in vec3 vO; in vec3 vON; flat in vec3 vUp; in vec4 vD;
 #ifdef MIRROR
 layout(location=0) out vec4 frag; layout(location=1) out vec4 fragH;
 #else
@@ -539,8 +543,9 @@ void main() {
     }
 #endif
     float nv = max(dot(N, V), 1e-3);
-    float rough = clamp(uRough * dRough, 0.03, 1.0), spec0 = 0.04;
+    float rough = clamp(uRough * dRough, 0.03, 1.0), spec0 = 0.04, metal = uMetal, cc = uCC, ccR = uCCR, flake = uFlake;
     vec3 base = uBase * dTone * mix(1.0, dOcc, 0.6);
+    if (uTransparent == 0 && dot(vD, vec4(1.0)) > 0.004) vgWear(vD, vO, vON, uCC > 0.5 && uMatKind == 0, base, metal, rough, cc, ccR, flake);
     if (uMatKind == 1) {   // rubber: matt, brownish where the sidewall is scuffed, hardly any gloss
         float n = hash12(floor(vO.yz * 900.0)); rough = clamp(0.80 * dRough, 0.5, 1.0); spec0 = 0.026; base *= 0.52 + 0.10 * n;
     }
@@ -594,8 +599,8 @@ void main() {
     }
 
     // ---- base layer. Under a clear coat the binder has no surface of its own: only flakes and metal shine there.
-    vec3 f0 = mix(vec3(spec0 * (1.0 - uCC * 0.9)), base, uMetal);
-    vec3 kdiff = base * (1.0 - uMetal);
+    vec3 f0 = mix(vec3(spec0 * (1.0 - cc * 0.9)), base, metal);
+    vec3 kdiff = base * (1.0 - metal);
     if (uPearl > 0.0) {   // interference: the hue of the mica turns with the angle, the brightness stays
         vec3 film = 0.5 + 0.5 * cos(6.2831853 * (vec3(0.02, 0.36, 0.68) + 0.95 * nv));
         float l = dot(base, vec3(0.3, 0.6, 0.1));
@@ -610,8 +615,8 @@ void main() {
     float so = clamp(pow(nv + ao, exp2(-10.0 * rough - 1.0)) - 1.0 + ao, 0.0, 1.0);
     bool cabin = uMatKind == 2 && uInside > 0.5; vec3 fill = 0.42 * vUp + 0.12;
     vec3 envB = cabin ? cabinAt(vP, R, rough, fill) : envAt(vP, R, rough);
-    if (uFlake > 0.0) envB = mix(envB, textureLod(uSpec, normalize(R + N), 0.72 * uMaxLod).rgb, 0.35);   // flakes are not level: a second, wide lobe
-    vec3 col = (1.0 - F) * kdiff * irr * ao + envB * (F * brdf.x + brdf.y * (uCC > 0.5 && uMetal < 0.1 ? 0.0 : 1.0)) * so;
+    if (flake > 0.0) envB = mix(envB, textureLod(uSpec, normalize(R + N), 0.72 * uMaxLod).rgb, 0.35);   // flakes are not level: a second, wide lobe
+    vec3 col = (1.0 - F) * kdiff * irr * ao + envB * (F * brdf.x + brdf.y * (uCC > 0.5 && uMetal < 0.1 ? 1.0 - clamp(cc * 2.0 - 1.0, 0.0, 1.0) : 1.0)) * so;
     // ---- sun or key light
     vec3 L = uSunDir, H = normalize(L + V);
     float nl = max(dot(N, L), 0.0), nh = max(dot(N, H), 0.0), fh = fresnel(max(dot(H, V), 0.0));
@@ -622,7 +627,7 @@ void main() {
 #ifndef MIRROR
     // ---- flakes: small round tilted mirrors of a fixed size. Once they are smaller than a pixel they only
     // add up to the metallic sheen above, so they fade out instead of turning into square noise.
-    if (uFlake > 0.0) {
+    if (flake > 0.0) {
         float px = max(length(dFdx(vO)), length(dFdy(vO)));
         for (int i = 0; i < 2; ++i) {
             float cs = i == 0 ? 0.0007 : 0.0013, fade = 1.0 - smoothstep(0.22, 0.75, px / cs);
@@ -633,22 +638,22 @@ void main() {
             float s = pow(max(dot(Nf, H), 0.0), 350.0) * uSunSpec * 6.0;
             vec3 e = textureLod(uSpec, reflect(-V, Nf), 2.0).rgb;
             vec3 fl = (uSunCol * nl * sh * s + e * (0.40 * step(0.62, h.z) - 0.10)) * m * fade * (i == 0 ? 0.6 : 0.4);
-            col = max(col + mix(base, vec3(dot(base, vec3(0.333))) + 0.02, 0.35) * fl * uFlake * so * 0.6, col * 0.6);
+            col = max(col + mix(base, vec3(dot(base, vec3(0.333))) + 0.02, 0.35) * fl * flake * so * 0.6, col * 0.6);
         }
     }
 #endif
     // ---- clear coat: a second, smooth surface over everything
-    if (uCC > 0.0) {
-        float ccr = clamp(uCCR, 0.02, 1.0); ccr = pow(min(ccr * ccr * ccr * ccr + wide, 1.0), 0.25);
+    if (cc > 0.0) {
+        float ccr = clamp(ccR, 0.02, 1.0); ccr = pow(min(ccr * ccr * ccr * ccr + wide, 1.0), 0.25);
         // what the coat reflects at this angle and lobe width is exactly what the base loses
         // varnish fills the pores: over grain it lies almost as smooth as the sheet itself (it used to follow every pore and glittered)
         vec3 Nk = N, Rk = R; float nvk = nv;
         if (uDetailKind > 0) { Nk = dot(Ng, V) < 0.0 ? -Ng : Ng; Nk = normalize(mix(Nk, N, 0.03)); nvk = max(dot(Nk, V), 1e-3); Rk = reflect(-V, Nk); }
-        vec2 b2 = texture(uLUT, vec2(nvk, ccr)).rg; float Fc = (0.05 * b2.x + b2.y) * uCC;
+        vec2 b2 = texture(uLUT, vec2(nvk, ccr)).rg; float Fc = (0.05 * b2.x + b2.y) * cc;
         Fc *= 1.0 - (uEnv == 4 ? 0.34 : uEnv == 3 ? 0.18 : 0.42) * smoothstep(0.10, 0.55, Fc);      // as through a polariser: a bonnet seen flat keeps its colour under a bright sky
         vec3 cs = (cabin ? cabinAt(vP, Rk, ccr, fill) : envAt(vP, Rk, ccr)) * Fc * clamp(0.35 + ao, 0.0, 1.0);
         float ac = max(ccr * ccr, 0.0025);
-        cs += uSunCol * uSunSpec * nl * sh * uCC * min(D_GGX(nh, ac) * (0.04 + 0.96 * fh) * 0.25 / max(max(nl, nv), 0.1), 80.0);
+        cs += uSunCol * uSunSpec * nl * sh * cc * min(D_GGX(nh, ac) * (0.04 + 0.96 * fh) * 0.25 / max(max(nl, nv), 0.1), 80.0);
         col = col * (1.0 - Fc) * (1.0 - Fc) + cs;
     }
     col += uEmis * uEmisK;
@@ -671,9 +676,10 @@ void main() {
 }
 )";
 
-const char* kShadowVS = R"(#version 330 core
+const char* kShadowVS = R"(
 layout(location=0) in vec3 aP; uniform mat4 uModel, uVP;
-void main() { gl_Position = uVP * (uModel * vec4(aP, 1.0)); }
+uniform vec4 uFlat; uniform vec2 uFlatR;      // a burst tyre: hub and how far it has sunk; radius (0: whole)
+void main() { vec4 w = uModel * vec4(aP, 1.0); vec3 n = vec3(0, 1, 0); w.xyz = vgFlatTyre(w.xyz, n, uFlat.xyz, uFlatR.x, uFlat.w); gl_Position = uVP * w; }
 )";
 const char* kShadowFS = R"(#version 330 core
 void main() {}
@@ -974,11 +980,11 @@ bool Renderer::init(std::string* err) {
     int maxS = 1; glGetIntegerv(GL_MAX_COLOR_TEXTURE_SAMPLES, &maxS); samples_ = std::max(1, std::min(4, maxS));
     glGetIntegerv(GL_MAX_DEPTH_TEXTURE_SAMPLES, &maxS); samples_ = std::max(1, std::min(samples_, maxS));
 
-    const std::string hdr = "#version 330 core\n", env = kEnvGLSL, face = kFaceGLSL, fl = kFloorGLSL;
-    progPBR_ = program(kPBRVS, hdr + env + fl + kPBRFS, err);
-    progMirror_ = program(kPBRVS, hdr + "#define MIRROR\n" + env + fl + kPBRFS, err);
+    const std::string hdr = "#version 330 core\n", env = kEnvGLSL, face = kFaceGLSL, fl = kFloorGLSL, vs = hdr + damageVertexGLSL();
+    progPBR_ = program(vs + kPBRVS, hdr + env + fl + damageFragmentGLSL() + kPBRFS, err);
+    progMirror_ = program(vs + kPBRVS, hdr + "#define MIRROR\n" + env + fl + damageFragmentGLSL() + kPBRFS, err);
     progGround_ = program(kGroundVS, hdr + env + fl + kGroundFS, err);
-    progShadow_ = program(kShadowVS, kShadowFS, err);
+    progShadow_ = program(vs + kShadowVS, kShadowFS, err);
     progContact_ = program(kQuadVS, kContactFS, err);
     progAO_ = program(kQuadVS, kAOFS, err);
     progAOBlur_ = program(kQuadVS, kAOBlurFS, err);
@@ -1093,7 +1099,7 @@ void Renderer::bakeEnv(int env) {
 
 void Renderer::freeParts() {
     for (auto* v : {&parts_, &wheel_, &wheelRear_})
-        for (auto& p : *v) { glDeleteVertexArrays(1, &p.vao); glDeleteBuffers(1, &p.vbo); glDeleteBuffers(1, &p.ibo); }
+        for (auto& p : *v) { glDeleteVertexArrays(1, &p.vao); glDeleteBuffers(1, &p.vbo); glDeleteBuffers(1, &p.ibo); if (p.dbo) glDeleteBuffers(1, &p.dbo); }
     parts_.clear(); wheel_.clear(); wheelRear_.clear();
 }
 
@@ -1118,11 +1124,26 @@ void Renderer::uploadPart(GPUPart& g, const Part& p) {
     g.section.assign(4 * p.submeshes.size(), 0.f);
     if (p.kind == PK_WHEEL_ROT) for (size_t i = 0; i < p.submeshes.size(); ++i) detailSection(p, p.submeshes[i], &g.section[4 * i]);
     std::memcpy(g.pivot, p.pivot, 12); std::memcpy(g.axis, p.axis, 12); g.openAngle = p.openAngle;
+    g.tyre = p.name.compare(0, 4, "Tyre") == 0;
     g.left = p.name.size() > 2 && p.name.substr(p.name.size() - 2) == "_L";
 }
 
+void Renderer::uploadDamage(GPUPart& g, const std::vector<DamagePaint>& d) {
+    g.worn = !d.empty(); if (!g.worn) return;
+    glBindVertexArray(g.vao); const bool init = !g.dbo; if (init) glGenBuffers(1, &g.dbo);
+    glBindBuffer(GL_ARRAY_BUFFER, g.dbo); glBufferData(GL_ARRAY_BUFFER, d.size() * sizeof(DamagePaint), d.data(), GL_STATIC_DRAW);
+    if (init) { glEnableVertexAttribArray(3); glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(DamagePaint), nullptr); }
+    glBindVertexArray(0);
+}
+void Renderer::setWreck(const CrashMesh& w) {
+    VehicleMesh all; all.materials = w.car.materials; all.parts = w.car.parts; const size_t own = all.parts.size(); all.wheel = w.car.wheel; all.wheelRear = w.car.wheelRear; std::memcpy(all.wheels, w.car.wheels, sizeof(all.wheels)); std::memcpy(all.bmin, w.car.bmin, 12); std::memcpy(all.bmax, w.car.bmax, 12); for (auto& q : w.off) for (auto& p : q.parts) all.parts.push_back(p);
+    setVehicle(all); for (size_t i = 0; i < own; ++i) uploadDamage(parts_[i], w.paint[i]); size_t n = own; for (size_t q = 0; q < w.off.size(); ++q) for (size_t i = 0; i < w.off[q].parts.size(); ++i, ++n) { uploadDamage(parts_[n], w.off[q].paint[i]); parts_[n].loose = int(q); }
+    std::memcpy(wheelPose_, w.wheelPose, sizeof(wheelPose_)); for (int k = 0; k < 4; ++k) { wheelOff_[k] = w.wheelOff[k]; flat_[k] = w.flat[k]; } wheelR_[0] = w.car.wheelRadius; wheelR_[1] = w.car.wheelRadiusRear; wrecked_ = true;
+}
+void Renderer::poseWreck(const float body[12], const std::vector<std::array<float, 12>>& off) { std::memcpy(body_, body, 48); offPose_ = off; geomKey_.clear(); still_ = 0; }
+
 void Renderer::setVehicle(const VehicleMesh& m) {
-    geomKey_.clear(); still_ = 0;
+    geomKey_.clear(); still_ = 0; wrecked_ = false; offPose_.clear(); for (int k = 0; k < 12; ++k) body_[k] = k == 0 || k == 4 || k == 8; for (auto* v : {&parts_, &wheel_, &wheelRear_}) for (auto& p : *v) { p.worn = false; p.loose = -1; }
     // Keep the GL object names through a drag. BufferData replaces the backing
     // store so a frame in flight can finish reading its previous geometry.
     auto upload = [&](std::vector<GPUPart>& dst,const std::vector<Part>& src) {
@@ -1130,6 +1151,7 @@ void Renderer::setVehicle(const VehicleMesh& m) {
             glDeleteVertexArrays(1,&dst[i].vao);
             glDeleteBuffers(1,&dst[i].vbo);
             glDeleteBuffers(1,&dst[i].ibo);
+            if (dst[i].dbo) glDeleteBuffers(1,&dst[i].dbo);
         }
         dst.resize(src.size());
         for (size_t i=0; i<src.size(); ++i) uploadPart(dst[i],src[i]);
@@ -1273,8 +1295,11 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
     int uModel = U(prog, "uModel");
     if (shade) glUniform1f(U(prog, "uHighlight"), rs.highlight);
     if (shade) glUniform1f(U(prog, "uZebra"), rs.backs ? 2.f : rs.zebra ? 1.f : 0.f);
+    // rotation by rows and shift -> matrix
+    auto rigid = [](const float* q) { M4 m = ident(); for (int r = 0; r < 3; ++r) { for (int c = 0; c < 3; ++c) m.m[4 * c + r] = q[3 * r + c]; m.m[12 + r] = q[9 + r]; } return m; };
+    glUniform2f(U(prog, "uFlatR"), 0.f, 0.f); const M4 body = rigid(body_);
     auto drawPart = [&](const GPUPart& p, const float* model) {
-        glUniformMatrix4fv(uModel, 1, GL_FALSE, model);
+        glUniformMatrix4fv(uModel, 1, GL_FALSE, model); if (shade) glUniform1i(U(prog, "uWreck"), p.worn ? 1 : 0);
         if (shade) { const float* q = model; glUniform1i(U(prog, "uTurned"), q[0] * (q[5] * q[10] - q[6] * q[9]) - q[4] * (q[1] * q[10] - q[2] * q[9]) + q[8] * (q[1] * q[6] - q[2] * q[5]) < 0 ? 1 : 0); }
         glBindVertexArray(p.vao);
         for (auto& sm : p.subs) {
@@ -1316,17 +1341,22 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
         }
     };
     float m[16];
-    for (auto& p : parts_) { partMatrix(p, rs, m); drawPart(p, m); }
+    for (auto& p : parts_) { partMatrix(p, rs, m); if (wrecked_) { M4 q; std::memcpy(q.m, m, 64); q = mul(p.loose >= 0 && size_t(p.loose) < offPose_.size() ? rigid(offPose_[size_t(p.loose)].data()) : p.loose >= 0 ? ident() : body, q); std::memcpy(m, q.m, 64); } drawPart(p, m); }
     for (int k = 0; k < 4; ++k) {
-        const WheelInstance& w = wheels_[k];
+        const WheelInstance& w = wheels_[k]; if (wrecked_ && wheelOff_[k]) continue;
         for (auto& p : (w.front || wheelRear_.empty()) ? wheel_ : wheelRear_) {
             M4 mm = trans(w.pos[0], w.pos[1], w.pos[2]);
+            if (wrecked_) {      // bent out of line with the body, perhaps on a burst tyre
+                float q[12] = {}; std::memcpy(q, wheelPose_[k], 36); mm = mul(mul(body, mm), rigid(q)); const bool f = flat_[k] > 0 && p.tyre;
+                glUniform4f(U(prog, "uFlat"), mm.m[12], mm.m[13], mm.m[14], flat_[k]); glUniform2f(U(prog, "uFlatR"), f ? wheelR_[w.front ? 0 : 1] : 0.f, 0.f);
+            }
             if (w.front && rs.wheelSteer != 0) { float ay[3] = {0, 1, 0}; mm = mul(mm, rot(ay, rs.wheelSteer)); }
             if (w.leftSide) mm = mul(mm, scl(-1, 1, 1));
             if (p.kind == PK_WHEEL_ROT && rs.wheelSpin != 0) { float ax[3] = {1, 0, 0}; mm = mul(mm, rot(ax, rs.wheelSpin)); }
             drawPart(p, mm.m);
         }
     }
+    if (wrecked_) glUniform2f(U(prog, "uFlatR"), 0.f, 0.f);
 }
 
 void cameraRay(const Camera& cam, float w, float h, float px, float py, float origin[3], float dir[3]) {

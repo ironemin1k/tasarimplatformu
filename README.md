@@ -17,6 +17,12 @@ Her biri yüzey yüzey çizildi: gövdesi, camları, lambaları, jantları, kabi
 
 Oyunda kurmak için: `Spec s; vg::handSpec(no, s); auto araba = vg::assemble(kit, s, secenek);`. `no` 1'den `handCount() - 1`'e kadar gider, `handNames()` adları, `handKind(no)` tipi verir. Yeni çekirdek gerekir; eski çekirdek bu tarifleri sıradan bir gövde olarak açar. Çizimler `tools/yuzeyler/ADI.txt`; değiştirdikten sonra `python3 tools/cizim_gom.py` çalıştırılır.
 
+## Ezilme ve parçalanma
+
+![Aynı modül, farklı çarpmalar](docs/qa/ezilme/arabalar.jpg)
+
+Modüldeki her araba çarpınca ezilir: sac katlanır, boya sıyrılır, camlar çatlar, tampon, kaput, çamurluk, kapı, far ve teker zorlanınca kopar. Tarif dosyaları değişmedi. Stüdyoda sağ paneldeki **Çarpma denemesi** ile dene. [Oyuna bağlama, bedeli, sınama ve zayıf yerler](docs/ezilme.md)
+
 ## Diğer 26 tasarım
 
 **Gövde → Yeni tasarım** bölümünde 26 tasarım kart olarak duruyor. Birine tıklayın ya da **Rastgele araç üret** düğmesine basın: her tasarım gövdesi, farı, ızgarası, tamponları, stopu ve kabiniyle bir bütün olarak çizildi; rastgelelik yalnızca birbirine uyan seçenekler, renkler ve küçük ölçü farkları arasında seçiyor. **Sürücü** düğmesi kamerayı sürücünün gözüne koyar, fareyle etrafa bakılır. Stüdyo araçla birlikte güneşli bir dağ yolunda açılıyor; stüdyo, açık hava ve gece ışığı alttaki düğmelerde.
@@ -332,7 +338,9 @@ Koordinatlar: metre, +Y yukarı, araç +Z'ye bakar, sol taraf +X, üçgenler ön
 
 ### Parçalanma (`core/vk_damage.h`)
 
-Fizik çözücüsü, hareket ve sac deformasyonu oyunda çalışır. Kütüphane bağlantıların kopma durumunu ve önceden hazırlanan kırık camların araç başına durumunu da yönetir. [Çalışma zamanında kullanım örneği ve ölçümler](docs/qa/README.md#parçalanma-ve-oyuna-bağlama)
+Sacın ezilmesi, boya hasarı ve hangi parçanın ne zaman kopacağı `core/vk_crash.h` içinde: [docs/ezilme.md](docs/ezilme.md). Aşağıdaki parça ve cam işlevleri onun altında çalışır, tek başlarına da kullanılabilir.
+
+Arabanın ve kopan parçaların hareketi oyunun fiziğinde kalır. Kütüphane bağlantıların kopma durumunu ve önceden hazırlanan kırık camların araç başına durumunu da yönetir. [Çalışma zamanında kullanım örneği ve ölçümler](docs/qa/README.md#parçalanma-ve-oyuna-bağlama)
 
 ```cpp
 #include "vk_damage.h"

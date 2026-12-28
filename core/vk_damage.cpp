@@ -275,17 +275,26 @@ std::string side(const std::string& n) { return n.size() > 2 && n[n.size() - 2] 
 // the piece a part belongs to; empty = the shell
 std::string pieceOf(const Part& p) {
     const std::string& n = p.name;
-    if (starts(n, "Headlamp_") || starts(n, "Lamp_") || starts(n, "Bay_Headlamp")) return "Headlamp" + side(n);
+    if (starts(n, "Headlamp_") || starts(n, "Lamp_")) return "Headlamp" + side(n);
+    if (starts(n, "Trunk_Tail")) return "Trunk_Taillamp";
+    if (starts(n, "Taillamp_") && p.kind == PK_STATIC) return "Taillamp" + side(n);
+    for (const char* t : {"Tail_Light", "Tail_Brake", "Tail_Turn", "Tail_Reverse"}) if (starts(n, t)) return "Taillamp" + side(n);
     if (starts(n, "Grille_") || starts(n, "Bay_Grille")) return "Grille";
-    if (starts(n, "Bumper_F_") || n == "Bumper_Cover_F") return "Bumper_F";
-    if (starts(n, "Bumper_R_") || n == "Bumper_Cover_R") return "Bumper_R";
-    if (n == "Body" || n == "Interior" || n == "Underbody" || n == "Crash_Structure" || n == "Engine" || n == "Bed") return "";
+    if (starts(n, "Bumper_F_") || starts(n, "Bumper_Cover_F") || n == "Bumper_Blade_F") return "Bumper_F";
+    if (starts(n, "Bumper_R_") || starts(n, "Bumper_Cover_R") || n == "Bumper_Blade_R" || n == "Bumper_Skid_R") return "Bumper_R";
+    if (n == "Hood_L" || n == "Hood_R") return "Hood";
+    if (n == "Trunk_Lid_L" || n == "Trunk_Lid_R") return "Trunk_Lid";
+    if (n == "Taillamp_Bar_L" || n == "Taillamp_Bar_R") return n;
+    // welded, or part of the body's own inside: the pocket a lamp sits in stays when the lamp goes
+    for (const char* t : {"Body", "Interior", "Underbody", "Crash_", "Engine", "Bed", "Body_L", "Body_R", "Quarter", "Quarter_L", "Quarter_R", "Wheelhouse_L", "Wheelhouse_R", "Bay_Headlamp_L", "Bay_Headlamp_R", "Roll_Hoop"}) if (n == t || (t[0] == 'C' && starts(n, t))) return "";
     return n;
 }
 const float kSheet = 6.3f;   // kg per m2 of 0.8 mm steel
 }  // namespace
 
-std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& o) {
+namespace { bool isPanel(const DamagePiece& q) { return q.name == "Hood" || q.name == "Trunk_Lid" || q.name == "Tailgate" || q.name == "Engine_Cover" || starts(q.name, "Door_"); } }
+
+std::vector<DamagePiece> groupPieces(const VehicleMesh& m) {
     std::vector<DamagePiece> D(1);
     D[0].name = "Shell";
     std::map<std::string, int> idx;
@@ -298,7 +307,6 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
         if (it == idx.end()) { it = idx.emplace(k, int(D.size())).first; D.emplace_back(); D.back().name = k; D.back().parent = 0; }
         D[size_t(it->second)].parts.push_back(i);
     }
-    auto isPanel = [&](const DamagePiece& q) { return q.name == "Hood" || q.name == "Trunk_Lid" || q.name == "Tailgate" || starts(q.name, "Door_"); };
     // small parts that open with a panel hang on it (mirror on its door, scoop on the bonnet, wing on the boot lid)
     for (auto& q : D) if (q.parent == 0 && !isPanel(q)) {
         const Part& p = m.parts[size_t(q.parts[0])];
@@ -320,6 +328,11 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
             if (n && y1 > y0 / double(n)) D[size_t(gr)].parent = bu;
         }
     }
+    return D;
+}
+
+std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& o) {
+    std::vector<DamagePiece> D = groupPieces(m);
     for (auto& q : D) {
         double M = 0; D3 c{0, 0, 0};
         for (int i : q.parts) {
@@ -327,7 +340,8 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
             D3 pc; double A = areaOf(p, &pc);
             // both faces of a sheet are in the mesh; the shell also carries engine, axles and frame
             double k = p.name == "Interior" ? 11.0 : p.name == "Underbody" ? 55.0 : p.name == "Crash_Structure" ? 6.0 : p.name == "Engine" ? 40.0 : (p.name == "Body" || p.name == "Bed") ? 1.9 * kSheet
-                       : isPanel(q) ? 1.0 * kSheet : 2.0;
+                       : starts(q.name, "Door_") ? 1.7 * kSheet : q.name == "Hood" ? 0.7 * kSheet : isPanel(q) ? 1.0 * kSheet
+                       : starts(q.name, "Fender_") ? 4.0 : starts(q.name, "Bumper_") ? 3.2 : 2.0;
             M += k * A; c = c + pc * (k * A);
         }
         q.mass = float(M);
@@ -460,6 +474,11 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
     return D;
 }
 
+bool convexHull(const std::vector<float>& points, int maxPoints, float tolerance, Hull& out) {
+    std::vector<D3> p; for (size_t i = 0; i + 2 < points.size(); i += 3) p.push_back({points[i], points[i + 1], points[i + 2]});
+    return makeHull(p, maxPoints, tolerance, out);
+}
+
 // ---------------------------------------------------------------- glass
 namespace {
 // runs f(0..n-1) on a few threads; every index writes only its own result, so the outcome does not depend on them
@@ -559,6 +578,14 @@ std::vector<Shard> shatterPane(const VehicleMesh& m, const GlassPane& g, const S
     std::unordered_map<int64_t, std::vector<int>> sg;
     auto sk = [&](D3 q, int a, int b, int c) { return (int64_t(std::floor(q.x / gc) + a) * 73856093) ^ (int64_t(std::floor(q.y / gc) + b) * 19349663) ^ (int64_t(std::floor(q.z / gc) + c) * 83492791); };
     int tries = int(std::min(24000.0, 40.0 * A / (size * size) * (o.hasImpact ? 3.0 : 1.0))) + 40;
+    if (o.web && o.hasImpact) {      // cell centres on rays and rings: their borders are the cracks
+        D3 N{0, 0, 0}; double far = 0; for (auto& t : ts) { N = N + cross(t.p[1] - t.p[0], t.p[2] - t.p[0]); for (auto& q : t.p) far = std::max(far, len(q - hit)); } N = unit(N); const D3 X = unit(std::fabs(N.y) < .8 ? cross(D3{0, 1, 0}, N) : cross(D3{1, 0, 0}, N)), Y = cross(N, X);
+        std::vector<double> ray; const int spokes = 13; const double turn = 2 * 3.14159265358979; for (int k = 0; k < spokes; ++k) ray.push_back(turn * (k + .8 * (U() - .5)) / spokes);
+        auto drop = [&](D3 c) { double best = 1e9, h = 0; for (size_t i = 0; i < ts.size(); i += 1 + ts.size() / 1500) { const D3 g0 = ts[i].p[0] - c; const double hh = dot(g0, N), d2 = dot(g0, g0) - hh * hh; if (d2 < best) { best = d2; h = hh; } } if (best < .05 * .05 + size * size) site.push_back(c + N * h); };
+        // each sector breaks across at its own distances, so the rings do not close; far out they split in two
+        for (int k = 0; k < spokes; ++k) { const double a0 = ray[size_t(k)], a1 = ray[size_t((k + 1) % spokes)] + (k + 1 == spokes ? turn : 0); for (double r = (.25 + .35 * U()) * size; r < far + size; r *= 1.35 + .55 * U() + .6 * std::min(1.0, r / .5)) { const int sub = r * (a1 - a0) > 3.2 * size ? 2 : 1; for (int q = 0; q < sub; ++q) { const double a = a0 + (a1 - a0) * (q + .5 + .3 * (U() - .5)) / sub, e = r * (1 + (sub > 1 ? .35 : .1) * (U() - .5)); drop(hit + X * (e * std::cos(a)) + Y * (e * std::sin(a))); } } }
+        tries = 0;
+    }
     for (int i = 0; i < tries && site.size() < 1200; ++i) {
         double r = U() * A;
         const T& t = *std::lower_bound(ts.begin(), ts.end(), r, [](const T& a, double v) { return a.acc < v; });
@@ -630,7 +657,7 @@ std::vector<Shard> shatterPane(const VehicleMesh& m, const GlassPane& g, const S
         Shard s; s.area = float(area); s.mass = float(area * o.thickness * 2500.0); cen = cen * (1.0 / area);
         Part& M = s.mesh; M.name = p.name + "_Shard"; M.kind = PK_STATIC;
         auto vert = [&](D3 a, D3 nn) { Vertex v{}; put(v.pos, a); put(v.nrm, nn); v.uv[1] = p.verts[p.indices[g.tris[0]]].uv[1]; M.verts.push_back(v); return uint32_t(M.verts.size() - 1); };
-        const uint32_t N = uint32_t(q.p.size());
+        const uint32_t N = uint32_t(q.p.size()); s.faceVerts = N;
         auto inner = [&](int i) { return q.p[size_t(i)] - n[size_t(i)] * double(o.thickness); };
         for (uint32_t i = 0; i < N; ++i) vert(q.p[i], n[i]);
         for (uint32_t i = 0; i < N; ++i) vert(inner(int(i)), n[i] * -1.0);

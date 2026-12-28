@@ -12,6 +12,7 @@ jobs:
       - run: build/Release/pagetest.exe valtorre.vkit 2
       - run: build/Release/seattest.exe valtorre.vkit 1 24 1
       - run: build/Release/handtest.exe valtorre.vkit
+      - run: build/Release/crushtest.exe valtorre.vkit presets/albanella.vveh presets/renna.vveh presets/corteo.vveh --random 2 5000
       # software OpenGL (Mesa llvmpipe) so the editor itself can be started on the runner
       - uses: ssciwr/setup-mesa-dist-win@v2
       - name: Run the committed one-click exe (screenshot + export self test)
@@ -38,6 +39,8 @@ jobs:
           Copy-Item build/Release/AracStudyosu.exe $dir
           Copy-Item valtorre.vkit $dir
           $exe = Resolve-Path "$dir/AracStudyosu.exe"
+          $cr = Start-Process -FilePath $exe -ArgumentList "--shot","ci_carpma.png","--size","1600","900","--carp","yarim:64" -Wait -PassThru -WorkingDirectory (Split-Path $exe)
+          if ($cr.ExitCode -ne 0 -or !(Test-Path "$dir/ci_carpma.png")) { throw "no picture of a crash: $($cr.ExitCode)" }
           $sh = Start-Process -FilePath $exe -ArgumentList "--shot","ci_yeni.png","--size","1600","900","--seed","1001","--gen","--surucu" -Wait -PassThru -WorkingDirectory (Split-Path $exe)
           if ($sh.ExitCode -ne 0 -or !(Test-Path "$dir/ci_yeni.png")) { throw "new editor did not produce a screenshot: $($sh.ExitCode)" }
           $st = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru -WorkingDirectory (Split-Path $exe)
@@ -52,6 +55,7 @@ jobs:
             test/**/ci_editor.png
             test/**/ci_far.png
             test-yeni/**/ci_yeni.png
+            test-yeni/**/ci_carpma.png
   linux:
     runs-on: ubuntu-latest
     steps:
@@ -84,6 +88,9 @@ jobs:
       - run: ls elle/*.vveh | xargs -P 4 -I{} build/seattest valtorre.vkit {} 1 1
       - run: ls elle/*.vveh | xargs -P 4 -I{} build/drivetest valtorre.vkit {}
       - run: ls elle/*.vveh | xargs -P 4 -I{} build/damagetest valtorre.vkit 1 {}
+      # crashes: seven impacts and two cars into each other for every car drawn by hand, a sample of the designs and random cars
+      - run: ls elle/*.vveh presets/{corteo,gemma,lucerna,ondina,rocca,sferza,solenne,sovrana,strale}.vveh | xargs -P 4 -n 2 build/crushtest valtorre.vkit
+      - run: seq 5000 2 5010 | xargs -P 4 -I{} build/crushtest valtorre.vkit --random 2 {}
       # factory bodies: defects that are in the source models themselves (informational)
       - run: build/audit valtorre.vkit --lod 1
       - run: build/audit valtorre.vkit --zfight

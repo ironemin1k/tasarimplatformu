@@ -6,6 +6,7 @@
 #include "backends/imgui_impl_glfw.h"
 #include "backends/imgui_impl_opengl3.h"
 #include "renderer.h"
+#include "crash_bench.h"
 #include "../core/vk_lamp.h"
 #include "../core/vk_taillamp.h"
 #include "../core/vk_pages.h"
@@ -22,6 +23,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cmath>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <ctime>
@@ -110,6 +112,7 @@ struct App {
 };
 static App A;
 static const int kTabLamp = 7;    // "Far" is the last tab
+static CrashBench gCrash;         // "Çarpma denemesi"
 
 // The camera a picture is taken with: the one that goes round the car, or the driver's eyes.
 static Camera viewCamera() {
@@ -124,6 +127,7 @@ static Camera viewCamera() {
 static bool gRuntimeBody = true;    // the body is generated from its recipe at runtime (vk_bodygen); --kit: the baked kit bodies
 
 static float gExplode = 0;
+static int gForceLod = -1;     // --lod N: show this level of detail
 static void explodeMesh(VehicleMesh& m, float t);
 
 // ------------------------------------------------------------------ background building
@@ -920,6 +924,22 @@ static void leftPanel(float W, float H) {
     (void)W;
 }
 
+// The car on screen is driven into something; any change of the car makes it whole again.
+static void crashSection() {
+    ImGui::Dummy(ImVec2(0, 4 * A.ui));
+    ImGui::PushFont(A.fHead, A.fHead->LegacySize); ImGui::TextUnformatted("Çarpma denemesi"); ImGui::PopFont();
+    ImGui::SetNextItemWidth(-1); ImGui::Combo("##neye", &gCrash.kind, kCrashTestName, CT_COUNT);
+    ImGui::SetNextItemWidth(-1); ImGui::SliderFloat("##hiz", &gCrash.kmh, 5, 100, "%.0f km/s", ImGuiSliderFlags_AlwaysClamp);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Çarpma hızı. Gerçek testler: duvar 50-56, yarım önden 64, yandan direk 32 km/s");
+    const bool wait = gCrash.busy(), ready = A.kit && !A.dirty && gExplode <= 0 && (A.sync || gShownSerial == gSerial) && A.shownLod == std::max(0, gForceLod);
+    const float hw = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+    ImGui::BeginDisabled(wait || !ready);
+    if (ImGui::Button(wait ? "Hesaplanıyor" : gCrash.active() ? "Bir daha çarp" : "Çarp", ImVec2(hw, 0))) gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod);
+    ImGui::EndDisabled(); ImGui::SameLine();
+    ImGui::BeginDisabled(wait || !gCrash.active()); if (ImGui::Button("Onar", ImVec2(hw, 0))) A.dirty = true; ImGui::EndDisabled();
+    ImGui::PushStyleColor(ImGuiCol_Text, kMuted); for (auto& l : gCrash.report()) ImGui::TextWrapped("%s", l.c_str()); ImGui::PopStyleColor();
+}
+
 static void rightPanel(float W, float H) {
     float pw = kRightPanelW * A.ui, m = 14 * A.ui;
     ImGui::SetNextWindowPos(ImVec2(W - pw - m, m));
@@ -972,6 +992,7 @@ static void rightPanel(float W, float H) {
     ImGui::SameLine();
     if (ImGui::Button("Blender (.glb)", ImVec2(hw, 0))) exportGlb();
     if (ImGui::Button("Klasörü aç", ImVec2(-1, 0))) { makeDir(A.outDir); openFolder(A.outDir); }
+    crashSection();
     if (!A.saved.empty()) {
         ImGui::Dummy(ImVec2(0, 4 * A.ui));
         ImGui::PushFont(A.fHead, A.fHead->LegacySize); ImGui::TextUnformatted("Kayıtlı araçlar"); ImGui::PopFont();
@@ -1126,8 +1147,12 @@ static void explodeMesh(VehicleMesh& m, float t) {
     if (!glass.indices.empty()) m.parts.push_back(std::move(glass));
 }
 
-static int gForceLod = -1;     // --lod N: show this level of detail
+
 static void regenerateIfNeeded() {
+    if (gCrash.active() || gCrash.busy()) {      // a wreck stays until the car is changed or repaired
+        if (!A.dirty && A.tab != kTabLamp) return;
+        gCrash.clear(); A.dirty = true; A.shownLod = -1;
+    }
     if (A.tab == kTabLamp) {   // the lamp workshop owns the view
         if (!L.shown) { L.carCam = A.camGoal; if (L.built) lampCamera(false); }
         lampUpdate();
@@ -1274,6 +1299,7 @@ int main(int argc, char** argv) {
     int benchFrames = 0;   // --bench N: drag two sliders for N frames, report frame times and edit-to-screen delay
     float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f; float cliTarget[3] = {0, -1, 0};
     int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f; bool shotLampFit = false;
+    std::string crashes;
     int shotLampFinish = -1, shotLampTint = -1, cliHand = -1;
     A.rs.env = 4;            // the car is met out on the road; the studio is one press away
     for (int i = 1; i < argc; ++i) {
@@ -1303,6 +1329,7 @@ int main(int argc, char** argv) {
         else if (a == "--hood" && i + 1 < argc) A.hoodGoal = float(std::atof(argv[++i]));
         else if (a == "--trunk" && i + 1 < argc) A.trunkGoal = float(std::atof(argv[++i]));
         else if (a == "--explode" && i + 1 < argc) gExplode = float(std::atof(argv[++i]));
+        else if (a == "--carp" && i + 1 < argc) crashes = argv[++i];      // --carp on:50,yandirek:32 : what the car on the picture has been through
         else if (a == "--noui") noUI = true;
         else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
         else if (a == "--gen") gRuntimeBody = true;
@@ -1450,7 +1477,11 @@ int main(int argc, char** argv) {
         lampExportGlb(); std::printf("%s\n", A.toast.c_str());
         L.spec = lampTemplate(3); lampToFree(); lampUpdate(); std::printf("serbest çizime çevrildi: %zu parça, %zu nokta, hata: %s\n", L.spec.points.size(),
                                                           L.spec.points.empty() ? size_t(0) : L.spec.points[0].size(), L.err.empty() ? "yok" : L.err.c_str());
-        return (hits >= 5 && lampOk == lampTemplateCount() && L.err.empty()) ? 0 : 3;
+        // the crash bench: a wreck, a second impact on it, repaired
+        A.spec = factorySpec(*A.kit, 3); handSpec(1, A.spec); A.dirty = true; A.shownLod = -1; gForceLod = 1; regenerateIfNeeded(); bool crash = true;
+        for (int k : {int(CT_OFFSET), int(CT_REAR)}) { gCrash.kind = k; gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod); gCrash.finish(A.R); crash = crash && gCrash.active() && gCrash.report().size() > 2; std::printf("%s, %.0f km/s\n", kCrashTestName[k], gCrash.kmh); for (auto& line : gCrash.report()) std::printf("  %s\n", line.c_str()); }
+        A.dirty = true; regenerateIfNeeded(); crash = crash && !gCrash.active();
+        return (crash && hits >= 5 && lampOk == lampTemplateCount() && L.err.empty()) ? 0 : 3;
     }
 
     int frame = 0;
@@ -1475,7 +1506,7 @@ int main(int argc, char** argv) {
             if (ImGui::IsMouseDoubleClicked(0)) { if (lampView) lampCamera(false); else A.camGoal = Camera(); }
             }
             // a click (no drag) on the car opens that region's sliders
-            if (!lampView && !A.seat && ImGui::IsMouseReleased(0) && io.MouseDragMaxDistanceSqr[0] < 16.f * A.ui * A.ui) {
+            if (!lampView && !A.seat && !gCrash.active() && !gCrash.busy() && ImGui::IsMouseReleased(0) && io.MouseDragMaxDistanceSqr[0] < 16.f * A.ui * A.ui) {
                 int r = pickRegion(io.MousePos.x, io.MousePos.y, io.DisplaySize.x, io.DisplaySize.y);
                 if (r >= 0) {
                     if (r != A.region) A.dirty = true;
@@ -1586,6 +1617,11 @@ int main(int argc, char** argv) {
             }
         }
         regenerateIfNeeded();
+        if (!A.mesh.parts.empty()) for (std::stringstream list(crashes); std::getline(list, crashes, ',');) {
+            const size_t c = crashes.find(':'); for (int k = 0; k < CT_COUNT; ++k) if (crashes.substr(0, c) == kCrashTestKey[k]) { gCrash.kind = k; if (c != std::string::npos) gCrash.kmh = float(std::atof(crashes.c_str() + c + 1)); gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod); gCrash.finish(A.R); }
+        }
+        if (!A.mesh.parts.empty()) crashes.clear();
+        gCrash.show(A.R, dt);
         if (!noUI) updateStats();
 
         if (!noUI) {

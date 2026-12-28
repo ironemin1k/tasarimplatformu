@@ -37,6 +37,9 @@ struct DamageOptions {
     float curbMassKg = 0;        // positive overrides the mesh estimate, including wheels
 };
 std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& o = DamageOptions());
+// Only which parts belong together and what hangs on what (name, parts, parent; no wheels): the same names at every level of detail.
+std::vector<DamagePiece> groupPieces(const VehicleMesh& m);
+bool convexHull(const std::vector<float>& points, int maxPoints, float tolerance, Hull& out);
 
 // Available upward hub travel in metres at a fixed steering angle (+Y rotation).
 // Precompute on the intact physics mesh. The stepped envelope enclosing the
@@ -77,8 +80,9 @@ struct ShatterOptions {
     bool hasImpact = false;
     float impact[3] = {0, 0, 0}; // shards get finer towards this point
     uint32_t seed = 1;
+    bool web = false;            // laminated windscreen: rays and rings around the impact instead of crumbs
 };
-struct Shard { Part mesh; float center[3]; float area = 0, mass = 0; };   // mesh: closed, same materials as the car
+struct Shard { Part mesh; float center[3]; float area = 0, mass = 0; uint32_t faceVerts = 0; };   // mesh: closed, same materials as the car; vertices: faceVerts outside, as many inside, then 4 per wall
 std::vector<Shard> shatterPane(const VehicleMesh& m, const GlassPane& p, const ShatterOptions& o = ShatterOptions());
 void removePane(VehicleMesh& m, const GlassPane& p);   // takes the whole window out; indices keep their place, so other panes stay valid
 
