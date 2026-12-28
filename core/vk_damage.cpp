@@ -298,10 +298,12 @@ std::vector<DamagePiece> groupPieces(const VehicleMesh& m) {
     std::vector<DamagePiece> D(1);
     D[0].name = "Shell";
     std::map<std::string, int> idx;
+    // one lamp from side to side: what glows behind its lens belongs to it, whichever side it is on
+    bool wide[2] = {}, halves[2] = {}; for (auto& p : m.parts) for (int e = 0; e < 2; ++e) { const std::string l = e ? "Taillamp_" : "Headlamp_"; if (p.name == l + "Lens" || p.name == l + "Housing") wide[e] = true; if (p.name == l + "Lens_L" || p.name == l + "Lens_R") halves[e] = true; }
     for (int i = 0; i < int(m.parts.size()); ++i) {
         const Part& p = m.parts[size_t(i)];
         if (p.indices.empty()) continue;
-        std::string k = pieceOf(p);
+        std::string k = pieceOf(p); for (int e = 0; e < 2; ++e) { const std::string l = e ? "Taillamp" : "Headlamp"; if (wide[e] && !halves[e] && (k == l + "_L" || k == l + "_R")) k = l; }
         if (k.empty()) { D[0].parts.push_back(i); continue; }
         auto it = idx.find(k);
         if (it == idx.end()) { it = idx.emplace(k, int(D.size())).first; D.emplace_back(); D.back().name = k; D.back().parent = 0; }
@@ -580,10 +582,13 @@ std::vector<Shard> shatterPane(const VehicleMesh& m, const GlassPane& g, const S
     int tries = int(std::min(24000.0, 40.0 * A / (size * size) * (o.hasImpact ? 3.0 : 1.0))) + 40;
     if (o.web && o.hasImpact) {      // cell centres on rays and rings: their borders are the cracks
         D3 N{0, 0, 0}; double far = 0; for (auto& t : ts) { N = N + cross(t.p[1] - t.p[0], t.p[2] - t.p[0]); for (auto& q : t.p) far = std::max(far, len(q - hit)); } N = unit(N); const D3 X = unit(std::fabs(N.y) < .8 ? cross(D3{0, 1, 0}, N) : cross(D3{1, 0, 0}, N)), Y = cross(N, X);
-        std::vector<double> ray; const int spokes = 13; const double turn = 2 * 3.14159265358979; for (int k = 0; k < spokes; ++k) ray.push_back(turn * (k + .8 * (U() - .5)) / spokes);
+        std::vector<double> ray; const int spokes = std::max(3, o.spokes); const double turn = 2 * 3.14159265358979; for (int k = 0; k < spokes; ++k) ray.push_back(turn * (k + .8 * (U() - .5)) / spokes);
         auto drop = [&](D3 c) { double best = 1e9, h = 0; for (size_t i = 0; i < ts.size(); i += 1 + ts.size() / 1500) { const D3 g0 = ts[i].p[0] - c; const double hh = dot(g0, N), d2 = dot(g0, g0) - hh * hh; if (d2 < best) { best = d2; h = hh; } } if (best < .05 * .05 + size * size) site.push_back(c + N * h); };
         // each sector breaks across at its own distances, so the rings do not close; far out they split in two
-        for (int k = 0; k < spokes; ++k) { const double a0 = ray[size_t(k)], a1 = ray[size_t((k + 1) % spokes)] + (k + 1 == spokes ? turn : 0); for (double r = (.25 + .35 * U()) * size; r < far + size; r *= 1.35 + .55 * U() + .6 * std::min(1.0, r / .5)) { const int sub = r * (a1 - a0) > 3.2 * size ? 2 : 1; for (int q = 0; q < sub; ++q) { const double a = a0 + (a1 - a0) * (q + .5 + .3 * (U() - .5)) / sub, e = r * (1 + (sub > 1 ? .35 : .1) * (U() - .5)); drop(hit + X * (e * std::cos(a)) + Y * (e * std::sin(a))); } } }
+        for (int k = 0; k < spokes; ++k) { const double a0 = ray[size_t(k)], a1 = ray[size_t((k + 1) % spokes)] + (k + 1 == spokes ? turn : 0); for (double r = (.25 + .35 * U()) * size * o.rings; r < far + size;) { const int sub = r * (a1 - a0) > 3.2 * size ? 2 : 1; for (int q = 0; q < sub; ++q) { const double a = a0 + (a1 - a0) * (q + .5 + .3 * (U() - .5)) / sub, e = r * (1 + (sub > 1 ? .35 : .1) * (U() - .5)); drop(hit + X * (e * std::cos(a)) + Y * (e * std::sin(a))); }
+            const double next = r * (1.35 + .55 * U() + .6 * std::min(1.0, r / .5)) * (.45 + .55 * o.rings); r = o.rings > 1 ? std::min(next, r + .10 + .07 * U()) : next; } }
+        // a lens as wide as the car breaks across again and again, far from the hit too
+        if (o.rings > 1 && far > .30) for (int i = 0; i < 500; ++i) { const double w0 = U() * A; size_t k = 0; while (k + 1 < ts.size() && ts[k].acc < w0) ++k; double a = U(), b = U(); if (a + b > 1) { a = 1 - a; b = 1 - b; } const D3 q = ts[k].p[0] + (ts[k].p[1] - ts[k].p[0]) * a + (ts[k].p[2] - ts[k].p[0]) * b; if (len(q - hit) < .20) continue; bool free = true; for (auto& c : site) free = free && len(c - q) > .115; if (free) site.push_back(q); }
         tries = 0;
     }
     for (int i = 0; i < tries && site.size() < 1200; ++i) {

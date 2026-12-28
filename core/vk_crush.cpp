@@ -283,6 +283,16 @@ float outside(const Obstacle& o, F3 at, F3 p, F3* n) {
 }
 }  // namespace
 
+namespace {
+uint32_t stirred(uint32_t n) { n = (n ^ 61u) ^ (n >> 16); n *= 9u; n ^= n >> 4; n *= 0x27d4eb2du; n ^= n >> 15; return n; }
+float unitOf(uint32_t n) { return float(stirred(n) & 0xffffffu) / 16777216.f; }
+// smooth noise between -1 and 1 over cells of `size`, another one for every seed
+float drift(const float x[3], float size, uint32_t seed) {
+    int c[3]; float f[3]; for (int a = 0; a < 3; ++a) { const float q = x[a] / size + 64.f; c[a] = int(std::floor(q)); f[a] = q - float(c[a]); f[a] = f[a] * f[a] * (3 - 2 * f[a]); }
+    float s = 0; for (int k = 0; k < 8; ++k) { const int i = k & 1, j = (k >> 1) & 1, l = k >> 2; s += (i ? f[0] : 1 - f[0]) * (j ? f[1] : 1 - f[1]) * (l ? f[2] : 1 - f[2]) * unitOf(seed + uint32_t(c[0] + i) * 73856093u + uint32_t(c[1] + j) * 19349663u + uint32_t(c[2] + l) * 83492791u); } return 2 * s - 1;
+}
+}  // namespace
+
 // ---------------------------------------------------------------- one impact
 constexpr float kSpring = .02f;      // a beam gives this part of its length before it stays bent
 Crushed crush(CrushState& S, const Impact& hit) {
@@ -292,7 +302,9 @@ Crushed crush(CrushState& S, const Impact& hit) {
     struct P4 { float x, y, z, w; }; std::vector<P4> x(N), v(N), was(N);
     const F3 V0 = v3(hit.velocity), W0 = v3(hit.spin), com = v3(M.com);
     for (size_t i = 0; i < N; ++i) { const F3 p = v3(&S.pos[3 * i]), u = V0 + cross(W0, p - com); x[i] = {p.x, p.y, p.z, 1 / M.nodes[i].mass}; v[i] = {u.x, u.y, u.z, 0}; }
-    std::vector<float> yield(B); std::vector<float> give1(B); for (size_t i = 0; i < B; ++i) { yield[i] = M.beams[i].yield; give1[i] = kSpring * M.beams[i].len / yield[i]; }      // give1: metres per newton before it bends
+    std::vector<float> made(B), yield(B), give1(B); for (size_t i = 0; i < B; ++i) made[i] = M.beams[i].yield;
+    if (S.seed) { std::vector<float> k(N); const float lean = .07f * (2 * unitOf(S.seed + 3u) - 1); for (size_t i = 0; i < N; ++i) { const float* p = M.nodes[i].rest; k[i] = 1 + .17f * drift(p, .42f, S.seed) + .09f * drift(p, .19f, S.seed + 7u) + lean * std::clamp(p[0] * 1.6f, -1.f, 1.f); } for (size_t i = 0; i < B; ++i) made[i] *= .5f * (k[size_t(M.beams[i].a)] + k[size_t(M.beams[i].b)]); }      // spot welds, rust, the last repair: no two cars fold alike
+    for (size_t i = 0; i < B; ++i) { yield[i] = made[i]; give1[i] = kSpring * M.beams[i].len / yield[i]; }      // give1: metres per newton before it bends
     std::vector<F3> at, vel, tang; std::vector<size_t> own; for (auto& o : hit.obstacles) { size_t k = at.size(); if (o.body >= 0) for (size_t e = 0; e < at.size(); ++e) if (hit.obstacles[e].body == o.body) { k = e; break; } own.push_back(k); at.push_back(v3(o.pos)); vel.push_back(v3(o.velocity)); }
     // which feelers are near, looked up now and then
     const std::vector<float> lengthWas = S.length; std::vector<int> near, hot; std::vector<float> slip(N, 0.f); std::vector<P4> give(N, P4{0, 0, 0, 0});
@@ -318,17 +330,21 @@ Crushed crush(CrushState& S, const Impact& hit) {
             for (size_t i = 0; i < N; ++i) { const float* p = M.nodes[i].rest; double e = 0; const double c[3] = {x[i].x, x[i].y, x[i].z}; for (int k = 0; k < 3; ++k) { const double q = R[k][0] * p[0] + R[k][1] * p[1] + R[k][2] * p[2] + T[k] - c[k]; e += q * q; } w[i] = M.nodes[i].mass * std::min(1.f, M.nodes[i].strength / 6000.f) / float(1 + e / (.012 * .012)); }
         }
     };
-    auto keep = [&](std::vector<float>& to, double R[3][3], double T[3]) { to.resize(3 * M.nodes.size()); for (size_t i = 0; i < N; ++i) { const double c[3] = {x[i].x - T[0], x[i].y - T[1], x[i].z - T[2]}; for (int k = 0; k < 3; ++k) to[3 * i + size_t(k)] = float(R[0][k] * c[0] + R[1][k] * c[1] + R[2][k] * c[2]); }
+    // afterwards the car stands on its wheels again, however its nose dived: no skin ends up below the road
+    std::vector<float> lowest(M.nodes.size(), -1e9f); if (hit.ground) { constexpr int NZ = 48; const float z0 = M.origin[2] - .1f, dz = (M.cell * float(M.dim[2]) + .2f) / NZ; float ys[NZ]; std::fill(ys, ys + NZ, 9.f); for (auto& p : M.probes) { const int k = std::clamp(int((p.pos[2] - z0) / dz), 0, NZ - 1); for (int e = std::max(0, k - 1); e <= std::min(NZ - 1, k + 1); ++e) ys[e] = std::min(ys[e], p.pos[1]); }
+        for (size_t i = 0; i < N; ++i) { const float y = M.nodes[i].rest[1], s = ys[std::clamp(int((M.nodes[i].rest[2] - z0) / dz), 0, NZ - 1)]; if (s < 8 && y < s + .55f) lowest[i] = y - std::max(0.f, s - .024f) - .8f * std::max(0.f, y - s - .20f); } }
+    auto keep = [&](std::vector<float>& to, double R[3][3], double T[3]) { to.resize(3 * M.nodes.size()); for (size_t i = 0; i < N; ++i) { const double c[3] = {x[i].x - T[0], x[i].y - T[1], x[i].z - T[2]}; for (int k = 0; k < 3; ++k) to[3 * i + size_t(k)] = float(R[0][k] * c[0] + R[1][k] * c[1] + R[2][k] * c[2]); to[3 * i + 1] = std::max(to[3 * i + 1], lowest[i]); }
         for (size_t i = 0; i < M.rim.size(); ++i) for (size_t k = 0; k < 3; ++k) { float u = 0; for (int e = 0; e < 6; ++e) { const size_t q = size_t(M.rim[i].from[e]); u += M.rim[i].share[e] * (to[3 * q + k] - M.nodes[q].rest[k]); } to[3 * (N + i) + k] = M.nodes[N + i].rest[k] + u; } };
     auto shot = [&](float t) { double R[3][3], T[3]; pose(R, T); out.frames.emplace_back(); keep(out.frames.back(), R, T); out.frameTime.push_back(t); for (auto& r : R) for (double q : r) out.framePose.push_back(float(q)); for (double q : T) out.framePose.push_back(float(q)); };
     float fastest = 1; { const float r = .5f * M.cell * float(M.dim[2]); fastest += 1.6f * (len(V0) + r * len(W0)); for (auto& u : vel) fastest += 1.6f * len(u); }
+    std::vector<F3> meetAt(at.size(), F3{0, 0, 0}), meetN = meetAt; std::vector<float> meetW(at.size(), 0.f); std::vector<int> fresh(at.size(), -1);      // where each obstacle was met last, and which way it pushed
     double spent = 0; F3 lastV = V0; float quiet = 0, time = 0; int step = 0, touchedEver = 0, settle = 0; const int total = std::max(1, int(hit.maxTime / dt)), every = hit.snapshots > 0 ? std::max(1, total / hit.snapshots) : 0;
     // Folding starts where the obstacle presses and eats its way in from there. What has no folded neighbour stands far more: in the
     // coarse lattice the weight of the far end would otherwise fold it at some weak place no real car has.
     std::vector<uint8_t> live(N, 0), firm(B, 1); for (size_t i = 0; i < B; ++i) { yield[i] *= 12; give1[i] *= .25f; }
     auto spread = [&] {
         for (size_t i = 0; i < N; ++i) if (slip[i] > .002f) live[i] = 1;
-        for (size_t i = 0; i < B; ++i) if (firm[i]) { const auto& b = M.beams[i]; if (live[size_t(b.a)] || live[size_t(b.b)]) { firm[i] = 0; yield[i] = b.yield; give1[i] *= 4; } } else { const auto& b = M.beams[i]; if (live[size_t(b.a)] != live[size_t(b.b)] && std::fabs(S.length[i] - lengthWas[i]) > .05f * b.len) live[size_t(b.a)] = live[size_t(b.b)] = 1; }
+        for (size_t i = 0; i < B; ++i) if (firm[i]) { const auto& b = M.beams[i]; if (live[size_t(b.a)] || live[size_t(b.b)]) { firm[i] = 0; yield[i] = made[i]; give1[i] *= 4; } } else { const auto& b = M.beams[i]; if (live[size_t(b.a)] != live[size_t(b.b)] && std::fabs(S.length[i] - lengthWas[i]) > .05f * b.len) live[size_t(b.a)] = live[size_t(b.b)] = 1; }
     };
     F3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};      // of the car, turning with it
     std::vector<float> floor(N, -1e9f); for (size_t i = 0; i < N; ++i) if (hit.ground && M.nodes[i].rest[1] < .30f) floor[i] = std::min(.02f, M.nodes[i].rest[1]) - .004f;      // the road
@@ -393,7 +409,7 @@ Crushed crush(CrushState& S, const Impact& hit) {
             for (int pass = 0; pass < 3; ++pass) for (size_t k = 0; k < at.size(); ++k) {
                 const Obstacle& o = hit.obstacles[k]; hot.clear();
                 for (int id : near) {
-                    const auto& p = M.probes[size_t(id)]; const F3 q = place(p); F3 n; const float d = outside(o, at[k], q, &n); if (d >= 0) continue; ++touching;
+                    const auto& p = M.probes[size_t(id)]; const F3 q = place(p); F3 n; const float d = outside(o, at[k], q, &n); if (d >= 0) continue; ++touching; if (fresh[k] != step) { fresh[k] = step; meetAt[k] = meetN[k] = {0, 0, 0}; meetW[k] = 0; } meetAt[k] = meetAt[k] + q * -d; meetN[k] = meetN[k] + n * -d; meetW[k] -= d;
                     F3 old{0, 0, 0}; for (int e = 0; e < p.count; ++e) { const P4& u = was[size_t(p.node[e])]; old.x += p.w[e] * u.x; old.y += p.w[e] * u.y; old.z += p.w[e] * u.z; }
                     F3 fix = n * -d; const F3 go = q - old - vel[own[k]] * dt, slide = go - n * dot(go, n); const float sl = len(slide), grip = std::min(sl, o.friction * -d); if (sl > 1e-9f) fix = fix - slide * (grip / sl);
                     for (int e = 0; e < p.count; ++e) { const size_t i = size_t(p.node[e]); P4& g = give[i]; if (g.w == 0) hot.push_back(int(i)); g.x += p.w[e] * fix.x; g.y += p.w[e] * fix.y; g.z += p.w[e] * fix.z; g.w += p.w[e]; slip[i] += p.w[e] * std::min(.02f, sl + .35f * -d); }
@@ -418,7 +434,7 @@ Crushed crush(CrushState& S, const Impact& hit) {
             // ringing dies out: every node leans towards the movement of the whole car
             const float damp = rest ? .22f : .012f; 
             for (size_t i = 0; i < N; ++i) { const F3 u = vc + cross(om, F3{x[i].x, x[i].y, x[i].z} - c), e{u.x - v[i].x, u.y - v[i].y, u.z - v[i].z}; v[i].x += damp * e.x; v[i].y += damp * e.y; v[i].z += damp * e.z; }
-            bool over = touchedEver && quiet > .008f; if (touchedEver && !over && step > 20) { over = true; for (size_t k = 0; k < at.size() && over; ++k) { F3 n; const F3 near_ = c; outside(hit.obstacles[k], at[k], near_, &n); if (dot(vc - vel[own[k]], n) < -.35f) over = false; } }      // it stands still or moves away
+            bool over = touchedEver && quiet > .008f; if (touchedEver && !over && step > 20) { over = true; for (size_t k = 0; k < at.size() && over; ++k) { F3 n, u = vc; if (fresh[k] >= 0 && meetW[k] > 0) { n = unit(meetN[k]); u = u + cross(om, meetAt[k] * (1 / meetW[k]) - c); } else outside(hit.obstacles[k], at[k], c, &n); if (dot(u - vel[own[k]], n) < -.35f) over = false; } }      // it stands still or moves away
             if (!rest && (over || step + 1 >= total || (!touchedEver && time > .08f))) {
                 settle = 1;
                 // whatever did not fold springs back
@@ -457,8 +473,9 @@ Crushed crush(CrushState& S, const Impact& hit) {
 }
 
 // ---------------------------------------------------------------- the damage as a map
-CrushField::CrushField(const CrushState& s) : keep(s.model), m(s.model.get()) { prepare(s.pos); for (size_t i = 0; i < n.size(); ++i) n[i].scrape = s.scrape[i]; }
-CrushField::CrushField(const CrushModel& M, const std::vector<float>& pos, const std::vector<float>& scrape) : m(&M) { prepare(pos); for (size_t i = 0; i < n.size() && i < scrape.size(); ++i) n[i].scrape = scrape[i]; }
+void CrushField::begin(uint32_t seed) { if (seed) { for (uint32_t a = 0; a < 3; ++a) phase[a] = 6.f * unitOf(seed + 17u * a + 5u) - 3.f; phase[3] = .84f + .34f * unitOf(seed + 91u); } }
+CrushField::CrushField(const CrushState& s) : keep(s.model), m(s.model.get()) { begin(s.seed); prepare(s.pos); for (size_t i = 0; i < n.size(); ++i) n[i].scrape = s.scrape[i]; }
+CrushField::CrushField(const CrushModel& M, const std::vector<float>& pos, const std::vector<float>& scrape, uint32_t seed) : m(&M) { begin(seed); prepare(pos); for (size_t i = 0; i < n.size() && i < scrape.size(); ++i) n[i].scrape = scrape[i]; }
 void CrushField::prepare(const std::vector<float>& pos) {
     const auto& M = *m; const size_t N = M.nodes.size(); n.assign(N, Bend{}); moved.assign(N, 0);
     auto id = [&](const CrushModel::Node& a, int i, int j, int k) { const int c[3] = {a.i + i, a.j + j, a.k + k}; for (int e = 0; e < 3; ++e) if (c[e] < 0 || c[e] >= M.dim[e]) return -1; return M.nodeAt[size_t(c[0] + M.dim[0] * (c[1] + M.dim[1] * c[2]))]; };
@@ -501,11 +518,12 @@ namespace {
 // Folds of a pressed sheet: two waves crossing at an angle leave the diamonds of a crumpled tin; the edges are sharp, not wavy.
 float edge(float p) { return std::asin(.988f * std::sin(p)) * (1 / 1.4157f); }
 float wander(const float* x) { return std::sin(5.1f * x[0] + 2.3f * x[1] + 1.7f) + std::sin(3.7f * x[2] - 4.3f * x[1] + .6f) + std::sin(6.3f * x[1] + 2.9f * x[0] - 3.1f * x[2]); }
-float folds(const float* x, const float* dir, float* crest) {
+float folds(const float* at, const float* phase, const float* dir, float* crest) {
     static const float K[3][2][3] = {{{1, .42f, .33f}, {1, -.35f, -.44f}}, {{.40f, 1, .36f}, {-.33f, 1, -.46f}}, {{.36f, .45f, 1}, {-.42f, -.34f, 1}}};
-    const float s = wander(x), w0 = 6.2831853f / kFold; float h = 0, c = 0;
+    const float x[3] = {at[0] + phase[0], at[1] + phase[1], at[2] + phase[2]}, s = wander(x), w0 = 6.2831853f / kFold * phase[3]; float h = 0, c = 0;
     for (int a = 0; a < 3; ++a) if (dir[a] > .02f) { float q[2]; for (int k = 0; k < 2; ++k) q[k] = K[a][k][0] * x[0] + K[a][k][1] * x[1] + K[a][k][2] * x[2]; h += dir[a] * (.52f * edge(w0 * q[0] + .9f * s) + .40f * edge(.86f * w0 * q[1] - 1.1f * s + 2.1f) + .17f * edge(2.3f * w0 * q[0] + 1.7f * s)); c += dir[a] * std::max(smooth(.93f, .999f, std::fabs(std::sin(w0 * q[0] + .9f * s))), .9f * smooth(.93f, .999f, std::fabs(std::sin(.86f * w0 * q[1] - 1.1f * s + 2.1f)))); }
-    *crest = c; return h;
+    // not every fold is as high as the next one
+    const float k = std::clamp(.72f + .50f * std::sin(1.15f * s + 5.f * phase[1] + 2.1f * x[1]), .18f, 1.15f); *crest = c * std::min(1.f, .3f + .8f * k); return h * k;
 }
 }  // namespace
 
@@ -515,7 +533,7 @@ CrushPoint CrushField::at(const float x[3], float amount) const {
     int id[27]; float w[27]; m->weights(x, id, w); float u[3] = {}, dir[3] = {}, out[3] = {}, in = 0;
     for (int k = 0; k < 27; ++k) { const Bend& b = n[size_t(id[k])]; const auto& a = m->nodes[size_t(id[k])]; for (int c = 0; c < 3; ++c) { u[c] += w[k] * b.u[c]; dir[c] += w[k] * b.dir[c]; out[c] += w[k] * a.out[c]; } o.fold += w[k] * b.fold; o.squeeze += w[k] * b.squeeze; o.scrape += w[k] * b.scrape; in += w[k] * a.inside; }
     float h = 0;
-    if (amount > 0 && o.fold > 1e-5f) { h = amount * o.fold * (1 - smooth(.72f, .97f, in)) * (folds(x, dir, &o.crest) + .15f); o.crest *= smooth(.004f, .016f, o.fold); const float l = std::sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]); h /= std::max(l, .5f); }
+    if (amount > 0 && o.fold > 1e-5f) { h = amount * o.fold * (1 - smooth(.72f, .97f, in)) * (folds(x, phase, dir, &o.crest) + .15f); o.crest *= smooth(.004f, .016f, o.fold); const float l = std::sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]); h /= std::max(l, .5f); }
     for (int c = 0; c < 3; ++c) { o.pos[c] = x[c] + u[c] + h * out[c]; o.out[c] = out[c]; }
     return o;
 }

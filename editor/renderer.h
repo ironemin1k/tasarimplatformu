@@ -43,7 +43,8 @@ public:
     void setVehicle(const vg::VehicleMesh& m);
     // a wrecked car: its parts with their damage paint, bent wheels, and the pieces that came off
     void setWreck(const vg::CrashMesh& w);
-    void poseWreck(const float body[12], const std::vector<std::array<float, 12>>& off);      // rotation by rows, then shift; off: one per CrashMesh::off
+    void poseWreck(const float body[12], const std::vector<std::array<float, 12>>& off, const std::vector<std::array<float, 12>>& sway = {});      // rotation by rows, then shift; off: one per CrashMesh::off, sway: one per CrashMesh::hanging
+    void moveLitter(const std::vector<vg::Vertex>& v);      // CrashMesh::litter as it lies now, in the world
     void setMaterials(const std::vector<vg::Material>& mats);
     // renders into the given framebuffer (0 = window) at w x h
     void render(int w, int h, const Camera& cam, const RenderSettings& rs, unsigned targetFbo = 0);
@@ -64,7 +65,7 @@ private:
     void gpuTimer(bool begin);
     struct GPUPart {
         unsigned vao = 0, vbo = 0, ibo = 0, dbo = 0;      // dbo: damage paint, wrecks only
-        bool worn = false, tyre = false; int loose = -1;      // loose: which of the pieces that came off
+        bool worn = false, tyre = false; int loose = -1, sway = -1;      // loose: which of the pieces that came off; sway: which of those that hang
         std::vector<vg::Submesh> subs;
         std::vector<float> section;   // 4 per submesh: radii and width of round detail (tyre, disc)
         int kind = 0;
@@ -102,7 +103,7 @@ private:
     void partMatrix(const GPUPart& p, const RenderSettings& rs, float* m) const;
     void uploadPart(GPUPart& g, const vg::Part& p);
     void uploadDamage(GPUPart& g, const std::vector<vg::DamagePaint>& d);
-    bool wrecked_ = false, wheelOff_[4] = {}; float body_[12] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, wheelPose_[4][9] = {}, flat_[4] = {}, wheelR_[2] = {}; std::vector<std::array<float, 12>> offPose_;
+    bool wrecked_ = false, wheelOff_[4] = {}; float body_[12] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, wheelPose_[4][9] = {}, flat_[4] = {}, wheelR_[2] = {}; std::vector<std::array<float, 12>> offPose_, swayPose_; int litter_ = -1;
     void freeParts();
     // the panes of the mirrors, found when a car is loaded; their picture is drawn only when somebody sits in it
     struct Pane { float c[3] = {}, n[3] = {}, hw = 0, hh = 0; int part = 0; bool inner = false; };

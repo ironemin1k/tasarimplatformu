@@ -404,13 +404,14 @@ vec3 groundShade(vec2 p, float sun) { return uSkyPart * openAt(p) + uSunPart * s
 const char* kPBRVS = R"(
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV;
 layout(location=3) in vec4 aD;      // damage: DamagePaint (uWreck 0: none)
-uniform mat4 uModel, uVP; uniform int uMirrorY, uWreck; uniform samplerCube uSpec; uniform float uMaxLod; out vec4 vD;
+uniform mat4 uModel, uVP; uniform mat4 uSway; uniform int uMirrorY, uWreck, uSways; uniform samplerCube uSpec; uniform float uMaxLod; out vec4 vD;
 uniform vec4 uFlat; uniform vec2 uFlatR;      // a burst tyre: hub and how far it has sunk; radius (0: whole)
 centroid out vec3 vP; centroid out vec3 vN; out vec3 vNs; out vec2 vUV; out vec3 vO; out vec3 vON; flat out vec3 vUp;
 void main() {
     vO = aP; vON = aN;
-    vec4 w = uModel * vec4(aP, 1.0);
-    vec3 n = mat3(uModel) * aN;
+    vec3 p = aP, n = aN; if (uSways == 1) p = vgSway(aP, n, aD.z, uSway);
+    vec4 w = uModel * vec4(p, 1.0);
+    n = mat3(uModel) * n;
     w.xyz = vgFlatTyre(w.xyz, n, uFlat.xyz, uFlatR.x, uFlat.w); vD = uWreck == 1 ? aD : vec4(0.0);
     vP = w.xyz; vN = vNs = n; vUV = aUV; vUp = textureLod(uSpec, vec3(0, 1, 0), uMaxLod).rgb;
     if (uMirrorY == 1) w.y = -w.y;
@@ -677,9 +678,9 @@ void main() {
 )";
 
 const char* kShadowVS = R"(
-layout(location=0) in vec3 aP; uniform mat4 uModel, uVP;
+layout(location=0) in vec3 aP; layout(location=3) in vec4 aD; uniform mat4 uModel, uVP, uSway; uniform int uSways;
 uniform vec4 uFlat; uniform vec2 uFlatR;      // a burst tyre: hub and how far it has sunk; radius (0: whole)
-void main() { vec4 w = uModel * vec4(aP, 1.0); vec3 n = vec3(0, 1, 0); w.xyz = vgFlatTyre(w.xyz, n, uFlat.xyz, uFlatR.x, uFlat.w); gl_Position = uVP * w; }
+void main() { vec3 n = vec3(0, 1, 0), p = aP; if (uSways == 1) p = vgSway(aP, n, aD.z, uSway); vec4 w = uModel * vec4(p, 1.0); w.xyz = vgFlatTyre(w.xyz, n, uFlat.xyz, uFlatR.x, uFlat.w); gl_Position = uVP * w; }
 )";
 const char* kShadowFS = R"(#version 330 core
 void main() {}
@@ -1136,14 +1137,16 @@ void Renderer::uploadDamage(GPUPart& g, const std::vector<DamagePaint>& d) {
     glBindVertexArray(0);
 }
 void Renderer::setWreck(const CrashMesh& w) {
-    VehicleMesh all; all.materials = w.car.materials; all.parts = w.car.parts; const size_t own = all.parts.size(); all.wheel = w.car.wheel; all.wheelRear = w.car.wheelRear; std::memcpy(all.wheels, w.car.wheels, sizeof(all.wheels)); std::memcpy(all.bmin, w.car.bmin, 12); std::memcpy(all.bmax, w.car.bmax, 12); for (auto& q : w.off) for (auto& p : q.parts) all.parts.push_back(p);
+    VehicleMesh all; all.materials = w.car.materials; all.parts = w.car.parts; const size_t own = all.parts.size(); all.wheel = w.car.wheel; all.wheelRear = w.car.wheelRear; std::memcpy(all.wheels, w.car.wheels, sizeof(all.wheels)); std::memcpy(all.bmin, w.car.bmin, 12); std::memcpy(all.bmax, w.car.bmax, 12); for (auto& q : w.off) for (auto& p : q.parts) all.parts.push_back(p); if (!w.litter.indices.empty()) all.parts.push_back(w.litter);
     setVehicle(all); for (size_t i = 0; i < own; ++i) uploadDamage(parts_[i], w.paint[i]); size_t n = own; for (size_t q = 0; q < w.off.size(); ++q) for (size_t i = 0; i < w.off[q].parts.size(); ++i, ++n) { uploadDamage(parts_[n], w.off[q].paint[i]); parts_[n].loose = int(q); }
+    for (size_t i = 0; i < w.hanging.size(); ++i) for (int q : w.hanging[i].parts) parts_[size_t(q)].sway = int(i); litter_ = -1; if (!w.litter.indices.empty()) { litter_ = int(n); parts_[n].loose = 1 << 30; }
     std::memcpy(wheelPose_, w.wheelPose, sizeof(wheelPose_)); for (int k = 0; k < 4; ++k) { wheelOff_[k] = w.wheelOff[k]; flat_[k] = w.flat[k]; } wheelR_[0] = w.car.wheelRadius; wheelR_[1] = w.car.wheelRadiusRear; wrecked_ = true;
 }
-void Renderer::poseWreck(const float body[12], const std::vector<std::array<float, 12>>& off) { std::memcpy(body_, body, 48); offPose_ = off; geomKey_.clear(); still_ = 0; }
+void Renderer::moveLitter(const std::vector<Vertex>& v) { if (litter_ < 0) return; glBindBuffer(GL_ARRAY_BUFFER, parts_[size_t(litter_)].vbo); glBufferData(GL_ARRAY_BUFFER, v.size() * sizeof(Vertex), v.data(), GL_STREAM_DRAW); }
+void Renderer::poseWreck(const float body[12], const std::vector<std::array<float, 12>>& off, const std::vector<std::array<float, 12>>& sway) { std::memcpy(body_, body, 48); offPose_ = off; swayPose_ = sway; geomKey_.clear(); still_ = 0; }
 
 void Renderer::setVehicle(const VehicleMesh& m) {
-    geomKey_.clear(); still_ = 0; wrecked_ = false; offPose_.clear(); for (int k = 0; k < 12; ++k) body_[k] = k == 0 || k == 4 || k == 8; for (auto* v : {&parts_, &wheel_, &wheelRear_}) for (auto& p : *v) { p.worn = false; p.loose = -1; }
+    geomKey_.clear(); still_ = 0; wrecked_ = false; litter_ = -1; offPose_.clear(); swayPose_.clear(); for (int k = 0; k < 12; ++k) body_[k] = k == 0 || k == 4 || k == 8; for (auto* v : {&parts_, &wheel_, &wheelRear_}) for (auto& p : *v) { p.worn = false; p.loose = p.sway = -1; }
     // Keep the GL object names through a drag. BufferData replaces the backing
     // store so a frame in flight can finish reading its previous geometry.
     auto upload = [&](std::vector<GPUPart>& dst,const std::vector<Part>& src) {
@@ -1299,7 +1302,7 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
     auto rigid = [](const float* q) { M4 m = ident(); for (int r = 0; r < 3; ++r) { for (int c = 0; c < 3; ++c) m.m[4 * c + r] = q[3 * r + c]; m.m[12 + r] = q[9 + r]; } return m; };
     glUniform2f(U(prog, "uFlatR"), 0.f, 0.f); const M4 body = rigid(body_);
     auto drawPart = [&](const GPUPart& p, const float* model) {
-        glUniformMatrix4fv(uModel, 1, GL_FALSE, model); if (shade) glUniform1i(U(prog, "uWreck"), p.worn ? 1 : 0);
+        glUniformMatrix4fv(uModel, 1, GL_FALSE, model); if (shade) glUniform1i(U(prog, "uWreck"), p.worn ? 1 : 0); const bool sways = p.sway >= 0 && size_t(p.sway) < swayPose_.size(); glUniform1i(U(prog, "uSways"), sways ? 1 : 0); if (sways) { const M4 q = rigid(swayPose_[size_t(p.sway)].data()); glUniformMatrix4fv(U(prog, "uSway"), 1, GL_FALSE, q.m); }
         if (shade) { const float* q = model; glUniform1i(U(prog, "uTurned"), q[0] * (q[5] * q[10] - q[6] * q[9]) - q[4] * (q[1] * q[10] - q[2] * q[9]) + q[8] * (q[1] * q[6] - q[2] * q[5]) < 0 ? 1 : 0); }
         glBindVertexArray(p.vao);
         for (auto& sm : p.subs) {
@@ -1322,7 +1325,7 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
                 if (mt.flags & MF_LIGHT_REVERSE) k = rs.reverse ? 7.f : 0.f;
                 if (mt.flags & MF_SCREEN) k = 0.45f;
                 if ((mt.flags & MF_LIGHT_HEAD) && mt.emissiveStrength > 0) k *= mt.emissiveStrength;      // facets of a bowl that catch little of their bulb
-                if (mk == 5 && rs.lightsOn) { k = 9.f; glUniform3f(U(prog, "uEmis"), 1.f, 0.95f, 0.86f); }   // a lit projector lens is a disc of light
+                if (mk == 5 && rs.lightsOn && !(mt.name.size() > 4 && mt.name.compare(mt.name.size() - 4, 4, "_Off") == 0)) { k = 9.f; glUniform3f(U(prog, "uEmis"), 1.f, 0.95f, 0.86f); }   // a lit projector lens is a disc of light
                 else glUniform3f(U(prog, "uEmis"), mt.emissive[0], mt.emissive[1], mt.emissive[2]);
                 if (rs.env == 2 && ((mt.flags & (MF_LIGHT_HEAD | MF_LIGHT_TAIL | MF_LIGHT_BRAKE | MF_LIGHT_DRL)) || mk == 5)) k *= 2.3f;      // the eye opens at night: lamps glare
                 glUniform1f(U(prog, "uEmisK"), k);

@@ -931,20 +931,27 @@ static void crashSection() {
     ImGui::SetNextItemWidth(-1); ImGui::Combo("##neye", &gCrash.kind, kCrashTestName, CT_COUNT);
     ImGui::SetNextItemWidth(-1); ImGui::SliderFloat("##hiz", &gCrash.kmh, 5, 100, "%.0f km/s", ImGuiSliderFlags_AlwaysClamp);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Çarpma hızı. Gerçek testler: duvar 50-56, yarım önden 64, yandan direk 32 km/s");
+    static const char* const kPlace[CT_COUNT] = {nullptr, "yer %.0f", "yer %.0f", "yer %.0f", "yer %.0f", nullptr, nullptr}; const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+    if (gCrash.kind != CT_ROOF) { ImGui::SetNextItemWidth(kPlace[gCrash.kind] ? half : -1); ImGui::SliderFloat("##aci", &gCrash.angle, -50, 50, "açı %.0f°", ImGuiSliderFlags_AlwaysClamp); if (ImGui::IsItemHovered()) ImGui::SetTooltip("0: tam karşıdan. Duvar o kadar çapraz durur, direğe ve öbür arabaya o kadar çapraz vurulur"); }
+    if (kPlace[gCrash.kind]) { float at = gCrash.place * 100; ImGui::SameLine(); ImGui::SetNextItemWidth(-1); if (ImGui::SliderFloat("##yer", &at, -100, 100, kPlace[gCrash.kind], ImGuiSliderFlags_AlwaysClamp)) gCrash.place = at * .01f; if (ImGui::IsItemHovered()) ImGui::SetTooltip(gCrash.kind == CT_SIDE_POLE || gCrash.kind == CT_SIDE_CAR ? "Yanın neresinden çarptığı. 0: testteki yer, artı: öne doğru, eksi: arkaya doğru" : "Burnun neresinden çarptığı. 0: testteki yer, artı: arabanın soluna doğru, eksi: sağına doğru"); }
+    ImGui::Checkbox("Her çarpma farklı", &gCrash.vary); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Açık: onarılan her araba başka türlü kırılır.\nKapalı: aynı numara, aynı çarpma, aynı hasar");
+    ImGui::SameLine(); ImGui::SetNextItemWidth(-1); if (ImGui::InputInt("##no", &gCrash.number, 1, 100)) { gCrash.number = std::clamp(gCrash.number, 1, 9999); gCrash.vary = false; }
     const bool wait = gCrash.busy(), ready = A.kit && !A.dirty && gExplode <= 0 && (A.sync || gShownSerial == gSerial) && A.shownLod == std::max(0, gForceLod);
     const float hw = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
     ImGui::BeginDisabled(wait || !ready);
     if (ImGui::Button(wait ? "Hesaplanıyor" : gCrash.active() ? "Bir daha çarp" : "Çarp", ImVec2(hw, 0))) gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod);
     ImGui::EndDisabled(); ImGui::SameLine();
     ImGui::BeginDisabled(wait || !gCrash.active()); if (ImGui::Button("Onar", ImVec2(hw, 0))) A.dirty = true; ImGui::EndDisabled();
+    if (gCrash.active()) { ImGui::BeginDisabled(wait); if (ImGui::Button("Sarsıp sallandır", ImVec2(-1, 0))) gCrash.shake(); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Kablosundan sarkan far, sürünen tampon, menteşesinde kalan kapak sallanır"); ImGui::EndDisabled(); }
     ImGui::PushStyleColor(ImGuiCol_Text, kMuted); for (auto& l : gCrash.report()) ImGui::TextWrapped("%s", l.c_str()); ImGui::PopStyleColor();
+    static std::vector<std::string> seen; if (seen != gCrash.report()) { seen = gCrash.report(); if (!seen.empty()) ImGui::SetScrollHereY(1); }      // a low window: what came of it scrolls into view
 }
 
 static void rightPanel(float W, float H) {
     float pw = kRightPanelW * A.ui, m = 14 * A.ui;
     ImGui::SetNextWindowPos(ImVec2(W - pw - m, m));
-    ImGui::SetNextWindowSize(ImVec2(pw, 0));
-    ImGui::Begin("##right", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
+    ImGui::SetNextWindowSize(ImVec2(pw, 0)); ImGui::SetNextWindowSizeConstraints(ImVec2(pw, 0), ImVec2(pw, H - 2 * m));
+    ImGui::Begin("##right", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
     if (A.tab == kTabLamp) { rightPanelLamp(); ImGui::End(); return; }
     ImGui::PushFont(A.fHead, A.fHead->LegacySize); ImGui::TextUnformatted("Oyuna aktar"); ImGui::PopFont();
     auto vv = saveSpec(A.spec);
@@ -1329,7 +1336,8 @@ int main(int argc, char** argv) {
         else if (a == "--hood" && i + 1 < argc) A.hoodGoal = float(std::atof(argv[++i]));
         else if (a == "--trunk" && i + 1 < argc) A.trunkGoal = float(std::atof(argv[++i]));
         else if (a == "--explode" && i + 1 < argc) gExplode = float(std::atof(argv[++i]));
-        else if (a == "--carp" && i + 1 < argc) crashes = argv[++i];      // --carp on:50,yandirek:32 : what the car on the picture has been through
+        else if (a == "--carp" && i + 1 < argc) crashes = argv[++i];      // --carp on:50,yandirek:32 : what the car on the picture has been through; kind:km/h:angle:place
+        else if (a == "--carpno" && i + 1 < argc) gCrash.number = std::max(1, std::atoi(argv[++i]));      // the number of that wreck
         else if (a == "--noui") noUI = true;
         else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
         else if (a == "--gen") gRuntimeBody = true;
@@ -1618,7 +1626,7 @@ int main(int argc, char** argv) {
         }
         regenerateIfNeeded();
         if (!A.mesh.parts.empty()) for (std::stringstream list(crashes); std::getline(list, crashes, ',');) {
-            const size_t c = crashes.find(':'); for (int k = 0; k < CT_COUNT; ++k) if (crashes.substr(0, c) == kCrashTestKey[k]) { gCrash.kind = k; if (c != std::string::npos) gCrash.kmh = float(std::atof(crashes.c_str() + c + 1)); gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod); gCrash.finish(A.R); }
+            const size_t c = crashes.find(':'); for (int k = 0; k < CT_COUNT; ++k) if (crashes.substr(0, c) == kCrashTestKey[k]) { gCrash.kind = k; if (c != std::string::npos) { gCrash.kmh = 50; gCrash.angle = gCrash.place = 0; std::sscanf(crashes.c_str() + c + 1, "%f:%f:%f", &gCrash.kmh, &gCrash.angle, &gCrash.place); } gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod); gCrash.finish(A.R); }
         }
         if (!A.mesh.parts.empty()) crashes.clear();
         gCrash.show(A.R, dt);

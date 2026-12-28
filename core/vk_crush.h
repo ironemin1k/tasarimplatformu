@@ -58,6 +58,7 @@ struct CrushState {
     std::vector<float> scrape;         // per node: how hard and how long something rubbed there (0..1 and more)
     double energy = 0;                 // joules absorbed so far
     int hits = 0;
+    uint32_t seed = 0;                 // no two sheets are quite alike: small differences in strength and where the folds fall; 0 = the plain car. Set it before the first impact
     explicit CrushState(std::shared_ptr<const CrushModel> m = nullptr);
     void reset();
 };
@@ -100,7 +101,7 @@ struct CrushPoint { float pos[3]; float fold; float squeeze, scrape; float out[3
 class CrushField {
 public:
     explicit CrushField(const CrushState& s);                                  // of the state now
-    CrushField(const CrushModel& m, const std::vector<float>& pos, const std::vector<float>& scrape);
+    CrushField(const CrushModel& m, const std::vector<float>& pos, const std::vector<float>& scrape, uint32_t seed = 0);
     CrushPoint at(const float x[3], float folds = 1) const;                    // where the point of the intact car is now
     void move(const float x[3], const float n[3], float outPos[3], float outNrm[3], float folds = 1) const;   // with its normal
     bool touched(const float lo[3], const float hi[3]) const;                  // has anything inside this box moved?
@@ -109,7 +110,7 @@ public:
     void texture(std::vector<float>& rgba, int size[3], float origin[3], float* cell) const;
     const CrushModel& model() const { return *m; }
 private:
-    void prepare(const std::vector<float>& pos);
+    void prepare(const std::vector<float>& pos); void begin(uint32_t seed); float phase[4] = {0, 0, 0, 1};      // where the folds of this car fall, how close together
     std::shared_ptr<const CrushModel> keep; const CrushModel* m;
     struct Bend { float u[3], fold, dir[3], squeeze, scrape; };
     std::vector<Bend> n;

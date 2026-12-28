@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <thread>
+#include <unordered_map>
 
 namespace vg {
 namespace wreck {
@@ -50,6 +51,7 @@ inline Rigid fit(const std::vector<F3>& p, const std::vector<F3>& q) {
 template <class F> void spread(size_t n, F f) {      // f(from, to) on a few threads
     const size_t k = std::min<size_t>({4, std::max(1u, std::thread::hardware_concurrency()), n / 4000 + 1}); std::vector<std::thread> th; for (size_t a = 1; a < k; ++a) th.emplace_back([&, a] { f(n * a / k, n * (a + 1) / k); }); f(0, n / k); for (auto& t : th) t.join();
 }
+inline bool isLamp(const std::string& n) { return starts(n, "Lamp_Front_") || starts(n, "Lamp_Rear_") || starts(n, "Headlamp") || starts(n, "Taillamp") || starts(n, "Trunk_Tail"); }
 inline bool isLid(const std::string& n) { return n == "Hood" || n == "Trunk_Lid" || n == "Tailgate" || n == "Engine_Cover"; }
 
 // ---------------------------------------------------------------- a lid between hinge and latch
@@ -73,12 +75,16 @@ struct Tent {
     }
 };
 
+// y: where the point x of the intact piece is before the bend. share: how much of the bend has built up there (1: moves with the free end)
+inline float bendShare(const PieceBend& b, F3 x) { if (b.to <= b.from) return 1; const float s = std::clamp((dot(x, v3(b.dir)) - b.from) / (b.to - b.from), 0.f, 1.f); return s * s * (2 - s); }
+inline F3 bent(const PieceBend& b, F3 y, F3 x) { const float s = bendShare(b, x); if (s <= 0) return y; return about(v3(b.pivot), v3(b.axis), b.angle * s, v3(b.shift) * s)(y); }
+
 // how one piece of the car moves: with the crushed body, held back by its own stiffness, bent into a roof if it is a lid, and hanging
 struct Mover {
-    const CrushField* field = nullptr; Tent tent; Rigid own; float stiff = 0, folds = 1; Rigid pose; bool posed = false;
+    const CrushField* field = nullptr; Tent tent; Rigid own; float stiff = 0, folds = 1; std::vector<PieceBend> bends;
     F3 place(F3 x, CrushPoint* c) const {
         const float p[3] = {x.x, x.y, x.z}; const CrushPoint q = field->at(p, folds); F3 y = v3(q.pos); if (c) *c = q;
-        if (stiff > 0) y = y + (own(x) - y) * stiff; if (tent.any) y = y + tent.n * tent.at(x); return posed ? pose(y) : y;
+        if (stiff > 0) y = y + (own(x) - y) * stiff; if (tent.any) y = y + tent.n * tent.at(x); for (auto& b : bends) y = bent(b, y, x); return y;
     }
     void vertex(Vertex& v, CrushPoint* c) const {
         const F3 x = v3(v.pos), N = unit(v3(v.nrm)), a = unit(std::fabs(N.y) < .8f ? cross(N, F3{0, 1, 0}) : cross(N, F3{1, 0, 0})), b = cross(N, a); const float e = .003f;
@@ -87,8 +93,9 @@ struct Mover {
 };
 inline void stiffness(Mover& mv, const std::string& name, const std::vector<float>& feel, const CrushField& f) {
     std::vector<F3> p, q; for (size_t i = 0; i + 2 < feel.size(); i += 3) { p.push_back(v3(&feel[i])); q.push_back(v3(f.at(&feel[i], 0).pos)); } mv.own = fit(p, q); float worst = 0; for (size_t i = 0; i < p.size(); ++i) worst = std::max(worst, len(mv.own(p[i]) - q[i]));
-    const float k = starts(name, "Bumper") ? .34f : starts(name, "Door_") ? .22f : starts(name, "Mirror") || starts(name, "Badge") || starts(name, "Plate") || starts(name, "Exhaust") ? .85f : starts(name, "Headlamp") || starts(name, "Taillamp") ? .55f : starts(name, "Fender") ? .08f : 0; mv.stiff = k * smooth(.004f, .03f, worst);
+    const float k = starts(name, "Bumper") ? .34f : starts(name, "Door_") ? .22f : starts(name, "Plate") ? .30f : starts(name, "Mirror") || starts(name, "Badge") || starts(name, "Exhaust") ? .85f : isLamp(name) ? .55f : starts(name, "Fender") ? .08f : 0; mv.stiff = k * smooth(.004f, .03f, worst);
 }
+inline int rootOff(const std::vector<DamagePiece>& D, const CrashCar& c, int k) { for (; k > 0; k = D[size_t(k)].parent) if (c.pieces[size_t(k)].state == PieceState::Off) return k; return 0; }      // the piece it has left the car with, 0: still there
 inline int rootOf(const std::vector<DamagePiece>& D, int k) { while (k > 0 && D[size_t(k)].parent > 0) k = D[size_t(k)].parent; return k; }
 }  // namespace wreck
 }  // namespace vg

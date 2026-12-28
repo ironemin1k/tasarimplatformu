@@ -81,6 +81,8 @@ struct ShatterOptions {
     float impact[3] = {0, 0, 0}; // shards get finer towards this point
     uint32_t seed = 1;
     bool web = false;            // laminated windscreen: rays and rings around the impact instead of crumbs
+    int spokes = 13;             // rays of the web
+    float rings = 1;             // more: fewer cracks across the rays, further apart
 };
 struct Shard { Part mesh; float center[3]; float area = 0, mass = 0; uint32_t faceVerts = 0; };   // mesh: closed, same materials as the car; vertices: faceVerts outside, as many inside, then 4 per wall
 std::vector<Shard> shatterPane(const VehicleMesh& m, const GlassPane& p, const ShatterOptions& o = ShatterOptions());

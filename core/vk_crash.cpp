@@ -6,95 +6,70 @@ using namespace wreck;
 
 // ---------------------------------------------------------------- once per recipe
 int CrashModel::pieceNamed(const std::string& n) const { for (size_t i = 0; i < pieces.size(); ++i) if (pieces[i].name == n) return int(i); return -1; }
+namespace {
+int64_t cellOf(F3 x, float g, int i = 0, int j = 0, int k = 0) { return ((int64_t(std::floor(x.x / g)) + i + 4096) << 32) | ((int64_t(std::floor(x.y / g)) + j + 4096) << 16) | (int64_t(std::floor(x.z / g)) + k + 4096); }
+// A piece may be made of units that do not touch: the headlamp proper and a strip above it, two wipers, a roof rail on each side. Each fails by itself.
+void units(const VehicleMesh& m, CrashModel& M) {
+    M.unitOf.assign(M.pieces.size(), -1); constexpr float g = .012f; const size_t count = M.pieces.size();
+    for (size_t k = 1; k < count; ++k) {
+        const std::string name = M.pieces[k].name; const bool lamp = isLamp(name); if (!lamp && !starts(name, "Badge") && !starts(name, "Mudflap") && !starts(name, "Exhaust") && !starts(name, "Roof_") && !starts(name, "Bed_Rail") && !starts(name, "Wiper") && !starts(name, "Tow_") && !starts(name, "Bronze_") && !starts(name, "Fender_Vent")) continue; std::unordered_map<int64_t, int> at; std::vector<F3> mid; std::vector<int> up; auto find = [&](int a) { while (up[size_t(a)] != a) a = up[size_t(a)] = up[size_t(up[size_t(a)])]; return a; };
+        for (int i : M.pieces[k].parts) { const Part& p = m.parts[size_t(i)]; for (size_t t = 0; t + 2 < p.indices.size(); t += 3) { const F3 a = v3(p.verts[p.indices[t]].pos), b = v3(p.verts[p.indices[t + 1]].pos), c = v3(p.verts[p.indices[t + 2]].pos); const int s = std::min(40, 1 + int(std::max({len(b - a), len(c - a), len(c - b)}) / g)); for (int u = 0; u <= s; ++u) for (int v = 0; v <= s - u; ++v) { const F3 x = a + (b - a) * (float(u) / float(s)) + (c - a) * (float(v) / float(s)); if (at.emplace(cellOf(x, g), int(mid.size())).second) { mid.push_back(x); up.push_back(int(up.size())); } } } }
+        for (size_t i = 0; i < mid.size(); ++i) for (int a = -2; a <= 2; ++a) for (int b = -2; b <= 2; ++b) for (int c = -2; c <= 2; ++c) { auto it = at.find(cellOf(mid[i], g, a, b, c)); if (it != at.end()) { const int p = find(int(i)), q = find(it->second); if (p != q) up[size_t(p)] = q; } }
+        std::unordered_map<int, std::vector<F3>> by; for (size_t i = 0; i < mid.size(); ++i) by[find(int(i))].push_back(mid[i]); std::vector<std::vector<F3>> big; for (auto& e : by) if (e.second.size() > std::max<size_t>(6, mid.size() / 9)) big.push_back(e.second); if (big.size() < 2) continue; std::sort(big.begin(), big.end(), [](const std::vector<F3>& a, const std::vector<F3>& b) { return a.size() != b.size() ? a.size() > b.size() : a[0].x > b[0].x; }); if (big.size() > 4) big.resize(4);
+        // the unit with the low beam stays the lamp, the others become pieces of their own
+        F3 low{0, 0, 0}; int nl = 0; for (int i : M.pieces[k].parts) if (starts(m.parts[size_t(i)].name, "Lamp_Low")) for (auto& v : m.parts[size_t(i)].verts) { low = low + v3(v.pos); ++nl; } if (nl) { low = low * (1.f / float(nl)); size_t best = 0; float d = 9; for (size_t e = 0; e < big.size(); ++e) for (auto& x : big[e]) if (len(x - low) < d) { d = len(x - low); best = e; } std::swap(big[0], big[best]); }
+        const DamagePiece whole = M.pieces[k]; size_t all = 0; for (auto& e : big) all += e.size(); for (size_t e = 0; e < big.size(); ++e) {
+            DamagePiece q = whole; F3 c{0, 0, 0}; std::vector<float> pts; for (auto& x : big[e]) { c = c + x; for (float w : {x.x, x.y, x.z}) pts.push_back(w); } put(q.center, c * (1.f / float(big[e].size()))); q.mass = whole.mass * float(big[e].size()) / float(all); q.hulls.clear(); Hull h; if (convexHull(pts, 40, .004f, h)) q.hulls.push_back(std::move(h)); q.attach.clear();
+            for (auto& a : whole.attach) { size_t near = 0; float d = 9; for (size_t w = 0; w < big.size(); ++w) for (auto& x : big[w]) if (len(x - v3(a.pos)) < d) { d = len(x - v3(a.pos)); near = w; } if (near == e) q.attach.push_back(a); } if (q.attach.empty()) { Attachment a = whole.attach.empty() ? Attachment() : whole.attach[0]; put(a.pos, big[e][0]); if (a.breakForce <= 0) a.breakForce = 900; q.attach.push_back(a); }
+            const size_t step = std::max<size_t>(1, big[e].size() / 420); std::vector<float> feel; for (size_t i = 0; i < big[e].size(); i += step) for (float w : {big[e][i].x, big[e][i].y, big[e][i].z}) feel.push_back(w); if (M.feel.size() < M.pieces.size()) M.feel.resize(M.pieces.size());
+            if (e == 0) { M.pieces[k] = std::move(q); M.feel[k] = std::move(feel); M.unitOf[k] = int(k); } else { q.name = (!lamp ? whole.name + "_" : starts(whole.name, "Headlamp") ? std::string("Lamp_Front_") : std::string("Lamp_Rear_")) + std::to_string(e + 1) + (q.center[0] > .05f ? "_L" : q.center[0] < -.05f ? "_R" : ""); M.pieces.push_back(std::move(q)); M.feel.push_back(std::move(feel)); M.unitOf.push_back(int(k)); }
+        }
+    }
+}
+// Badges, plates, vents and lips sit on something that may leave the car: then they go with it.
+void seats(const VehicleMesh& m, CrashModel& M) {
+    constexpr float g = .02f; std::vector<std::pair<int64_t, std::pair<int, F3>>> all; for (size_t k = 0; k < M.pieces.size(); ++k) { const std::string& n = M.pieces[k].name; if (M.pieces[k].wheel >= 0 || (k && !starts(n, "Bumper_") && !starts(n, "Grille") && !isLid(n) && n != "Fender_L" && n != "Fender_R" && !starts(n, "Door_"))) continue; for (int i : M.pieces[k].parts) { if (m.parts[size_t(i)].name == "Interior" || m.parts[size_t(i)].name == "Engine") continue; for (auto& v : m.parts[size_t(i)].verts) all.push_back({cellOf(v3(v.pos), g), {int(k), v3(v.pos)}}); } } std::sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    for (size_t k = 1; k < M.pieces.size(); ++k) {
+        DamagePiece& q = M.pieces[k]; const std::string& n = q.name; if (q.parent != 0 || q.wheel >= 0 || q.parts.empty() || isLamp(n) || starts(n, "Bumper_") || isLid(n) || starts(n, "Door_") || n == "Fender_L" || n == "Fender_R" || starts(n, "Mirror") || starts(n, "Wiper") || starts(n, "Exhaust")) continue;
+        std::vector<int> near(M.pieces.size(), 0); int seen = 0; std::vector<F3> pts; if (M.unitOf[k] >= 0) for (size_t i = 0; i + 2 < M.feel[k].size(); i += 3) pts.push_back(v3(&M.feel[k][i])); else for (int i : q.parts) { const auto& V = m.parts[size_t(i)].verts; const size_t step = std::max<size_t>(1, V.size() / 160); for (size_t v = 0; v < V.size(); v += step) pts.push_back(v3(V[v].pos)); }
+        for (const F3 x : pts) { float d = .018f; int who = -1; for (int a = -1; a <= 1; ++a) for (int b = -1; b <= 1; ++b) for (int c = -1; c <= 1; ++c) { const int64_t key = cellOf(x, g, a, b, c); for (auto it = std::lower_bound(all.begin(), all.end(), key, [](const auto& e, int64_t w) { return e.first < w; }); it != all.end() && it->first == key; ++it) if (size_t(it->second.first) != k && len(it->second.second - x) < d) { d = len(it->second.second - x); who = it->second.first; } } ++seen; if (who >= 0) ++near[size_t(who)]; }
+        int best = 0; for (size_t e = 1; e < near.size(); ++e) if (near[e] > near[size_t(best)]) best = int(e); if (best > 0 && near[size_t(best)] * 8 > seen) { int up = best; bool loop = false; while (up > 0) { loop |= size_t(up) == k; up = M.pieces[size_t(up)].parent; } if (!loop) q.parent = best; }
+    }
+}
+}  // namespace
 std::shared_ptr<const CrashModel> CrashModel::build(const VehicleMesh& m, const CrushOptions& o) {
-    auto out = std::make_shared<CrashModel>(); out->crush = CrushModel::build(m, o); DamageOptions d; d.curbMassKg = o.massKg; out->pieces = buildDamage(m, d); std::vector<int> owner(m.parts.size(), 0);
+    auto out = std::make_shared<CrashModel>(); out->crush = CrushModel::build(m, o); DamageOptions d; d.curbMassKg = o.massKg; out->pieces = buildDamage(m, d); units(m, *out); seats(m, *out); out->feel.resize(out->pieces.size()); std::vector<int> owner(m.parts.size(), 0);
     for (size_t k = 0; k < out->pieces.size(); ++k) {
-        size_t n = 0; for (int i : out->pieces[k].parts) { owner[size_t(i)] = int(k); n += m.parts[size_t(i)].verts.size(); } out->feel.emplace_back(); if (!k) continue; const size_t step = std::max<size_t>(1, n / 90); size_t c = 0;
-        for (int i : out->pieces[k].parts) for (auto& v : m.parts[size_t(i)].verts) if (c++ % step == 0) for (float q : v.pos) out->feel.back().push_back(q);
+        size_t n = 0; for (int i : out->pieces[k].parts) { if (out->unitOf[k] < 0 || out->unitOf[k] == int(k)) owner[size_t(i)] = int(k); n += m.parts[size_t(i)].verts.size(); } if (!k || !out->feel[k].empty()) continue; const size_t step = std::max<size_t>(1, n / (isLamp(out->pieces[k].name) || starts(out->pieces[k].name, "Mirror") ? 420 : starts(out->pieces[k].name, "Bumper_") ? 260 : 120)); size_t c = 0;
+        for (int i : out->pieces[k].parts) for (auto& v : m.parts[size_t(i)].verts) if (c++ % step == 0) for (float q : v.pos) out->feel[k].push_back(q);
     }
     for (auto& g : findPanes(m)) {
         CrashModel::Pane p; p.part = m.parts[size_t(g.part)].name; p.piece = owner[size_t(g.part)]; p.area = g.area; std::memcpy(p.center, g.center, 12); p.laminated = p.part == "Body" && std::fabs(g.center[0]) < .12f && g.center[2] > .5f * (out->crush->frame.roofFront + out->crush->frame.roofRear) && g.center[1] < out->crush->frame.roofY - .06f;
         const Part& q = m.parts[size_t(g.part)]; const size_t step = std::max<size_t>(1, g.tris.size() / 60); for (size_t i = 0; i < g.tris.size(); i += step) for (float c : q.verts[q.indices[g.tris[i]]].pos) p.rim.push_back(c); out->panes.push_back(std::move(p));
+    }
+    // ---- the outside, seen from four sides: for every piece the outermost point in squares of 3 cm
+    {
+        constexpr float g = .03f; std::unordered_map<int64_t, size_t> at; const CarFrame& f = out->crush->frame;
+        for (size_t i = 0; i < m.parts.size(); ++i) {
+            const Part& p = m.parts[i]; if (p.name == "Interior" || p.name == "Engine" || starts(p.name, "Wheelhouse")) continue; const int k = owner[i]; const std::string& n = out->pieces[size_t(k)].name; const bool door = starts(n, "Door_F") || starts(n, "Fender_");
+            for (size_t t = 0; t + 2 < p.indices.size(); t += 3) {
+                const F3 a = v3(p.verts[p.indices[t]].pos), b = v3(p.verts[p.indices[t + 1]].pos), c = v3(p.verts[p.indices[t + 2]].pos); const int s = std::min(24, 1 + int(std::max({len(b - a), len(c - a), len(c - b)}) / (.8f * g)));
+                for (int u = 0; u <= s; ++u) for (int v = 0; v <= s - u; ++v) { const F3 x = a + (b - a) * (float(u) / float(s)) + (c - a) * (float(v) / float(s)); const float q[3] = {x.x, x.y, x.z};
+                    const int view = x.z > f.front - .75f ? 0 : x.z < f.rear + .75f ? 1 : -1; for (int w = 0; w < 2; ++w) { const int side = w ? (door && std::fabs(x.x) > .5f * f.wide ? (x.x > 0 ? 2 : 3) : -1) : view; if (side < 0) continue; const int ax = side < 2 ? 2 : 0, e = side < 2 ? 0 : 2; const float sg = side == 1 || side == 3 ? -1.f : 1.f; const int64_t key = (int64_t(side) << 60) | (int64_t(k) << 40) | (int64_t(int(std::floor(q[e] / g)) + 4096) << 20) | int64_t(int(std::floor(q[1] / g)) + 4096);
+                        auto it = at.find(key); if (it == at.end()) { at[key] = out->bumps.size(); out->bumps.push_back({{q[0], q[1], q[2]}, short(k), short(side)}); } else if (float* o = out->bumps[it->second].pos; sg * q[ax] > sg * o[ax]) std::memcpy(o, q, 12); } }
+            }
+        }
     }
     return out;
 }
 
 CrashCar::CrashCar(std::shared_ptr<const CrashModel> m) : crush(m ? m->crush : nullptr), model(std::move(m)) { reset(); }
 void CrashCar::reset() {
-    pieces.clear(); panes.clear(); drive = DriveDamage(); crush.reset(); openFront = openRear = false; last = Crushed(); if (!model) return;
+    pieces.clear(); panes.clear(); drive = DriveDamage(); crush.reset(); crush.seed = 0; stir = 0; openFront = openRear = false; last = Crushed(); if (!model) return;
     for (auto& p : model->pieces) { pieces.emplace_back(); pieces.back().broken.assign(p.attach.size(), 0); } panes.resize(model->panes.size());
 }
-std::vector<CrashEvent> CrashCar::hit(const Impact& i) { last = vg::crush(crush, i); return settle(last, i.velocity); }
+std::vector<CrashEvent> CrashCar::hit(const Impact& i) { stir = impactLuck(i); if (!crush.hits) crush.seed = mixed(seed * 7919u ^ stir) | 1u; last = vg::crush(crush, i); return settle(last, i.velocity); }
 
-// ---------------------------------------------------------------- the consequences
-std::vector<CrashEvent> CrashCar::settle(const Crushed& c, const float before[3]) {
-    std::vector<CrashEvent> ev; if (!model) return ev; const auto& D = model->pieces; const CrushField F(crush); Dice dice{mixed(seed * 7919u + uint32_t(crush.hits) * 104729u)}; const F3 lost = v3(before) - v3(c.velocity);      // what still flies on once the car has stopped
-    auto tell = [&](CrashEventKind k, int piece, int joint, int pane, F3 at) -> CrashEvent& { CrashEvent e; e.kind = k; e.piece = piece; e.joint = joint; e.pane = pane; put(e.pos, at); ev.push_back(e); return ev.back(); };
-    auto now = [&](const float* x) { return v3(F.at(x, 0).pos); };
-    auto leaves = [&](CrashEvent& e, F3 at) { const F3 out = unit(F3{at.x, .25f, .6f * at.z}); const float s = .8f + .06f * len(lost); put(e.velocity, lost * dice(.18f, .5f) + out * dice(.5f, 1.3f) * s + F3{0, dice(.4f, 1.6f) * s, 0}); put(e.spin, F3{dice(-1, 1), dice(-1, 1), dice(-1, 1)} * (1.5f + .30f * len(lost))); };
-    const float reach = std::max(0.f, c.peakG) * 9.81f;
-    for (size_t k = 1; k < D.size(); ++k) {
-        const DamagePiece& q = D[k]; Piece& me = pieces[k]; if (me.state == PieceState::Off) continue; if (q.parent > 0 && pieces[size_t(q.parent)].state == PieceState::Off) { continue; }
-        if (q.wheel >= 0) {
-            float R[9], t[3]; const float r = model->crush->frame.tyreR[q.wheel]; F.rigid(model->crush->frame.hub[q.wheel], r, R, t); const float far = len(v3(t));
-            for (int a = 0; a < 3; ++a) drive.shift[q.wheel][a] = t[a]; drive.toe[q.wheel] = std::clamp(std::atan2(R[2], R[8]), -.6f, .6f); drive.camber[q.wheel] = std::clamp(std::atan2(R[3], R[0]), -.5f, .5f);
-            const CrushPoint at = F.at(model->crush->frame.hub[q.wheel], 0); if (!drive.burst[q.wheel] && (far > dice(.17f, .32f) || (at.scrape > .35f && far > .03f))) { drive.burst[q.wheel] = true; tell(CrashEventKind::TyreBurst, int(k), 0, -1, v3(at.pos)); }
-            if (far > dice(.30f, .40f)) { me.state = PieceState::Off; me.broken[0] = 1; drive.lost[q.wheel] = true; me.frozen = std::make_shared<std::vector<float>>(crush.pos); auto& e = tell(CrashEventKind::PieceOff, int(k), 0, -1, v3(at.pos)); leaves(e, v3(at.pos)); }
-            continue;
-        }
-        std::vector<F3> p, r; const auto& feel = model->feel[k]; for (size_t i = 0; i + 2 < feel.size(); i += 3) { p.push_back(v3(&feel[i])); r.push_back(now(&feel[i])); } const Rigid own = fit(p, r); float worst = 0; for (size_t i = 0; i < p.size(); ++i) worst = std::max(worst, len(own(p[i]) - r[i])); me.strain = std::max(me.strain, worst);
-        int left = 0; for (uint8_t b : me.broken) left += !b; const int had = left; if (!left) continue;
-        const bool lid = isLid(q.name), bumper = starts(q.name, "Bumper"), lamp = starts(q.name, "Headlamp") || starts(q.name, "Taillamp") || starts(q.name, "Trunk_Tail");
-        for (size_t j = 0; j < q.attach.size(); ++j) if (!me.broken[j]) {
-            const Attachment& a = q.attach[j]; const CrushPoint at = F.at(a.pos, 0); const float limit = a.kind == AK_HINGE ? (lid ? .16f : .26f) : a.kind == AK_LATCH ? (lid ? .11f : .075f) : bumper ? .050f : starts(q.name, "Fender_") ? .15f : lamp ? .035f : starts(q.name, "Mirror") ? .030f : .045f, squeeze = a.kind == AK_HINGE ? (lid ? 1.1f : .95f) : a.kind == AK_LATCH ? (lid ? 1.7f : .40f) : starts(q.name, "Fender_") ? .60f : .26f;
-            // a lid folds between its hinges and its lock instead of tearing at them: only what pulls it sideways counts in full
-            const F3 miss = own(v3(a.pos)) - v3(at.pos); const float d = lid ? std::fabs(miss.x) + .15f * len(miss) : len(miss);
-            const float load = d / limit + at.squeeze / squeeze + .55f * q.mass * reach / std::max(1.f, float(left) * a.breakForce); if (load < dice(.8f, 1.25f)) continue;
-            me.broken[j] = 1; --left; tell(CrashEventKind::JointBroken, int(k), int(j), -1, v3(at.pos));
-        }
-        const bool small = q.mass < 1.2f && !lamp; if (left && left < had && small && dice() < .6f) { left = 0; std::fill(me.broken.begin(), me.broken.end(), uint8_t(1)); }
-        F3 mid = own(v3(q.center));
-        if (!left) { me.state = PieceState::Off; me.frozen = std::make_shared<std::vector<float>>(crush.pos); me.frozenScrape = std::make_shared<std::vector<float>>(crush.scrape); auto& e = tell(CrashEventKind::PieceOff, int(k), -1, -1, mid); leaves(e, mid); continue; }
-        if (left == int(q.attach.size())) continue;
-        if (me.state == PieceState::Fixed) { me.state = PieceState::Loose; tell(CrashEventKind::PieceLoose, int(k), -1, -1, mid); }
-        // ---- how it hangs on what is left
-        Rigid pose; std::vector<F3> held; int hinges = 0, latches = 0; F3 hinge{0, 0, 0}, axis{0, 1, 0}; for (size_t j = 0; j < q.attach.size(); ++j) if (!me.broken[j]) { const F3 w = now(q.attach[j].pos); held.push_back(w); if (q.attach[j].kind == AK_HINGE) { ++hinges; hinge = hinge + w; axis = v3(q.attach[j].axis); } if (q.attach[j].kind == AK_LATCH) ++latches; }
-        std::vector<F3> bent = r; const float jam = 1 - smooth(.05f, .16f, worst);
-        if (hinges && !latches) {      // it swings on its hinges: a door stands ajar, a lid springs up
-            hinge = hinge * (1.f / float(hinges)); F3 h{0, 0, 0}, l{0, 0, 0}; for (auto& a : q.attach) (a.kind == AK_HINGE ? h : l) = v3(a.pos); const F3 ax = own.turn(axis); const float turn = starts(q.name, "Door_") ? dice(.05f, .34f) * (.25f + .75f * jam) : q.name == "Hood" ? dice(.05f, .16f) : dice(.10f, .42f);
-            // the sign that takes the free end away from the car
-            const F3 free = own(l), out = starts(q.name, "Door_") ? F3{free.x > 0 ? 1.f : -1.f, 0, 0} : F3{0, 1, 0}; const float s = dot(cross(ax, free - hinge), out) > 0 ? 1.f : -1.f; pose = about(hinge, ax, s * turn); if (hinges == 1 && q.attach.size() > 2) pose = after(about(hinge, cross(F3{0, 1, 0}, own(v3(q.center)) - hinge), .05f), pose);
-        } else if (hinges || latches) {
-            const F3 c0 = own(v3(q.center)); F3 piv{0, 0, 0}; for (auto& w : held) piv = piv + w; piv = piv * (1.f / float(held.size())); pose = about(piv, cross(F3{0, 1, 0}, c0 - piv), .035f, unit(F3{c0.x, 0, starts(q.name, "Door_") ? 0 : .5f * c0.z}) * .018f);
-        } else if (starts(q.name, "Roof_") || starts(q.name, "Bed_Rail") || starts(q.name, "Wiper") || starts(q.name, "Trunk_S")) {
-            put(me.pose + 9, F3{0, .006f, 0}); continue;      // what lies on top of the sheet stays there
-        } else {      // bolted things sag until they touch the road or hang straight down
-            F3 piv{0, 0, 0}; for (auto& w : held) piv = piv + w; piv = piv * (1.f / float(held.size())); F3 line{0, 0, 0}; float span = 0; for (auto& a : held) for (auto& b : held) if (len(a - b) > span) { span = len(a - b); line = a - b; }
-            const F3 c0 = own(v3(q.center)); F3 ax = span > .25f ? line : cross(F3{0, 1, 0}, c0 - piv); if (len(ax) < .01f) ax = {0, 0, 1}; const float lever = std::max(.05f, len(c0 - piv)), most = lamp ? .7f : bumper ? 1.1f : .8f; float best = 0, low = c0.y; const F3 off = unit(F3{c0.x * .4f, 0, c0.z}) * (lamp ? .03f : .035f);
-            for (int s = -1; s <= 1; s += 2) for (float a = .03f; a < most; a += .03f) { const Rigid t = about(piv, ax, float(s) * a, off); float bottom = 9; for (auto& w : bent) bottom = std::min(bottom, t(w).y); if (bottom < .025f) break; const float y = t(c0).y; if (y < low - .002f) { low = y; best = float(s) * a; } }
-            best *= std::clamp(float(int(q.attach.size()) - left) / float(q.attach.size()) + dice(-.25f, .25f), .25f, 1.f) * std::min(1.f, .30f + lever); pose = about(piv, ax, best, off);
-        }
-        std::memcpy(me.pose, pose.R, 36); put(me.pose + 9, pose.t);
-    }
-    // ---- glass does not bend
-    for (size_t i = 0; i < panes.size(); ++i) {
-        const auto& g = model->panes[i]; Pane& me = panes[i]; if (me.state == PaneState::Gone) continue; const bool away = g.piece > 0 && pieces[size_t(rootOf(D, g.piece))].state == PieceState::Off; std::vector<F3> p, r; F3 at = v3(g.center); float most = 0, bend = 0; for (size_t k = 0; k + 2 < g.rim.size(); k += 3) { const CrushPoint q = F.at(&g.rim[k], 0); p.push_back(v3(&g.rim[k])); r.push_back(v3(q.pos)); if (q.squeeze + 2 * q.scrape > most) { most = q.squeeze + 2 * q.scrape; at = p.back(); } }
-        const Rigid own = fit(p, r); for (size_t k = 0; k < p.size(); ++k) { const float e = len(own(p[k]) - r[k]); if (e > bend) { bend = e; if (most < .05f) at = p[k]; } }
-        PaneState to = me.state; if (g.laminated) { if (bend > .010f || most > .10f) to = PaneState::Cracked; if (bend > .30f) to = PaneState::Gone; } else if (away || bend > .013f || most > .16f) to = PaneState::Gone;
-        if (to == me.state) continue; if (me.state == PaneState::Whole) put(me.at, at * .75f + v3(g.center) * .25f); me.state = to; auto& e = tell(to == PaneState::Gone ? CrashEventKind::GlassBroken : CrashEventKind::GlassCracked, g.piece, -1, int(i), now(me.at)); if (to == PaneState::Gone) leaves(e, now(me.at));
-    }
-    // ---- lamps, engine, cooling, steering
-    for (size_t k = 1; k < D.size(); ++k) { const bool front = starts(D[k].name, "Headlamp"), rear = starts(D[k].name, "Taillamp"); if (!front && !rear) continue; const CrushPoint at = F.at(D[k].center, 0); if (pieces[k].state == PieceState::Fixed && pieces[k].strain < .030f && at.squeeze < .12f) continue; for (int s = 0; s < 2; ++s) { const bool left = D[k].center[0] > .1f, right = D[k].center[0] < -.1f; if (s ? left : right) continue; bool& on = drive.lamp[(rear ? 2 : 0) + s]; if (on) { on = false; tell(CrashEventKind::LampOut, int(k), -1, -1, v3(at.pos)); } } }
-    const CarFrame& f = model->crush->frame; const float e[3] = {0, .5f * (f.engineLo[1] + f.engineHi[1]), .5f * (f.engineLo[2] + f.engineHi[2])}, rad[3] = {0, f.beamF - .05f, f.front - .32f}; const CrushPoint en = F.at(e, 0), ra = F.at(rad, 0); const float moved = len(v3(en.pos) - v3(e)), power = moved > .30f ? 0 : 1 - .75f * smooth(.04f, .30f, moved), cool = 1 - smooth(.05f, .16f, len(v3(ra.pos) - v3(rad)));
-    if (power < drive.power) { if (power == 0 && drive.power > 0) tell(CrashEventKind::EngineDead, 0, -1, -1, v3(en.pos)); drive.power = power; } if (cool < drive.cooling) { if (cool < .3f && drive.cooling >= .3f) tell(CrashEventKind::RadiatorHoled, 0, -1, -1, v3(ra.pos)); drive.cooling = cool; }
-    drive.pull = .5f * (drive.toe[0] + drive.toe[1]) - .5f * (drive.toe[2] + drive.toe[3]) + .12f * (drive.shift[0][2] - drive.shift[1][2]); drive.drag = 0; for (int k = 0; k < 4; ++k) drive.drag += .25f * (drive.lost[k] ? .5f : (drive.burst[k] ? .06f : 0.f) + .4f * std::fabs(std::sin(drive.toe[k])));
-    for (size_t k = 1; k < D.size(); ++k) if (pieces[k].state != PieceState::Fixed) { const std::string& n = D[k].name; if (n == "Bumper_F" || n == "Grille" || starts(n, "Headlamp") || (n == "Hood" && !f.rearEngine) || starts(n, "Fender_")) openFront = true; if (n == "Bumper_R" || starts(n, "Taillamp") || n == "Tail_Vent" || n == "Tail_Panel" || n == "Tail_Mesh" || n == "Trunk_Lid" || n == "Tailgate") openRear = true; }
-    return ev;
-}
-void CrashCar::detach(int k) {
-    if (k <= 0 || size_t(k) >= pieces.size() || pieces[size_t(k)].state == PieceState::Off) return; Piece& me = pieces[size_t(k)]; me.state = PieceState::Off; std::fill(me.broken.begin(), me.broken.end(), uint8_t(1)); me.frozen = std::make_shared<std::vector<float>>(crush.pos); me.frozenScrape = std::make_shared<std::vector<float>>(crush.scrape);
-    const auto& q = model->pieces[size_t(k)]; if (q.wheel >= 0) drive.lost[q.wheel] = true; (q.center[2] > 0 ? openFront : openRear) = true; for (size_t i = 0; i < panes.size(); ++i) if (model->panes[i].piece == k) panes[i].state = PaneState::Gone;
-}
 // ---------------------------------------------------------------- car against car
 namespace {
 // the other car as one thing made of blocks, in the space of `me`; only the blocks near enough to be reached

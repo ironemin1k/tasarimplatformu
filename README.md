@@ -21,7 +21,7 @@ Oyunda kurmak için: `Spec s; vg::handSpec(no, s); auto araba = vg::assemble(kit
 
 ![Aynı modül, farklı çarpmalar](docs/qa/ezilme/arabalar.jpg)
 
-Modüldeki her araba çarpınca ezilir: sac katlanır, boya sıyrılır, camlar çatlar, tampon, kaput, çamurluk, kapı, far ve teker zorlanınca kopar. Tarif dosyaları değişmedi. Stüdyoda sağ paneldeki **Çarpma denemesi** ile dene. [Oyuna bağlama, bedeli, sınama ve zayıf yerler](docs/ezilme.md)
+Modüldeki her araba çarpınca ezilir: sac katlanır, boya sıyrılır, camlar çatlar. Her parça kendi biçiminde kırılır (far çatlar, camı dökülür, yuvasına gömülür, kablosuyla sarkıp sallanır ya da kopar; tampon köşesinden açılır, yerde sürünür, bölünür) ve aynı tür çarpma her arabada başka türlü biter. Tarif dosyaları değişmedi. Stüdyoda sağ paneldeki **Çarpma denemesi** ile dene. [Oyuna bağlama, bedeli, sınama ve zayıf yerler](docs/ezilme.md)
 
 ## Diğer 26 tasarım
 
