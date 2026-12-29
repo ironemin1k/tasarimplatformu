@@ -39,7 +39,7 @@ struct Grid {      // triangles that stand still, by cells
             for (int x = int(std::floor(lo.x / c)); x <= int(std::floor(hi.x / c)) && !done; ++x) for (int y = int(std::floor(lo.y / c)); y <= int(std::floor(hi.y / c)) && !done; ++y) for (int z = int(std::floor(lo.z / c)); z <= int(std::floor(hi.z / c)) && !done; ++z) { const auto it = at.find(key(x, y, z)); if (it == at.end()) continue; for (int i : it->second) if (cuts(a, b, t[size_t(i)].p)) { who = t[size_t(i)].part; if (where) *where = (a + b) * .5f; ++n; done = true; break; } } }
         return n; }
 };
-struct Report { std::vector<std::string> bad; std::string line; void say(const char* f, ...) __attribute__((format(printf, 2, 3))); };
+struct Report { std::vector<std::string> bad; std::string line; void say(const char* f, ...); };
 void Report::say(const char* f, ...) { char b[400]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); bad.push_back(b); }
 
 void wheels(const VehicleMesh& m, Rig& rig, const DriveSpec& d, Report& R) {
