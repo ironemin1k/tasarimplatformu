@@ -11,12 +11,14 @@
 namespace vg {
 
 enum DetailKind : int { DK_NONE, DK_LEATHER, DK_CLOTH, DK_CARPET, DK_SOFT, DK_TYRE, DK_DISC, DK_CARBON,
-                       DK_NAPPA, DK_AGED, DK_KNIT, DK_WEAVE, DK_LOOP, DK_PLASTIC, DK_BELT, DK_WALNUT, DK_BURL, DK_COUNT };
+                       DK_NAPPA, DK_AGED, DK_KNIT, DK_WEAVE, DK_LOOP, DK_PLASTIC, DK_BELT, DK_WALNUT, DK_BURL,
+                       // what only a wreck shows: bare mill finish, painted inner sheet, raw moulded and broken plastic, castings, expanded foam, cooler fins, felt, rusty exhaust sheet, embossed foil
+                       DK_MILL, DK_COAT, DK_RAW, DK_TORN, DK_CAST, DK_FOAM, DK_FIN, DK_FELT, DK_RUST, DK_FOIL, DK_COUNT };
 
 struct DetailTexture {
     int size = 0;                      // square, a power of two
     std::vector<uint8_t> px;           // RGBA8, linear: normal x, normal y (tangent space, +y up the v axis), roughness factor, occlusion
-    int toneSize = 0;                  // scanned kinds only (0: none): where the material is lighter or darker than its own colour
+    int toneSize = 0;                  // scanned kinds and those of a wreck (0: none): where the material is lighter or darker than its own colour
     float slope2 = 0;                  // mean square slope of the relief: roughness to add (to alpha squared) where the relief is too fine for the screen
     std::vector<uint8_t> tone;         // RGBA8, linear: colour factor per channel, coded c = sqrt(factor / 2): base colour * 2 * c * c; a = 255
 };
@@ -37,6 +39,7 @@ bool roadScan(RoadScan& r);
 
 // Round kinds: v runs over the part's own section. out = inner radius, outer radius, x min, x max of the submesh.
 void detailSection(const Part& p, const Submesh& s, float out[4]);
+void detailUVs(Part& p, const std::vector<Material>& materials, int first = 0);      // one part, only what wears material number `first` or a later one
 void applyDetailUVs(VehicleMesh& m);   // flat kinds: box projection in the part's rest pose; may add vertices at seams
 
 }  // namespace vg

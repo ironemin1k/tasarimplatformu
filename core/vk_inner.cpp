@@ -1,6 +1,7 @@
 // vk_inner.cpp - the structure behind the bumpers, built to fit the skin of the car at hand.
 #include "vk_inner.h"
-#include "vk_parts.h"
+#include "vk_under.h"
+#include "vk_detail.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -8,6 +9,7 @@
 
 namespace vg {
 using namespace shop;
+using under::block;
 namespace {
 bool begins(const std::string& s, const char* p) { return s.compare(0, std::strlen(p), p) == 0; }
 
@@ -23,26 +25,35 @@ struct Room {
         for (uint32_t t = from; t + 2 < from + n; t += 3) { V a[3]; for (int k = 0; k < 3; ++k) { const float* q = p.verts[p.indices[t + uint32_t(k)]].pos; a[k] = {q[0], q[1], q[2]}; }
             const int s = std::min(30, 1 + int(std::max({len(a[1] - a[0]), len(a[2] - a[0]), len(a[2] - a[1])}) / (.8 * g))); for (int i = 0; i <= s; ++i) for (int j = 0; j <= s - i; ++j) hit(a[0] + (a[1] - a[0]) * (double(i) / s) + (a[2] - a[0]) * (double(j) / s)); }
     }
+    double low(double x0, double x1, double none) const { for (int j = 0; j < NY; ++j) for (int i = ix(x0); i <= ix(x1); ++i) if (z[size_t(i + NX * j)] < 8) return g * j; return none; }      // where the cover ends below
     double at(double x0, double x1, double y0, double y1) const { double b = 9; for (int j = iy(y0); j <= iy(y1); ++j) for (int i = ix(x0); i <= ix(x1); ++i) b = std::min(b, z[size_t(i + NX * j)]); return b; }
 };
 
-struct Paints { int steel, coat, alu, black, rubber, fin, wire, tank, jamb, copper; };
-
-// a pressed channel along a line: outline (across, up) swept along x; ends closed
-void pressed(Msh& m, const std::vector<V>& at, const std::vector<P2>& pr, V up, int mat) { const size_t f0 = m.F.size(); sweep(m, at, up, pr, [](double) { return 1.0; }, mat, false, 1); m.outward(f0); }
-void box(Msh& m, V o, V half, double r, int mat, int seg = 1) { const Chart c = plane(o - V{0, 0, half.z}, {1, 0, 0}, {0, 1, 0}); const size_t f0 = m.F.size(); plate(m, c, rrect(2 * half.x, 2 * half.y, std::min(r, .9 * std::min(half.x, half.y)), seg), 0, 2 * half.z, std::min(r, .5 * half.z), 1, mat, mat, 0, 0, true); m.outward(f0); }
+// The same from the side: how far out something may stand at (z, y) under the wings.
+struct Flank {
+    static constexpr double g = .025; static constexpr int NZ = 112, NY = 60; std::vector<double> x, top, lid; double back = -9, front = -9;      // top: the upper edge of the wing over z; back, front: its ends
+    Flank() : x(size_t(NZ * NY), 9), top(size_t(NZ), 0), lid(size_t(NZ * 44), 9) {}
+    void cover(const Part& p, uint32_t from, uint32_t n) { each(p, from, n, [&](V q) { if (q.z > 0 && q.y > .5) { double& e = lid[size_t(iz(q.z) + NZ * std::clamp(int(std::fabs(q.x) / g), 0, 43))]; e = std::min(e, q.y); } }); }      // lid: the underside of wing and bonnet over (z, x)
+    double under(double z, double x0, double r = .03) const { double b = 9; for (int j = std::clamp(int((std::fabs(x0) - r) / g), 0, 43); j <= std::clamp(int((std::fabs(x0) + r) / g), 0, 43); ++j) for (int i = iz(z - r); i <= iz(z + r); ++i) b = std::min(b, lid[size_t(i + NZ * j)]); return b; }
+    bool covered(double z, double y) const { return x[size_t(iz(z) + NZ * iy(y))] < 8; }
+    static int iz(double z) { return std::clamp(int(z / g), 0, NZ - 1); } static int iy(double y) { return std::clamp(int(y / g), 0, NY - 1); }
+    template <class Do> static void each(const Part& p, uint32_t from, uint32_t n, const Do& go) { for (uint32_t t = from; t + 2 < from + n; t += 3) { V a[3]; for (int k = 0; k < 3; ++k) { const float* q = p.verts[p.indices[t + uint32_t(k)]].pos; a[k] = {q[0], q[1], q[2]}; } const int s = std::min(30, 1 + int(std::max({len(a[1] - a[0]), len(a[2] - a[0]), len(a[2] - a[1])}) / (.8 * g))); for (int i = 0; i <= s; ++i) for (int j = 0; j <= s - i; ++j) go(a[0] + (a[1] - a[0]) * (double(i) / s) + (a[2] - a[0]) * (double(j) / s)); } }
+    void take(const Part& p, uint32_t from, uint32_t n) { each(p, from, n, [&](V q) { if (q.z < 0) return; double& e = x[size_t(iz(q.z) + NZ * iy(q.y))]; e = std::min(e, std::fabs(q.x)); double& h = top[size_t(iz(q.z))]; h = std::max(h, q.y); }); }
+    double at(double z, double y, double r = .02) const { double b = 9; for (int j = iy(y - r); j <= iy(y + r); ++j) for (int i = iz(z - r); i <= iz(z + r); ++i) b = std::min(b, x[size_t(i + NZ * j)]); return b; }
+    double topAt(double z) const { double b = 9; for (int i = iz(z - .03); i <= iz(z + .03); ++i) if (top[size_t(i)] > 0) b = std::min(b, top[size_t(i)]); return b > 8 ? 0 : b; }
+};
 
 struct Rig {
-    const VehicleMesh& m; const CarFrame& f; int lod; Paints k; double s; Room room, roof;      // s: +1 front, -1 rear; roof: room under the sheet around the lamps as well
+    const VehicleMesh& m; const CarFrame& f; int lod; double s; Room room, roof; under::Rack& R; double tip = 2;      // s: +1 front, -1 rear; roof: room under the sheet around the lamps as well
     V w(double x, double y, double z) const { return {x, y, s * z}; }                     // z counted outwards
-    int seg(int full, int low) const { return lod == 0 ? full : lod == 1 ? std::max(low, full * 3 / 5) : low; }
-
-    // the beam follows the cover from inside; returns how far out its face stands at x
-    std::vector<double> face; double X = .6, yb = .5, hb = .055;
+    V out() const { return {0, 0, s}; }
+    int seg(int full, int low) const { return R.seg(full, low); }
+    // the beam follows the cover from inside; `face` is how far out its foam reaches at x
+    std::vector<double> face; double X = .6, yb = .5, hb = .055, tf = .055, d = .048; bool drawn = true;
     double faceAt(double x) const { const double t = clamp01(std::fabs(x) / X) * double(face.size() - 1); const size_t i = std::min(size_t(t), face.size() - 2); return mix(face[i], face[i + 1], t - double(i)); }
     bool layBeam() {
         const int n = 13; face.assign(size_t(n), 0); double least = 9;
-        for (int i = 0; i < n; ++i) { const double x = X * i / (n - 1); face[size_t(i)] = room.at(x - .03, x + .03, yb - hb - .01, yb + hb + .01) - .022; least = std::min(least, face[size_t(i)]); }
+        for (int i = 0; i < n; ++i) { const double x = X * i / (n - 1); face[size_t(i)] = room.at(x - .03, x + .03, yb - hb - .01, yb + hb + .01) - .020; least = std::min(least, face[size_t(i)]); }
         if (least > 8) return false;
         // no dents and no sharp turns: a drawn bar is a flat arch
         double a = 0; for (double q : face) if (q < 8) a = std::max(a, q); for (double& q : face) q = std::min(q, a);
@@ -50,102 +61,177 @@ struct Rig {
         for (int r = 0; r < 40; ++r) for (int i = 0; i < n; ++i) { const double l = face[size_t(std::abs(i - 1))], u = face[size_t(std::min(n - 1, i + 1))]; face[size_t(i)] = std::min(face[size_t(i)], .5 * (l + u) + .0015); }
         return true;
     }
-    void beam(Msh& M) {
-        std::vector<V> at; const int n = seg(28, 8); for (int i = 0; i <= n; ++i) { const double x = X * (2.0 * i / n - 1); at.push_back(w(x, yb, faceAt(x) - .024)); }
-        // rolled section: two ribs in the face, open lips behind; profile x points outwards
-        const double h = hb, d = .024; std::vector<P2> pr = lod < 2 ? std::vector<P2>{{d, -h + .008}, {d, -h + .022}, {d - .010, -h + .030}, {d - .010, -.012}, {d, -.004}, {d, .004}, {d - .010, .012}, {d - .010, h - .030}, {d, h - .022}, {d, h - .008}, {d - .008, h}, {-d, h}, {-d, -h}, {d - .008, -h}} : std::vector<P2>{{d, -h}, {d, h}, {-d, h}, {-d, -h}};
-        for (auto& q : pr) q.x *= s; pressed(M, at, pr, {0, 1, 0}, k.steel);
-        for (int e = -1; e <= 1; e += 2) {      // crush boxes with their beads, the flange, the rail behind it
-            const double x = e * std::min(.46, X - .10), z = faceAt(x) - .046, len_ = .150, zf = z - len_;
-            box(M, w(x, yb, z - .5 * len_), {.040, .050, .5 * len_}, .010, k.steel, seg(3, 1));
-            if (lod < 2) for (int b = 0; b < 3; ++b) box(M, w(x, yb, z - .030 - .040 * b), {.044, .054, .006}, .005, k.steel, 2);
-            box(M, w(x, yb, zf - .004), {.066, .074, .004}, .010, k.steel, seg(3, 1));
-            if (lod < 2) for (int a = 0; a < 4; ++a) { const V o = w(x + (a & 1 ? .053 : -.053), yb + (a & 2 ? .061 : -.061), zf); lathe(M, plane(o, w(1, 0, 0), {0, 1, 0}), {{.009, -.002}, {.009, .003}, {.0062, .003}, {.0062, .009}, {0, .009}}, 6 * (lod ? 1 : 2), {k.alu, k.alu, k.alu, k.alu}); M.outward(M.F.size() - 1); }
-            box(M, w(x, yb - .004, zf - .19), {.040, .056, .18}, .008, k.coat, 1);
+    std::vector<V> across(double x, double y, double back, int n = 24) const { std::vector<V> l; for (int i = 0; i <= n; ++i) { const double q = x * (2.0 * i / n - 1); l.push_back(w(q, y, faceAt(q) - back)); } return l; }
+    double wheel() const { const int k = s > 0 ? 0 : 2; return s * f.hub[k][2] + f.tyreR[k] + .085; }      // nothing beside the rails reaches further in than this
+    double inside() const { const int k = s > 0 ? 0 : 2; return std::fabs(f.hub[k][0]) - .5 * f.tyreW[k] - .060; }
+    double xCan() const { return std::min(.50, X - .09); }
+    void bumper(double canLen) {
+        const std::vector<V> line = across(X, yb, tf); under::beam(R, line, out(), hb - .003, d, drawn); under::foam(R, across(X - .022, yb, tf), out(), hb - .006, tf - .004, d);
+        for (int e = -1; e <= 1; e += 2) { const double x = e * xCan(); under::can(R, w(x, yb, faceAt(x) - tf - d + .002), out(), canLen, drawn); }
+    }
+    // a loom in its corrugated sleeve, clipped on every hand's breadth or so
+    void loom(const std::vector<V>& at, double r, V up, bool clips = true) {
+        under::conduit(R, at, r); if (R.lod > 1) return; const Run l(at); const int n = clips ? std::max(1, int(l.L() / .17)) : 0;
+        for (int i = 0; i < n; ++i) { const double t = (i + .3 + .4 * R.dice(200u + uint32_t(i))) / n; const V o = l.at(t), a = unit(l.at(std::min(1.0, t + .01)) - l.at(std::max(0.0, t - .01))); Msh& M = R.solid(40); tube(M, {o - a * .0052, o + a * .0052}, r * 1.16, R.seg(12, 6), R.k.dark, false, 0); block(M, plane(o - up * (r + .004), unit(cross(a, up)), a), {.0045, .005, .0045}, .0015, R.k.dark, 1); if (R.lod == 0) { Msh& T = R.solid(60); const double t2 = std::min(1.0, t + .035); const V p = l.at(t2), b = unit(l.at(std::min(1.0, t2 + .01)) - l.at(t2 - .01)); std::vector<V> q; for (int j = 0; j <= 6; ++j) q.push_back(p + b * (.003 * j)); sweep(T, q, {0, 0, 0}, circle(r * 1.07, 10), [](int j) { return j % 2 ? 1.0 : 1.03; }, R.k.tape, false, 0); } }
+    }
+    V packLo{9, 9, 9}, packHi{-9, -9, -9}; bool inPack(V p) const { const double x = std::fabs(p.x), z = s * p.z; return x < packHi.x && p.y > packLo.y && p.y < packHi.y && z > packLo.z && z < packHi.z; }      // the room the coolers take: what a car has drawn there itself makes way
+    void nest(V lo, V hi, bool rear);
+    void side(const Flank& F); const Flank* wing = nullptr;
+    void front(); void rear(Inner& out, const Room& sheetOnly); double floor_() const;
+};
+
+// ---- the pocket a lamp sits in: pressed sheet with its welds and holes, the plastic bracket it is screwed to, the plug on its lead
+void Rig::nest(V lo, V hi, bool rear) {
+    const under::Stuff& k = R.k; const int nx = seg(30, 5), ny = seg(16, 3); const double x0 = std::max(.05, lo.x - (rear && f.bed ? -.012 : .025)), y0 = lo.y - .028; double x1 = hi.x + .012, y1 = hi.y + .022; { double most = -9; for (double x = x0; x < x1; x += .02) { const double ya = mix(lo.y, hi.y, .15), yz = mix(lo.y, hi.y, .55), q = std::min({hi.z, room.at(x - .01, x + .01, ya, yz), roof.at(x - .01, x + .01, ya, yz)}); most = std::max(most, std::min(q, hi.z)); if (q < std::max(most - .30, wheel()) && x > x0 + .12) { x1 = x; break; } } for (int i = 0; i < 40 && y1 > mix(lo.y, hi.y, .6); ++i) { double row = 9; for (double x = x0 + .03; x < x1 - .02; x += .025) row = std::min({row, hi.z, room.at(x - .01, x + .01, y1 - .012, y1), roof.at(x - .01, x + .01, y1 - .012, y1 + .01)}); if (row > most - .13) break; y1 -= .010; } }
+    std::vector<double> back(size_t((nx + 1) * (ny + 1))); auto B = [&](int i, int j) -> double& { return back[size_t(std::clamp(i, 0, nx) * (ny + 1) + std::clamp(j, 0, ny))]; };
+    for (int i = 0; i <= nx; ++i) for (int j = 0; j <= ny; ++j) { const double x = mix(x0, x1, double(i) / nx), y = mix(y0, y1, double(j) / ny); B(i, j) = std::min({hi.z, room.at(x - .02, x + .02, y - .02, y + .02), roof.at(x - .02, x + .02, y - .005, y + .03)}) - .016; }
+    for (int r = 0; r < 60; ++r) { auto c = back; for (int i = 0; i <= nx; ++i) for (int j = 0; j <= ny; ++j) c[size_t(i * (ny + 1) + j)] = std::min(B(i, j), .25 * (B(i - 1, j) + B(i + 1, j) + B(i, j - 1) + B(i, j + 1)) + (r < 45 ? .0006 : 0)); back = c; }
+    auto depth = [&](double u, double v) { const double a = clamp01(u) * nx, b = clamp01(v) * ny; const int i = std::min(int(a), nx - 1), j = std::min(int(b), ny - 1); const double p = a - i, q = b - j; return mix(mix(B(i, j), B(i + 1, j), p), mix(B(i, j + 1), B(i + 1, j + 1), p), q); };
+    for (int e = -1; e <= 1; e += 2) {
+        auto at = [&](double u, double v, double off) { return w(e * mix(x0, x1, u), mix(y0, y1, v), depth(u, v) + off); }; const uint32_t n0 = e > 0 ? 300u : 340u;
+        Msh& m = R.sheet(34); const size_t f0 = m.F.size(); auto press = [&](double u, double v) { const double rim = std::min({u, 1 - u, 1.4 * v, 1.4 * (1 - v)}), step = ramp(.13, .19, rim), rib = R.lod < 2 ? .007 * ramp(.045, .020, std::fabs(u - .34)) * ramp(.20, .30, rim) + .007 * ramp(.045, .020, std::fabs(u - .70)) * ramp(.20, .30, rim) : 0; return -.050 * ramp(0, .13, rim) - .010 * step + rib; };
+        sheet(m, nx + 1, ny + 1, [&](int i, int j) { const double u = double(i) / nx, v = double(j) / ny; return at(u, v, press(u, v)); }, [&](int, int) { return k.body; }); m.towards(f0, out()); if (R.lod > 2) continue;
+        if (R.lod < 2) {
+            auto on = [&](double u, double v) { const double q = .035; const V a = at(u + q, v, press(u + q, v)) - at(u - q, v, press(u - q, v)), b = at(u, v + q, press(u, v + q)) - at(u, v - q, press(u, v - q)); V n = unit(cross(a, b)); if (dot(n, out()) < 0) n = n * -1; return facing(at(u, v, press(u, v)), n); }; const double hu = .52, hv = .50; turned(m, on(hu, hv), {{.030, .0004}, {.029, .0028}, {.0255, .0026}, {.0240, -.001}, {.0235, -.012}, {0, -.012}}, R.seg(26, 9), {k.body, k.body, k.body, k.dark, k.dark}, false);      // the hole the lead comes through
+            if (R.lod == 0) { std::vector<V> l, l2; for (int i = 0; i <= 16; ++i) { const double u = .07 + .86 * i / 16; l.push_back(at(u, .055, press(u, .055) + .001)); l2.push_back(at(u, .945, press(u, .945) + .001)); } under::spots(m, l, out(), .036, .0030, k.body, 8); under::spots(m, l2, out(), .042, .0030, k.body, 8); std::vector<V> s; for (int i = 0; i <= 12; ++i) { const double v = .08 + .84 * i / 12; s.push_back(at(.055, v, press(.055, v) + .001)); } under::bead(m, s, .0030, k.seal, n0, 6);
+                for (int i = 0; i < 2; ++i) { const double u = i ? .84 : .18, v = i ? .60 : .42; turned(m, on(u, v), {{.0105, .0003}, {.0100, .0016}, {.0086, .0014}, {.0084, -.007}, {0, -.007}}, 16, {k.body, k.body, k.dark, k.dark}, false); } }
+        }
+        // brackets of moulded plastic below and on the inner side, lugs with their screws above
+        under::Lattice L; L.high = .030; L.deep = .034; L.pitch = .040; std::vector<V> low; for (int i = 0; i <= 8; ++i) low.push_back(at(.05 + .86 * i / 8, .075, -.020)); under::lattice(R, low, out(), {0, 1, 0}, L, k.raw, .4); std::vector<V> in; L.high = .026; for (int i = 0; i <= 5; ++i) in.push_back(at(.055, .16 + .72 * i / 5, -.022)); under::lattice(R, in, out(), w(1, 0, 0), L, k.raw, .4);
+        if (R.lod < 2) {
+            for (int i = 0; i < 2; ++i) { const double u = i ? .80 : .30, v = .90; const V o = at(u, v, -.016); Msh& q = R.solid(34); block(q, plane(o - out() * .006, w(e, 0, 0), {0, 1, 0}), {.015, .012, .008}, .005, k.raw, 2); under::flangeBolt(q, plane(o + out() * .002, w(e, 0, 0), {0, 1, 0}), .0048, k.zinc, i ? -1 : k.mark, R.seg(16, 8)); }
+            const V h = at(.52, .50, press(.52, .50)), sag = {0, -.034 - .020 * R.dice(n0), 0}, side = w(e * (.020 + .03 * R.dice(n0 + 1)), 0, 0); const std::vector<V> l = spline({h - out() * .02, h + out() * .012, h + out() * .026 + sag * .35 + side * .4, h + out() * .024 + sag + side}, R.seg(8, 4)); under::conduit(R, l, .0052, .004); const V z = unit(l.back() - l[l.size() - 2]); under::plug(R, facing(l.back() + z * .052, z), {.0125, .0080, .013}, rear ? k.plug[0] : k.plug[size_t(1 + int(R.dice(n0 + 2) * 2))], 4);
         }
     }
-    // a loom clipped along the beam, with branches that hang where a lamp or sensor was plugged in
-    void loom(Msh& M, double y, const std::vector<V>& plugs) {
-        if (lod > 1) return; std::vector<V> at; for (int i = 0; i <= 10; ++i) { const double x = X * (.2 * i - 1) * .96; at.push_back(w(x, y + .006 * std::sin(9 * x), faceAt(x) - .058)); }
-        tube(M, spline(at, seg(6, 3)), .0065, seg(8, 6), k.rubber);
-        for (auto& p : plugs) for (int e = -1; e <= 1; e += 2) { const double x = e * p.x; V a = w(.94 * x, y, faceAt(.94 * x) - .058), b{x, p.y, p.z}; const V mid = (a + b) * .5 + w(0, -.05, -.02); tube(M, spline({a, mid, b}, seg(8, 4)), .0042, 6, k.wire); box(M, b, {.011, .008, .014}, .003, k.black, 1); }
+}
+
+// ---- what a wing covers: the post the door hangs on, with its hinges, the box rail above the wheel and the apron below it
+void Rig::side(const Flank& F) {
+    const under::Stuff& k = R.k; if (F.front < F.back + .3) return; const double hz = f.hub[0][2], hy = f.hub[0][1], arch = f.tyreR[0] + .050, z0 = F.back - .006, za = hz - arch, bottom = double(f.sillY) + .03;
+    auto outAt = [&](double z, double y) { double b = 9; for (double q : {-.05, 0.0, .05}) b = std::min(b, F.at(std::clamp(z + q, F.back + .02, F.front - .02), y, .03)); return b < 8 ? b : double(f.wide) - .06; };
+    for (int e = -1; e <= 1; e += 2) {
+        const V out{double(e), 0, 0}; const V fwd{0, 0, 1};
+        if (za - z0 > .035) {      // the post
+            const double y1 = F.topAt(z0 + .04) - .035; const int nz = seg(16, 3), ny = seg(30, 4); std::vector<double> x(size_t((nz + 1) * (ny + 1))); auto X = [&](int i, int j) -> double& { return x[size_t(std::clamp(i, 0, nz) * (ny + 1) + std::clamp(j, 0, ny))]; }; std::vector<double> lip(size_t(ny + 1), za); for (int j = 0; j <= ny; ++j) { const double y = mix(bottom, y1, double(j) / ny); double z = z0 + .03; while (z < za && F.covered(z + .035, y)) z += .0125; lip[size_t(j)] = std::max(z0 + .03, std::min(za, z)); } for (int r = 0; r < 4; ++r) for (int j = 0; j <= ny; ++j) lip[size_t(j)] = std::min(lip[size_t(j)], .5 * (lip[size_t(std::max(0, j - 1))] + lip[size_t(std::min(ny, j + 1))]) + .004); auto zAt = [&](double u, double v) { const double q = clamp01(v) * ny; const int j = std::min(int(q), ny - 1); return mix(z0, mix(lip[size_t(j)], lip[size_t(j + 1)], q - j), u); }; auto yAt = [&](double v) { return mix(bottom, y1, v); };
+            for (int i = 0; i <= nz; ++i) for (int j = 0; j <= ny; ++j) { const double z = zAt(double(i) / nz, double(j) / ny), y = yAt(double(j) / ny); double q = outAt(z, y) - .034; while (q > .45 && F.under(z, q) < y + .02) q -= .02; X(i, j) = q; } for (int r = 0; r < 30; ++r) { auto c = x; for (int i = 0; i <= nz; ++i) for (int j = 0; j <= ny; ++j) c[size_t(i * (ny + 1) + j)] = std::min(X(i, j), .25 * (X(i - 1, j) + X(i + 1, j) + X(i, j - 1) + X(i, j + 1)) + .0008); x = c; }
+            const double wide = za - z0; auto at = [&](double u, double v, double o) { const double a = clamp01(u) * nz, b = clamp01(v) * ny; const int i = std::min(int(a), nz - 1), j = std::min(int(b), ny - 1); const double p = a - i, q = b - j, d = std::min(u * wide, (1 - u) * wide), rim = std::min(d, .9 * std::min(v, 1 - v) * (y1 - bottom)), in = R.lod < 2 ? .015 * ramp(.022, .034, rim) - .006 * ramp(.020, .008, std::fabs(d - .30 * wide)) * ramp(.03, .06, rim) - .005 * ramp(.014, .006, std::fabs(v - .5) * (y1 - bottom)) * ramp(.03, .045, d) : 0; return V{e * (mix(mix(X(i, j), X(i + 1, j), p), mix(X(i, j + 1), X(i + 1, j + 1), p), q) - in - .05 * ramp(.03, 0, (1 - u) * wide) + o), yAt(v), zAt(u, v)}; };
+            Msh& m = R.sheet(32); const size_t f0 = m.F.size(); sheet(m, nz + 1, ny + 1, [&](int i, int j) { return at(double(i) / nz, double(j) / ny, 0); }, [&](int, int) { return k.body; }); m.towards(f0, out);
+            if (R.lod < 2) {
+                const double uh = std::min(.5, .034 / wide); for (int h = 0; h < 2; ++h) {      // hinges: a forged leaf with two bolts, the pin and the leaf of the door
+                    const double v = h ? .80 : .24; const V o = at(uh, v, .001); Msh& q = R.solid(34); const Chart d = [o, e](double a, double b, double z) { return V{o.x + e * z, o.y + b, o.z + a}; }; const size_t g0 = q.F.size(); block(q, shifted(d, .004, 0, .004), {.024, .029, .004}, .006, k.body, 2); block(q, shifted(d, -.026, 0, .010), {.010, .024, .008}, .004, k.body, 2); q.outward(g0); turned(q, facing({o.x + e * .018, o.y - .034, o.z - .030}, {0, 1, 0}), {{0, 0}, {.0080, .001}, {.0085, .003}, {.0085, .012}, {.0060, .013}, {.0060, .055}, {.0085, .056}, {.0085, .066}, {.0070, .069}, {0, .069}}, R.seg(16, 7), {k.zinc}, false); for (int b = -1; b <= 1; b += 2) under::flangeBolt(q, facing({o.x + e * .0085, o.y + b * .015, o.z + .010}, out), .0062, k.zinc, b > 0 ? k.mark : -1, R.seg(16, 8));
+                }
+                if (R.lod == 0) { const V o = at(uh * .9, .54, .0); std::vector<V> l; for (int i = 0; i <= 26; ++i) l.push_back(o + out * (.0022 * i - .004) + fwd * (-.0009 * i)); Msh& q = R.solid(60); sweep(q, l, {0, 0, 0}, circle(1, 16), [](int i) { return i < 3 ? .026 : i % 4 < 2 ? .0205 : .0160; }, k.rubber, false, 1);      // the rubber boot the wires to the door run through
+                    std::vector<V> s, w2; for (int i = 0; i <= 24; ++i) { s.push_back(at(1 - .010 / wide, .03 + .94 * i / 24, .0006)); w2.push_back(at(.008 / wide, .03 + .94 * i / 24, .0006)); } under::spots(m, w2, out, .038, .0031, k.body, 8); under::bead(m, s, .0034, k.seal, e > 0 ? 31u : 32u, 6); }
+                if (R.lod == 0 && wide > .10) for (int b = 0; b < 3; ++b) { const double v = b == 0 ? .34 : b == 1 ? .53 : .69, u = .70; const V o = at(u, v, .0004); const Chart d = [o, e](double a, double q, double z) { return V{o.x + e * z, o.y + q, o.z + a}; }; Msh& q = R.solid(34); const size_t g0 = q.F.size(); plate(q, d, rrect(b == 1 ? .030 : .020, b == 1 ? .030 : .052, .0098, 4), 0, .0012, .0004, 1, k.body, k.body, 0, 0, true); plate(q, shifted(d, 0, 0, .0010), rrect(b == 1 ? .023 : .013, b == 1 ? .023 : .045, .0064, 4), 0, .0004, .0001, 1, b == 1 ? k.rubber : k.dark, b == 1 ? k.rubber : k.dark, 0, 0, true); q.towards(g0, out); }      // holes the paint drained through, one with its plug
+                for (int b = 0; b < 2; ++b) { const V o = at(.62, b ? .955 : .045, .004); Msh& q = R.solid(34); block(q, facing(o - out * .003, out), {.016, .013, .0022}, .004, k.zinc, 2); under::flangeBolt(q, facing(o, out), .0052, k.zinc, k.mark, R.seg(16, 8)); }
+            }
+        }
+        // the rail over the wheel, bolted brackets for the wing, the apron hanging from it
+        const double zf = std::min(F.front - .02, hz + arch - .02); std::vector<V> line; const int n = 14; bool ended = false; for (int i = 0; i <= n && !ended; ++i) { const double z = mix(z0 + .02, zf, double(i) / n), t = F.topAt(z); if (t < .3) continue; const double y = std::max(t - .078, hy + std::sqrt(std::max(0.0, arch * arch - (z - hz) * (z - hz))) + .035); double x = std::min(outAt(z, y), outAt(z, y + .03)) - .060; const double x9 = std::max(.45, x - .07); while (x > x9 && F.under(z, x) < y + .055) x -= .01; if (y > t - .030 || x <= x9) { ended = !line.empty(); continue; } line.push_back({e * x, y, z}); } if (line.size() < 4) continue; for (int r = 0; r < 6; ++r) for (size_t i = 1; i + 1 < line.size(); ++i) line[i] = (line[i - 1] + line[i] * 2.0 + line[i + 1]) * .25; line = under::evenly(line, .04);
+        { Msh& m = R.rod(line, .014, 32); const size_t f0 = m.F.size(); const double w = .019, h = .026; std::vector<P2> pr{{w + .001, -h - .012}, {w, -h + .001}, {w - .003, -h + .004}, {w, -h + .010}, {w, h - .008}, {w - .008, h}, {-w, h}, {-w, -h - .012}}; std::vector<std::vector<V>> rows2; for (auto& p : line) { std::vector<V> q; for (auto& a : pr) q.push_back(p + out * a.x + V{0, a.y, 0}); rows2.push_back(std::move(q)); } loft(m, rows2, {k.body}, true); m.outward(f0); if (R.lod == 0) { std::vector<V> s; for (auto& p : line) s.push_back(p + out * (w + .0012) + V{0, -h - .005, 0}); under::spots(m, s, out, .040, .0031, k.body, 8); } }
+        if (R.lod < 2) { const Run r(line); for (int b = 0; b < 3; ++b) { const V o = r.at(.14 + .34 * b); Msh& q = R.solid(34); const Chart c = facing(o + V{0, .026, 0}, {0, 1, 0}); under::slab(q, o + V{-.0, .026, -.013}, o + V{0, .026, .013}, V{0, .016, 0} + out * .020, .0022, k.zinc); under::flangeBolt(q, shifted(c, 0, 0, .0012), .0050, k.zinc, b == 1 ? -1 : k.mark, R.seg(16, 8)); }
+            std::vector<V> l; for (auto& p : line) l.push_back(p + V{0, -.012, 0} - out * .030); loom(l, .0075, out * -1.0); }
+        { Msh& m = R.sheet(34); const size_t f0 = m.F.size(); const Run r(line); const int nz = seg(26, 5), ny = seg(8, 2); sheet(m, nz + 1, ny + 1, [&](int i, int j) { const V p = r.at(double(i) / nz); double low = p.y - .03; while (low > bottom && F.covered(p.z, low - .045) && low > hy + std::sqrt(std::max(0.0, arch * arch - (p.z - hz) * (p.z - hz))) - .010) low -= .0125; const double v = double(j) / ny; const double rib = R.lod < 2 ? .008 * ramp(.35, .6, std::fabs(std::sin(p.z * 26))) * ramp(0, .25, v) * ramp(1, .8, v) : 0; return V{p.x - e * (.012 + rib), mix(low, p.y - .010, v), p.z}; }, [&](int, int) { return k.body; }); m.towards(f0, out); }
     }
-};
+}
+
+void Rig::front() {
+    const under::Stuff& k = R.k; double top = 0; for (auto& p : m.parts) if (p.name == "Hood") { float z = -9; for (auto& v : p.verts) z = std::max(z, v.pos[2]); for (auto& v : p.verts) if (v.pos[2] > z - .12f && std::fabs(v.pos[0]) < .3f) top = top == 0 ? v.pos[1] : std::min(top, double(v.pos[1])); }
+    if (top < .5) top = f.beltY - .2; bumper(.125); const bool moulded = R.dice(1) < .6; const double xc = xCan(), w0 = std::max(.18, xc - .146), xu = xc - .064, y0 = std::min(yb - .060, std::max({.215, double(f.sillY) - .03, room.low(0, .3, 0) + .055})), y1 = std::max(y0 + .30, top - .045); const double zr = std::min(faceAt(0) - tf - d - .040, room.at(0, xu + .05, y0, y1) - .055), tyre = wheel();
+    const double yc = .5 * (y0 + y1) - .012, hc = .5 * (y1 - y0) - .036; const bool fan = f.rearEngine || double(f.engineHi[2]) < zr - .155; under::cooler(R, w(0, yc, zr), out(), w0, hc, R.dice(2) < .5, fan); packLo = {0, y0 - .06, zr - (fan ? .150 : .085)}; packHi = {xu + .05, y1 + .012, tip};
+    // ---- the carrier: moulded with a zigzag of ribs, or a pressed bar in the car's colour; it runs out to the lamps
+    auto barZ = [&](double x) { const double t = std::fabs(x) / X; return std::min(zr + .012, room.at(std::fabs(x) - .03, std::fabs(x) + .03, y1 - .05, y1 + .03) - .034) - .055 * ramp(.62, 1, t); }; std::vector<V> bar; { const int n = 24; std::vector<double> z; for (int i = 0; i <= n; ++i) z.push_back(barZ((X + .02) * (2.0 * i / n - 1))); for (int r = 0; r < 12; ++r) { auto c = z; for (int i = 1; i < n; ++i) c[size_t(i)] = std::min(z[size_t(i)], .5 * (z[size_t(i - 1)] + z[size_t(i + 1)]) + .0008); z = c; } std::vector<double> y; for (int i = 0; i <= n; ++i) { const double x = (X + .02) * (2.0 * i / n - 1), t = std::fabs(x) / X; y.push_back(std::min(y1 - .004 - .012 * t * t, wing ? std::min(wing->under(z[size_t(i)] - .02, x, .035), wing->under(z[size_t(i)] + .02, x, .035)) - .052 : 9.0)); } for (int r = 0; r < 16; ++r) { auto c = y; for (int i = 1; i < n; ++i) c[size_t(i)] = std::min(y[size_t(i)], .5 * (y[size_t(i - 1)] + y[size_t(i + 1)]) + .0008); y = c; } for (int i = 0; i <= n; ++i) bar.push_back(w((X + .02) * (2.0 * i / n - 1), y[size_t(i)], z[size_t(i)])); }
+    under::Lattice L; if (moulded) { L.high = .044; L.deep = .050; L.pitch = .050; std::vector<V> b2 = bar; for (auto& p : b2) p.y -= .016; under::lattice(R, b2, out(), {0, 1, 0}, L, k.raw, .3); }
+    else { Msh& M = R.rod(under::evenly(bar, .03), .022, 34); const std::vector<P2> pr = {{-.034, -.004}, {-.034, .0}, {-.018, .002}, {-.013, .022}, {.013, .022}, {.018, .002}, {.034, .0}, {.034, -.022}, {.0325, -.022}, {.0325, -.0018}, {.017, .0002}, {.012, .0202}, {-.012, .0202}, {-.017, .0002}, {-.0325, -.0018}, {-.0325, -.004}}; const size_t f0 = M.F.size(); std::vector<P2> q = pr; for (auto& p : q) p.x *= s; sweep(M, under::evenly(bar, R.lod ? .10 : .04), {0, 1, 0}, q, [](double) { return 1.0; }, k.body, false, 1); M.outward(f0); if (R.lod == 0) { const Run r(bar); std::vector<V> a, b; for (int i = 0; i <= 24; ++i) { const V o = r.at(i / 24.0); a.push_back(o + out() * .026 + V{0, .0015, 0}); b.push_back(o - out() * .026 + V{0, .0015, 0}); } under::spots(M, a, {0, 1, 0}, .055, .0030, k.body, 8); under::spots(M, b, {0, 1, 0}, .055, .0030, k.body, 8); for (int i = 0; i < 7; ++i) turned(M, facing(r.at((i + .5) / 7) + V{0, .0222, 0}, {0, 1, 0}), {{.0095, 0}, {.0088, .0010}, {.0072, .0006}, {.0070, -.006}, {0, -.006}}, 14, {k.body, k.body, k.dark, k.dark}, false); } }
+    if (R.lod < 2) { const Run r(bar); for (int i = 0; i < 6; ++i) { const double t = .10 + .16 * i; const V o = r.at(t) + V{0, moulded ? .0062 : .0222, 0} - (moulded ? V{0, 0, 0} : out() * .0); Msh& q = R.solid(34); if (i % 5 == 0 || !moulded) under::flangeBolt(q, facing(o + V{(i % 2 ? .012 : -.012), 0, 0}, {0, 1, 0}), .0056, k.zinc, i == 2 ? -1 : k.mark, R.seg(16, 8)); }
+        under::sticker(R.solid(), plane(r.at(.36) + V{0, moulded ? .0064 : .0224, 0}, w(1, 0, 0), out() * -1), .060, moulded ? .030 : .022, k, {"R 134A   0.55 KG", "PAG 46   120 ML"}, false); const double yl = std::min(y1, Run(bar).at(.5).y + .004); under::latch(R, plane(w(0, yl - .040, barZ(0) + (moulded ? .027 : .036)), w(1, 0, 0), {0, 1, 0}));
+        { const V a = w(0, yl - .085, barZ(0) + .020), b = w(0, yb + hb + .004, std::min(faceAt(0) - tf - .5 * d, barZ(0) + .06)); if (a.y > b.y + .05) { Msh& q = R.rod({a, (a + b) * .5, b}, .02, 34); const size_t f0 = q.F.size(); sweep(q, {a, (a + b) * .5, b}, w(1, 0, 0), {{-.004, -.017}, {.008, -.017}, {.008, -.0155}, {-.0025, -.0155}, {-.0025, .0155}, {.008, .0155}, {.008, .017}, {-.004, .017}}, [](double) { return 1.0; }, k.coat, false, 1); q.outward(f0);      // the strut under the latch carries the horns
+            const double hy = .5 * (a.y + b.y), hz = std::min(faceAt(0) - .05, room.at(0, .14, hy - .06, hy + .06) - .035); if (a.y - b.y > .10 && hz > barZ(0) + .035) for (int e = -1; e <= 1; e += 2) { const double x = e * .062, r2 = e > 0 ? .036 : .040; under::horn(R, plane(w(x, hy - .012, std::min(hz, barZ(0) + .055)), w(1, 0, 0), {0, 1, 0}), r2); } } }
+    }
+    L.high = .034; L.deep = .044; L.pitch = .052; for (int e = -1; e <= 1; e += 2) under::lattice(R, {w(e * xu, y0 - .010, zr - .010), w(e * xu, .5 * (y0 + y1), zr - .006), w(e * xu, y1 - .034, zr - .004)}, out(), w(1, 0, 0), L, moulded ? k.raw : k.coat, .25);
+    if (y0 < yb - hb - .015) { L.high = .036; L.deep = .060; std::vector<V> low; const double z = std::min(zr + .010, room.at(0, xu, y0 - .05, y0 + .02) - .040); for (int i = 0; i <= 12; ++i) { const double x = (xu + .012) * (i / 6.0 - 1); low.push_back(w(x, y0 - .024, z)); } under::lattice(R, low, out(), {0, 1, 0}, L, moulded ? k.raw : k.coat, .3); }
+    // ---- guides that lead the air into the coolers, one above the beam and one below on either side
+    if (R.lod < 3) for (int e = -1; e <= 1; e += 2) for (int up = 0; up < 2; ++up) {
+        const double ya = up ? yb + hb + .010 : y0 + .004, yz = up ? y1 - .040 : yb - hb - .010, x = xu - .010; if (yz - ya < .05) continue; const int nz = seg(8, 2), ny = seg(8, 2); Msh& M = R.sheet(40, .8); for (int side = 0; side < 2; ++side) { const size_t f0 = M.F.size(); sheet(M, nz + 1, ny + 1, [&](int i, int j) { const double y = mix(ya, yz, double(j) / ny), z1 = std::min(faceAt(x) - .012, room.at(x - .02, x + .03, y - .015, y + .015) - .018), t = double(i) / nz; return w(e * (x + .018 * t * t + (side ? .0022 : 0)), y, mix(zr + .012, std::max(zr + .03, z1), t)); }, [&](int, int) { return k.raw; }); M.towards(f0, w(side ? e : -e, 0, 0)); }
+        if (R.lod == 0) for (int i = 1; i < 4; ++i) { const double y = mix(ya, yz, i / 4.0), z1 = std::min(faceAt(x) - .012, room.at(x - .02, x + .03, y - .015, y + .015) - .020); under::slab(M, w(e * (x + .002), y, zr + .012), w(e * (x + .018), y, std::max(zr + .03, z1)), w(e * .007, 0, 0), .0018, k.raw); }
+    }
+    // ---- washer bottle, temperature sensor, looms
+    const double xb0 = xc + .062, xb1 = std::max(xb0 + .08, std::min(.70, double(f.wide) - .20)), yb0 = std::max(y0 - .015, room.low(xb0, xb1, 0) + .030), yb1 = yb - .072; if (yb1 - yb0 > .07) { const double z1 = room.at(xb0, xb1, yb0, yb1) - .028, z0 = std::max(tyre, z1 - .13); if (z1 < 8 && z1 - z0 > .05) under::bottle(R, {-xb1, yb0, std::min(s * z0, s * z1)}, {-xb0, yb1, std::max(s * z0, s * z1)}, out(), .35 + .4 * R.dice(3)); else if (R.lod < 2 && std::min(z1, faceAt(xc)) - .11 > tyre) under::horn(R, plane(w(-(xb0 + .02), .5 * (yb0 + yb1), std::min(z1, faceAt(xc)) - .03), w(1, 0, 0), {0, 1, 0}), .042); }
+    { std::vector<V> l = across(X * .97, yb + hb + .010, tf + .020); for (size_t i = 0; i < l.size(); ++i) l[i].y += .003 * std::sin(double(i) * 1.3); loom(l, .0068, {0, 1, 0});
+        if (R.lod < 2) for (int e = -1; e <= 1; e += 2) { const V a = w(e * .55 * X, yb + hb + .010, faceAt(.55 * X) - tf - .020), b = w(e * (xu + .012), y1 - .07, zr + .030); const std::vector<V> q = spline({a, (a + b) * .5 + w(e * .012, .0, .015), b}, seg(8, 4)); under::conduit(R, q, .0050); const V c = w(e * .40 * X, yb - hb - .030, faceAt(.4 * X) - tf - .015), g = w(e * .36 * X, yb + hb + .008, faceAt(.36 * X) - tf - d - .012); const std::vector<V> h = spline({g, (g + c) * .5 + w(0, 0, -.02), c}, seg(6, 3)); under::conduit(R, h, .0040); const V z = unit(h.back() - h[h.size() - 2]); if (e > 0) under::plug(R, facing(h.back() + z * .038, z), {.008, .0065, .009}, k.plug[3], 2); else under::plug(R, facing(h.back() + z * .038, z), {.011, .0065, .010}, k.plug[1], 3); } }
+}
+
+// where the floor of a load bed lies over the beam; 9: the car has none
+double Rig::floor_() const {
+    if (!f.bed) return 9; double y = 9; for (auto& p : m.parts) if (p.name == "Bed" || p.name == "Body" || p.name == "Interior") for (size_t t = 0; t + 2 < p.indices.size(); t += 3) { const float *a = p.verts[p.indices[t]].pos, *b = p.verts[p.indices[t + 1]].pos, *d = p.verts[p.indices[t + 2]].pos; const V n = cross(V{b[0] - a[0], b[1] - a[1], b[2] - a[2]}, V{d[0] - a[0], d[1] - a[1], d[2] - a[2]}); const double l = len(n), h = (a[1] + b[1] + d[1]) / 3, r = -(a[2] + b[2] + d[2]) / 3; if (l > 2e-4 && std::fabs(n.y) > .92 * l && std::fabs(a[0] + b[0] + d[0]) < 1.5 && h > yb && h < yb + .5 && r > tip - .9 && r < tip - .05) y = std::min(y, h); } return y;
+}
+
+void Rig::rear(Inner& o, const Room& sheetOnly) {
+    const under::Stuff& k = R.k; bumper(.060); double z = 9; const double y0 = std::min(yb - .10, std::max({.30, double(f.sillY) + .08, room.low(0, .3, 0) + .04})), y1 = std::min(yb + hb + .16, std::max(yb - .02, floor_() - .025)); for (double q : face) z = std::min(z, q); z -= tf + d + .062;
+    const int nx = seg(64, 10), ny = seg(26, 4); const double Xw = z - .06 < wheel() ? std::min(X + .10, std::max(xCan() + .07, inside())) : X + .10; auto lim = [&](double x, double y) { return std::min(z, room.at(x - .03, x + .03, y - .03, y + .03) - .020); };
+    auto press = [&](double x, double y) { const double t = std::fabs(x) / Xw, v = (y - y0) / (y1 - y0); double d2 = 0; if (R.lod < 2) { const double rib = std::fabs(std::fmod(std::fabs(x) + .11, .22) - .11); d2 = .012 * ramp(.094, .104, rib) * ramp(.06, .11, v) * ramp(.06, .11, 1 - v) + .006 * ramp(.012, .006, std::fabs(v - .30)) * ramp(.97, .94, t); } return -d2 - .06 * t * t; }; auto P = [&](double x, double y, double off) { return w(x, y, lim(x, y) + press(x, y) + off); };
+    Msh& M = R.sheet(30); const size_t f0 = M.F.size(); sheet(M, nx + 1, ny + 1, [&](int i, int j) { return P(Xw * (2.0 * i / nx - 1), mix(y0, y1, double(j) / ny), 0); }, [&](int, int) { return k.body; }); M.towards(f0, out());
+    { int n = 0; for (int i = 0; i < 12; ++i) n += sheetOnly.at(.045 * i, .045 * i + .03, yb - .03, yb + .03) < 8; o.wall.behindSheet = n > 5; }
+    o.wall.nx = 32; o.wall.ny = 12; o.wall.x = float(Xw); o.wall.y0 = float(y0); o.wall.y1 = float(y1); for (int j = 0; j <= 12; ++j) for (int i = 0; i <= 32; ++i) { const double x = Xw * (i / 16.0 - 1), t = std::fabs(x) / Xw; o.wall.z.push_back(float(lim(x, mix(y0, y1, j / 12.0)) - .014 - .06 * t * t)); }
+    if (R.lod == 0) {      // welds along both flanges, sealer over the seam to the floor, plugs in the holes the paint ran out of
+        auto row = [&](double y, double off) { std::vector<V> l; for (int i = 0; i <= 60; ++i) l.push_back(P(Xw * .97 * (i / 30.0 - 1), y, off)); return l; }; Msh& q = R.sheet(34); under::spots(q, row(y1 - .012, .0006), out(), .040, .0032, k.body, 8); under::spots(q, row(y0 + .012, .0006), out(), .040, .0032, k.body, 8); under::bead(q, row(y0 + .028, .0004), .0034, k.seal, 21, 6);
+        for (int i = 0; i < 6; ++i) { const double x = (i - 2.5) * .22 * (i % 2 ? 1 : .96), y = mix(y0, y1, i % 2 ? .20 : .84); if (std::fabs(x) > Xw - .06) continue; Msh& g = R.solid(34); turned(g, plane(P(x, y, 0), w(1, 0, 0), {0, 1, 0}), {{.0165, -.001}, {.0160, .0016}, {.0130, .0022}, {.0110, .0006}, {0, .0006}}, 22, {k.rubber}, false); }
+        under::sticker(R.solid(), plane(P(.17, mix(y0, y1, .60), .0008), w(1, 0, 0), {0, 1, 0}), .058, .026, k, {"R.B 8 7 2 0 4", "PAINT OK"}, true);
+    }
+    for (int e = -1; e <= 1; e += 2) { const double x = e * (Xw - .115), y = yb - hb - .045; if (y - .05 > y0) under::vent(R, plane(P(x, y, .006), w(1, 0, 0), {0, 1, 0}), .092, std::min(.105, 2 * (y - y0) - .02)); }
+    loom(across(X * .96, yb + hb + .012, tf + .020), .0062, {0, 1, 0}); if (R.lod < 2) for (int e = -1; e <= 1; e += 2) { const V a = w(e * .62 * X, yb + hb + .012, faceAt(.62 * X) - tf - .02), b = P(e * .66 * X, y1 - .05, .010); const std::vector<V> l = spline({a, (a + b) * .5 + w(0, .01, .02), b}, seg(8, 4)); under::conduit(R, l, .0045); const V c = w(e * .30 * X, yb - hb - .022, faceAt(.3 * X) - tf - .012), g = w(e * .27 * X, yb + hb + .008, faceAt(.27 * X) - tf - d - .010); const std::vector<V> h = spline({g, (g + c) * .5 + w(0, 0, -.018), c}, seg(6, 3)); under::conduit(R, h, .0038); const V t = unit(h.back() - h[h.size() - 2]); under::plug(R, facing(h.back() + t * .036, t), {.008, .006, .009}, k.plug[e > 0 ? 1 : 0], 3); }
+    under::Lattice L; L.high = .032; L.deep = .036; L.pitch = .042; for (int e = -1; e <= 1; e += 2) { std::vector<V> l; for (int i = 0; i <= 6; ++i) { const double x = X + .02 + .075 * i / 6; l.push_back(w(e * x, yb + hb + .055, std::min(faceAt(X), room.at(x - .02, x + .02, yb + hb + .03, yb + hb + .08)) - .030 - .02 * i / 6)); } under::lattice(R, l, out(), {0, 1, 0}, L, k.raw, .7); }      // guides that hold the corners of the cover
+    if (!f.rearEngine) under::silencer(R, w(0, y0 - .055, z - .10), out(), .30, .100, .060, true);
+}
+// the plain boxes some cars have before their radiator: whole pieces of the underbody that end within the room of the coolers
+std::vector<uint8_t> ducts(const Part& p, const Rig& E) {
+    std::vector<uint32_t> up(p.verts.size()); std::map<std::array<int, 3>, uint32_t> at; for (uint32_t v = 0; v < up.size(); ++v) { const float* q = p.verts[v].pos; up[v] = at.emplace(std::array<int, 3>{int(std::lround(q[0] * 5000)), int(std::lround(q[1] * 5000)), int(std::lround(q[2] * 5000))}, v).first->second; }
+    auto root = [&](uint32_t v) { while (up[v] != v) v = up[v] = up[up[v]]; return v; }; for (size_t t = 0; t + 2 < p.indices.size(); t += 3) for (int k = 1; k < 3; ++k) { const uint32_t a = root(p.indices[t]), b = root(p.indices[t + size_t(k)]); if (a != b) up[std::max(a, b)] = std::min(a, b); }
+    struct Span { double x = 0, y0 = 9, y1 = -9, z = -9; }; std::map<uint32_t, Span> of; for (uint32_t v = 0; v < up.size(); ++v) { Span& s = of[root(v)]; const float* q = p.verts[v].pos; s.x = std::max(s.x, double(std::fabs(q[0]))); s.y0 = std::min(s.y0, double(q[1])); s.y1 = std::max(s.y1, double(q[1])); s.z = std::max(s.z, E.s * q[2]); }
+    std::vector<uint8_t> o(p.verts.size(), 0); for (uint32_t v = 0; v < o.size(); ++v) { const Span& s = of[root(v)]; o[v] = s.x < E.packHi.x + .03 && s.z > E.packLo.z + .03 && s.y1 - s.y0 > .12; } return o;
+}
 }  // namespace
 
-Inner buildInner(const VehicleMesh& m, const CarFrame& f, int lod) {
-    Inner out; for (auto& p : m.parts) if (p.name == "Crash_Structure") return out;
-    const int base = int(m.materials.size()); Paints k{};
-    auto have = [&](const char* n) { for (size_t i = 0; i < m.materials.size(); ++i) if (m.materials[i].name == n) return int(i); return -1; };
+Inner buildInner(const VehicleMesh& m, const CarFrame& f, int lod, bool detailUV) {
+    Inner out; under::Rack R0; under::Stuff& k = R0.k; const int base = int(m.materials.size()); uint32_t luck = 2166136261u; for (float q : {f.front, f.rear, f.wide, f.beltY, f.sillX, f.roofY}) luck = (luck ^ uint32_t(std::lround(q * 2000))) * 16777619u;
     auto add = [&](const char* n, float r, float g, float b, float met, float ro, float cc = 0) { Material q{}; q.name = n; q.base[0] = r; q.base[1] = g; q.base[2] = b; q.metallic = met; q.roughness = ro; q.clearcoat = cc; q.clearcoatRoughness = .2f; q.opacity = 1; out.materials.push_back(q); return base + int(out.materials.size()) - 1; };
-    k.steel = add("Crash_Steel", .34f, .345f, .35f, 1, .43f); k.coat = add("Crash_Ecoat", .030f, .032f, .036f, .1f, .50f); k.fin = add("Crash_Fin", .16f, .165f, .17f, .9f, .48f); k.wire = add("Crash_Wire", .20f, .050f, .012f, 0, .55f);
-    k.alu = add("Crash_Zinc", .52f, .50f, .44f, 1, .36f); k.tank = add("Crash_Tank", .42f, .42f, .39f, 0, .42f); k.black = add("Crash_Plastic", .020f, .021f, .023f, 0, .55f); k.rubber = add("Crash_Rubber", .012f, .012f, .013f, 0, .80f); k.jamb = have("Door_Jamb_Paint"); if (k.jamb < 0) k.jamb = k.coat;
+    R0.luck = luck; float body[3] = {.05f, .055f, .06f}; for (const char* n : {"Paint_Body", "Door_Jamb_Paint"}) for (auto& q : m.materials) if (q.name == n) for (int a = 0; a < 3; ++a) body[a] = q.base[a]; const float grey = .30f * body[0] + .55f * body[1] + .15f * body[2];
+    k.mill = add("Crash_Mill", .46f, .465f, .47f, 1, .42f); k.coat = add("Crash_Coat", .020f, .021f, .023f, 0, .40f, .25f); k.body = add("Crash_Body", .82f * body[0] + .04f * grey + .004f, .82f * body[1] + .04f * grey + .004f, .82f * body[2] + .04f * grey + .004f, 0, .50f, .10f); k.raw = add("Crash_Raw", .021f, .022f, .023f, 0, .60f); k.dark = add("Crash_Plastic", .013f, .013f, .014f, 0, .52f);
+    k.tank = add("Crash_Tank", .50f, .50f, .455f, 0, .36f); k.water = add("Crash_Tank_Full", .22f, .33f, .42f, 0, .34f); k.cast = add("Crash_Cast", .34f, .345f, .35f, 1, .50f); { const double q = R0.dice(9); if (q < .5) k.foam = add("Crash_Foam", .030f, .031f, .033f, 0, .78f); else if (q < .75) k.foam = add("Crash_Foam", .19f, .19f, .19f, 0, .78f); else k.foam = add("Crash_Foam", .58f, .57f, .53f, 0, .74f); }
+    k.fin = add("Crash_Fin", .20f, .205f, .21f, .9f, .46f); k.felt = add("Crash_Felt", .030f, .030f, .031f, 0, .92f); k.rust = add("Crash_Rust", .24f, .20f, .165f, .75f, .52f); k.foil = add("Crash_Foil", .58f, .58f, .57f, 1, .32f); k.zinc = add("Crash_Zinc", .54f, .50f, .40f, 1, .36f); k.rubber = add("Crash_Rubber", .012f, .012f, .013f, 0, .72f); k.sleeve = add("Crash_Sleeve", .013f, .013f, .014f, 0, .46f); k.tape = add("Crash_Tape", .010f, .010f, .011f, 0, .85f);
+    k.label = add("Crash_Label", .66f, .66f, .62f, 0, .42f); k.ink = add("Crash_Ink", .018f, .018f, .020f, 0, .50f); { static const float c[3][3] = {{.60f, .42f, .03f}, {.62f, .62f, .60f}, {.10f, .40f, .10f}}; const int i = std::min(2, int(R0.dice(10) * 3)); k.mark = add("Crash_Mark", c[i][0], c[i][1], c[i][2], 0, .50f); } k.seal = add("Crash_Seal", .24f, .235f, .215f, 0, .62f); k.hot = add("Crash_Pipe", .36f, .31f, .25f, 1, .38f); k.spring = add("Crash_Spring", .22f, .22f, .22f, 1, .40f); k.brass = add("Crash_Brass", .62f, .44f, .19f, 1, .34f);
+    k.wire[0] = add("Crash_Wire_Red", .28f, .018f, .012f, 0, .42f); k.wire[1] = add("Crash_Wire_Black", .013f, .013f, .014f, 0, .42f); k.wire[2] = add("Crash_Wire_Brown", .13f, .055f, .020f, 0, .42f); k.wire[3] = add("Crash_Wire_Yellow", .42f, .30f, .02f, 0, .42f); k.plug[0] = add("Crash_Plug_Grey", .16f, .165f, .17f, 0, .48f); k.plug[1] = k.dark; k.plug[2] = add("Crash_Plug_Blue", .018f, .085f, .34f, 0, .42f); k.plug[3] = add("Crash_Plug_White", .52f, .52f, .48f, 0, .46f);
+    std::vector<Material> all; if (detailUV) { all = m.materials; all.insert(all.end(), out.materials.begin(), out.materials.end()); }
     auto regionOf = [](const Part& p) { return p.verts.empty() ? 0.f : p.verts[0].uv[1]; };
     for (int end = 0; end < 2; ++end) {
-        Rig E{m, f, lod, k, end ? -1.0 : 1.0, Room(end ? -1.0 : 1.0), Room(end ? -1.0 : 1.0), {}}; Room sheetOnly(-1.0); const double tip = end ? -f.rear : f.front; float region = 0;
+        under::Rack R; R.k = k; R.lod = std::min(lod, 3); R.luck = luck; Rig E{m, f, lod, end ? -1.0 : 1.0, Room(end ? -1.0 : 1.0), Room(end ? -1.0 : 1.0), R, end ? -f.rear : f.front, {}}; Room sheetOnly(-1.0); const double tip = E.tip; float region = 0;
         for (auto& p : m.parts) {
-            const bool cover = begins(p.name, end ? "Bumper_Cover_R" : "Bumper_Cover_F"), lamp = end ? begins(p.name, "Tail") || begins(p.name, "Exhaust") || begins(p.name, "Trunk") : begins(p.name, "Headlamp_") || begins(p.name, "Lamp_"), grille = begins(p.name, end ? "Tail_Vent" : "Grille") || begins(p.name, "Splitter") || begins(p.name, "Bumper_Blade") || begins(p.name, "Plate");
-            if (cover) region = regionOf(p); if (begins(p.name, "Hood") || begins(p.name, "Fender_") || begins(p.name, "Quarter") || begins(p.name, "Trunk") || p.name == "Tailgate") for (auto& s : p.submeshes) E.roof.take(p, s.firstIndex, s.indexCount);
+            const bool cover = begins(p.name, end ? "Bumper_Cover_R" : "Bumper_Cover_F"), lamp = end ? begins(p.name, "Tail") || begins(p.name, "Exhaust") || begins(p.name, "Trunk") : begins(p.name, "Headlamp_") || begins(p.name, "Lamp_"), grille = begins(p.name, end ? "Tail_Vent" : "Grille") || begins(p.name, end ? "Bumper_R_" : "Bumper_F_") || begins(p.name, "Splitter") || begins(p.name, "Bumper_Blade") || begins(p.name, "Plate");
+            if (cover) region = regionOf(p); if (begins(p.name, "Hood") || begins(p.name, "Fender_") || begins(p.name, "Quarter") || begins(p.name, "Trunk") || p.name == "Tailgate") for (auto& s : p.submeshes) for (uint32_t t = s.firstIndex; t + 2 < s.firstIndex + s.indexCount; t += 3) { const Vertex& q = p.verts[p.indices[t]]; if (E.s * q.pos[2] > tip - (std::fabs(q.nrm[0]) < .80f ? .90 : .52)) E.roof.take(p, t, 3); }
+            if (!end && p.name == "Body") for (auto& s : p.submeshes) if (m.materials[size_t(s.material)].role == R_PAINT) for (uint32_t t = s.firstIndex; t + 2 < s.firstIndex + s.indexCount; t += 3) if (p.verts[p.indices[t]].pos[2] > tip - .75 && std::fabs(p.verts[p.indices[t]].nrm[0]) < .80f) E.roof.take(p, t, 3);
             // a tail without a cover: the painted sheet itself stands before the beam
             if (end && (p.name == "Body" || begins(p.name, "Quarter") || begins(p.name, "Tail_Panel"))) for (auto& s : p.submeshes) if (m.materials[size_t(s.material)].role == R_PAINT) for (uint32_t t = s.firstIndex; t + 2 < s.firstIndex + s.indexCount; t += 3) { const float *a = p.verts[p.indices[t]].pos, *b = p.verts[p.indices[t + 1]].pos, *c = p.verts[p.indices[t + 2]].pos; const V n = unit(cross(V{b[0] - a[0], b[1] - a[1], b[2] - a[2]}, V{c[0] - a[0], c[1] - a[1], c[2] - a[2]})); if (std::fabs(n.z) > .45 && -a[2] > tip - .45) { E.room.take(p, t, 3); sheetOnly.take(p, t, 3); } }
             if (!cover && !lamp && !grille) continue;
-            for (auto& s : p.submeshes) { const std::string& n = m.materials[size_t(s.material)].name; if (n == "Bay_Liner" || n == "Radiator" || n == "Carpet" || (grille && n == "Panel_Gap")) continue; E.room.take(p, s.firstIndex, s.indexCount); }
+            for (auto& s : p.submeshes) { const std::string& n = m.materials[size_t(s.material)].name; if (((n == "Bay_Liner" || n == "Radiator") && !begins(p.name, "Grille")) || n == "Carpet" || (grille && n == "Panel_Gap") || (begins(p.name, end ? "Bumper_R_Bay" : "Bumper_F_Bay") && n == "Body_Paint")) continue; E.room.take(p, s.firstIndex, s.indexCount); }
         }
-        // ---- the dark walls close behind the skin
+        E.X = std::min(.64, f.wide - .27); E.yb = end ? f.beamR : f.beamF; E.drawn = R.dice(end ? 6 : 5) < .55; if (end) { E.tf = .046; E.d = .042; E.hb = .050; } if (end) { if (!E.layBeam()) continue; E.rear(out, sheetOnly); } else { Flank F; double door = -9; for (auto& p : m.parts) { if (begins(p.name, "Hood") || p.name == "Body") for (auto& s : p.submeshes) if (m.materials[size_t(s.material)].role == R_PAINT || begins(p.name, "Hood")) F.cover(p, s.firstIndex, s.indexCount); if (begins(p.name, "Door_F")) for (auto& v : p.verts) if (v.pos[1] > .4f && v.pos[1] < .75f) door = std::max(door, double(v.pos[2])); if (begins(p.name, "Fender_")) { double b = 9; for (auto& s : p.submeshes) if (m.materials[size_t(s.material)].role == R_PAINT) { F.take(p, s.firstIndex, s.indexCount); F.cover(p, s.firstIndex, s.indexCount); for (uint32_t t = 0; t < s.indexCount; ++t) { const float* q = p.verts[p.indices[s.firstIndex + t]].pos; F.front = std::max(F.front, double(q[2])); if (q[1] > .4f && q[1] < .75f) b = std::min(b, double(q[2])); } } if (b < 8) F.back = std::max(F.back, b); } } if (door > 0) F.back = std::max(F.back, door); E.wing = &F; bool laid = false; for (int i = 0; i < 12; ++i) { laid = E.layBeam(); if (!laid) break; bool free = true; for (double x : {0.0, .2, .4, .55}) if (x < E.X) free = free && F.under(E.faceAt(x) - .02, x) > E.yb + E.hb + .008; if (free || E.yb < .40) break; E.yb -= .010; } if (!laid) continue; E.front(); E.side(F); }
+        // ---- the dark walls close behind the skin, and the plain stand-in some cars carry all the time
         for (size_t i = 0; i < m.parts.size(); ++i) {
-            const Part& p = m.parts[i]; if (!(p.name == "Body" || p.name == "Engine" || p.name == "Underbody" || begins(p.name, end ? "Tail_" : "Grille"))) continue; Inner::Backing b; b.part = int(i);
-            for (auto& s : p.submeshes) { const std::string& n = m.materials[size_t(s.material)].name; if (n != "Bay_Liner" && n != "Panel_Gap" && n != "Radiator" && !(n == "Panel_Frame" && p.name == "Body")) continue;
-                for (uint32_t t = s.firstIndex; t + 2 < s.firstIndex + s.indexCount; t += 3) { V a[3]; for (int q = 0; q < 3; ++q) { const float* c = p.verts[p.indices[t + uint32_t(q)]].pos; a[q] = {c[0], c[1], c[2]}; } const V c = (a[0] + a[1] + a[2]) * (1.0 / 3), nn = unit(cross(a[1] - a[0], a[2] - a[0])); if (E.s * c.z < tip - .46 || c.y > f.beltY - .06 || c.y < .16) continue; const bool wall = std::fabs(nn.z) > .55 || begins(p.name, "Grille") || begins(p.name, "Tail_"); if (wall && std::fabs(c.x) < .80) b.tris.push_back(t); } }
+            const Part& p = m.parts[i]; const bool plain = p.name == "Crash_Structure", bay = begins(p.name, end ? "Bay_Tail" : "Bay_") || begins(p.name, end ? "Bumper_R_Bay" : "Bumper_F_Bay"); if (!(plain || bay || p.name == "Body" || p.name == "Engine" || p.name == "Underbody" || begins(p.name, end ? "Tail_" : "Grille"))) continue; Inner::Backing b; b.part = int(i); std::vector<uint8_t> duct; if (!end && p.name == "Underbody") duct = ducts(p, E);
+            for (auto& s : p.submeshes) { const std::string& n = m.materials[size_t(s.material)].name; const bool dark = n == "Bay_Liner" || n == "Panel_Gap" || n == "Radiator" || (n == "Panel_Frame" && p.name == "Body"); if (!plain && !dark && (end || (p.name != "Engine" && p.name != "Underbody"))) continue;
+                for (uint32_t t = s.firstIndex; t + 2 < s.firstIndex + s.indexCount; t += 3) { V a[3]; for (int q = 0; q < 3; ++q) { const float* c = p.verts[p.indices[t + uint32_t(q)]].pos; a[q] = {c[0], c[1], c[2]}; } const V c = (a[0] + a[1] + a[2]) * (1.0 / 3), nn = unit(cross(a[1] - a[0], a[2] - a[0])); if (plain) { if (E.s * c.z > 0) b.tris.push_back(t); continue; } if (!end && (p.name == "Engine" ? E.inPack(a[0]) && E.inPack(a[1]) && E.inPack(a[2]) : p.name == "Underbody" && duct[p.indices[t]])) { b.tris.push_back(t); continue; } if (!dark || E.s * c.z < tip - .46 || c.y > f.beltY - .06 || c.y < .16) continue; const bool wall = bay || std::fabs(nn.z) > .55 || begins(p.name, "Grille") || begins(p.name, "Tail_"); if (wall && std::fabs(c.x) < .80) b.tris.push_back(t); } }
             if (!b.tris.empty()) (end ? out.rear : out.front).push_back(std::move(b));
         }
-        E.X = std::min(.64, f.wide - .27); E.yb = end ? f.beamR : f.beamF; if (!E.layBeam()) continue;
-        Msh M; E.beam(M); std::vector<V> plugs;
-        // where the lamps sit: a bucket of pressed sheet with the plug on a loose wire
-        {
-            V lo{9, 9, 9}, hi{-9, -9, -9}; for (auto& p : m.parts) if (end ? (begins(p.name, "Taillamp_Housing") || begins(p.name, "Taillamp_L")) : begins(p.name, "Headlamp_Housing")) for (auto& v : p.verts) if (v.pos[0] > .02f) { lo = {std::min(lo.x, double(v.pos[0])), std::min(lo.y, double(v.pos[1])), std::min(lo.z, E.s * v.pos[2])}; hi = {std::max(hi.x, double(v.pos[0])), std::max(hi.y, double(v.pos[1])), std::max(hi.z, E.s * v.pos[2])}; }
-            if (hi.x > lo.x + .05) for (int e = -1; e <= 1; e += 2) {
-                const int nx = E.seg(18, 6), ny = E.seg(8, 3); const double x0 = std::max(.05, lo.x - .02), x1 = hi.x + .01, y0 = lo.y - .025, y1 = hi.y + .02; const size_t f0 = M.F.size();
-                std::vector<double> back(size_t((nx + 1) * (ny + 1))); for (int i = 0; i <= nx; ++i) for (int j = 0; j <= ny; ++j) { const double x = mix(x0, x1, double(i) / nx), y = mix(y0, y1, double(j) / ny); back[size_t(i * (ny + 1) + j)] = std::min({hi.z, E.room.at(x - .02, x + .02, y - .02, y + .02), E.roof.at(x - .02, x + .02, y - .005, y + .03)}) - .016; }
-                for (int r = 0; r < 6; ++r) { auto c = back; for (int i = 0; i <= nx; ++i) for (int j = 0; j <= ny; ++j) { auto q = [&](int a, int b) { return back[size_t(std::clamp(a, 0, nx) * (ny + 1) + std::clamp(b, 0, ny))]; }; c[size_t(i * (ny + 1) + j)] = std::min(q(i, j), .25 * (q(i - 1, j) + q(i + 1, j) + q(i, j - 1) + q(i, j + 1)) + .002); } back = c; }
-                sheet(M, nx + 1, ny + 1, [&](int i, int j) { const double u = double(i) / nx, v = double(j) / ny, x = mix(x0, x1, u), y = mix(y0, y1, v), rim = std::min({u, 1 - u, v, 1 - v}) * 6; return E.w(e * x, y, back[size_t(i * (ny + 1) + j)] - .035 * clamp01(rim)); }, [&](int i, int j) { const double u = (i + .5) / nx, v = (j + .5) / ny; return !end && lod < 2 && std::fabs(u - .62) < .10 && std::fabs(v - .5) < .22 ? k.black : end ? k.jamb : k.coat; });
-                M.towards(f0, E.w(0, 0, 1));
-                if (e > 0) plugs.push_back({.5 * (x0 + x1), y0 + .02, E.s * (back[size_t((nx / 2) * (ny + 1) + ny / 2)] - .018)});
-            }
+        {   // where the lamps sit; lamps far apart have a pocket each
+            struct Box { V lo{9, 9, 9}, hi{-9, -9, -9}; }; std::vector<Box> at; for (auto& p : m.parts) if (end ? (begins(p.name, "Taillamp_Housing") || begins(p.name, "Taillamp_L")) : begins(p.name, "Headlamp_Housing")) { Box b; for (auto& v : p.verts) if (v.pos[0] > .02f) { b.lo = {std::min(b.lo.x, double(v.pos[0])), std::min(b.lo.y, double(v.pos[1])), std::min(b.lo.z, E.s * v.pos[2])}; b.hi = {std::max(b.hi.x, double(v.pos[0])), std::max(b.hi.y, double(v.pos[1])), std::max(b.hi.z, E.s * v.pos[2])}; } if (b.hi.x < b.lo.x + .03) continue; if (at.empty()) at.push_back(b); else { Box& a = at[0]; a.lo = {std::min(a.lo.x, b.lo.x), std::min(a.lo.y, b.lo.y), std::min(a.lo.z, b.lo.z)}; a.hi = {std::max(a.hi.x, b.hi.x), std::max(a.hi.y, b.hi.y), std::max(a.hi.z, b.hi.z)}; } }
+            for (auto& b : at) E.nest(b.lo, b.hi, end != 0);
         }
-        E.loom(M, E.yb + E.hb + .020, plugs);
-        if (!end) {
-            // ---- radiator pack in its frame, upper and lower cross member
-            const bool rad = !f.rearEngine || true; double top = 0; for (auto& p : m.parts) if (p.name == "Hood") { float z = -9; for (auto& v : p.verts) z = std::max(z, v.pos[2]); for (auto& v : p.verts) if (v.pos[2] > z - .12f && std::fabs(v.pos[0]) < .3f) top = top == 0 ? v.pos[1] : std::min(top, double(v.pos[1])); }
-            if (top < .5) top = f.beltY - .2; const double y0 = std::max(.215, double(f.sillY) - .03), y1 = std::max(y0 + .30, top - .045), xr = std::min(.40, E.X - .14), zr = std::min(E.faceAt(0) - .085, E.room.at(0, xr + .05, y0, y1) - .030);
-            {   // tie bar: a hat section that runs out to the lamps
-                std::vector<V> at; const int n = E.seg(24, 8); for (int i = 0; i <= n; ++i) { const double x = (E.X + .02) * (2.0 * i / n - 1), t = std::fabs(x) / E.X; at.push_back(E.w(x, y1 - .004 - .012 * t * t, std::min(zr + .012, E.room.at(std::fabs(x) - .03, std::fabs(x) + .03, y1 - .05, y1 + .03) - .030) - .055 * ramp(.62, 1, t))); }
-                pressed(M, at, {{.030, -.004}, {.030, .000}, {.016, .003}, {.012, .020}, {-.012, .020}, {-.016, .003}, {-.030, .000}, {-.030, -.004}}, {0, 1, 0}, k.jamb);
-                if (lod < 2) { box(M, E.w(0, y1 - .014, zr + .020), {.040, .026, .010}, .006, k.alu, 2); tube(M, {E.w(-.02, y1 - .002, zr + .034), E.w(-.02, y1 - .034, zr + .034)}, .004, 6, k.alu); }
-                std::vector<V> low; for (int i = 0; i <= n; ++i) { const double x = (E.X - .04) * (2.0 * i / n - 1); low.push_back(E.w(x, y0 - .022, zr - .010)); } pressed(M, low, {{.030, -.018}, {.030, .018}, {-.030, .018}, {-.030, -.018}}, {0, 1, 0}, k.coat);
-                for (int e = -1; e <= 1; e += 2) box(M, E.w(e * (xr + .045), .5 * (y0 + y1) - .01, zr - .020), {.018, .5 * (y1 - y0) - .012, .022}, .006, k.coat, 1);
-            }
-            if (rad) {
-                const double yc = .5 * (y0 + y1) - .01, h = .5 * (y1 - y0) - .025; box(M, E.w(0, yc, zr - .030), {xr - .012, h, .014}, .004, k.fin, 1);
-                // the core: flat tubes with the folded fins between them read as fine lines from any distance
-                const int rows = lod == 0 ? int(h / .0052) : lod == 1 ? int(h / .0105) : 0; for (int i = 0; i < rows; ++i) { const double y = yc - h + .012 + (2 * h - .024) * (i + .5) / rows; box(M, E.w(0, y, zr - .014), {xr - .030, lod ? .0022 : .0013, .0030}, .0006, i % 2 ? k.fin : k.alu, 1); }
-                for (int e = -1; e <= 1; e += 2) { box(M, E.w(e * (xr - .008), yc, zr - .024), {.020, h + .004, .022}, .010, k.black, 2); if (lod < 2) for (int i = 0; i < 7; ++i) box(M, E.w(e * (xr - .008), yc - h + (2 * h) * (i + .5) / 7, zr - .024), {.0215, .0025, .0235}, .002, k.black, 1); }
-                if (lod < 2) {   // hoses to the engine, horn, washer bottle, tow eye
-                    tube(M, spline({E.w(xr - .02, y1 - .06, zr - .04), E.w(xr - .05, y1 - .05, zr - .12), E.w(.16, y1 - .07, zr - .26)}, E.seg(10, 5)), .019, E.seg(14, 8), k.rubber); tube(M, spline({E.w(-xr + .02, y0 + .06, zr - .04), E.w(-xr + .04, y0 + .05, zr - .14), E.w(-.14, y0 + .10, zr - .28)}, E.seg(10, 5)), .019, E.seg(14, 8), k.rubber);
-                    const double zh = E.room.at(xr + .06, xr + .16, E.yb - .20, E.yb - .08) - .05; lathe(M, plane(E.w(-(xr + .11), E.yb - .14, std::min(zh, zr)), E.w(1, 0, 0), {0, 1, 0}), {{.043, -.012}, {.045, 0}, {.040, .006}, {.020, .009}, {.016, .016}, {0, .017}}, E.seg(28, 10), {k.black, k.black, k.fin, k.alu, k.alu}); M.outward(M.F.size() - 1);
-                    box(M, E.w(xr + .125, .5 * (y0 + E.yb - .06), std::min(zh, zr) - .05), {.050, std::max(.03, .5 * (E.yb - .08 - y0)), .045}, .022, k.tank, 3);
-                }
-            }
-        } else {
-            // ---- the rear wall of the body with its pressed ribs, silencer and hangers
-            double z = 9; const double y0 = std::max(.30, double(f.sillY) + .08), y1 = E.yb + E.hb + .16; for (double q : E.face) z = std::min(z, q); z -= .085;
-            const int nx = E.seg(48, 10), ny = E.seg(18, 4); const double Xw = E.X + .10; const size_t f0 = M.F.size(); auto lim = [&](double x, double y) { return std::min(z, E.room.at(x - .03, x + .03, y - .03, y + .03) - .020); };
-            sheet(M, nx + 1, ny + 1, [&](int i, int j) { const double x = Xw * (2.0 * i / nx - 1), y = mix(y0, y1, double(j) / ny), t = std::fabs(x) / Xw; double d = 0; if (lod < 2) { d = .012 * ramp(.10, .14, std::fabs(std::fmod(std::fabs(x) + .11, .22) - .11)) * ramp(0, .12, double(j) / ny) * ramp(0, .12, 1 - double(j) / ny); } return E.w(x, y, lim(x, y) - d - .06 * t * t); }, [&](int, int) { return k.jamb; }); M.towards(f0, E.w(0, 0, 1));
-            { int n = 0; for (int i = 0; i < 12; ++i) n += sheetOnly.at(.045 * i, .045 * i + .03, E.yb - .03, E.yb + .03) < 8; out.wall.behindSheet = n > 5; }
-            out.wall.nx = 32; out.wall.ny = 12; out.wall.x = float(Xw); out.wall.y0 = float(y0); out.wall.y1 = float(y1); for (int j = 0; j <= 12; ++j) for (int i = 0; i <= 32; ++i) { const double x = Xw * (i / 16.0 - 1), t = std::fabs(x) / Xw; out.wall.z.push_back(float(lim(x, mix(y0, y1, j / 12.0)) - .012 - .06 * t * t)); }
-            const double ys = y0 - .055, zs = z - .10; const int n = E.seg(30, 10); std::vector<V> at; for (int i = 0; i <= 12; ++i) at.push_back(E.w(.27 * (i / 6.0 - 1), ys, zs)); std::vector<P2> pr; for (int i = 0; i < n; ++i) { const double a = 2 * PI * i / n; pr.push_back({.100 * std::cos(a), .058 * std::sin(a)}); }
-            if (!f.rearEngine) { const size_t f1 = M.F.size(); sweep(M, at, {0, 1, 0}, pr, [](double t) { const double e = std::min(t, 1 - t) / .09; return e >= 1 ? 1.0 : std::sqrt(std::max(.05, 1 - (1 - e) * (1 - e))); }, k.steel, false, 1); M.outward(f1); if (lod < 2) for (int e = -1; e <= 1; e += 2) { box(M, E.w(e * .20, ys + .075, zs), {.012, .022, .009}, .006, k.rubber, 2); tube(M, spline({E.w(e * .27, ys, zs), E.w(e * .36, ys + .01, zs + .02), E.w(e * .44, ys + .03, zs + .06)}, 6), .026, E.seg(16, 8), k.steel); } }
+        Part made[3]; made[0].name = end ? "Crash_Rear" : "Crash_Front"; made[1].name = made[0].name + "_Hard"; made[2].name = made[0].name + "_Pack"; const int first = int(out.parts.size()); if (!end) out.packZ = float(R.packZ);
+        std::map<int, std::vector<uint32_t>> by[3]; for (auto& c : R.c) {      // `put` for every one of them would sort all submeshes each time
+            if (c.m.F.empty()) continue; const int h = c.hold != under::SHEET ? 1 : c.pack ? 2 : 0; Part one; put(one, std::move(c.m), c.crease, false, region); if (detailUV) detailUVs(one, all); Part& to = made[h]; const uint32_t v0 = uint32_t(to.verts.size()); to.verts.insert(to.verts.end(), one.verts.begin(), one.verts.end()); for (auto& s : one.submeshes) for (uint32_t t = 0; t < s.indexCount; ++t) by[h][s.material].push_back(v0 + one.indices[s.firstIndex + t]);
+            if (h != 1 && c.frail == 0) continue; Inner::Bind b; b.part = first + h; b.v0 = v0; b.v1 = uint32_t(to.verts.size()); b.hold = c.hold; b.soft = float(c.soft); b.frail = float(c.frail); b.snaps = c.snaps; b.pack = c.pack; float lo[3] = {9, 9, 9}, hi[3] = {-9, -9, -9}; for (auto& v : one.verts) for (int a = 0; a < 3; ++a) { lo[a] = std::min(lo[a], v.pos[a]); hi[a] = std::max(hi[a], v.pos[a]); } for (int a = 0; a < 3; ++a) { b.mid[a] = .5f * (lo[a] + hi[a]); b.half = std::max(b.half, .5f * (hi[a] - lo[a])); } for (auto& x : c.line) b.line.push_back({float(x.x), float(x.y), float(x.z)}); out.binds.push_back(std::move(b));
         }
-        Part p; p.name = end ? "Crash_Rear" : "Crash_Front"; p.kind = PK_STATIC; put(p, M, 34, false, region); out.parts.push_back(std::move(p));
+        for (int h = 0; h < 3; ++h) { Part& to = made[h]; to.kind = PK_STATIC; for (auto& e : by[h]) { to.submeshes.push_back({e.first, uint32_t(to.indices.size()), uint32_t(e.second.size())}); to.indices.insert(to.indices.end(), e.second.begin(), e.second.end()); } if (h < 2 || !to.verts.empty()) out.parts.push_back(std::move(to)); }
     }
     return out;
 }
@@ -155,7 +241,7 @@ void dropTriangles(VehicleMesh& m, const std::vector<Inner::Backing>& b) {
 }
 void behindWall(VehicleMesh& m, const Inner::Wall& w) {
     if (w.z.empty()) return;
-    for (auto& p : m.parts) if (p.name == "Interior") for (auto& v : p.verts) {
+    for (auto& p : m.parts) if (p.name == "Interior" || p.name == "Engine") for (auto& v : p.verts) {
         const float over = std::max({0.f, (v.pos[1] - w.y1) / .10f, (std::fabs(v.pos[0]) - w.x) / .06f}); if (over >= 1 || v.pos[2] > -.6f) continue;
         const float a = std::clamp((v.pos[0] / w.x + 1) * .5f, 0.f, 1.f) * float(w.nx), b = std::clamp((v.pos[1] - w.y0) / (w.y1 - w.y0), 0.f, 1.f) * float(w.ny); const int i = std::min(int(a), w.nx - 1), j = std::min(int(b), w.ny - 1); const float u = a - float(i), t = b - float(j); auto Z = [&](int e, int g) { return w.z[size_t((j + g) * (w.nx + 1) + i + e)]; };
         const float limit = (Z(0, 0) * (1 - u) + Z(1, 0) * u) * (1 - t) + (Z(0, 1) * (1 - u) + Z(1, 1) * u) * t - .006f, out = -v.pos[2] - limit; if (out > 0) v.pos[2] += out * (1 - over);

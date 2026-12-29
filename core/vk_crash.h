@@ -105,6 +105,7 @@ uint32_t impactLuck(const Impact& i);                      // from every number 
 void carsMeet(const CrashCar& a, const float bodyA[12], const float velocityA[3], const float spinA[3],
               const CrashCar& b, const float bodyB[12], const float velocityB[3], const float spinB[3], Impact& forA, Impact& forB);
 
+bool plasticPiece(const std::string& part);      // a painted part of plastic, not of sheet: covers, mirrors, sills, spoilers
 struct DamagePaint { uint8_t scratch, crease, hold, dirt; };      // per vertex, for vgWear() of vk_damage_glsl.h: bare scratches, chipped folds, dust. hold: how firmly a hanging piece is held here (255: does not swing), for vgSway()
 struct CrashMesh {
     VehicleMesh car;                                       // everything still on the car, wheels included (car.wheels moved)
@@ -118,12 +119,12 @@ struct CrashMesh {
     struct Hanging { int piece; std::vector<int> parts; CrashCar::Swing swing; uint32_t seed; };
     std::vector<Hanging> hanging;
     // Broken lens, glass and plastic for the road, in the car's space where each bit broke out. One mesh with the car's materials; every bit has its own
-    // range of vertices. key: the same bit again after the next impact.
+    // range of vertices. key: the same bit again after the next impact. The normal of its first vertex points away from its flat side.
     struct Bit { uint32_t key; int piece; uint32_t vertex, vertices, index, indices; float center[3], velocity[3], half; };
     Part litter; std::vector<Bit> bits;
     float ms = 0;
 };
-struct WreckOptions { bool refine = true; bool folds = true; bool debris = true; bool cracks = true; bool litter = true; };
+struct WreckOptions { bool refine = true; bool folds = true; bool debris = true; bool cracks = true; bool litter = true; bool detailUV = false; };      // detailUV: the mesh handed in went through applyDetailUVs(), so what a wreck adds gets such coordinates too
 // A burst tyre keeps its flat side down while the wheel turns: apply to each vertex after the wheel's own rotation, about the hub
 // (vgFlatTyre() of vk_damage_glsl.h is the same in a vertex shader).
 void flatTyre(float x[3], float n[3], float radius, float sink);

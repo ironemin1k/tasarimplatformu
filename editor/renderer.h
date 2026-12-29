@@ -65,7 +65,7 @@ private:
     void gpuTimer(bool begin);
     struct GPUPart {
         unsigned vao = 0, vbo = 0, ibo = 0, dbo = 0;      // dbo: damage paint, wrecks only
-        bool worn = false, tyre = false; int loose = -1, sway = -1;      // loose: which of the pieces that came off; sway: which of those that hang
+        bool worn = false, tyre = false, plastic = false; int loose = -1, sway = -1;      // loose: which of the pieces that came off; sway: which of those that hang
         std::vector<vg::Submesh> subs;
         std::vector<float> section;   // 4 per submesh: radii and width of round detail (tyre, disc)
         int kind = 0;

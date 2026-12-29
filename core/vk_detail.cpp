@@ -50,7 +50,8 @@ void cells(float u, float v, int n, int s, float* f1, float* f2) {
 }
 
 // height in millimetres, roughness factor and occlusion of one texel
-struct H { float h, r, o; };
+struct H { float h, r, o, t[3] = {1, 1, 1}; H(float h_, float r_, float o_, float t_ = 1) : h(h_), r(r_), o(o_), t{t_, t_, t_} {} H(float h_, float r_, float o_, float a, float b, float c) : h(h_), r(r_), o(o_), t{a, b, c} {} H() : h(0), r(1), o(1) {} };      // t: tone, a factor of the colour
+float fbm(float u, float v, int n, int s) { return .5f * noise(u, v, n, n, s) + .27f * noise(u, v, 2 * n, 2 * n, s + 1) + .15f * noise(u, v, 4 * n, 4 * n, s + 2) + .08f * noise(u, v, 8 * n, 8 * n, s + 3); }
 H sample(int kind, float u, float v) {
     switch (kind) {
     case DK_LEATHER: {   // pebbles with soft valleys, a second finer set, a few pores
@@ -117,13 +118,57 @@ H sample(int kind, float u, float v) {
         // light runs along the filaments: the two directions glint at different angles, which is what reads as the weave
         return {0.020f * bulge * dive + 0.0025f * fil, warp ? 0.55f : 1.60f, (warp ? 1.0f : 0.80f) * (0.70f + 0.30f * gapEdge)};
     }
+    case DK_MILL: {      // drawn or rolled aluminium: long fine lines from the die, stains, a few scratches across
+        const float die = noise(u, v, 2, 420, 81) * .55f + noise(u, v, 3, 170, 82) * .45f, spot = fbm(u, v, 5, 83), hand = fbm(u, v, 14, 87); float s = 0; for (int i = 0; i < 6; ++i) { float k = v + float(i % 3 - 1) * u - rnd(i, 3, 84) + .012f * noise(u, v, 3, 3, 86 + i); k = std::fabs(k - std::floor(k + .5f)); s = std::max(s, smooth(.0022f, .0006f, k) * smooth(.38f, .55f, noise(u, v, 6, 6, 90 + i))); }
+        return {.0040f * die - .010f * s, .86f + .30f * spot + .10f * die - .15f * s, 1.f, .80f + .26f * spot + .10f * (die - .5f) - .16f * smooth(.58f, .72f, hand) + .25f * s};
+    }
+    case DK_COAT: {      // paint that nobody polished: orange peel, nibs of dust, runs; dirt where hands and wind left it
+        const float peel = noise(u, v, 34, 34, 101) * .6f + noise(u, v, 61, 61, 102) * .4f; float a, b; cells(u, v, 26, 103, &a, &b); const float nib = smooth(.11f, .03f, a) * (rnd(int(u * 26), int(v * 26), 105) > .72f ? 1.f : 0.f), film = fbm(u, v, 4, 106), fleck = fbm(u, v, 40, 110);
+        return {.016f * peel + .05f * nib, .84f + .34f * film + .10f * fleck, 1.f, .90f + .16f * film - .07f * smooth(.58f, .80f, fleck) * film};
+    }
+    case DK_RAW: {       // plastic as it came out of the mould: spark eroded grain, streaks where the glass fibres flowed
+        const float w = .05f * (noise(u, v, 4, 4, 121) - .5f), flow = noise(u + w, v + 2 * w, 7, 60, 122) * .6f + noise(u - w, v, 11, 130, 123) * .4f, grain = noise(u, v, 210, 210, 124) * .6f + noise(u, v, 120, 120, 125) * .4f, dust = fbm(u, v, 6, 126);
+        return {.020f * grain + .010f * flow, .88f + .16f * flow + .06f * grain, .90f + .10f * grain, .78f + .30f * flow + .22f * (dust - .5f)};
+    }
+    case DK_TORN: {      // the face of a break: torn fibres across the sheet, white where the plastic was stretched
+        const float f = noise(u, v, 150, 34, 131) * .5f + noise(u, v, 60, 90, 132) * .5f, g = noise(u, v, 230, 230, 133), white = smooth(.50f, .78f, fbm(u, v, 18, 134));
+        return {.22f * f + .07f * g, 1.f, .60f + .40f * f, .55f + .7f * f + 1.0f * white * g};
+    }
+    case DK_CAST: {      // sand cast aluminium: pimples and pits
+        float a, b, c, d; cells(u, v, 46, 141, &a, &b); cells(u, v, 83, 143, &c, &d); const float p = smooth(.55f, .05f, a), q = smooth(.5f, .05f, c), film = fbm(u, v, 5, 146);
+        return {.060f * p + .030f * q, .90f + .16f * film, .80f + .20f * p, .78f + .20f * p + .16f * (film - .5f)};
+    }
+    case DK_FOAM: {      // beads of expanded plastic, welded by steam: many sided cells with a groove between them
+        float a, b, c, d; const float w = .010f * (noise(u, v, 13, 13, 151) - .5f); cells(u + w, v - w, 22, 152, &a, &b); cells(u, v, 97, 155, &c, &d); const float x = (u + w) * 22, y = (v - w) * 22; int bi = int(std::floor(x)), bj = int(std::floor(y)); float best = 9; int ci = bi, cj = bj;
+        for (int q = -1; q <= 1; ++q) for (int p = -1; p <= 1; ++p) { const int i = wrap(bi + p, 22), j = wrap(bj + q, 22); const float dx = bi + p + .15f + .7f * rnd(i, j, 152) - x, dy = bj + q + .15f + .7f * rnd(i, j, 153) - y, e = dx * dx + dy * dy; if (e < best) { best = e; ci = i; cj = j; } }
+        const float edge = smooth(.0f, .16f, b - a), own = rnd(ci, cj, 157), skin = smooth(0.f, .5f, d - c);
+        const float melt = smooth(.42f, .62f, fbm(u, v, 5, 158)), deep = 1.f - .62f * melt;      // where the hot mould touched, the beads ran into a skin
+        return {(.17f * edge + .05f * edge * (own - .5f)) * deep + .010f * skin, 1.f - .12f * edge - .08f * melt, 1.f - .38f * (1 - edge) * deep, (.90f + .17f * own) * (1.f - .27f * (1 - edge) * deep) + .04f * (melt - .5f)};
+    }
+    case DK_FIN: {       // a cooler seen from the front, between two of its flat tubes: fins 1.25 mm apart, each folded over to the next; some bent flat by stones
+        const float bend = fbm(u, v, 5, 161), stone = smooth(.765f, .84f, noise(u, v, 21, 26, 165) * .7f + noise(u, v, 47, 50, 166) * .3f), x = (u + .0040f * (bend - .5f) + .006f * stone * (noise(u, v, 60, 30, 167) - .5f)) * 64, k = x - std::floor(x), zig = .5f + .22f * std::sin(2 * kPi * (v * 10 + .5f * std::floor(x))), e = std::fabs(k - zig), fin = smooth(.21f, .11f, e), louver = .5f + .5f * std::sin(2 * kPi * v * 96);
+        const float shut = stone * .8f, f = std::max(fin, shut), dirt = fbm(u, v, 7, 168);
+        return {.42f * f * (1 - .55f * shut) + (1 - f) * .05f * louver, .85f + .35f * (1 - f) + .2f * dirt, .16f + .84f * f, (.20f + 1.02f * f) * (.80f + .34f * dirt) + .05f * louver * (1 - f)};
+    }
+    case DK_FELT: {      // needled fibres, some lighter ones among them
+        float h = 0, t = 0; for (int i = 0; i < 6; ++i) { static const int D[6][2] = {{1, 0}, {2, 1}, {1, 2}, {0, 1}, {-1, 2}, {-2, 1}}; const float c = float(D[i][0]), s = float(D[i][1]), len = std::sqrt(c * c + s * s); const int n = int(26 / len), m = int(170 / len); const float p = u * c + v * s, q = -u * s + v * c; const float l = noise(p - std::floor(p), q - std::floor(q), n, m, 171 + 3 * i), k = smooth(.62f, .86f, l); h = std::max(h, k * (.6f + .4f * rnd(i, 1, 172))); t = std::max(t, k * (i == 2 ? 1.f : .35f)); }
+        const float lump = fbm(u, v, 9, 190); return {.30f * h + .22f * lump, 1.f, .50f + .50f * std::max(h, lump), .62f + .30f * lump + .75f * t * h};
+    }
+    case DK_RUST: {      // aluminised sheet of an exhaust after a few winters: grey skin, brown blooms and pits
+        const float big = fbm(u, v, 4, 201), fine = fbm(u, v, 17, 205), r = smooth(.47f, .62f, .62f * big + .38f * fine), pit = smooth(.60f, .75f, fbm(u, v, 40, 209)); const float g = .86f + .28f * fine;
+        return {.05f * r * fine * 2 + .04f * pit * r, .80f + .55f * r, 1.f - .25f * pit * r, g * (1 - r) + r * (.95f + .5f * fine), g * (1 - r) + r * (.50f + .28f * fine), g * (1 - r) + r * (.28f + .14f * fine)};
+    }
+    case DK_FOIL: {      // heat shield: thin aluminium, embossed with round knobs, creased by hand
+        const float x = u * 14, y = v * 14 + .5f * float(int(std::floor(u * 14)) & 1), a = x - std::floor(x) - .5f, b = y - std::floor(y) - .5f, d = std::sqrt(a * a + b * b), crease = fbm(u, v, 5, 221), film = fbm(u, v, 9, 225);
+        return {.85f * smooth(.42f, .12f, d) + .7f * crease, .80f + .5f * film, .84f + .16f * smooth(.5f, .2f, d), .84f + .30f * (film - .5f)};
+    }
     default: return {0, 1, 1};
     }
 }
+bool toned(int k) { return k >= DK_MILL && k <= DK_FOIL; }
 
 DetailTexture make(int kind) {
-    DetailTexture t; t.size = kSize;
-    const int n = kSize;
+    DetailTexture t; const int n = kind == DK_FIN ? 2 * kSize : kSize; t.size = n;
     std::vector<H> h(size_t(n) * n);
     for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) h[size_t(j) * n + i] = sample(kind, (i + 0.5f) / n, (j + 0.5f) / n);
     // millimetres per texel along u and v
@@ -141,6 +186,7 @@ DetailTexture make(int kind) {
         auto u8 = [](float x) { return uint8_t(std::lround(255.f * std::min(1.f, std::max(0.f, x)))); };
         q[0] = u8(0.5f - 0.5f * dx * l); q[1] = u8(0.5f - 0.5f * dy * l); q[2] = u8(c.r); q[3] = u8(c.o);
     }
+    if (toned(kind)) { t.toneSize = n; t.tone.resize(size_t(n) * n * 4); for (size_t i = 0; i < h.size(); ++i) { for (int k = 0; k < 3; ++k) t.tone[4 * i + size_t(k)] = uint8_t(std::lround(255.f * std::sqrt(std::min(1.f, std::max(0.f, h[i].t[k] * .5f))))); t.tone[4 * i + 3] = 255; } }
     return t;
 }
 
@@ -236,6 +282,13 @@ int detailKind(const Material& m) {
     if (has(n, "Floor_Mat")) return DK_LOOP;
     if (has(n, "Dash_Soft")) return DK_SOFT;
     if (has(n, "Carbon")) return DK_CARBON;
+    if (n.compare(0, 6, "Crash_") == 0 || n.compare(0, 7, "Broken_") == 0) {      // what a wreck shows (vk_under)
+        static const struct { const char* key; int kind; } W[] = {{"_Mill", DK_MILL}, {"_Coat", DK_COAT}, {"_Body", DK_COAT}, {"_Raw", DK_RAW}, {"_Tank", DK_COAT}, {"_Plastic", DK_RAW}, {"_Edge", DK_TORN}, {"_Cast", DK_CAST}, {"_Foam", DK_FOAM}, {"_Fin", DK_FIN}, {"_Felt", DK_FELT}, {"_Rust", DK_RUST}, {"_Foil", DK_FOIL}};
+        for (auto& w : W) if (has(n, w.key)) return w.kind; return DK_NONE;
+    }
+    // liners, castings and tanks under the bonnet and in the arches
+    static const struct { const char* name; int kind; } U[] = {{"Bay_Liner", DK_RAW}, {"Wheelhouse_Liner", DK_RAW}, {"Undertray", DK_RAW}, {"Eng_Plastic", DK_RAW}, {"Hood_Felt", DK_FELT}, {"Eng_Cast", DK_CAST}, {"Engine_Block", DK_CAST}, {"Eng_Tank", DK_COAT}, {"Tank_Plastic", DK_COAT}, {"Radiator", DK_FIN}};
+    for (auto& u : U) if (n == u.name) return u.kind;
     int k = DK_NONE;
     if (has(n, "Dash_Plastic") || has(n, "Trim_Plastic")) k = DK_PLASTIC;
     else if (has(n, "Dash_Webbing")) k = DK_BELT;
@@ -248,7 +301,7 @@ float detailTile(int k) {
     const Wear* w = wear(k);
     if (w && scanOf(w->scan)) return w->tile;
     if (w) k = w->without;
-    return k == DK_LEATHER ? 0.085f : k == DK_CLOTH ? 0.09f : k == DK_CARPET ? 0.11f : k == DK_SOFT ? 0.07f : k == DK_CARBON ? 0.0110f : 1.f;
+    return k == DK_LEATHER ? 0.085f : k == DK_CLOTH ? 0.09f : k == DK_CARPET ? 0.11f : k == DK_SOFT ? 0.07f : k == DK_CARBON ? 0.0110f : k == DK_MILL ? 0.16f : k == DK_COAT ? 0.21f : k == DK_RAW ? 0.12f : k == DK_TORN ? 0.030f : k == DK_CAST ? 0.075f : k == DK_FOAM ? 0.075f : k == DK_FIN ? 0.080f : k == DK_FELT ? 0.070f : k == DK_RUST ? 0.34f : k == DK_FOIL ? 0.11f : 1.f;
 }
 int detailTurns(int k) { return k == DK_TYRE ? 10 : k == DK_DISC ? 9 : 0; }
 const DetailTexture& detailTexture(int kind) {
@@ -272,49 +325,50 @@ void detailSection(const Part& p, const Submesh& s, float out[4]) {
     }
 }
 
-void applyDetailUVs(VehicleMesh& m) {
-    auto work = [&](Part& p) {
-        std::map<std::pair<uint32_t, int>, uint32_t> split;
-        std::vector<char> used(p.verts.size(), 0);
-        for (auto& v : p.verts) v.uv[0] = v.uv[1] = 0;
-        auto vertex = [&](uint32_t i, int key, float u, float v) {
-            auto it = split.find({i, key});
-            if (it != split.end()) return it->second;
-            uint32_t id = i;
-            if (used[i]) { id = uint32_t(p.verts.size()); Vertex c = p.verts[i]; p.verts.push_back(c); if (!p.restPos.empty()) for (size_t k = 0; k < 3; ++k) p.restPos.push_back(p.restPos[3 * size_t(i) + k]); }
-            else used[i] = 1;
-            p.verts[id].uv[0] = u; p.verts[id].uv[1] = v;
-            return split[{i, key}] = id;
-        };
-        for (auto& s : p.submeshes) {
-            int k = detailKind(m.materials[size_t(s.material)]), turns = detailTurns(k);
-            float sec[4], tile = detailTile(k);
-            if (turns) detailSection(p, s, sec);
-            for (uint32_t t = s.firstIndex; t + 2 < s.firstIndex + s.indexCount; t += 3) {
-                uint32_t* id = &p.indices[t];
-                float P[3][3], n[3] = {0, 0, 0};
-                for (int c = 0; c < 3; ++c) { std::memcpy(P[c], p.verts[id[c]].pos, 12); for (int q = 0; q < 3; ++q) n[q] += p.verts[id[c]].nrm[q]; }
-                if (k == DK_NONE) { for (int c = 0; c < 3; ++c) id[c] = vertex(id[c], 0, 0, 0); continue; }
-                float ax = std::fabs(n[0]), ay = std::fabs(n[1]), az = std::fabs(n[2]);
-                if (!turns) {
-                    int a = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2, iu = a == 0 ? 2 : 0, iv = a == 1 ? 2 : 1;
-                    for (int c = 0; c < 3; ++c) id[c] = vertex(id[c], 1 + a, P[c][iu] / tile, P[c][iv] / tile);
-                    continue;
-                }
-                float r = (std::hypot(P[0][1], P[0][2]) + std::hypot(P[1][1], P[1][2]) + std::hypot(P[2][1], P[2][2])) / 3;
-                bool tread = k == DK_TYRE && r > sec[0] + 0.85f * (sec[1] - sec[0]) && ax < 0.75f * std::sqrt(ax * ax + ay * ay + az * az);
-                float a0 = std::atan2(P[0][2], P[0][1]);
-                for (int c = 0; c < 3; ++c) {
-                    float a = std::atan2(P[c][2], P[c][1]), w = 0;
-                    if (a - a0 > kPi) w = -1; else if (a - a0 < -kPi) w = 1;
-                    float rr = std::hypot(P[c][1], P[c][2]), v = (rr - sec[0]) / std::max(1e-4f, sec[1] - sec[0]);
-                    if (k == DK_TYRE) v = tread ? 0.5f + 0.5f * std::min(0.999f, std::max(0.001f, (P[c][0] - sec[2]) / (sec[3] - sec[2]))) : 0.5f * std::min(0.999f, v);
-                    id[c] = vertex(id[c], 10 + int(tread) + 2 * int(w + 1), (a / (2 * kPi) + w) * turns, v);
-                }
+void detailUVs(Part& p, const std::vector<Material>& M, int first) {
+    std::map<std::pair<uint32_t, int>, uint32_t> split;
+    std::vector<char> used(p.verts.size(), 0);
+    if (first <= 0) for (auto& v : p.verts) v.uv[0] = v.uv[1] = 0;
+    auto vertex = [&](uint32_t i, int key, float u, float v) {
+        auto it = split.find({i, key});
+        if (it != split.end()) return it->second;
+        uint32_t id = i;
+        if (used[i]) { id = uint32_t(p.verts.size()); Vertex c = p.verts[i]; p.verts.push_back(c); if (!p.restPos.empty()) for (size_t k = 0; k < 3; ++k) p.restPos.push_back(p.restPos[3 * size_t(i) + k]); }
+        else used[i] = 1;
+        p.verts[id].uv[0] = u; p.verts[id].uv[1] = v;
+        return split[{i, key}] = id;
+    };
+    for (auto& s : p.submeshes) {
+        if (s.material < first) continue;
+        int k = detailKind(M[size_t(s.material)]), turns = detailTurns(k);
+        float sec[4], tile = detailTile(k);
+        if (turns) detailSection(p, s, sec);
+        for (uint32_t t = s.firstIndex; t + 2 < s.firstIndex + s.indexCount; t += 3) {
+            uint32_t* id = &p.indices[t];
+            float P[3][3], n[3] = {0, 0, 0};
+            for (int c = 0; c < 3; ++c) { std::memcpy(P[c], p.verts[id[c]].pos, 12); for (int q = 0; q < 3; ++q) n[q] += p.verts[id[c]].nrm[q]; }
+            if (k == DK_NONE) { for (int c = 0; c < 3; ++c) id[c] = vertex(id[c], 0, 0, 0); continue; }
+            float ax = std::fabs(n[0]), ay = std::fabs(n[1]), az = std::fabs(n[2]);
+            if (!turns) {
+                int a = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2, iu = a == 0 ? 2 : 0, iv = a == 1 ? 2 : 1;
+                for (int c = 0; c < 3; ++c) id[c] = vertex(id[c], 1 + a, P[c][iu] / tile, P[c][iv] / tile);
+                continue;
+            }
+            float r = (std::hypot(P[0][1], P[0][2]) + std::hypot(P[1][1], P[1][2]) + std::hypot(P[2][1], P[2][2])) / 3;
+            bool tread = k == DK_TYRE && r > sec[0] + 0.85f * (sec[1] - sec[0]) && ax < 0.75f * std::sqrt(ax * ax + ay * ay + az * az);
+            float a0 = std::atan2(P[0][2], P[0][1]);
+            for (int c = 0; c < 3; ++c) {
+                float a = std::atan2(P[c][2], P[c][1]), w = 0;
+                if (a - a0 > kPi) w = -1; else if (a - a0 < -kPi) w = 1;
+                float rr = std::hypot(P[c][1], P[c][2]), v = (rr - sec[0]) / std::max(1e-4f, sec[1] - sec[0]);
+                if (k == DK_TYRE) v = tread ? 0.5f + 0.5f * std::min(0.999f, std::max(0.001f, (P[c][0] - sec[2]) / (sec[3] - sec[2]))) : 0.5f * std::min(0.999f, v);
+                id[c] = vertex(id[c], 10 + int(tread) + 2 * int(w + 1), (a / (2 * kPi) + w) * turns, v);
             }
         }
-    };
-    for (auto* l : {&m.parts, &m.wheel, &m.wheelRear}) for (auto& p : *l) work(p);
+    }
+}
+void applyDetailUVs(VehicleMesh& m) {
+    for (auto* l : {&m.parts, &m.wheel, &m.wheelRear}) for (auto& p : *l) detailUVs(p, m.materials, 0);
 }
 
 }  // namespace vg

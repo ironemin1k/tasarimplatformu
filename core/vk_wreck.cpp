@@ -1,9 +1,11 @@
 // vk_wreck.cpp - the meshes of a wrecked car: every piece bent with the body, held or hanging, broken glass, open ends, debris.
 #include "vk_break.h"
+#include "vk_detail.h"
 #include <atomic>
 #include <chrono>
 #include <map>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace vg {
 using namespace wreck;
@@ -26,12 +28,12 @@ struct Way {      // everything that happens to one piece, its parents included
     float from = -1, to = 1;      // the middle line of the car
     // away from the car: what the lattice says, or away from the middle line where a wall stands alone (the tailgate of a load bed)
     F3 outward(F3 x, const CrushPoint& q) const { const F3 o = v3(q.out), r = unit(x - F3{0, .6f, std::clamp(x.z, from, to)}); return len(o) > .35f && dot(o, r) > .2f * len(o) ? unit(o) : r; }
-    F3 place(F3 x, CrushPoint* c, float wave = 1) const {
+    F3 place(F3 x, CrushPoint* c, float wave = 1, float* push = nullptr) const {      // push: how far a tyre pressed it aside, and to where: whole numbers 10 sideways, 20 round it, 30 off the road
         const float p[3] = {x.x, x.y, x.z}; const CrushPoint q = field->at(p, wave * folds * chain[0].folds); F3 y = v3(q.pos); if (c) *c = q;
         for (size_t i = 0; i < chain.size(); ++i) { const Mover& m = chain[i]; if (m.stiff > 0 && i == 0) { F3 d = (m.own(x) - y) * m.stiff; const float l = len(d); if (!away && l > .014f) d = d * (.014f / l); y = y + d; } if (m.tent.any) y = y + m.tent.n * m.tent.at(x); for (auto& b : m.bends) y = bent(b, y, x); }
         if (hubs) for (auto& h : *hubs) {
             const F3 e = y - h.now; const float a = dot(e, h.axis); if (std::fabs(a) > h.half) continue; const F3 rad = e - h.axis * a; const float r = len(rad); if (r > h.r || r < .3f * h.r) continue; const F3 e0 = x - h.was; const float a0 = dot(e0, h.axisWas); if (std::fabs(a0) < h.half && len(e0 - h.axisWas * a0) < h.r) continue;
-            const float in = h.half - std::fabs(a), up = h.r - r; if (in < .8f * up) y = y + h.axis * (a > 0 ? in : -in); else if (rad.y < -.45f * r) {      // under it is the road: out to the side it came from
+            const float in = h.half - std::fabs(a), up = h.r - r; if (push) *push = in < .8f * up ? 10 + std::min(in, 1.f) : (rad.y < -.45f * r ? 30 : 20) + std::min(up, 1.f); if (in < .8f * up) y = y + h.axis * (a > 0 ? in : -in); else if (rad.y < -.45f * r) {      // under it is the road: out to the side it came from
                 F3 way = cross(h.axis, F3{0, 1, 0}); way = unit(way) * (dot(way, F3{e0.x, 0, e0.z}) < 0 ? -1.f : 1.f); y = y + way * (std::sqrt(std::max(0.f, h.r * h.r - rad.y * rad.y)) - dot(rad, way)); }
             else y = y + rad * (up / r);
         }
@@ -39,16 +41,23 @@ struct Way {      // everything that happens to one piece, its parents included
     }
     // the way out of the sheet as it lies now, its folds left aside
     F3 facing(F3 x, F3 o) const { const float w = .016f; const F3 t = unit(std::fabs(o.y) < .8f ? cross(o, F3{0, 1, 0}) : cross(o, F3{1, 0, 0})), u = cross(o, t); return unit(cross(place(x + t * w, nullptr, 0) - place(x - t * w, nullptr, 0), place(x + u * w, nullptr, 0) - place(x - u * w, nullptr, 0))); }
+    // the same with its folds, and how far one may go in behind it before the far side of the fold is reached
+    F3 behind(F3 x, F3 o, F3 at, float want) const {
+        const float w = .007f; const F3 t = unit(std::fabs(o.y) < .8f ? cross(o, F3{0, 1, 0}) : cross(o, F3{1, 0, 0})), u = cross(o, t), a = place(x + t * w, nullptr), b = place(x - t * w, nullptr), c = place(x + u * w, nullptr), d = place(x - u * w, nullptr); const F3 n = unit(cross(a - b, c - d));
+        const float up = std::max({0.f, dot(at - (a + b) * .5f, n) * 8 / std::max(1e-8f, dot(a - b, a - b)), dot(at - (c + d) * .5f, n) * 8 / std::max(1e-8f, dot(c - d, c - d))}); return at - n * std::min(want, up > 1e-3f ? .45f / up : want);
+    }
+    // which way `o` points once the piece has swung, bends or come off
+    F3 swung(F3 x, F3 o) const { F3 y = x; for (auto& m : chain) for (auto& b : m.bends) { const F3 z = bent(b, y, x); o = bent(b, y + o, x) - z; y = z; } return unit(o); }
     enum Layer : uint8_t { SKIN, LINING, UNDER, DEEP, OVER, TRIM };      // TRIM: the card and handles inside a door; UNDER: whatever lies under a lid; DEEP: the floor of a load bed; OVER: a plate or badge on the sheet
-    void vertex(Vertex& v, CrushPoint* c, uint8_t layer = SKIN, const Skin* skin = nullptr) const {
-        const F3 x = v3(v.pos), N = unit(v3(v.nrm)), a = unit(std::fabs(N.y) < .8f ? cross(N, F3{0, 1, 0}) : cross(N, F3{1, 0, 0})), b = cross(N, a); const float e = .003f; CrushPoint q{}; F3 y = place(x, &q); if (c) *c = q;
+    void vertex(Vertex& v, CrushPoint* c, uint8_t layer = SKIN, const Skin* skin = nullptr, float* push = nullptr, const float* known = nullptr) const {
+        const F3 x = v3(v.pos), N = unit(v3(v.nrm)), a = unit(std::fabs(N.y) < .8f ? cross(N, F3{0, 1, 0}) : cross(N, F3{1, 0, 0})), b = cross(N, a); const float e = .003f; CrushPoint q{}; F3 y = place(x, &q, 1, push); if (c) *c = q;
         F3 r = cross(place(x + a * e, nullptr) - place(x - a * e, nullptr), place(x + b * e, nullptr) - place(x - b * e, nullptr)); const float l = len(r); r = l > 1e-13f ? r * (1 / l) : N;
         // Of two layers close together the inner one follows the outer one at the distance it had, however hard they are pressed together.
         if (layer == OVER) y = y + facing(x, outward(x, q)) * (.008f * smooth(.004f, .10f, q.squeeze));
         else if (q.squeeze > .01f && (layer != SKIN || skin)) {
             const F3 o = outward(x, q); const float back = 1.5f * q.fold * folds * chain[0].folds, much = smooth(.01f, .20f, q.squeeze);
             if (layer == UNDER) y = y - o * ((.05f + back) * much); else if (layer == DEEP) { const float up = y.y; y = y - facing(x, o) * ((.10f + back) * much); y.y = std::min(y.y, up); y.z += .16f * much * smooth(from, from - .5f, x.z); }
-            else if (skin && (layer == LINING || layer == TRIM || dot(N, o) < -.25f)) { const float d = skin->depth(x, o); if (layer == TRIM && d < .002f) {} else if (d >= 0) { const F3 top = x + o * d; const float press = smooth(.06f, .30f, q.squeeze), least = layer == TRIM ? .034f : .006f; const F3 z = place(top, nullptr) - facing(top, o) * (std::min(d, .004f) + d + press * (std::min(d, least) - d)); y = y + (z - y) * smooth(.01f, .08f, q.squeeze); } else y = y - o * ((.018f + back) * much); }
+            else if (skin && (layer == LINING || layer == TRIM || dot(N, o) < -.25f)) { const float d = known ? *known : skin->depth(x, o); if (layer == TRIM && d < .002f) {} else if (d >= 0) { const F3 top = x + o * d; const float press = smooth(.06f, .30f, q.squeeze), least = layer == TRIM ? .034f : .006f + .08f * std::max(0.f, d - .006f); const float far = std::min(d, .004f) + d + press * (std::min(d, least) - d); const F3 T = place(top, nullptr), z = layer == TRIM ? T - facing(top, o) * far : behind(top, o, T, far); y = y + (z - y) * smooth(.01f, .08f, q.squeeze); } else y = y - o * ((.018f + back) * much); }
         }
         put(v.pos, y); put(v.nrm, r);
     }
@@ -63,6 +72,95 @@ template <class W> void refine(Part& p, const Way& way, float tol, float least, 
         if (!cutEdges(p, [&](uint32_t a, uint32_t b) {
             const F3 x = v3(p.verts[a].pos), y = v3(p.verts[b].pos); const float l = len(y - x); if (l > least) { const F3 X = moved(a), Y = moved(b); const int n = l > .06f ? 7 : l > .03f ? 3 : 1; for (int i = 1; i <= n; ++i) { const float t = float(i) / float(n + 1); if (len(way.place(x + (y - x) * t, nullptr) - (X + (Y - X) * t)) > tol) return true; } }
             const float f = fine((x + y) * .5f); return f > 0 && l > f; })) break;
+    }
+}
+// Whatever lies behind a sheet stays behind it: after the bending every point of the lining is held against the sheet as it now lies
+// and put back `gap` behind it where it came through; where a fold is too tight even for that, the lining is gone.
+struct Tuck {
+    struct Near { int64_t key; uint32_t tri; F3 mid; float r; }; float g; std::vector<Near> cell; std::unordered_map<int64_t, std::pair<uint32_t, uint32_t>> box; const Part& p;
+    static int64_t key(int a, int b, int c) { return (int64_t(a + 65536) << 40) | (int64_t(b + 65536) << 20) | int64_t(c + 65536); }
+    int at(float x) const { return int(std::floor(x / g)); }
+    Tuck(const Part& part, const std::vector<uint8_t>& outer, const std::vector<float>& much, float size) : g(size), p(part) {
+        float a0[3] = {1e9f, 1e9f, 1e9f}, a1[3] = {-1e9f, -1e9f, -1e9f}; for (size_t v = 0; v < p.verts.size(); ++v) if (outer[v] && much[v] > .01f) for (int k = 0; k < 3; ++k) { a0[k] = std::min(a0[k], p.verts[v].pos[k] - .30f); a1[k] = std::max(a1[k], p.verts[v].pos[k] + .30f); }
+        for (uint32_t t = 0; t + 2 < p.indices.size(); t += 3) {
+            const uint32_t* e = &p.indices[t]; if (e[0] == e[1] || !(outer[e[0]] && outer[e[1]] && outer[e[2]]) ) continue;
+            int lo[3], hi[3]; bool big = false; for (int k = 0; k < 3; ++k) big = big || p.verts[e[0]].pos[k] < a0[k] || p.verts[e[0]].pos[k] > a1[k]; for (int k = 0; k < 3; ++k) { const float a = p.verts[e[0]].pos[k], b = p.verts[e[1]].pos[k], c = p.verts[e[2]].pos[k]; lo[k] = at(std::min({a, b, c})); hi[k] = at(std::max({a, b, c})); big = big || hi[k] - lo[k] > 24; } if (big) continue; const F3 A = v3(p.verts[e[0]].pos), B = v3(p.verts[e[1]].pos), C = v3(p.verts[e[2]].pos), M = (A + B + C) * (1.f / 3); const float R = std::max({len(A - M), len(B - M), len(C - M)});
+            for (int x = lo[0]; x <= hi[0]; ++x) for (int y = lo[1]; y <= hi[1]; ++y) for (int z = lo[2]; z <= hi[2]; ++z) cell.push_back({key(x, y, z), t, M, R});
+        }
+        std::sort(cell.begin(), cell.end(), [](const Near& a, const Near& b) { return a.key != b.key ? a.key < b.key : a.tri < b.tri; });
+        box.reserve(cell.size() / 4); for (uint32_t i = 0, j; i < cell.size(); i = j) { for (j = i; j < cell.size() && cell[j].key == cell[i].key; ++j) {} box[cell[i].key] = {i, j}; }
+    }
+    static F3 nearest(F3 q, F3 a, F3 b, F3 c, float w[3]) {
+        const F3 ab = b - a, ac = c - a, ap = q - a; const float d1 = dot(ab, ap), d2 = dot(ac, ap); w[0] = 1; w[1] = w[2] = 0; if (d1 <= 0 && d2 <= 0) return a;
+        const F3 bp = q - b; const float d3 = dot(ab, bp), d4 = dot(ac, bp); if (d3 >= 0 && d4 <= d3) { w[0] = 0; w[1] = 1; return b; }
+        const float vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) { const float v = d1 / std::max(1e-20f, d1 - d3); w[0] = 1 - v; w[1] = v; return a + ab * v; }
+        const F3 cp = q - c; const float d5 = dot(ab, cp), d6 = dot(ac, cp); if (d6 >= 0 && d5 <= d6) { w[0] = 0; w[2] = 1; return c; }
+        const float vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) { const float v = d2 / std::max(1e-20f, d2 - d6); w[0] = 1 - v; w[2] = v; return a + ac * v; }
+        const float va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const float v = (d4 - d3) / std::max(1e-20f, (d4 - d3) + (d5 - d6)); w[0] = 0; w[1] = 1 - v; w[2] = v; return b + (c - b) * v; }
+        const float f = 1 / std::max(1e-20f, va + vb + vc); w[1] = vb * f; w[2] = vc * f; w[0] = 1 - w[1] - w[2]; return a + ab * w[1] + ac * w[2];
+    }
+    // how often a line from `q` leaves through the sheet, less how often it comes back in: 1 for whatever lies under it. Where the two
+    // sides of a tall fold have passed through each other the fold is inside out, and what lay under the sheet would stand outside.
+    int through(F3 q, F3 d, float far) const {
+        int c[3] = {at(q.x), at(q.y), at(q.z)}, st[3], sum = 0; const float o[3] = {q.x, q.y, q.z}, v[3] = {d.x, d.y, d.z}; float next[3], add[3], t0 = 0; for (int k = 0; k < 3; ++k) { st[k] = v[k] > 0 ? 1 : -1; const bool flat = std::fabs(v[k]) < 1e-6f; add[k] = flat ? 1e9f : g / std::fabs(v[k]); next[k] = flat ? 1e9f : (float(c[k] + (v[k] > 0)) * g - o[k]) / v[k]; }
+        while (t0 < far) {
+            const int k = next[0] < next[1] ? (next[0] < next[2] ? 0 : 2) : next[1] < next[2] ? 1 : 2; const float t1 = next[k]; const auto it = box.find(key(c[0], c[1], c[2]));
+            if (it != box.end()) for (uint32_t m = it->second.first; m < it->second.second; ++m) {
+                const Near& N = cell[m]; const F3 w = N.mid - q; const float s = dot(w, d); if (dot(w, w) - s * s > N.r * N.r * 1.01f + 1e-10f) continue;
+                const uint32_t* e = &p.indices[N.tri]; const F3 A = v3(p.verts[e[0]].pos), ab = v3(p.verts[e[1]].pos) - A, ac = v3(p.verts[e[2]].pos) - A, h = cross(d, ac); const float a = dot(ab, h); if (std::fabs(a) < 1e-14f) continue; const F3 r = q - A; const float u = dot(r, h) / a; if (u < 0 || u > 1) continue; const F3 x = cross(r, ab); const float z = dot(d, x) / a; if (z < 0 || u + z > 1) continue; const float t = dot(ac, x) / a; if (t < t0 || t >= t1 || t < 0) continue;
+                const F3 n = v3(p.verts[e[0]].nrm) + v3(p.verts[e[1]].nrm) + v3(p.verts[e[2]].nrm), f = cross(ab, ac); sum += (dot(f, n) > 0) == (dot(f, d) > 0) ? 1 : -1;
+            }
+            t0 = t1; next[k] += add[k]; c[k] += st[k];
+        }
+        return sum;
+    }
+    // how far a point lies behind the sheet (negative: in front of it) and the point of the sheet it belongs to
+    bool behind(F3 q, float& deep, F3& on, F3& n) const {
+        float best = g; const Near* got = nullptr; float at3[3] = {1, 0, 0}; const int c[3] = {at(q.x), at(q.y), at(q.z)}; const float in[3] = {q.x - float(c[0]) * g, q.y - float(c[1]) * g, q.z - float(c[2]) * g};
+        static const int8_t step[3] = {0, -1, 1};      // its own box first
+        for (int i : step) for (int j : step) for (int k : step) {
+            const float dx = i < 0 ? in[0] : i > 0 ? g - in[0] : 0, dy = j < 0 ? in[1] : j > 0 ? g - in[1] : 0, dz = k < 0 ? in[2] : k > 0 ? g - in[2] : 0; if (dx * dx + dy * dy + dz * dz > best * best) continue;
+            const auto it = box.find(key(c[0] + i, c[1] + j, c[2] + k)); if (it == box.end()) continue;
+            for (uint32_t m = it->second.first; m < it->second.second; ++m) {
+                const Near& N = cell[m]; const F3 far = q - N.mid; const float lim = best + N.r; if (dot(far, far) > lim * lim) continue;
+                const uint32_t* e = &p.indices[N.tri]; float w[3]; const F3 y = nearest(q, v3(p.verts[e[0]].pos), v3(p.verts[e[1]].pos), v3(p.verts[e[2]].pos), w), r = q - y; const float d = dot(r, r); if (d >= best * best) continue; best = std::sqrt(d); got = &N; on = y; std::memcpy(at3, w, 12);
+            }
+        }
+        if (!got) return false; const uint32_t* e = &p.indices[got->tri]; n = unit(v3(p.verts[e[0]].nrm) * at3[0] + v3(p.verts[e[1]].nrm) * at3[1] + v3(p.verts[e[2]].nrm) * at3[2]); const F3 r = q - on; deep = -dot(r, n); return len(r + n * deep) < .6f * std::fabs(deep) + .0015f;      // beside its edge: nothing to say
+    }
+};
+// ---- what keeps its shape while the body around it gives way: brackets and horns are carried along whole, beams, pipes and looms
+// break into straight lengths with sharp bends between them, foam and moulded plastic snap there instead
+struct Slab {      // the coolers stand one behind the other: whatever happens to the face of the first one, the rest keeps its distance to it
+    const Way* way; float side, z; F3 operator()(F3 x, CrushPoint* c, F3* n) const {
+        const F3 f{x.x, x.y, z}; CrushPoint q; const F3 y = way->place(f, &q), o = way->outward(f, q); if (c) *c = q; const float w = .008f, back = 1.5f * q.fold * way->folds * way->chain[0].folds, much = smooth(.01f, .20f, q.squeeze), thin = 1 - .30f * smooth(.10f, .45f, q.squeeze);
+        const F3 X = (way->place(f + F3{w, 0, 0}, nullptr) - way->place(f - F3{w, 0, 0}, nullptr)) * (.5f / w), Y = (way->place(f + F3{0, w, 0}, nullptr) - way->place(f - F3{0, w, 0}, nullptr)) * (.5f / w), N = unit(cross(X, Y)), Z = N * thin; if (n) *n = unit(cross(Y, Z) * n->x + cross(Z, X) * n->y + cross(X, Y) * n->z); return y - o * ((.05f + back) * much) + Z * (x.z - z);
+    }
+};
+struct Straight { F3 a, b, A; float R[9], k, len; F3 dir; size_t i0, i1; F3 operator()(F3 x) const { F3 d = x - a; d = d + dir * (dot(d, dir) * (k - 1)); return A + turn(d); } F3 turn(F3 d) const { return {R[0] * d.x + R[1] * d.y + R[2] * d.z, R[3] * d.x + R[4] * d.y + R[5] * d.z, R[6] * d.x + R[7] * d.y + R[8] * d.z}; } };
+template <class Go> Straight straight(const std::vector<F3>& L, const std::vector<F3>& Q, size_t i, size_t j, const CrushField& field, const Go&) {
+    Straight s; s.i0 = i; s.i1 = j; s.a = L[i]; s.b = L[j]; s.A = Q[i]; const F3 d = L[j] - L[i], D = Q[j] - Q[i]; s.len = len(d); float R[9], t[3]; const F3 c = (L[i] + L[j]) * .5f; const float m[3] = {c.x, c.y, c.z}; field.rigid(m, .07f, R, t); s.dir = s.len > 1e-4f ? d * (1 / s.len) : F3{0, 1, 0}; s.k = s.len > 1e-4f ? std::clamp(len(D) / s.len, .3f, 1.6f) : 1;
+    const F3 T1 = len(D) > 1e-4f ? unit(D) : s.dir, U0 = unit(std::fabs(s.dir.y) < .8f ? cross(s.dir, F3{0, 1, 0}) : cross(s.dir, F3{1, 0, 0})), W0 = cross(s.dir, U0), r{R[0] * U0.x + R[1] * U0.y + R[2] * U0.z, R[3] * U0.x + R[4] * U0.y + R[5] * U0.z, R[6] * U0.x + R[7] * U0.y + R[8] * U0.z}; F3 U1 = r - T1 * dot(r, T1); U1 = len(U1) > .05f ? unit(U1) : unit(std::fabs(T1.y) < .8f ? cross(T1, F3{0, 1, 0}) : cross(T1, F3{1, 0, 0})); const F3 W1 = cross(T1, U1);
+    const float n[3][3] = {{T1.x, U1.x, W1.x}, {T1.y, U1.y, W1.y}, {T1.z, U1.z, W1.z}}, o[3][3] = {{s.dir.x, s.dir.y, s.dir.z}, {U0.x, U0.y, U0.z}, {W0.x, W0.y, W0.z}}; for (int e = 0; e < 3; ++e) for (int f = 0; f < 3; ++f) { s.R[3 * e + f] = 0; for (int g = 0; g < 3; ++g) s.R[3 * e + f] += n[e][g] * o[g][f]; } return s;
+}
+void carry(Part& p, const Inner::Bind& b, const Way& way, uint8_t layer, float side, float packZ, std::vector<DamagePaint>& paint, std::vector<uint16_t>& piece) {
+    auto go = [&](F3 x, CrushPoint* q) { if (b.pack) return Slab{&way, side, packZ}(x, q, nullptr); Vertex v{}; put(v.pos, x); v.nrm[2] = side; way.vertex(v, q, layer); return v3(v.pos); }; auto B = [](float x) { return uint8_t(std::clamp(x, 0.f, 1.f) * 255.f + .5f); };
+    auto mark = [&](const CrushPoint& q, float crease) { return DamagePaint{B(smooth(.12f, 1.5f, q.scrape)), B(crease), 0, B(.5f * smooth(.03f, .45f, q.squeeze + .15f * q.scrape))}; };
+    if (b.hold == 1 || b.line.size() < 2) { CrushPoint q; const F3 c = v3(b.mid), C = go(c, &q); float t[3]; Rigid R; way.field->rigid(b.mid, std::max(.05f, b.half), R.R, t); const DamagePaint m = mark(q, 0); float over = 0; for (uint32_t v = b.v0; v < b.v1; v += std::max(1u, (b.v1 - b.v0) / 160u)) { const F3 x = v3(p.verts[v].pos); over = std::max(over, side * (C.z + R.turn(x - c).z - way.place(x, nullptr).z)); } const F3 in{0, 0, -side * std::min(over, .20f)};      // it does not give way itself, so what is in front of it pushes it in
+        for (uint32_t v = b.v0; v < b.v1; ++v) { Vertex& e = p.verts[v]; put(e.pos, C + in + R.turn(v3(e.pos) - c)); put(e.nrm, R.turn(v3(e.nrm))); paint[v] = m; } return; }
+    std::vector<F3> L, Q; std::vector<DamagePaint> marks; for (auto& x : b.line) { const F3 y{x[0], x[1], x[2]}; if (!L.empty() && len(y - L.back()) < 1e-4f) continue; CrushPoint q; L.push_back(y); Q.push_back(go(y, &q)); marks.push_back(mark(q, 0)); } if (L.size() < 2) return;
+    std::vector<Straight> S; std::vector<std::pair<size_t, size_t>> todo{{0, L.size() - 1}}; while (!todo.empty()) { const auto r = todo.back(); todo.pop_back(); const Straight s = straight(L, Q, r.first, r.second, *way.field, go); size_t worst = 0; float most = b.soft; for (size_t i = r.first + 1; i < r.second; ++i) { const float e = len(s(L[i]) - Q[i]); if (e > most) { most = e; worst = i; } } if (worst) { todo.push_back({worst, r.second}); todo.push_back({r.first, worst}); } else S.push_back(s); }
+    // the turn at each bend, and whether it broke there
+    std::vector<float> turn(S.size(), 0); std::vector<uint8_t> broke(S.size(), 0); for (size_t i = 1; i < S.size(); ++i) { const F3 d0 = S[i - 1].turn(S[i - 1].dir), d1 = S[i].turn(S[i].dir); turn[i] = std::fabs(std::acos(std::clamp(dot(d0, d1), -1.f, 1.f)) - std::acos(std::clamp(dot(S[i - 1].dir, S[i].dir), -1.f, 1.f))); broke[i] = b.snaps && turn[i] > .16f; }
+    auto seat = [&](F3 x, size_t* sg, float* at, size_t* s) { float best = 1e9f; *at = 0; *sg = 0; for (size_t i = 0; i + 1 < L.size(); ++i) { const F3 d = L[i + 1] - L[i]; const float t = std::clamp(dot(x - L[i], d) / dot(d, d), 0.f, 1.f); const F3 r = x - L[i] - d * t; const float q = dot(r, r); if (q < best) { best = q; *at = t; *sg = i; } } *s = 0; while (*s + 1 < S.size() && S[*s].i1 <= *sg) ++*s; };
+    // its section does not give way, so what is in front of it pushes each length in
+    { std::vector<float> over(S.size(), 0.f); for (uint32_t v = b.v0; v < b.v1; v += 3) { const F3 x = v3(p.verts[v].pos); size_t sg, i; float at; seat(x, &sg, &at, &i); over[i] = std::max(over[i], side * (S[i](x).z - way.place(x, nullptr).z)); } for (size_t i = 0; i < S.size(); ++i) S[i].A.z -= side * std::min(over[i], .15f); }
+    for (uint32_t v = b.v0; v < b.v1; ++v) {
+        Vertex& e = p.verts[v]; const F3 x = v3(e.pos), n = v3(e.nrm); float at; size_t sg, i; seat(x, &sg, &at, &i); const float s = float(sg) + at; F3 y = S[i](x), m = S[i].turn(n); float crease = 0; uint16_t gone = 0; for (size_t j = 1; j <= i; ++j) gone = uint16_t(gone + broke[j]);
+        for (int side2 = 0; side2 < 2; ++side2) {      // near a bend both lengths have a say, so the section folds in on itself
+            const size_t j = side2 ? i + 1 : i; if (j == 0 || j >= S.size() || broke[j]) continue; const float J = float(S[j].i0), step = len(L[S[j].i0] - L[S[j].i0 - 1]), wide = std::min({.022f, .45f * S[j].len, .45f * S[j - 1].len}), off = (s - J) * step; if (std::fabs(off) >= wide) continue; const float k = smooth(-wide, wide, off), other = side2 ? k : 1 - k; const Straight& O = side2 ? S[j] : S[j - 1]; y = y + (O(x) - y) * other; m = m + (O.turn(n) - m) * other; crease = std::max(crease, (1 - std::fabs(off) / wide) * std::min(1.f, 1.6f * turn[j]));
+        }
+        put(e.pos, y); put(e.nrm, unit(m)); paint[v] = marks[std::min(marks.size() - 1, size_t(s + .5f))]; paint[v].crease = B(crease); piece[v] = gone;
     }
 }
 // brittle plastic breaks out in pieces: which piece a point belongs to, and that piece's luck
@@ -93,6 +191,7 @@ Part brokenPane(const VehicleMesh& m, const GlassPane& g, const float at[3], boo
 }
 }  // namespace
 
+bool plasticPiece(const std::string& n) { for (const char* s : {"Bumper", "Mirror", "Splitter", "Sill_", "Spoiler", "Grille", "Tail_Vent", "Plate", "Diffuser", "Bay_", "Headlamp", "Taillamp", "Lamp_", "Badge"}) if (starts(n, s)) return true; return false; }
 std::vector<Part> wheelParts(const CrashMesh& c, int w) {
     std::vector<Part> out; if (w < 0 || w > 3) return out; const auto& W = c.car.wheels[w]; const std::vector<Part>& T = W.front || c.car.wheelRear.empty() ? c.car.wheel : c.car.wheelRear; const float r0 = W.front ? c.car.wheelRadius : c.car.wheelRadiusRear; static const char* side[4] = {"_FL", "_FR", "_RL", "_RR"};
     for (auto& t : T) { Part p = t; p.name = std::string("Wheel") + side[w] + "_" + t.name; p.kind = PK_STATIC; for (auto& v : p.verts) { F3 x = v3(v.pos), n = v3(v.nrm); if (W.leftSide) { x.x = -x.x; n.x = -n.x; } Rigid R; std::memcpy(R.R, c.wheelPose[w], 36); x = R.turn(x); n = R.turn(n); if (c.flat[w] > 0 && starts(t.name, "Tyre")) flatTyre(&x.x, &n.x, r0, c.flat[w]); put(v.pos, x + v3(W.pos)); put(v.nrm, n); } if (W.leftSide) for (size_t i = 0; i + 2 < p.indices.size(); i += 3) std::swap(p.indices[i + 1], p.indices[i + 2]); out.push_back(std::move(p)); }
@@ -207,9 +306,18 @@ CrashMesh wreckMesh(const CrashCar& c, const VehicleMesh& intact, int lod, const
     }
     std::vector<uint8_t> studded(m.parts.size(), 0); if (c.openFront) { std::vector<uint8_t> wall(m.materials.size(), 0); for (size_t i = 0; i < wall.size(); ++i) { const std::string& n = m.materials[i].name; wall[i] = n == "Radiator" || n == "Bay_Liner" || n == "Panel_Gap"; } for (size_t i = 0; i < m.parts.size(); ++i) if (starts(m.parts[i].name, "Grille")) studded[i] = studsOnWall(m.parts[i], wall); }
     // ---- what stands behind the pieces that came off
-    bool behindSheet = false; if (c.openFront || c.openRear) {
-        const Inner in = buildInner(intact, f, std::min(lod, 3)); if (!in.parts.empty()) { const int shift = int(m.materials.size()) - int(intact.materials.size()); if (c.openFront) { std::vector<Inner::Backing> walls = in.front; walls.erase(std::remove_if(walls.begin(), walls.end(), [&](const Inner::Backing& b) { return studded[size_t(b.part)] != 0; }), walls.end()); dropTriangles(m, walls); } if (c.openRear) { dropTriangles(m, in.rear); behindWall(m, in.wall); behindSheet = in.wall.behindSheet; } m.materials.insert(m.materials.end(), in.materials.begin(), in.materials.end()); for (auto p : in.parts) if (p.name == "Crash_Front" ? c.openFront : c.openRear) { for (auto& s : p.submeshes) if (s.material >= int(intact.materials.size())) s.material += shift; add(std::move(p), 0, INNER); } }
+    bool behindSheet = false; std::map<size_t, std::vector<Inner::Bind>> held; float packZ = 0; if (c.openFront || c.openRear) {
+        Inner in = buildInner(intact, f, std::min(lod, 3), o.detailUV); packZ = in.packZ; if (!in.parts.empty()) {
+            const int shift = int(m.materials.size()) - int(intact.materials.size()); if (c.openFront) { std::vector<Inner::Backing> walls = in.front; walls.erase(std::remove_if(walls.begin(), walls.end(), [&](const Inner::Backing& b) { return studded[size_t(b.part)] != 0; }), walls.end()); dropTriangles(m, walls); } if (c.openRear) { dropTriangles(m, in.rear); behindWall(m, in.wall); behindSheet = in.wall.behindSheet; }
+            m.materials.insert(m.materials.end(), in.materials.begin(), in.materials.end()); for (size_t i = 0; i < in.parts.size(); ++i) if (starts(in.parts[i].name, "Crash_Front") ? c.openFront : c.openRear) { Part& p = in.parts[i]; for (auto& s : p.submeshes) if (s.material >= int(intact.materials.size())) s.material += shift; std::vector<Inner::Bind> mine; for (auto& b : in.binds) if (b.part == int(i)) mine.push_back(std::move(b)); held[add(std::move(p), 0, INNER)] = std::move(mine); }
+        }
+        // foam, guides and brackets that did not survive: they lie about in chunks, or left with what hit them
+        uint32_t nth = 0; for (auto& h : held) { const uint32_t salt = 0x1000u * nth++; Part& p = m.parts[h.first]; const float side = starts(p.name, "Crash_Front") ? 1.f : -1.f; std::vector<uint8_t> lost(p.verts.size(), 0); bool any = false; Pieces chunks; for (size_t e = 0; e < h.second.size(); ++e) { const auto& b = h.second[e]; if (b.frail <= 0) continue; const CrushPoint q = fields[0]->at(b.mid, 0); const uint32_t dice = mixed(c.crush.seed * 977u + (salt + uint32_t(e)) * 131u); if (float(dice & 0xffff) / 65536.f > b.frail * smooth(.05f, .42f, q.squeeze + .25f * q.scrape)) continue; any = true; std::fill(lost.begin() + b.v0, lost.begin() + b.v1, uint8_t(1));
+                if (litter && b.half < .16f && (dice >> 16) % 5 < 2) { Pieces::Bit t{}; t.vertex = uint32_t(chunks.bits.verts.size()); t.vertices = b.v1 - b.v0; t.index = uint32_t(chunks.bits.indices.size()); t.id = uint32_t(e); std::memcpy(t.center, b.mid, 12); t.half = b.half; Part one; one.verts.assign(p.verts.begin() + b.v0, p.verts.begin() + b.v1); F3 lo{9, 9, 9}, hi{-9, -9, -9}; for (auto& v : one.verts) for (int a = 0; a < 3; ++a) { (&lo.x)[a] = std::min((&lo.x)[a], v.pos[a]); (&hi.x)[a] = std::max((&hi.x)[a], v.pos[a]); } const F3 d = hi - lo; Vertex flat_ = one.verts[0]; put(flat_.nrm, d.z < d.y && d.z < d.x ? F3{0, 0, 1} : d.y < d.x ? F3{0, 1, 0} : F3{1, 0, 0}); one.verts.insert(one.verts.begin(), flat_); t.vertices += 1;      // the first one only says which side is flat
+                    for (auto& s : p.submeshes) { const uint32_t i0 = uint32_t(one.indices.size()); for (uint32_t i = s.firstIndex; i < s.firstIndex + s.indexCount; ++i) if (p.indices[i] >= b.v0 && p.indices[i] < b.v1) one.indices.push_back(p.indices[i] - b.v0 + 1); if (one.indices.size() > i0) one.submeshes.push_back({s.material, i0, uint32_t(one.indices.size()) - i0}); } append(chunks.bits, one); t.indices = uint32_t(chunks.bits.indices.size()) - t.index; chunks.bit.push_back(t); } }
+            if (any) for (size_t i = 0; i + 2 < p.indices.size(); i += 3) if (lost[p.indices[i]]) p.indices[i + 1] = p.indices[i + 2] = p.indices[i]; if (!chunks.bit.empty()) scatter.push_back({std::move(chunks), 0, 0x7e0000u + salt}); }
     }
+    if (o.detailUV) for (size_t i = 0; i < m.parts.size(); ++i) if (tag[i] != INNER && tag[i] != PLACED) detailUVs(m.parts[i], m.materials, int(intact.materials.size()));
     const size_t P = m.parts.size(); out.paint.resize(P);
     // ---- who swings with whom, and how firmly each point is held
     std::vector<int> swing(P, -1); for (size_t i = 0; i < P; ++i) { if (size_t(owner[i]) >= D.size()) continue; int k = owner[i]; if (tag[i] == PLACED) for (size_t e = 1; e < D.size(); ++e) if (m.parts[i].name == "Crash_Wires_" + D[e].name && c.pieces[e].wires.state == 1) k = int(e); if (root[size_t(k)]) continue; for (; k > 0; k = D[size_t(k)].parent) if (c.pieces[size_t(k)].swing.on) { swing[i] = k; break; } }
@@ -224,19 +332,46 @@ CrashMesh wreckMesh(const CrashCar& c, const VehicleMesh& intact, int lod, const
         Part& p = m.parts[i]; if (p.verts.empty()) return; const int k = owner[i]; if (tag[i] == PLACED) { auto& paint = out.paint[i]; paint.resize(p.verts.size()); for (size_t a = 0; a < paint.size(); ++a) paint[a] = {0, 0, holds[i][a], 40}; return; }
         Way way = ways[size_t(k)]; if (k == 0) way.chain[0].folds = foldsOf(p.name); const bool pane = tag[i] == PANE, tight = p.name == "Interior" || p.name == "Engine"; if (tight || tag[i] != OWN) way.hubs = nullptr; const PieceBend* arc = nullptr; if (swing[i] >= 0) { const auto& q = c.pieces[size_t(swing[i])]; if (!q.bends.empty() && q.bends.back().to > q.bends.back().from) arc = &q.bends.back(); }
         float lo[3] = {9, 9, 9}, hi[3] = {-9, -9, -9}; for (auto& v : p.verts) for (int a = 0; a < 3; ++a) { lo[a] = std::min(lo[a], v.pos[a]); hi[a] = std::max(hi[a], v.pos[a]); } bool still = !way.field->touched(lo, hi); for (auto& M : way.chain) still = still && M.bends.empty() && M.stiff == 0 && !M.tent.any; if (still) return;
+        if (tag[i] == INNER && p.name.size() > 5 && p.name.compare(p.name.size() - 5, 5, "_Hard") == 0) {
+            way.chain[0].folds = 0; const bool front = starts(p.name, "Crash_Front"); auto& paint = out.paint[i]; paint.resize(p.verts.size()); std::vector<uint16_t> piece(p.verts.size(), 0); for (auto& b : held[i]) carry(p, b, way, front || behindSheet ? Way::UNDER : Way::SKIN, front ? 1.f : -1.f, packZ, paint, piece);
+            for (size_t t = 0; t + 2 < p.indices.size(); t += 3) if (piece[p.indices[t]] != piece[p.indices[t + 1]] || piece[p.indices[t]] != piece[p.indices[t + 2]]) p.indices[t + 1] = p.indices[t + 2] = p.indices[t]; return;
+        }
         const std::string& kn = D[size_t(base[size_t(k)])].name; const auto& state = c.pieces[size_t(base[size_t(k)])]; const bool lamp = isLamp(kn), brittle = lod < 3 && tag[i] == OWN && (kn == "Grille" || starts(p.name, "Grille")); const bool grille = kn == "Grille"; const uint32_t salt = c.crush.seed * 13u;
         auto risk = [&](F3 x, int g) { const float q[3] = {x.x, x.y, x.z}; const CrushPoint r = way.field->at(q, 0); return std::max((g == 2 ? .6f : .30f) * smooth(.30f, .85f, r.squeeze + .5f * r.scrape), state.chips * .95f * (1 - smooth(.03f, .50f, len(x - v3(state.star))))); };
         if (o.refine && !pane) refine(p, way, tight ? 3 * tol : tol, tight ? 3 * least : least, [&](F3 x) { return brittle && risk(x, 2) > .02f ? (lod == 0 ? .008f : lod == 1 ? .012f : .03f) : 0.f; });
         if (brittle) { const std::vector<uint32_t> before = p.indices; for (auto& s : p.submeshes) if (const int g = grille && (!solid[size_t(s.material)] || (i < studded.size() && studded[i])) ? 1 : glassy[size_t(s.material)]) for (uint32_t t = s.firstIndex; t + 2 < s.firstIndex + s.indexCount; t += 3) { const F3 x = (v3(p.verts[p.indices[t]].pos) + v3(p.verts[p.indices[t + 1]].pos) + v3(p.verts[p.indices[t + 2]].pos)) * (1.f / 3); if (luck(x, .045f, salt) < risk(x, g)) p.indices[t + 1] = p.indices[t + 2] = p.indices[t]; } dropFloating(p, before); }
+        if (p.name == "Crash_Front_Pack") { const Slab slab{&way, 1.f, packZ}; auto& paint = out.paint[i]; paint.resize(p.verts.size()); auto B = [](float x) { return uint8_t(std::clamp(x, 0.f, 1.f) * 255.f + .5f); }; for (size_t a = 0; a < p.verts.size(); ++a) { CrushPoint q; F3 n = v3(p.verts[a].nrm); put(p.verts[a].pos, slab(v3(p.verts[a].pos), &q, &n)); put(p.verts[a].nrm, n); paint[a] = {B(smooth(.12f, 1.5f, q.scrape)), B(q.crest * way.folds * way.chain[0].folds), 0, B(.5f * smooth(.03f, .45f, q.squeeze + .15f * q.scrape))}; } return; }
         std::vector<uint8_t> layer(p.verts.size(), p.name == "Bed" ? Way::DEEP : p.name == "Engine" || p.name == "Crash_Front" || (p.name == "Crash_Rear" && behindSheet) ? Way::UNDER : Way::SKIN); Skin skin; const bool sheet = !pane && !tight && lod < 4 && tag[i] == OWN && !lamp && p.name != "Bed" && !starts(p.name, "Mirror") && !starts(p.name, "Wheelhouse") && !starts(p.name, "Underbody");
         if (p.name == "Interior") for (size_t a = 0; a < p.verts.size(); ++a) if (p.verts[a].pos[2] < f.rear + .9f) layer[a] = Way::UNDER;      // the boot stays inside its panels
+        std::vector<uint8_t> outer, inner; std::vector<float> much, depth; if (sheet) { outer.assign(p.verts.size(), 0); inner = outer; much.assign(p.verts.size(), 0.f); depth = much; }
         if (sheet) {
             for (auto& s : p.submeshes) if (lining[size_t(s.material)]) for (uint32_t t = 0; t < s.indexCount; ++t) layer[p.indices[s.firstIndex + t]] = Way::LINING; for (auto& s : p.submeshes) if (!lining[size_t(s.material)]) for (uint32_t t = 0; t < s.indexCount; ++t) layer[p.indices[s.firstIndex + t]] = trim[size_t(s.material)] && starts(p.name, "Door_") ? Way::TRIM : Way::SKIN;
-            for (size_t a = 0; a < p.verts.size(); ++a) if (layer[a] == Way::SKIN) { const F3 x = v3(p.verts[a].pos); const CrushPoint q = way.field->at(p.verts[a].pos, 0); if (q.squeeze > .004f && dot(unit(v3(p.verts[a].nrm)), way.outward(x, q)) > .3f) skin.add(x); }
+            for (size_t a = 0; a < p.verts.size(); ++a) if (layer[a] != Way::TRIM) { const F3 x = v3(p.verts[a].pos); const CrushPoint q = way.field->at(p.verts[a].pos, 0); const float up = dot(unit(v3(p.verts[a].nrm)), way.outward(x, q)); much[a] = q.squeeze; outer[a] = layer[a] == Way::SKIN && up > .3f; inner[a] = layer[a] == Way::LINING || up < -.25f; if (outer[a] && q.squeeze > .004f) skin.add(x); }
+            for (size_t a = 0; a < p.verts.size(); ++a) if (inner[a] && much[a] > .01f) { const F3 x = v3(p.verts[a].pos); depth[a] = skin.depth(x, way.outward(x, way.field->at(p.verts[a].pos, 0))); }
         }
         if (p.name == "Bed") for (auto& s : p.submeshes) if (m.materials[size_t(s.material)].role == R_PAINT || m.materials[size_t(s.material)].name == "Door_Jamb_Paint") for (uint32_t t = 0; t < s.indexCount; ++t) layer[p.indices[s.firstIndex + t]] = Way::SKIN;      // its outer walls
         for (auto& s : p.submeshes) if (starts(m.materials[size_t(s.material)].name, "Number_Plate") || (starts(p.name, "Plate") && m.materials[size_t(s.material)].name == "Dash_Trim_Ink")) for (uint32_t t = 0; t < s.indexCount; ++t) layer[p.indices[s.firstIndex + t]] = Way::OVER;
-        auto& paint = out.paint[i]; paint.resize(p.verts.size()); for (size_t a = 0; a < p.verts.size(); ++a) { CrushPoint q; Vertex& v = p.verts[a]; const F3 was = v3(v.pos); way.vertex(v, &q, layer[a], sheet ? &skin : nullptr); auto B = [](float x) { return uint8_t(std::clamp(x, 0.f, 1.f) * 255.f + .5f); }; paint[a] = {B(smooth(.12f, 1.5f, q.scrape)), B(q.crest * way.folds * way.chain[0].folds), arc ? B(1 - bendShare(*arc, was)) : uint8_t(0), B(.5f * smooth(.03f, .45f, q.squeeze + .15f * q.scrape))}; }
+        // the paint lets go along a break
+        std::vector<const Rip*> rips; if (tag[i] == OWN && size_t(k) != 0) { for (auto& g : state.gashes) rips.push_back(&g); for (auto& g : state.lost) rips.push_back(&g.cut); } auto torn = [&](F3 x) { float e = 0; for (auto* r : rips) if (r->reach <= 0 || len(x - v3(r->point)) < r->reach + .012f) e = std::max(e, 1 - std::fabs(ripAt(*r, x)) / .013f); return e; };
+        const bool arch = starts(p.name, "Wheelhouse"), nearTyre = (sheet || arch) && way.hubs; std::vector<float> push(nearTyre ? p.verts.size() : 0, 0.f); std::vector<F3> from; if (nearTyre || sheet) for (auto& v : p.verts) from.push_back(v3(v.pos)); const std::vector<F3>& was = from;
+        auto& paint = out.paint[i]; paint.resize(p.verts.size()); for (size_t a = 0; a < p.verts.size(); ++a) { CrushPoint q; Vertex& v = p.verts[a]; const F3 was = v3(v.pos); way.vertex(v, &q, layer[a], sheet ? &skin : nullptr, nearTyre ? &push[a] : nullptr, sheet && inner[a] && much[a] > .01f ? &depth[a] : nullptr); auto B = [](float x) { return uint8_t(std::clamp(x, 0.f, 1.f) * 255.f + .5f); }; paint[a] = {B(smooth(.12f, 1.5f, q.scrape)), B(std::max(q.crest * way.folds * way.chain[0].folds, torn(was))), arc ? B(1 - bendShare(*arc, was)) : uint8_t(0), B(.5f * smooth(.03f, .45f, q.squeeze + .15f * q.scrape))}; }
+        if (sheet) {
+            bool some = false; for (size_t a = 0; a < layer.size() && !some; ++a) some = inner[a] && much[a] > .01f;
+            if (some) {
+                const Tuck tuck(p, outer, much, lod == 0 ? .02f : lod == 1 ? .03f : lod == 2 ? .05f : .10f); const float gap = 2.6f * tol;
+                std::vector<float> room(p.verts.size(), 1.f); for (int round = 0; round < 2; ++round) for (size_t a = 0; a < p.verts.size(); ++a) if (inner[a] && much[a] > .01f && (round == 0 || room[a] < 0)) { float deep; F3 on, n; const float want = std::min(gap, .3f * std::max(0.f, depth[a]) + .0012f) * smooth(.01f, .05f, much[a]); if (!tuck.behind(v3(p.verts[a].pos), deep, on, n)) continue; room[a] = deep; if (deep < want) { put(p.verts[a].pos, on - n * want); room[a] = round ? want : -1.f; } }
+                std::vector<uint8_t> bare(p.verts.size(), 0); for (size_t a = 0; a < p.verts.size(); ++a) if (inner[a] && much[a] > .08f && depth[a] > .003f) {
+                    const F3 x = was[a], q = v3(p.verts[a].pos), o = way.outward(x, way.field->at(&x.x, 0)), t = unit(std::fabs(o.y) < .8f ? cross(o, F3{0, 1, 0}) : cross(o, F3{1, 0, 0})), u = cross(o, t); if (tuck.through(q, way.swung(x, o), .5f) > 0) continue;
+                    bool under = false; for (int k = 0; k < 4 && !under; ++k) under = tuck.through(q, way.swung(x, unit(o + (k < 2 ? t : u) * (k & 1 ? .55f : -.55f))), .5f) > 0; bare[a] = !under;
+                }
+                std::unordered_set<int64_t> gone; auto spot_ = [&](uint32_t v) { const F3 x = was[v]; return (int64_t(std::lround(x.x * 5000) + 65536) << 40) | (int64_t(std::lround(x.y * 5000) + 65536) << 20) | int64_t(std::lround(x.z * 5000) + 65536); }; auto drop = [&](uint32_t* e) { for (int k = 0; k < 3; ++k) gone.insert(spot_(e[k])); e[1] = e[2] = e[0]; };
+                for (size_t t = 0; t + 2 < p.indices.size(); t += 3) { uint32_t* e = &p.indices[t]; if (e[0] == e[1] || !(inner[e[0]] && inner[e[1]] && inner[e[2]]) || std::max({much[e[0]], much[e[1]], much[e[2]]}) < .03f) continue; if (bare[e[0]] || bare[e[1]] || bare[e[2]]) { drop(e); continue; } const F3 A = v3(p.verts[e[0]].pos), B = v3(p.verts[e[1]].pos), C = v3(p.verts[e[2]].pos); if (std::min({room[e[0]], room[e[1]], room[e[2]]}) > .6f * std::max({len(A - B), len(B - C), len(C - A)})) continue; const F3 at[4] = {(A + B) * .5f, (B + C) * .5f, (C + A) * .5f, (A + B + C) * (1.f / 3)}; bool out_ = false; for (int k = 0; k < 4 && !out_; ++k) { float deep; F3 on, n; out_ = tuck.behind(at[k], deep, on, n) && deep < 0; } if (out_) drop(e); }
+                for (int round = 0; round < 2 && !gone.empty(); ++round) { std::vector<uint32_t> rag; for (uint32_t t = 0; t + 2 < p.indices.size(); t += 3) { const uint32_t* e = &p.indices[t]; if (e[0] == e[1] || !(inner[e[0]] && inner[e[1]] && inner[e[2]])) continue; int n = 0; for (int k = 0; k < 3; ++k) n += int(gone.count(spot_(e[k]))); if (n > 1) rag.push_back(t); } for (uint32_t t : rag) drop(&p.indices[t]); }      // no saw teeth, no loose shreds
+            }
+        }
+        if (nearTyre) {      // what a tyre would have had to press aside a long way, or to both sides of it, has been torn off by it: covers break there, sheet only where it would be drawn out like a net
+            const bool plastic = arch || plasticPiece(p.name); const std::vector<uint32_t> before = p.indices; bool any = false; for (size_t t = 0; t + 2 < p.indices.size(); t += 3) { const uint32_t* e = &p.indices[t]; int kind = 0; bool mixed_ = false; float far = 0; for (int b = 0; b < 3; ++b) { const float s = push[e[b]]; const int q = int(s) / 10; const float d = s - float(q * 10); if (q && d > .006f) { mixed_ = mixed_ || (kind && kind != q); kind = q; } if (q) far = std::max(far, d); } if (!kind) continue; float drawn = 0; for (int b = 0; b < 3; ++b) { const uint32_t u = e[b], v = e[(b + 1) % 3]; const float l = len(from[u] - from[v]); if (l > 1e-5f) drawn = std::max(drawn, len(v3(p.verts[u].pos) - v3(p.verts[v].pos)) / l); } if (plastic ? mixed_ || far > .045f || drawn > 2.2f : drawn > 2.6f) { any = true; p.indices[t + 1] = p.indices[t + 2] = p.indices[t]; } } if (any && plastic) dropFloating(p, before);
+        }
     };
     { std::atomic<size_t> next{0}; std::vector<std::thread> th; const unsigned n = std::min(8u, std::max(1u, std::thread::hardware_concurrency())); for (unsigned a = 0; a < n; ++a) th.emplace_back([&] { for (size_t i; (i = next++) < P;) work(order[i]); }); for (auto& t : th) t.join(); }
     // ---- pieces that came off leave the car

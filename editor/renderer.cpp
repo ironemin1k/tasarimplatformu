@@ -456,7 +456,7 @@ vec4 detailAt(out vec3 T, out vec3 B, out vec3 tone, out float lost) {      // l
 }
 uniform vec3 uCam, uBase, uEmis; uniform float uMetal, uRough, uCC, uCCR, uFlake, uPearl, uOpacity, uEmisK;
 uniform sampler2D uLUT, uAO; uniform vec4 uAOScale;   // pixel -> AO texel, last AO texel; x = 0: no AO
-uniform float uSunSpec, uInside; uniform int uTransparent, uMatKind;   // uInside: the picture is taken from inside the cabin
+uniform float uSunSpec, uInside; uniform int uTransparent, uMatKind, uShell;   // uShell: a panel of a wreck, 1 sheet, 2 plastic. uInside: the picture is taken from inside the cabin
 uniform float uHighlight, uZebra; uniform int uTurned;
 uniform sampler2D uPaneTex; uniform int uPaneN; uniform vec4 uPaneC[3], uPaneR[3], uPaneU[3];   // mirror panes seen from a seat: middle and reach, axes over their half size
 vec3 hash33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
@@ -545,8 +545,9 @@ void main() {
 #endif
     float nv = max(dot(N, V), 1e-3);
     float rough = clamp(uRough * dRough, 0.03, 1.0), spec0 = 0.04, metal = uMetal, cc = uCC, ccR = uCCR, flake = uFlake;
-    vec3 base = uBase * dTone * mix(1.0, dOcc, 0.6);
-    if (uTransparent == 0 && dot(vD, vec4(1.0)) > 0.004) vgWear(vD, vO, vON, uCC > 0.5 && uMatKind == 0, base, metal, rough, cc, ccR, flake);
+    vec3 base = uBase * dTone * mix(1.0, dOcc, 0.6); int skin = uShell > 0 && uCC > 0.5 && uMatKind == 0 ? uShell : 0;
+    if (skin > 0 && vgBehind(Ng, vP, V)) { vgInside(vO, skin, base, metal, rough, cc, flake); skin = 0; }
+    if (uTransparent == 0 && dot(vD, vec4(1.0)) > 0.004) vgWear(vD, vO, vON, skin, base, metal, rough, cc, ccR, flake);
     if (uMatKind == 1) {   // rubber: matt, brownish where the sidewall is scuffed, hardly any gloss
         float n = hash12(floor(vO.yz * 900.0)); rough = clamp(0.80 * dRough, 0.5, 1.0); spec0 = 0.026; base *= 0.52 + 0.10 * n;
     }
@@ -1125,7 +1126,7 @@ void Renderer::uploadPart(GPUPart& g, const Part& p) {
     g.section.assign(4 * p.submeshes.size(), 0.f);
     if (p.kind == PK_WHEEL_ROT) for (size_t i = 0; i < p.submeshes.size(); ++i) detailSection(p, p.submeshes[i], &g.section[4 * i]);
     std::memcpy(g.pivot, p.pivot, 12); std::memcpy(g.axis, p.axis, 12); g.openAngle = p.openAngle;
-    g.tyre = p.name.compare(0, 4, "Tyre") == 0;
+    g.tyre = p.name.compare(0, 4, "Tyre") == 0; g.plastic = plasticPiece(p.name);
     g.left = p.name.size() > 2 && p.name.substr(p.name.size() - 2) == "_L";
 }
 
@@ -1302,7 +1303,7 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
     auto rigid = [](const float* q) { M4 m = ident(); for (int r = 0; r < 3; ++r) { for (int c = 0; c < 3; ++c) m.m[4 * c + r] = q[3 * r + c]; m.m[12 + r] = q[9 + r]; } return m; };
     glUniform2f(U(prog, "uFlatR"), 0.f, 0.f); const M4 body = rigid(body_);
     auto drawPart = [&](const GPUPart& p, const float* model) {
-        glUniformMatrix4fv(uModel, 1, GL_FALSE, model); if (shade) glUniform1i(U(prog, "uWreck"), p.worn ? 1 : 0); const bool sways = p.sway >= 0 && size_t(p.sway) < swayPose_.size(); glUniform1i(U(prog, "uSways"), sways ? 1 : 0); if (sways) { const M4 q = rigid(swayPose_[size_t(p.sway)].data()); glUniformMatrix4fv(U(prog, "uSway"), 1, GL_FALSE, q.m); }
+        glUniformMatrix4fv(uModel, 1, GL_FALSE, model); if (shade) { glUniform1i(U(prog, "uWreck"), p.worn ? 1 : 0); glUniform1i(U(prog, "uShell"), !wrecked_ ? 0 : p.plastic ? 2 : 1); } const bool sways = p.sway >= 0 && size_t(p.sway) < swayPose_.size(); glUniform1i(U(prog, "uSways"), sways ? 1 : 0); if (sways) { const M4 q = rigid(swayPose_[size_t(p.sway)].data()); glUniformMatrix4fv(U(prog, "uSway"), 1, GL_FALSE, q.m); }
         if (shade) { const float* q = model; glUniform1i(U(prog, "uTurned"), q[0] * (q[5] * q[10] - q[6] * q[9]) - q[4] * (q[1] * q[10] - q[2] * q[9]) + q[8] * (q[1] * q[6] - q[2] * q[5]) < 0 ? 1 : 0); }
         glBindVertexArray(p.vao);
         for (auto& sm : p.subs) {

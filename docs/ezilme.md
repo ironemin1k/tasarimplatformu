@@ -2,7 +2,7 @@
 
 ![Aynı modül, farklı çarpmalar: elle çizilen arabalar](qa/ezilme/arabalar.jpg)
 
-Modüldeki her araba (elle çizilen 17 araba, 26 tasarım, rastgele üretilenler) çarpınca ezilir ve parçalanır: sac katlanır, boya çatlar ve sıyrılır, camlar çatlar ya da dökülür, lastik patlar. Her parçanın kendi kırılma biçimleri var ve aynı tür çarpma her arabada başka türlü biter: far yalnız çatlayabilir, camı dökülebilir, yuvasına gömülebilir ya da yuvasından çıkıp kablosuyla sallanabilir. Kopan tamponun arkasında tampon demiri, radyatör ve far yuvaları vardır. Tarif dosyası değişmedi: `.vveh` yine 126-135 bayt, eski arabalar çarpmadıkça bit bit aynı.
+Modüldeki her araba (elle çizilen 17 araba, 26 tasarım, rastgele üretilenler) çarpınca ezilir ve parçalanır: sac katlanır, boya çatlar ve sıyrılır, camlar çatlar ya da dökülür, lastik patlar. Her parçanın kendi kırılma biçimleri var ve aynı tür çarpma her arabada başka türlü biter: far yalnız çatlayabilir, camı dökülebilir, yuvasına gömülebilir ya da yuvasından çıkıp kablosuyla sallanabilir. Kopan parçanın altından gerçek arabada ne çıkıyorsa o çıkar: köpük, tampon demiri, ezilme kutuları, kondanser ve radyatör, korna, su deposu, kablo tesisatı, kaynaklı iç sac. Tarif dosyası değişmedi: `.vveh` yine 126-135 bayt, eski arabalar çarpmadıkça bit bit aynı.
 
 **Stüdyoda denemek için:** sağ panelde **Çarpma denemesi**. Neye çarpacağını, hızı, açıyı ve yeri seç, **Çarp**. **Bir daha çarp** hasarın üstüne ekler, **Onar** arabayı yeniler, **Sarsıp sallandır** asılı kalan parçaları sallar. **Her çarpma farklı** açıkken onarılan her araba yeni bir numara alır ve başka türlü kırılır; aynı numara, aynı çarpma, aynı hasar. Komut satırından resim: `AracStudyosu --vveh araba.vveh --carp yarim:64 --carpno 7 --shot resim.png` (`yarim:64:20:-0.5` = 20° açıyla, yarım sola kaymış).
 
@@ -31,15 +31,36 @@ Bozulan lamba söner; kablosu sağlam kalan, sarkarken bile yanabilir. Farın, c
 | ![Farın altı hâli](qa/ezilme/far.jpg) | ![Tamponun altı hâli](qa/ezilme/tampon.jpg) |
 | ![Ayna, kapı, kaput](qa/ezilme/diger.jpg) | ![Stop lambaları](qa/ezilme/stop.jpg) |
 
+## Kırılınca altından ne çıkar
+
+![Önü, arkası ve yanı açılmış arabalar](qa/ezilme/alt_katman.jpg)
+
+![Aynı çarpma, aynı açı: solda önceki sürüm, sağda bu sürüm](qa/ezilme/once_sonra.jpg)
+
+Her arabanın içi o arabanın kendi boşluğuna göre kurulur: kabuğun iç yüzü 2,5 cm'lik karelerle ölçülür, hiçbir parça sağlam arabada dışarı taşmaz. Aynı araba hep aynı içe sahiptir, iki ayrı araba farklı olabilir (alüminyum ya da siyah presli çelik demir, siyah, gri ya da beyaz köpük, plastik ya da sac ön taşıyıcı).
+
+| Yer | Ne var |
+|---|---|
+| Ön | parçalı köpük, tampon demiri ve çeki gözü yuvası, boncuklu ezilme kutuları, cıvatalı ayaklar, şasi kolları, kaburgalı plastik taşıyıcı, hava yönlendiriciler, kondanser (yassı borular, petek, toplayıcılar, kurutucu tüp, borular), radyatör (kenedi, deposu, hortumları ve kelepçeleri), fan, kaput kilidi ve teli, iki korna, su deposu ve pompası, oluklu kablo tesisatı, klipsler, renkli soketler, etiketler |
+| Far ve stop yuvası | gövde renginde presli sac, punta kaynakları, dolgu macunu, plastik braket, kablonun çıktığı delik ve boşta kalan soket |
+| Çamurluk altı | kapı menteşe direği, iki menteşe, kapı kablosunun körüğü, teker üstü kutu kol, çamurluk braketleri, iç sac |
+| Arka | köpük, tampon demiri, kaynaklı ve macunlu arka sac, havalandırma kapakları, lastik tapalar, kablolar, paslanmış susturucu, askı lastikleri |
+
+**Ezilirken her malzeme kendi gibi davranır.** Sac katlanır; demir, boru ve kablonun kesiti bozulmaz, düz boylara ayrılıp aralarından keskin bükülür; korna, kilit, menteşe gibi sert parçalar bütün olarak taşınır; köpük ve kaburgalı plastik bükülmez, kırılır, bir bölümü yola dökülür; susturucu ince sac kutu gibi ezilir; kondanser, radyatör ve fan üst üste kalarak ezilir, iç içe geçmez. Tekerin üstüne itilen tampon köşesi ve çamurluk davlumbazı orada kopar.
+
+**Alt katman boyanın üstüne çıkmaz.** Kaput keçesi, iç sac ve panel kenarı ezilme bitince boyalı sacın son hâline göre tek tek denetlenir: önüne geçen nokta sacın arkasına alınır, sacın iki yüzünün birbirine değdiği çok dar katlarda alt katman kaldırılır. Denenen dört arabada kaputun altından boyayı kesen üçgen sayısı 511-1122'den en çok dörde indi.
+
+**Yüzeyler:** boya, katın sırtında köşeli pullar hâlinde çatlar ve dökülür; altından önce astar, sonra sacda çıplak metal, plastik parçada siyah plastik çıkar. Astarın koyuluğu arabanın rengine uyar. Tampon kabuğunun içi ham siyah plastik, sac parçanın arkası mat astarlıdır. Kırık kenarlarda boya kenardan geri atar.
+
 ## Oyuna bağlama
 
-Yedi parça var, hepsi `core/` içinde, motordan bağımsız C++17, OpenGL ya da Vulkan istemez:
+Sekiz parça var, hepsi `core/` içinde, motordan bağımsız C++17, OpenGL ya da Vulkan istemez:
 
 | Dosya | İşi |
 |---|---|
 | `vk_crush` | arabanın taşıyıcı iskeleti ve çarpma hesabı; sonuç sağlam arabadan ezik arabaya giden tek bir harita |
 | `vk_crash` | bağlantılar, camlar, lamba, lastik, motor; hangi parça ne zaman kopar |
-| `vk_inner` | kopan parçanın arkasında görünen demir, radyatör, far yuvası |
+| `vk_inner`, `vk_under` | kopan parçanın arkasında görünen her şey: `vk_under` parçaları yapar (köpük, demir, soğutucular, kablolar...), `vk_inner` arabaya yerleştirir |
 | `vk_fate` | her parçanın nasıl kırıldığı: çatlayan, sarkan, sürünen, bölünen, kopan |
 | `vk_wreck`, `vk_break` | ezik arabanın çizilecek mesh'i, istenen LOD için; cam kırıkları, yırtık, kablo, lamba yuvası |
 | `vk_sway` | sarkan parçaların salınımı |
@@ -131,8 +152,16 @@ Kayıt, tekrar ve çevrim içi oyunda mesh taşınmaz: arabanın `seed` sayısı
 layout(location = 5) in vec4 hasar;                   // DamagePaint, UNORM8 x 4; sağlam arabada 0
 ...
 if (dot(hasar, vec4(1)) > 0.004)
-    vgWear(hasar, yerelKonum, yerelNormal, boyaliSacMi, renk, metallik, puruz, vernik, vernikPuruz, pul);
+    vgWear(hasar, yerelKonum, yerelNormal, kabuk, renk, metallik, puruz, vernik, vernikPuruz, pul);
 ```
+
+`kabuk`: boyalı sacda 1, boyalı plastikte 2, kalan her malzemede 0. Hangi parçanın plastik olduğunu `vg::plasticPiece(parcaAdi)` söyler. Eski çağrı (true/false) da çalışır, o zaman tamponun altından plastik yerine metal çıkar. Ezik arabada panelin arka yüzü de görünür; `vgWear` öncesine şunu ekle:
+
+```glsl
+if (kabuk > 0 && vgBehind(normal, konum, kameraya)) { vgInside(yerelKonum, kabuk, renk, metallik, puruz, vernik, pul); kabuk = 0; }
+```
+
+**İç parçaların dokusu.** `Crash_...` ve `Broken_...` malzemelerinin kendi desenleri var (çekme alüminyum, kaba boya, kalıp plastiği, köpük taneleri, petek, döküm, pas, keçe, folyo, kırık yüzü): `detailKind(malzeme)` ve `detailTexture(tur)` öteki malzemelerde olduğu gibi çalışır, `tone` haritasını da kullan. Oyun mesh'i `applyDetailUVs` ile hazırlıyorsa `WreckOptions::detailUV = true` ver, eklenen parçalar da doku koordinatı alır.
 
 Bu satırlar olmadan araba yine ezilir, yalnız boya yeni gibi kalır. Stüdyo aynı metni kullanır.
 
@@ -142,12 +171,14 @@ Dört çekirdekli bulut makinesinde, Albanella (LOD0 1,45 milyon, LOD1 597 bin �
 
 | | LOD0 | LOD1 | LOD2 | LOD3 |
 |---|---|---|---|---|
-| kaba mesh | 230-460 ms | 100-270 ms | 60-110 ms | 30-45 ms |
-| tam mesh | 0,6-1,7 sn | 250-700 ms | 110-190 ms | 50-70 ms |
-| duvara 50 km/s sonrası üçgen, araba | 1,18 M | 457 bin | 184 bin | 102 bin |
-| yola dökülen kırık, üçgen | 10-15 bin | 5-10 bin | yok | yok |
+| kaba mesh | 270-710 ms | 120-340 ms | 65-140 ms | 40-60 ms |
+| tam mesh | 0,7-2,2 sn | 280-1010 ms | 135-230 ms | 70-90 ms |
+| duvara 50 km/s sonrası üçgen, araba | 1,27 M | 474 bin | 185 bin | 102 bin |
+| kopan parçanın altındaki yapı, üçgen (ön ve arka birlikte) | 160-180 bin | 39-44 bin | 4-4,5 bin | 1,5-2 bin |
+| yola dökülen kırık, üçgen | 11-15 bin | 5-10 bin | yok | yok |
 
-Kırılma biçimleri eklenmeden önce LOD0 tam mesh 1,0 sn, LOD1 0,57 sn idi: en ağır çarpmada kabaca yüzde 20-60 uzadı, hepsi arka plan iş parçacığında. Sarkan parçaların salınımı kare başına bir mikrosaniyenin altında.
+Yeni alt katmanlar tam meshi çarpmaya göre yüzde 1-20 uzattı: aynı makinede bir önceki sürüm aynı dört çarpmada LOD0 için 0,7-2,1 sn, LOD1 için 280-840 ms sürüyor.
+Hepsi arka plan iş parçacığında çalışır. Sarkan parçaların salınımı kare başına bir mikrosaniyenin altında.
 
 - **Hazırlık:** araba tarifi başına 0,3-0,4 sn ve 2-3,5 MB. **Yoldaki her araba:** 0,2-0,4 MB; kopan parçası varsa toplam 0,6-1,3 MB.
 - **Çarpma hesabı:** tek çekirdekte 30-300 ms. Uzun süren sürtünmeler üst sınıra yaklaşır.
@@ -194,9 +225,10 @@ Kırılma biçimleri eklenmeden önce LOD0 tam mesh 1,0 sn, LOD1 0,57 sn idi: en
 - **Çarpışma gövdesi güncellenmez.** Ezik arabanın fizik gövdesini küçültmek istersen gövde noktalarını `CrushField::at` ile taşı ve `convexHull` ile yeniden kur.
 - **Yandan araba çarpması biraz sert:** gerçek kapılar bu hızda daha çok içeri girebilir.
 - **Metal sac yırtılmaz.** Plastik tampon çatlar ve kırılır, ama kaput, kapı, çamurluk gibi tek parça sac ortadan ikiye ayrılmaz; çok yüksek hızda araba bölünmez.
-- **Sarkan parça arabanın gövdesine çarpıp sekmez.** Salınım açı sınırlarıyla durur; far tampona santim santim değmez, hızlı sallanırken bir an içine girebilir.
+- **Sarkan parça arabanın gövdesine çarpıp sekmez.** Dururken gövdeye yaslanır, ama salınım açı sınırlarıyla durur; far tampona santim santim değmez, hızlı sallanırken bir an içine girebilir.
 - **Kablo esnemez,** yalnız iki ucu arasında bükülür; koptuğunda ucu yolda sürünmez.
-- **Tamponun yırtık kenarı** yakından bakınca düz kesilmiş gibi durabilir.
+- **İç parçalar elle çizilmiş değil, ölçüye göre kurulmuş.** Yeri ve biçimi gerçek arabalara benzer ama belli bir markanın parçası değildir; dokuları bilgisayarda üretildi, taranmadı.
+- **İç parçalar birbirine çarpmaz.** Köpük, demir ve soğutucular aynı ezilme haritasını izler; çok sert çarpmada iki parça birkaç milimetre iç içe girebilir. Akan su ve yağ yok.
 - **İki arabada her biri ötekini katı sayar,** bu yüzden ezik biçimler birbirine santim santim oturmaz.
 - **İçerisi** bükülür ama hava yastığı, sürücü ve kırılan torpido yok.
 - Kopan parçaların stüdyodaki düşüşü yalnız gösterim içindir (düz zemin, sürtünme); oyunun kendi fiziği kullanılmalı.
