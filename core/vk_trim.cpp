@@ -2,6 +2,7 @@
 #include "vk_trim.h"
 #include "vk_bodyaux.h"
 #include "vk_cabin_mesh.h"
+#include <array>
 #include <cmath>
 #include <map>
 #include <unordered_map>
@@ -46,7 +47,7 @@ std::vector<V> even(const std::vector<V>& c, double step) {
 
 struct Trim {
     const Body& b; const HalfMesh& hm; const Design& d; double f; bool fine;
-    std::map<std::string, Msh> out;
+    std::map<std::string, Msh> out; std::map<std::string, std::array<double, 6>> hinge;
     int black, chrome, gap, rubber, plastic, satin, paint, steel;
     TrimChoice own;
     int n(double k, int lo) const { return std::max(lo, int(std::lround(k / f))); }
@@ -113,20 +114,26 @@ struct Trim {
         for (auto& kv : e) { const double x = 0.03 * (kv.first + 0.5), q = x * x; if (x > 0.80 * xm) continue; s0 += 1; s2 += q; s4 += q * q; y0 += kv.second; y2 += q * kv.second; }
         if (s0 < 6 || xm < 0.4) return;
         const double k = (s0 * y2 - s2 * y0) / (s0 * s4 - s2 * s2), a = (y0 - k * s2) / s0; auto foot = [&](double x) { return a + k * x * x; };
-        Msh& m = out["Body"];
-        const double w = std::min(0.80 * xm, 0.62);
+        const double w = std::min(0.80 * xm, 0.62), dz = 0.040;
+        // how far up the glass goes: a blade that stands upright has to stay below its top edge
+        double tall = 0; const V f0 = top(0.05, foot(0.05)); for (size_t t = 0; t < hm.T.size(); ++t) if (hm.L[t] == LB_GLASS_WS) for (int v : hm.T[t]) { const Vec3& p = hm.P[size_t(v)]; if (p.x < 0.10) tall = std::max(tall, std::hypot(p.y - f0.y, p.z - f0.z)); }
+        if (tall < 0.25) tall = 0.6;
+        const double blade = std::min(0.94 * w, tall - 0.135);
         for (int q = 0; q < 2; ++q) {
-            const double x0 = q ? -1.0 * w : -0.10 * w, x1 = q ? -0.06 * w : 0.92 * w, xp = x0 + 0.06, dz = 0.040;
+            // both spindles stand on the driver's side of their blade, the driver's own one by the pillar
+            const std::string name = q ? "Wiper_2" : "Wiper_1"; Msh& m = out[name];
+            const double x0 = q ? 0.02 * w : 0.92 * w, x1 = x0 - blade, xp = x0 + 0.050;
             std::vector<V> c; const int N = n(22, 6);
             for (int i = 0; i <= N; ++i) { const double x = mix(x0, x1, double(i) / N); c.push_back(top(x, foot(x) - dz - 0.020 * i / N, 0.0085)); }
             sweep(m, c, unit(top(0.5 * (x0 + x1), foot(0) - dz, 1.0) - top(0.5 * (x0 + x1), foot(0) - dz)), rrect(0.0055, 0.0130, 0.0020, n(2, 1)), [](int) { return 1.0; }, rubber);
             for (auto& p : c) p = p + V{0, 0.0075, 0.002};
             sweep(m, c, {0, 1, 0}, rrect(0.0130, 0.0050, 0.0022, n(2, 1)), [&](int i) { return 1.0 - 0.45 * std::fabs(2.0 * i / N - 1); }, black);
             // arm: from its spindle on the scuttle up and along to the middle of the blade
-            const double xj = mix(x0, x1, 0.52); const V J = top(xj, foot(xj) - dz - 0.0104, 0.022), S = top(xp - 0.02, foot(xp) + 0.022, 0.012);
+            const double xj = mix(x0, x1, 0.52); const V J = top(xj, foot(xj) - dz - 0.0104, 0.022), S = top(xp + 0.02, foot(xp) + 0.022, 0.012);
             sweep(m, spline({S, S + (J - S) * 0.10 + V{0, 0.010, 0}, S + (J - S) * 0.5 + V{0, 0.006, 0}, J}, n(6, 2)), {0, 1, 0}, rrect(0.0150, 0.0065, 0.0028, n(2, 1)), [&](int i) { return 1.0 - 0.45 * i / (3.0 * n(6, 2)); }, black);
-            const V u = unit(top(xp, foot(xp) + 0.022, 1.0) - top(xp, foot(xp) + 0.022));
-            lathe(m, plane(S - u * 0.013, {1, 0, 0}, cross(u, {1, 0, 0})), {{0.0150, 0}, {0.0150, 0.014}, {0.0120, 0.021}, {0, 0.022}}, n(18, 7), {black});
+            const double gx = xp - 0.35 * blade, gz = foot(xp) - dz - 0.45 * std::max(0.2, tall - dz); const V g = unit(top(gx, gz, 1.0) - top(gx, gz));      // it turns square to the glass it wipes
+            hinge[name] = {S.x, S.y, S.z, g.x, g.y, g.z};
+            lathe(m, plane(S - g * 0.015, unit(V{1, 0, 0} - g * g.x), cross(g, unit(V{1, 0, 0} - g * g.x))), {{0.0150, 0}, {0.0150, 0.016}, {0.0120, 0.021}, {0, 0.022}}, n(18, 7), {black});
             if (fine) plate(m, plane(J - V{0, 0.004, 0}, {1, 0, 0}, {0, 0, -1}), rrect(0.034, 0.016, 0.004, 2), 0, 0.0065, 0.002, 1, black, black);
         }
     }
@@ -386,14 +393,17 @@ struct Trim {
 std::vector<std::pair<std::string, Part>> buildTrim(const Body& b, const HalfMesh& hm, const TrimChoice& c, const std::function<int(const char*)>& mat, double lodScale) {
     std::vector<std::pair<std::string, Part>> o;
     if (!b.d.soft) return o;
+    std::map<std::string, std::array<double, 6>> hinge;      // what turns, and about which axis
     auto one = [&](int job) {
-        Trim t{b, hm, b.d, np_interp(lodScale, {1.0, 1.5, 2.2, 3.4}, {1.0, 1.7, 3.0, 5.0}), lodScale < 1.9, {}, mat("Plastic_Black_Gloss"), mat("Chrome"), mat("Panel_Gap"), mat("Dash_Rubber"), mat("Plastic_Black_Satin"), mat("Plastic_Black_Satin"), mat("Paint_Body"), mat("Alu_Satin"), c};
+        Trim t{b, hm, b.d, np_interp(lodScale, {1.0, 1.5, 2.2, 3.4}, {1.0, 1.7, 3.0, 5.0}), lodScale < 1.9, {}, {}, mat("Plastic_Black_Gloss"), mat("Chrome"), mat("Panel_Gap"), mat("Dash_Rubber"), mat("Plastic_Black_Satin"), mat("Plastic_Black_Satin"), mat("Paint_Body"), mat("Alu_Satin"), c};
         if (job == 0) t.windows(c.window); else if (job == 1) { t.wipers(); t.rack(c.rack); } else if (job == 2) t.badges(); else if (job == 3) { t.fuelDoor(); t.roof(); t.vents(c.vent); } else if (job == 4) { t.skirts(c.skirt); t.strips(c.strip); } else t.arches(c.arch);
+        if (job == 1) hinge = t.hinge;
         return std::move(t.out);
     };
     std::map<std::string, Msh> r[6];
     parallelTasks(6, [&](int i) { r[i] = one(i); });
     for (auto& q : r) for (auto& kv : q) if (!kv.second.F.empty()) o.push_back({kv.first, toPart(kv.second)});
+    for (auto& k : o) if (auto h = hinge.find(k.first); h != hinge.end()) { k.second.name = k.first; k.second.kind = PK_WIPER; for (int a = 0; a < 3; ++a) { k.second.pivot[a] = float(h->second[size_t(a)]); k.second.axis[a] = float(h->second[size_t(a + 3)]); } k.second.openAngle = -1.75f; }
     return o;
 }
 

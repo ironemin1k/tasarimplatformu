@@ -13,6 +13,7 @@
 #include "vehgen.h"
 #include "vk_format.h"
 #include "vk_shape.h"
+#include "vk_chassis.h"
 #include "vk_kit_internal.h"
 #include "vk_detail.h"
 #include "vk_drawing.h"
@@ -660,7 +661,14 @@ void cutCachePut(const std::vector<uint8_t>& key, CutCacheEntry&& e) {
 void clearAssembleCache() { std::lock_guard<std::mutex> g(g_cutMtx); g_cutCache.clear(); }
 
 static VehicleMesh assembleCar(const Kit& kit, const Spec& s, const GenOptions& opt);
+static VehicleMesh assembleAny(const Kit& kit, const Spec& s, const GenOptions& opt);
 VehicleMesh assemble(const Kit& kit, const Spec& s, const GenOptions& opt) {
+    VehicleMesh m = assembleAny(kit, s, opt);
+    const DriveBrief brief = driveBrief(s); m.electric = brief.engine == EngineType::Electric;
+    if (opt.runtimeBody && opt.underbody) addChassis(m, brief, std::max(0, opt.lod));
+    return m;
+}
+static VehicleMesh assembleAny(const Kit& kit, const Spec& s, const GenOptions& opt) {
     if (s.geti(P_HAND) > 0) { VehicleMesh m = s.geti(P_HAND) == 1 ? buildLevriero(s, opt) : buildHand(s, opt, handPageText(s.geti(P_HAND) - 1)); if (!m.parts.empty()) { recolour(m.materials, s); return m; } }
     if (s.geti(P_PAGE) > 0 && !s.drawing && (!opt.runtimeBody || !drawn(s))) { Spec t = s; leavePage(t); return assembleCar(kit, t, opt); }      // numbers that mean the page's own parts say nothing on another body
     return assembleCar(kit, s, opt);
@@ -1356,6 +1364,7 @@ static VehicleMesh assembleCar(const Kit& kit, const Spec& s, const GenOptions& 
     for (auto s2 : B.sockets) {
         if (!cutE.pipes.empty() && s2.name.compare(0, 13, "SKT_Exhaust_0") == 0) for (int c = 0; c < 3; ++c) s2.pos[c] = c == 0 && s2.name.find("_R_") != std::string::npos ? -cutE.pipes[0][0] : cutE.pipes[0][size_t(c)];
         field.apply(s2.pos, nullptr); bend.apply(s2.pos, nullptr); out.sockets.push_back(s2); }
+    for (auto s2 : B.screens) { field.apply(s2.centre, nullptr); bend.apply(s2.centre, nullptr); out.screens.push_back(s2); }
     for (auto* wp : {&out.wheel, &out.wheelRear})
         for (auto& p : *wp) for (auto& v : p.verts) { v.uv[0] = 0; v.uv[1] = float(RG_WHEELS); }
     // the spare wheel stands on the tailgate and opens with it

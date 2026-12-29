@@ -20,6 +20,8 @@ Neyin olacağını önce o parçanın gerçekten ne kadar zorlandığı belirler
 | Kaput, bagaj kapağı | kırışıp hafif aralanır · açılıp kalır · bir menteşesi kopup çarpılır · uçar |
 | Kapı | sıkışıp aralık kalır · savrulup açılır · bir menteşesinden sarkar · kopar |
 | Çamurluk | arka ya da ön ucundan gövdeden ayrılıp dışa kıvrılır |
+| Kapı, çamurluk, kaput sacı | çok gerildiği yerden yırtılır: bir dudağı içeri göçer, öteki dışa kıvrılır, kenarında çıplak metal ve kalkan boya kalır |
+| Süspansiyon | salıncak, rot ve amortisör sıkışınca bükülür, çekilince kopar; teker koparsa aks başı fren hortumuyla kollarından sarkar |
 | Ayna | camı çatlar ya da dökülür · boyalı kapağı düşer · katlanır · kablosuyla kapıdan sarkar · kopar |
 | Plaka, amblem, marşpiyel, ön dudak, alt koruma, egzoz ucu | bir vidasından ya da ucundan sarkar · kopar |
 | Ön ve arka cam | darbe yerinden çatlar, ağın ışın sayısı ve sıklığı değişir · dökülür; yan camlar dağılır |
@@ -54,7 +56,7 @@ Her arabanın içi o arabanın kendi boşluğuna göre kurulur: kabuğun iç yü
 
 ## Oyuna bağlama
 
-Sekiz parça var, hepsi `core/` içinde, motordan bağımsız C++17, OpenGL ya da Vulkan istemez:
+On parça var, hepsi `core/` içinde, motordan bağımsız C++17, OpenGL ya da Vulkan istemez:
 
 | Dosya | İşi |
 |---|---|
@@ -64,6 +66,8 @@ Sekiz parça var, hepsi `core/` içinde, motordan bağımsız C++17, OpenGL ya d
 | `vk_fate` | her parçanın nasıl kırıldığı: çatlayan, sarkan, sürünen, bölünen, kopan |
 | `vk_wreck`, `vk_break` | ezik arabanın çizilecek mesh'i, istenen LOD için; cam kırıkları, yırtık, kablo, lamba yuvası |
 | `vk_sway` | sarkan parçaların salınımı |
+| `vk_rub` | duvara, bariyere sürtünürken çizilme ve ezilme; kazadan sonra arabanın kütlesi ve çarpışma gövdesi |
+| `vk_wreck_rig` | ezik arabada süspansiyon kolları, direksiyon, pedallar: eğilir, kopar, yine hareket eder |
 | `vk_damage_glsl.h` | gölgelendiriciye eklenecek satırlar: hasarlı boya, inik lastik, ilk kaba bükme |
 
 ### 1. Yüklerken, araba tarifi başına bir kez
@@ -96,7 +100,15 @@ vg::Impact ia, ib; vg::carsMeet(a, pozA, hizA, donmeA, b, pozB, hizB, donmeB, ia
 a.hit(ia); b.hit(ib);                          // iki ayrı iş parçacığında çalışabilir
 ```
 
-Hafif sürtünmeleri (temas hızı kabaca 2 m/sn altı) göndermeye değmez, iz bırakmaz.
+**Sürtünme.** Araba duvara, bariyere ya da başka arabaya yaslanıp kayarken `hit()` değil, her karede `rub()` çağır; fizik motorunun bildirdiği temas noktası, yönü ve kuvveti yeter:
+
+```cpp
+vg::Rub s; /* s.pos, s.normal (arabanın içine doğru), s.slide */ s.force = temasKuvveti; s.seconds = dt;
+bool meshEski = false; auto olaylar = hasar.rub(s, &meshEski);      // iz ve ezik birikir
+if (meshEski) /* wreckMesh'i arka planda yenile: hafif sürtünmenin ilk saniyesinde beş kez, ağırda 5-20 kez, sonra gittikçe seyrek */;
+```
+
+3 kN'luk bir sürtünme yalnız boyayı çizer. 12 kN'da kapının dış sacı 3 cm kadar içeri gider ve kapı demirine dayanır; alçak arabalarda 45 kN da bunu değiştirmez, yüksek kasalı arabalarda ezik 20-25 cm'ye varır. Aynı kuvvetle sürmeye devam etmek eziği büyütmez.
 
 ### 3. Ekrana üç adımda getir
 
@@ -121,6 +133,9 @@ Yakındaki arabaya LOD0 ya da LOD1, uzaktakine LOD2-3 hesaplat. `CrashMesh::car`
 | `GlassCracked`, `GlassBroken` | ses ve cam tozu parçacıkları, `pos` noktasında |
 | `LampOut` | o lambanın ışık kaynağını kapat; mesh'te lambanın kendisi zaten söner (malzemesi `..._Off` olur). Kablosu sağlam kalan far sallanırken yanmaya devam edebilir, o zaman bu olay gelmez |
 | `TyreBurst`, `RadiatorHoled`, `EngineDead` | patlama sesi, buhar, duran motor |
+| `SheetTorn` | metal yırtılma sesi, kıvılcım; yırtığın kendisi mesh'te |
+| `OilLeak`, `FuelLeak` | yola akan yağ ya da yakıt izi; saniyede kaç litre aktığı `hasar.drive.oil`, `.fuel` |
+| `Airbag` | patlama sesi ve toz; hangisi olduğu `hasar.drive.airbag`. Şişen torbanın mesh'i yok |
 
 Oyunun fiziği bir parçayı kendisi koparırsa (sürünen tamponun üstünden geçildi) `hasar.detach(parca)` çağır ve mesh'i yenile.
 
@@ -140,7 +155,7 @@ salinim.step(dt, ivme, donusHizi);                            // salinim.pose[i]
 
 - **Yok:** `hit()` çağrılmaz.
 - **Görünür:** 2-4. adımlar; `drive` okunmaz.
-- **Gerçekçi:** ayrıca `hasar.drive`: motor gücü (`power`), soğutma (`cooling` 0 ise motor bir dakikada ısınır), düz gitmek için gereken direksiyon (`pull`), ek yuvarlanma direnci (`drag`), teker başına kayma, toe, kamber, patlak, kopuk, dört köşenin lambası.
+- **Gerçekçi:** ayrıca `hasar.drive`: motor gücü (`power`), soğutma (`cooling` 0 ise motor bir dakikada ısınır), düz gitmek için gereken direksiyon (`pull`), ek yuvarlanma direnci (`drag`), teker başına kayma, toe, kamber, patlak, kopuk, dört köşenin lambası, sızan yağ ve yakıt, akü ve marş. Oyunun kendi sürüş kodu yoksa hepsini `DriveSim::wreck(hasar)` uygular, bak: [surus.md](surus.md).
 
 Kayıt, tekrar ve çevrim içi oyunda mesh taşınmaz: arabanın `seed` sayısını ve çarpmaların listesini (`Impact`) sakla, karşı tarafta aynı sırayla `hit()` çağır. Aynı exe ile sonuç bit bit aynıdır; farklı derleyicilerle küçük farklar çıkabilir. Yavaş çekim için `Impact::snapshots` ara hâlleri de saklar.
 
@@ -221,14 +236,13 @@ Hepsi arka plan iş parçacığında çalışır. Sarkan parçaların salınım�
 ## Zayıf kalan ve denenmeyen yerler
 
 - **Oyunda ve gerçek bir ekran kartında denenmedi.** Süreler bulut makinesinden, resimler yazılımsal OpenGL'den. Vulkan örneği ezilmeyi henüz çizmiyor.
-- **BeamNG gibi sürekli yumuşak gövde değil.** Çarpma bir seferde hesaplanır, sonra araba yine katı bir cisim olarak sürülür. Araba bir şeyin üstünde sürünürken ezilmeye devam etmez; oyun her sert temas için yeni bir `hit()` göndermeli.
-- **Çarpışma gövdesi güncellenmez.** Ezik arabanın fizik gövdesini küçültmek istersen gövde noktalarını `CrushField::at` ile taşı ve `convexHull` ile yeniden kur.
+- **BeamNG gibi sürekli yumuşak gövde değil.** Çarpma bir seferde hesaplanır, sonra araba yine katı bir cisim olarak sürülür. Oyun her sert temas için yeni bir `hit()`, sürtünürken her karede `rub()` göndermeli. Çarpışma gövdesini kazadan sonra `wreckBody(hasar)` ile yenile.
 - **Yandan araba çarpması biraz sert:** gerçek kapılar bu hızda daha çok içeri girebilir.
-- **Metal sac yırtılmaz.** Plastik tampon çatlar ve kırılır, ama kaput, kapı, çamurluk gibi tek parça sac ortadan ikiye ayrılmaz; çok yüksek hızda araba bölünmez.
+- **Sac yırtılır ama parça parça olmaz.** Kapıda, çamurlukta, kaputta en çok iki yırtık açılır; panel ortadan ikiye ayrılmaz, çok yüksek hızda araba bölünmez.
 - **Sarkan parça arabanın gövdesine çarpıp sekmez.** Dururken gövdeye yaslanır, ama salınım açı sınırlarıyla durur; far tampona santim santim değmez, hızlı sallanırken bir an içine girebilir.
 - **Kablo esnemez,** yalnız iki ucu arasında bükülür; koptuğunda ucu yolda sürünmez.
 - **İç parçalar elle çizilmiş değil, ölçüye göre kurulmuş.** Yeri ve biçimi gerçek arabalara benzer ama belli bir markanın parçası değildir; dokuları bilgisayarda üretildi, taranmadı.
-- **İç parçalar birbirine çarpmaz.** Köpük, demir ve soğutucular aynı ezilme haritasını izler; çok sert çarpmada iki parça birkaç milimetre iç içe girebilir. Akan su ve yağ yok.
+- **İç parçalar birbirine çarpmaz.** Köpük, demir ve soğutucular aynı ezilme haritasını izler; çok sert çarpmada iki parça birkaç milimetre iç içe girebilir. Akan su, yağ ve yakıt yalnız olay olarak bildirilir, damlayan sıvının kendisi yok.
 - **İki arabada her biri ötekini katı sayar,** bu yüzden ezik biçimler birbirine santim santim oturmaz.
-- **İçerisi** bükülür ama hava yastığı, sürücü ve kırılan torpido yok.
+- **İçerisi** bükülür ama şişen hava yastığı, sürücü ve kırılan torpido yok.
 - Kopan parçaların stüdyodaki düşüşü yalnız gösterim içindir (düz zemin, sürtünme); oyunun kendi fiziği kullanılmalı.

@@ -254,4 +254,4 @@ icayna yer=0/1.030/.300
 kaput_ic
 sandik z=1.92/1.20 x=.42 y=.28 ust=.545 mal=Carpet
 bolme z=-.66/-1.86 x=.62/.60 y=.30 ust=.68/.78 radyatorsuz
-motor tip=arka yer=0/.735/-1.12 olcu=.66/.30/.72 silindir=4 kapak=Caliper_Paint mal=Alu_Satin yazi=RAZZA
+motor tarz=spor ust=.82 kapak=Caliper_Paint yazi=RAZZA

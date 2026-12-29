@@ -25,7 +25,8 @@ void cabinSeat(const CabinPlan& p, double* x_drv, double* y_cushion, double* z_h
 double cabinFloor(const CabinPlan& p);
 double cabinEye(const CabinPlan& p);                                                 // height of the driver's eyes
 
-Part buildCabin(const CabinPlan& p);             // "Interior": all that is fixed to the body (uses parallelTasks)
+// "Interior": all that is fixed to the body (uses parallelTasks). moves: steering wheel, needles and pedals, each a part with its pivot and axis
+Part buildCabin(const CabinPlan& p, std::vector<Part>* moves = nullptr, std::vector<Screen>* screens = nullptr);
 
 struct CabinMesh {                               // one material per face
     std::vector<Vec3> P, N;

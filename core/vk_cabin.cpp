@@ -8,6 +8,8 @@
 #include "vk_cabin_mesh.h"
 #include <cstring>
 #include <map>
+#include <mutex>
+#include <algorithm>
 #include <string>
 
 namespace vg::gen {
@@ -84,6 +86,9 @@ struct CabinPlan {
     bool rear, third;
     double yCon, wCon;                 // console top and half width
     V wheel; double tilt;              // steering wheel centre, lean of its rim
+    // what moves on its own, gathered while the jobs run side by side
+    struct Moves { std::mutex lock; std::vector<Part> part; std::vector<Screen> screen; };
+    std::shared_ptr<Moves> moves = std::make_shared<Moves>();
     // door openings along z: lower edge, upper edge and half width there
     struct Door { bool ok = false; double z0 = 0, z1 = 0; std::vector<double> yb, yt, xg; } door[2];
 
@@ -588,8 +593,21 @@ static void button(const CabinPlan& p, Msh& m, const Chart& c, double w, double 
     default: line(m, c, {{-0.8 * s, 0}, {0.8 * s, 0}}, t, z, glow); break;
     }
 }
+// takes a mesh out of the cabin as a part of its own that turns about an axis (vk_motion)
+static void moving(const CabinPlan& p, Msh& m, const std::string& name, int kind, V pivot, V axis, double open) {
+    if (m.F.empty()) return;
+    m.shade(); Part q; q.name = name; q.kind = kind; axis = unit(axis); q.pivot[0] = float(pivot.x); q.pivot[1] = float(pivot.y); q.pivot[2] = float(pivot.z); q.axis[0] = float(axis.x); q.axis[1] = float(axis.y); q.axis[2] = float(axis.z); q.openAngle = float(open);
+    for (size_t i = 0; i < m.P.size(); ++i) { Vertex v{}; v.pos[0] = float(m.P[i].x); v.pos[1] = float(m.P[i].y); v.pos[2] = float(m.P[i].z); v.nrm[0] = float(m.N[i].x); v.nrm[1] = float(m.N[i].y); v.nrm[2] = float(m.N[i].z); q.verts.push_back(v); }
+    std::vector<int> mats(m.M); std::sort(mats.begin(), mats.end()); mats.erase(std::unique(mats.begin(), mats.end()), mats.end());
+    for (int k : mats) { Submesh u{k, uint32_t(q.indices.size()), 0}; for (size_t i = 0; i < m.F.size(); ++i) if (m.M[i] == k) for (int v : m.F[i]) q.indices.push_back(uint32_t(v)); u.indexCount = uint32_t(q.indices.size()) - u.firstIndex; q.submeshes.push_back(u); }
+    m = Msh(); std::lock_guard<std::mutex> l(p.moves->lock); p.moves->part.push_back(std::move(q));
+}
+static void lit(const CabinPlan& p, const char* name, const Chart& c, double w, double h) {
+    Screen s; s.name = name; const V o = c(0, 0, 0), x = unit(c(1, 0, 0) - o), y = unit(c(0, 1, 0) - o); s.centre[0] = float(o.x); s.centre[1] = float(o.y); s.centre[2] = float(o.z); s.right[0] = float(x.x); s.right[1] = float(x.y); s.right[2] = float(x.z); s.up[0] = float(y.x); s.up[1] = float(y.y); s.up[2] = float(y.z); s.size[0] = float(w); s.size[1] = float(h);
+    std::lock_guard<std::mutex> l(p.moves->lock); p.moves->screen.push_back(s);
+}
 // Round instrument: ring, dial, ticks, numerals and needle. value 0..1 along the 270 degree scale.
-static void dial(const CabinPlan& p, Msh& m, const Chart& c, double r, int major, int minor, const char* const* num, double value, int ring, const char* unitText = "") {
+static void dial(const CabinPlan& p, Msh& m, const Chart& c, double r, int major, int minor, const char* const* num, double value, int ring, const char* unitText = "", const char* what = "") {
     const auto& T = p.m; const int n = p.n(44, 12);
     lathe(m, c, {{r * 1.06, -0.006}, {r * 1.06, 0.004}, {r * 1.03, 0.0062}, {r * 0.985, 0.0058}, {r * 0.955, 0.0015}, {0, 0.0015}}, n, {ring, ring, ring, T.plastic, T.gloss}, false);
     auto dir = [](double t) { double a = PI * (1.25 - 1.5 * t); return P2{std::cos(a), std::sin(a)}; };
@@ -602,9 +620,11 @@ static void dial(const CabinPlan& p, Msh& m, const Chart& c, double r, int major
         if (p.fine) for (int k = 0; k <= major; ++k) if (num[k][0]) { P2 q = dir(double(k) / major) * (r * 0.635); if (major < 10 || k % 2 == 0) text(m, c, num[k], q.x, q.y, r * 0.125, 0.0027, T.white); }
         if (p.fine) text(m, c, unitText, 0, -r * 0.38, r * 0.10, 0.0027, T.white);
     }
-    P2 q = dir(value), s{-q.y, q.x};
+    if (what[0]) value = 0;
+    P2 q = dir(value), s{-q.y, q.x}; Msh own; Msh& nm = what[0] ? own : m;
     std::vector<P2> nd = {q * (-0.20 * r) - s * (0.030 * r), q * (0.86 * r) - s * (0.009 * r), q * (0.86 * r) + s * (0.009 * r), q * (-0.20 * r) + s * (0.030 * r)};
-    plate(m, c, nd, 0.0042, 0.0054, 0.0003, 1, T.red, T.red);
+    plate(nm, c, nd, 0.0042, 0.0054, 0.0003, 1, T.red, T.red);
+    if (what[0]) moving(p, own, std::string("Interior_Needle_") + what, PK_NEEDLE, c(0, 0, 0), c(0, 0, 1) - c(0, 0, 0), -1.5 * PI);
     lathe(m, c, {{0.13 * r, 0.0036}, {0.13 * r, 0.0072}, {0.10 * r, 0.0084}, {0, 0.0086}}, p.n(18, 6), {T.gloss});
 }
 
@@ -772,6 +792,7 @@ static void dashBody(const CabinPlan& p, Msh& m) {
 static const char* const kSpd[] = {"0", "20", "40", "60", "80", "100", "120", "140", "160", "180", "200", "220", "240"};
 static const char* const kRpm[] = {"0", "1", "2", "3", "4", "5", "6", "7", "8"};
 static const char* const kFew[] = {"", "", "", "", ""};
+static const char* const kSmall[] = {"Fuel", "Heat_50_130", "Oil_0_8", "Volt_8_16"};      // what the unmarked gauges show, in turn
 // a pull knob: chrome stem and a domed head
 static void pullKnob(const CabinPlan& p, Msh& m, const Chart& c, double r) {
     const auto& T = p.m;
@@ -787,9 +808,9 @@ static void retroFace(const CabinPlan& p, Msh& m, const Dash& D) {
     // instruments: two large ones in front of the driver, three small ones towards the middle
     auto at = [&](double x, double y) { return shifted(D.on(3, x), 0, y * L); };
     const double R = std::min(0.058, 0.40 * L), dx = std::min(0.066, D.x1 - 0.030 - R - p.xDrv);
-    dial(p, m, at(p.xDrv + dx, 0.52), R, 12, 2, kSpd, 0.0, T.chrome, "KM/H");
-    dial(p, m, at(p.xDrv + dx - 0.132, 0.52), R, 8, 4, kRpm, 0.0, T.chrome, "X1000");
-    for (int i = 0; i < 3; ++i) { const double x = p.xDrv + dx - 0.132 - R - 0.040 - 0.060 * i; if (x > 0.105) dial(p, m, at(x, 0.66), 0.0245, 4, 2, kFew, 0.3 + 0.2 * i, T.chrome); }
+    dial(p, m, at(p.xDrv + dx, 0.52), R, 12, 2, kSpd, 0.0, T.chrome, "KM/H", "Speed_240");
+    dial(p, m, at(p.xDrv + dx - 0.132, 0.52), R, 8, 4, kRpm, 0.0, T.chrome, "X1000", "Rev_8000");
+    for (int i = 0; i < 3; ++i) { const double x = p.xDrv + dx - 0.132 - R - 0.040 - 0.060 * i; if (x > 0.105) dial(p, m, at(x, 0.66), 0.0245, 4, 2, kFew, 0.3 + 0.2 * i, T.chrome, "", kSmall[i]); }
     for (int i = 0; i < 4; ++i) { const double x = p.xDrv + dx - 0.132 - R - 0.026 - 0.042 * i; if (x > 0.095) pullKnob(p, m, at(x, 0.21), 0.0095); }
     // radio with two knobs and a chrome surround; heater levers under it
     {
@@ -914,6 +935,7 @@ static void hyperDisplay(const CabinPlan& p, Msh& m) {      // one slim glass on
     plate(m, c, o, -0.014, 0, 0.0030, p.n(2, 1), T.trim, T.trim, 0, 0, true);
     plate(m, c, in, -0.001, 0.0012, 0.0006, 1, T.gloss, T.gloss);
     sweep(m, {c(0, -0.02, -0.010), c(0, -0.045, -0.085)}, {0, 1, 0}, rrect(0.10, 0.030, 0.010, 3), [](int) { return 1.0; }, T.plastic, false, 1);
+    lit(p, "Cluster", c, 0.90 * w, 0.84 * h);
     if (p.f >= 3) return;
     const double z = 0.0024; const int n = 24;
     for (int i = 0; i < n; ++i) { const double t = double(i) / (n - 1), x = mix(-0.44, 0.44, t) * w, y0 = 0.018 + 0.004 * std::fabs(2 * t - 1), hh = 0.0145; if (p.f < 2 || i % 3 == 0) line(m, c, {{x, y0}, {x, y0 + hh}}, 0.0078, z, i > 19 ? T.red : i < 9 ? T.white : T.dim); }
@@ -928,6 +950,7 @@ static void panorama(const CabinPlan& p, Msh& m) {
     std::vector<V> pa; const int n = p.n(26, 8); for (int i = 0; i <= n; ++i) pa.push_back(c(-mix(xl, xr, double(i) / n), 0, -0.006));
     sweep(m, pa, {0, 1, 0.12}, rrect(0.012, h, 0.0055, p.n(3, 1)), [](int) { return 1.0; }, T.gloss, false, 1);
     for (double x : {0.62 * xl, 0.55 * xr}) sweep(m, {c(-x, -0.02, -0.010), c(-x, -0.075, -0.060)}, {0, 1, 0}, rrect(0.13, 0.030, 0.010, 3), [](int) { return 1.0; }, T.plastic, false, 1);
+    lit(p, "Cluster", shifted(c, -p.xDrv, 0), 0.270, h - 0.014); lit(p, "Centre", shifted(c, -0.02, 0), 0.330, h - 0.014);
     if (p.f >= 3) return;
     const double z = 0.0026;
     screenMap(p, m, shifted(c, -0.02, 0), 0.330, h - 0.016, z);
@@ -995,7 +1018,7 @@ static void binnacle(const CabinPlan& p, Msh& m) {
     static const char* const rpm[] = {"0", "1", "2", "3", "4", "5", "6", "7", "8"};
     static const char* const few[] = {"", "", "", "", ""};
     if (wide) {
-        const double z = 0.0012;
+        const double z = 0.0012; lit(p, "Cluster", c, w - 0.050, h - 0.034);
         if (f < 2) for (int s : {1, -1}) {   // two arcs with a number inside
             std::vector<P2> bg, fg; const double r = 0.036; double val = s > 0 ? 0.62 : 0.34;
             for (int k = 0; k <= p.n(26, 8); ++k) { double t = double(k) / p.n(26, 8), a = PI * (1.2 - 1.4 * t); P2 q{-s * 0.090 + r * std::cos(a), -0.002 + r * std::sin(a)}; bg.push_back(q); if (t <= val) fg.push_back(q); }
@@ -1011,16 +1034,16 @@ static void binnacle(const CabinPlan& p, Msh& m) {
             line(m, c, {{-0.030, -0.049}, {0.030, -0.049}}, 0.0010, z, T.dim);
         }
     } else if (cock) {        // the rev counter in the middle, everything else around it, each in a deep tube
-        struct G { double x, y, r; int ma, mi; const char* const* n; double v; const char* u; };
-        for (const G& g : {G{0, 0.002, 0.056, 8, 5, kRpm, 0.12, "X1000"}, G{0.105, -0.004, 0.044, 12, 2, kSpd, 0.0, "KM/H"}, G{-0.092, -0.022, 0.026, 4, 2, kFew, 0.55, ""}, G{-0.150, -0.022, 0.026, 4, 2, kFew, 0.35, ""}, G{-0.121, 0.028, 0.0225, 4, 2, kFew, 0.7, ""}}) {
-            dial(p, m, shifted(c, g.x, g.y, 0.002), g.r, g.ma, g.mi, g.n, g.v, T.plastic, g.u);
+        struct G { double x, y, r; int ma, mi; const char* const* n; double v; const char* u; const char* what = ""; };
+        for (const G& g : {G{0, 0.002, 0.056, 8, 5, kRpm, 0.12, "X1000", "Rev_8000"}, G{0.105, -0.004, 0.044, 12, 2, kSpd, 0.0, "KM/H", "Speed_240"}, G{-0.092, -0.022, 0.026, 4, 2, kFew, 0.55, "", "Fuel"}, G{-0.150, -0.022, 0.026, 4, 2, kFew, 0.35, "", "Heat_50_130"}, G{-0.121, 0.028, 0.0225, 4, 2, kFew, 0.7, ""}}) {
+            dial(p, m, shifted(c, g.x, g.y, 0.002), g.r, g.ma, g.mi, g.n, g.v, T.plastic, g.u, g.what);
             if (f < 3) lathe(m, shifted(c, g.x, g.y, 0.002), {{g.r * 1.10, -0.002}, {g.r * 1.10, 0.0160}, {g.r * 1.075, 0.0172}, {g.r * 1.045, 0.0160}, {g.r * 1.00, 0.0055}}, p.n(40, 10), {T.plastic, T.metal, T.metal, T.plastic}, false);
         }
     } else if (field) {
-        dial(p, m, shifted(c, 0.062, 0.002, 0.002), 0.048, 12, 2, kSpd, 0.0, T.metal, "KM/H");
-        for (int i = 0; i < 4; ++i) dial(p, m, shifted(c, -0.030 - 0.058 * (i % 2), i < 2 ? 0.027 : -0.025, 0.002), 0.0225, 4, 2, kFew, 0.25 + 0.15 * i, T.metal);
+        dial(p, m, shifted(c, 0.062, 0.002, 0.002), 0.048, 12, 2, kSpd, 0.0, T.metal, "KM/H", "Speed_240");
+        for (int i = 0; i < 4; ++i) dial(p, m, shifted(c, -0.030 - 0.058 * (i % 2), i < 2 ? 0.027 : -0.025, 0.002), 0.0225, 4, 2, kFew, 0.25 + 0.15 * i, T.metal, "", kSmall[i]);
     } else if (p.theme == TH_SPORT) {
-        dial(p, m, shifted(c, 0, 0.004, 0.002), 0.054, 8, 5, rpm, 0.21, T.metal, "X1000");
+        dial(p, m, shifted(c, 0, 0.004, 0.002), 0.054, 8, 5, rpm, 0.21, T.metal, "X1000", "Rev_8000");
         for (int s : {1, -1}) {
             Chart q = shifted(c, s * 0.105, 0.0);
             plate(m, q, rrect(0.066, 0.068, 0.010, cn), 0.0, 0.0016, 0.0006, 1, T.metal, T.dim);
@@ -1031,9 +1054,9 @@ static void binnacle(const CabinPlan& p, Msh& m) {
         }
     } else {
         const double r = 0.0455;
-        dial(p, m, shifted(c, -0.058, -0.004, 0.002), r, 12, 2, spd, 0.0, T.chrome, "KM/H");
-        dial(p, m, shifted(c, 0.058, -0.004, 0.002), r, 8, 4, rpm, 0.11, T.chrome, "X1000");
-        for (int s : {1, -1}) dial(p, m, shifted(c, s * 0.131, -0.012, 0.002), 0.0215, 4, 2, few, s > 0 ? 0.5 : 0.72, T.chrome);
+        dial(p, m, shifted(c, -0.058, -0.004, 0.002), r, 12, 2, spd, 0.0, T.chrome, "KM/H", "Speed_240");
+        dial(p, m, shifted(c, 0.058, -0.004, 0.002), r, 8, 4, rpm, 0.11, T.chrome, "X1000", "Rev_8000");
+        for (int s : {1, -1}) dial(p, m, shifted(c, s * 0.131, -0.012, 0.002), 0.0215, 4, 2, few, s > 0 ? 0.5 : 0.72, T.chrome, "", s > 0 ? "Fuel" : "Heat_50_130");
         if (p.fine) { plate(m, shifted(c, 0, -0.050, 0.001), rrect(0.050, 0.011, 0.002, 1), 0, 0.001, 0.0002, 1, T.dim, T.dim); text(m, shifted(c, 0, -0.050, 0.0032), "128 450", 0, 0, 0.0062, 0, T.accent);
             for (int k = 0; k < 6; ++k) line(m, c, circle(0.0024, 8, {(k - 2.5) * 0.0105, 0.0460}), 0.0010, 0.0012, k % 3 == 1 ? T.red : k % 3 ? T.accent : T.white, true); }
     }
@@ -1306,7 +1329,7 @@ static void centreDisplay(const CabinPlan& p, Msh& m) {
     Chart c = plane({0, y, p.zDash - 0.030}, {-1, 0, 0.055}, {0, 1, 0.13});
     const int cn = p.n(5, 1);
     plate(m, c, rrect(w, h, 0.012, cn), -0.010, 0, 0.0025, p.n(2, 1), T.metal, T.gloss, 0, 0, true);
-    screenMap(p, m, c, w - 0.018, h - 0.018, 0.0011);
+    screenMap(p, m, c, w - 0.018, h - 0.018, 0.0011); lit(p, "Centre", c, w - 0.018, h - 0.018);
     if (p.f < 3) sweep(m, {c(0, -0.02, -0.008), c(0, -0.03, -0.060)}, {0, 1, 0}, rrect(0.12, 0.05, 0.012, 3), [](int) { return 1.0; }, T.plastic, false, 1);   // stalk into the pad
 }
 
@@ -1355,6 +1378,7 @@ static void steering(const CabinPlan& p, Msh& m) {
         if (retro) lathe(m, shifted(c, 0, 0, 0.006), {{0.0480, -0.006}, {0.0480, 0.006}, {0.0440, 0.0105}, {0.0345, 0.0120}, {0.0330, 0.0105}, {0.0325, 0.0150}, {0.0280, 0.0195}, {0.0150, 0.0218}, {0, 0.0222}}, p.n(40, 10), {T.chrome, T.chrome, T.chrome, T.chrome, T.gloss, T.gloss, T.gloss, T.gloss});
         else pillow(m, shifted(c, 0, 0, 0.004), 0.052, 0.052, 0.026, 0.9, 0.6, p.n(28, 9), p.n(10, 4), T.plastic);
         if (p.fine) { Chart q = shifted(c, 0, 0, retro ? 0.0282 : 0.030); plate(m, q, std::vector<P2>{{0.0075, 0.0060}, {-0.0075, 0.0060}, {0, -0.0085}}, -0.001, 0.0008, 0.0004, 1, T.chrome, T.chrome); }
+        moving(p, m, "Interior_Steering", PK_STEER, p.wheel, c(0, 0, 1) - c(0, 0, 0), 7.85);
         // a slender column with one stalk
         V back = c(0, 0, -0.004) - c(0, 0, 0), o = p.wheel + back, e{p.xDrv, std::min(p.yDash - 0.10, p.wheel.y - 0.055), p.zDash + 0.05};
         const int np = p.n(6, 2); std::vector<V> pa; for (int i = 0; i <= np; ++i) pa.push_back(o + (e - o) * (double(i) / np));
@@ -1403,6 +1427,7 @@ static void steering(const CabinPlan& p, Msh& m) {
         if (s < 0) { for (auto& q : o) q.x = -q.x; std::reverse(o.begin(), o.end()); }
         plate(m, shifted(c, 0, 0, -0.012), rpoly(o, cn), 0, 0.0045, 0.0014, 1, T.metal, T.metal, 0, 0, true);
     }
+    moving(p, m, "Interior_Steering", PK_STEER, p.wheel, c(0, 0, 1) - c(0, 0, 0), 7.85);
     // ---- column: shroud, stalks, ignition lock
     V back = c(0, 0, -0.012) - c(0, 0, 0), o = p.wheel + back, e{p.xDrv, std::min(p.yDash - 0.10, p.wheel.y - 0.055), p.zDash + 0.05};
     std::vector<P2> sh = rpoly({{0.056, -0.044, 0.024}, {0.056, 0.020, 0.028}, {0.030, 0.036, 0.03}, {-0.030, 0.036, 0.03}, {-0.056, 0.020, 0.028}, {-0.056, -0.044, 0.024}}, p.n(5, 1));
@@ -1433,6 +1458,9 @@ static void pedals(const CabinPlan& p, Msh& m) {
         if (f < 3) { int n = std::max(2, int(q.h / 0.017)); for (int k = 0; k < n; ++k) { double b = q.h * ((k + 0.5) / n - 0.5); plate(m, shifted(c, 0, b), rrect(q.w - 0.014, 0.0070, 0.003, p.n(2, 1)), -0.0005, 0.0030, 0.001, 1, T.rubber, T.rubber); } }
         if (q.hang) tube(m, spline({c(0, 0, -0.006), c(0, 0.03, -0.022), {x, y + 0.13, p.zToe + 0.005}, {x, y + 0.24, p.zToe + 0.05}}, p.n(3, 1)), 0.0075, p.n(8, 4), T.plastic, false, 0);
         else if (i == 0) tube(m, {c(0, 0.04, -0.006), {x, y + 0.10, p.zToe + 0.03}}, 0.006, p.n(8, 4), T.plastic, false, 0);
+        if (i + 1 < v.size()) {      // the foot rest stays
+            const double h = q.hang ? 0.24 : 0.145; moving(p, m, i == 0 ? "Interior_Pedal_Throttle" : i == 1 ? "Interior_Pedal_Brake" : "Interior_Pedal_Clutch", PK_PEDAL, {x, y + (q.hang ? h : -h), p.zToe + (q.hang ? 0.05 : -0.02)}, {q.hang ? -1.0 : 1.0, 0, 0}, (i == 0 ? 0.050 : i == 1 ? 0.065 : 0.120) / h);
+        }
     }
 }
 
@@ -2012,7 +2040,7 @@ CabinMesh buildDoorCard(const CabinPlan& p, int door, int side) {
 }
 
 // ------------------------------------------------------------------ assembly
-Part buildCabin(const CabinPlan& p) {
+Part buildCabin(const CabinPlan& p, std::vector<Part>* moves, std::vector<Screen>* screens) {
     using Job = std::function<void(Msh&)>;
     auto both = [](Msh& m) { Msh o = m; o.mirror(); m.add(o); };
     const std::vector<Job> jobs = {
@@ -2024,15 +2052,18 @@ Part buildCabin(const CabinPlan& p) {
         [&](Msh& m) { binnacle(p, m); m.shade(); },
         [&](Msh& m) { consoleBody(p, m); m.shade(); },
         [&](Msh& m) { consoleDetail(p, m); centreDisplay(p, m); m.shade(); },
-        [&](Msh& m) { steering(p, m); pedals(p, m); m.shade(); },
+        [&](Msh& m) { steering(p, m); Msh f; pedals(p, f); m.add(f); m.shade(); },
         [&](Msh& m) { floorPan(p, m); m.shade(); Msh s; sills(p, s); s.shade(); both(s); m.add(s); },
         [&](Msh& m) { lining(p, m); both(m); },
         [&](Msh& m) { headliner(p, m); m.shade(50); },
         [&](Msh& m) { roofFittings(p, m); m.shade(50); },
         [&](Msh& m) { pillarAndBelt(p, m); m.shade(); both(m); },
         [&](Msh& m) { rearEnd(p, m); m.shade(); }};
-    std::vector<Msh> out(jobs.size());
+    std::vector<Msh> out(jobs.size()); p.moves->part.clear(); p.moves->screen.clear();
     parallelTasks(int(jobs.size()), [&](int i) { jobs[size_t(i)](out[size_t(i)]); });
+    std::sort(p.moves->part.begin(), p.moves->part.end(), [](const Part& a, const Part& b) { return a.name < b.name; }); std::sort(p.moves->screen.begin(), p.moves->screen.end(), [](const Screen& a, const Screen& b) { return a.name < b.name; });
+    if (moves) *moves = std::move(p.moves->part);
+    if (screens) *screens = p.moves->screen;
 
     Part part; part.name = "Interior"; part.kind = PK_STATIC;
     size_t nv = 0, nf = 0; for (auto& m : out) nv += m.P.size(), nf += m.F.size();

@@ -162,7 +162,7 @@ egzoz r=.030 aci=-20 : .62 .405 -1.93
 ayna tip=kutu yer=.985/1.300/.520 olcu=.170/.220/.085 mal=Plastic_Black_Satin ayak=.862/.500
 kapikolu Door_F tip=cubuk mal=Plastic_Black_Satin : -.150 1.010
 kapikolu Door_R tip=cubuk mal=Plastic_Black_Satin : -.905 1.060
-silecek x=.60/.06 x2=.04/-.50
+silecek x=.54/.19 x2=.02/-.33
 plaka arka yukari=.585 yazi=STAMBECCO
 yazi STAMBECCO bak=arka boy=.022 aralik=1.0 parca=Badge_Lid mal=Paint_Second : .455 .760
 yedek : -.06 1.080 -2.150 .96
@@ -284,7 +284,6 @@ icayna yer=0/1.690/.395
 # ================ açılınca görünenler
 kaput_ic
 bolme z=1.90/.86 x=.66/.64 y=.62 ust=1.06/1.00 yan=Door_Jamb_Paint
-motor tip=duz yer=0/1.010/1.30 olcu=.56/.24/.66 kapak=Paint_Second mal=Alu_Satin yazi=STAMBECCO
-depolar yer=.46/1.00/1.05
+motor tarz=is kapak=Paint_Second yazi=STAMBECCO
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.016
 kasa z=-1.48/-1.93 x=.690/.66 y=.800 yan=.30 mal=Dash_Rubber

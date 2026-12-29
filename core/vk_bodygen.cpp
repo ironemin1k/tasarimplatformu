@@ -953,7 +953,7 @@ void recipeDesign(Design& d, const Spec& s) {
     d.scoop = d.doors >= 4 || d.gate_rear ? 0.0 : g(P_SIDE_INTAKE);
     d.lid_rear = st == BodyStyle::sedan || st == BodyStyle::fastback || st == BodyStyle::fastback_gt || st == BodyStyle::rear_engine;
     if (d.lid_rear) d.gate_x = 0.79;
-    d.engine = s.geti(P_ENGINE);
+    d.engine = s.geti(P_ENGINE) > 0 || s.geti(P_PAGE) <= 0 ? s.geti(P_ENGINE) : engineOfDesign(s.geti(P_PAGE) - 1);
     d.cabin = s.geti(P_CABIN);
     d.nose_edge = 0.75 + (g(P_NOSE_EDGE) > 0 ? 0.25 : 0.75) * g(P_NOSE_EDGE);
     if (st == BodyStyle::rear_engine || st == BodyStyle::fastback || st == BodyStyle::fastback_gt) d.ledge_end = d.zR - 0.05;
@@ -1186,7 +1186,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
     B->hasShape = base.hasShape; B->hasBays = base.hasBays;
     for (int i = 0; i < BAY_COUNT; ++i) B->bays[i] = base.bays[i];
     B->shapeL = base.shapeL;
-    B->mats = base.mats; B->sockets = base.sockets;
+    B->mats = base.mats; B->sockets = base.sockets; B->screens = base.screens;
     if (recipe) {
         // Car glass is tinted (a little green-grey) and lets through about 70 % of the light at the front, so a cabin
         // reads as a room in shade and not as a lit glass box; behind the front doors of SUVs, vans and off-roaders
@@ -1287,6 +1287,10 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         kp.decoded = std::make_shared<Part>(std::move(g.mesh));
         B->parts.push_back(std::move(kp));
     }
+    for (auto& t : trim) if (t.second.kind != PK_STATIC) {      // the wipers turn: parts of their own
+        KPart kp; kp.name = t.first; kp.kind = t.second.kind; kp.category = KC_EXTERIOR; std::memcpy(kp.pivot, t.second.pivot, sizeof kp.pivot); std::memcpy(kp.axis, t.second.axis, sizeof kp.axis); kp.openAngle = t.second.openAngle;
+        kp.decoded = std::make_shared<Part>(std::move(t.second)); B->parts.push_back(std::move(kp));
+    }
     mark("panels");
     if (recipe) {
         auxTh.join();
@@ -1295,7 +1299,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         for (int k = 0; k < 4; ++k) for (int c = 0; c < 3; ++c) B->hubs[k][c] = aux.hubs[k][c];
         for (int i = 0; i < BAY_COUNT; ++i) B->bays[i] = aux.bays[i];
         B->wideGrille = aux.wideGrille;
-        B->sockets = aux.sockets;
+        B->sockets = aux.sockets; B->screens = aux.screens;
         B->seams = measureSeams(body, hm, B->bays[BAY_TAILLAMP], s.get(P_BOX) > 0.30f);
         B->endF = endGuide(*body.front); B->endR = endGuide(*body.rear);
         B->shapeL.clear();
@@ -1370,6 +1374,7 @@ std::shared_ptr<const KBody> generatedBody(const Kit& kit, const Spec& s, int lo
         mark("envelope");
         press(aux.interior, sideP, std::max(lod, 2), sideIn); press(aux.underbody, sideP, std::max(lod, 2), sideIn);      // cabin lining and wheel arch liners
         add(std::move(aux.interior), KC_INTERIOR);
+        for (auto& q : aux.moves) { const Part h = q; add(std::move(q), KC_INTERIOR); KPart& kp = B->parts.back(); kp.kind = h.kind; std::memcpy(kp.pivot, h.pivot, sizeof kp.pivot); std::memcpy(kp.axis, h.axis, sizeof kp.axis); kp.openAngle = h.openAngle; }
         add(std::move(aux.underbody), KC_UNDERBODY);
         {
             auto& m = matAt;

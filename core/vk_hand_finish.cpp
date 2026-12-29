@@ -11,7 +11,7 @@ namespace vg::hand {
 void clearArches(Car& c) {
     static const Item none; const Item* li = c.first("davlumbaz"); if (!li) li = &none;
     for (auto& p : c.out.parts) {
-        if (p.name != "Interior" && p.name.rfind("Door", 0) != 0 && p.name.rfind("Tailgate", 0) != 0 && p.name.rfind("Trunk", 0) != 0) continue; std::vector<char> own(p.verts.size(), 0); bool any = false; const bool cabin = p.name == "Interior";
+        if (!cabinPart(p.name) && p.name.rfind("Door", 0) != 0 && p.name.rfind("Tailgate", 0) != 0 && p.name.rfind("Trunk", 0) != 0) continue; std::vector<char> own(p.verts.size(), 0); bool any = false; const bool cabin = cabinPart(p.name);
         for (auto& s : p.submeshes) { const Material& m = c.out.materials[size_t(s.material)]; const bool soft = cabin || m.role == R_LEATHER || m.name.find("Carpet") != std::string::npos || m.name.find("Dash") != std::string::npos || m.name.find("Leather") != std::string::npos; if (soft) for (uint32_t i = s.firstIndex; i < s.firstIndex + s.indexCount; ++i) own[p.indices[i]] = 1; }
         const double far = .15; auto inner = [&](int ax) { return li->num("ic", ax ? c.track[1] - .5 * c.tyreW[1] - .04 : c.track[0] - .5 * c.tyreW[0] - .16, ax) - .014; }; auto round = [&](const Vertex& v, int ax) { return std::hypot(std::max(0.0, double(v.pos[1]) - c.tyreR[ax]), double(v.pos[2]) - c.axle[ax]) - (c.tyreR[ax] + li->num("pay", .067) + .012); };
         // large faces are split first where the sheet has to bend
@@ -28,11 +28,11 @@ void clearArches(Car& c) {
 // some millimetres, and it would show in the gap at the foot of the glass or stand right through the pane.
 void tuck(Car& c) {
     // nothing of the cabin hangs out under the floor: seat skirts and deep wells end on it
-    if (const Item* fl = c.first("taban")) { const float low = float(fl->num("y", .165) + .004); for (auto& p : c.out.parts) if (p.name == "Interior") for (auto& v : p.verts) if (v.pos[1] < low) v.pos[1] = low; }
+    if (const Item* fl = c.first("taban")) { const float low = float(fl->num("y", .165) + .004); for (auto& p : c.out.parts) if (cabinPart(p.name)) for (auto& v : p.verts) if (v.pos[1] < low) v.pos[1] = low; }
     const Net& C = c.net["kabin"]; if (!C.nu || c.base.size() < 2) return; const double keep = .015, out = .0105, far = .060, cell = .08; std::map<std::array<int, 3>, std::vector<std::pair<int, int>>> at;
     const auto key = [&](V p) { return std::array<int, 3>{int(std::floor(p.x / cell)), int(std::floor(p.y / cell)), int(std::floor(p.z / cell))}; }; for (int i = 0; i < C.nu; ++i) for (int j = 0; j < C.nv; ++j) at[key(C.at(i, j))].push_back({i, j});
     for (auto& p : c.out.parts) {
-        const bool cabin = p.name == "Interior"; if (!cabin && p.name.rfind("Door", 0) != 0) continue; std::vector<char> own(p.verts.size(), 0);
+        const bool cabin = cabinPart(p.name); if (!cabin && p.name.rfind("Door", 0) != 0) continue; std::vector<char> own(p.verts.size(), 0);
         for (auto& s : p.submeshes) { const Material& m = c.out.materials[size_t(s.material)]; const auto has = [&](const char* w) { return m.name.find(w) != std::string::npos; }; if (m.opacity < .99f || has("Glass") || has("Rubber") || has("Gap") || has("Jamb") || has("Mirror") || !(cabin || m.role == R_LEATHER || has("Carpet") || has("Dash") || has("Leather"))) continue; for (uint32_t i = s.firstIndex; i < s.firstIndex + s.indexCount; ++i) own[p.indices[i]] = 1; }
         for (size_t i = 0; i < p.verts.size(); ++i) if (own[i]) { Vertex& v = p.verts[i]; const bool right = v.pos[0] < 0; V q{std::fabs(double(v.pos[0])), v.pos[1], v.pos[2]}; double foot = -9, b = 1e9; for (auto& r : c.base) { const double d = std::hypot(r.x - q.x, r.z - q.z); if (d < b) { b = d; foot = r.y; } } const double w = ramp(foot - .022, foot - .005, q.y); if (w <= 0) continue;
             const auto k = key(q); double d = 1e9; double u = 0, t = 0; for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y) for (int z = -1; z <= 1; ++z) { auto f = at.find({k[0] + x, k[1] + y, k[2] + z}); if (f != at.end()) for (auto& g : f->second) { const double e = len(C.at(g.first, g.second) - q); if (e < d) { d = e; u = g.first; t = g.second; } } } if (d > .09) continue;

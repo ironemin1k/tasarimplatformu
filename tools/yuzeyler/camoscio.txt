@@ -271,7 +271,6 @@ icayna yer=0/1.205/.030
 # ================ açılınca görünenler
 kaput_ic
 bolme z=1.92/.88 x=.62/.60 y=.40 ust=.78/.70
-motor tip=duz yer=0/.715/1.27 olcu=.50/.26/.80 kapak=Engine_Erik mal=Alu_Satin yazi=CAMOSCIO
-depolar yer=.45/.73/1.03
+motor tarz=spor kapak=Engine_Erik yazi=CAMOSCIO
 kasa z=-1.50/-2.06 x=.62/.56 y=.52 yan=.24
 kapak_ic Trunk_Lid mal=Carpet pay=.014

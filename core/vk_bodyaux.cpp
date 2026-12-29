@@ -1187,7 +1187,7 @@ AuxResult buildAux(const Body& b, const HalfMesh& hm, const MatLookup& mat, doub
     {
         auto plan = planCabin(b, hm, c.mat, lodScale);
         cabinSeat(*plan, &R.cabin.x_drv, &R.cabin.y_cf, &R.cabin.z_hp_f); R.cabin.y_eye = cabinEye(*plan); R.cabin.y_floor = cabinFloor(*plan);
-        R.interior = buildCabin(*plan);
+        R.interior = buildCabin(*plan, &R.moves, &R.screens);
     }
 
     // ---- bays

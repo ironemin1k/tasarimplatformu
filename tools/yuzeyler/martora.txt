@@ -302,6 +302,6 @@ icayna yer=0/1.355/0.235
 # ================ açılınca görünenler
 kaput_ic
 bolme z=1.96/1.12 x=.54/.54 y=.46 ust=.745/.88
-motor tip=ortu yer=0/.80/1.52 olcu=.62/.18/.50 kapak=Paint_Second mal=Alu_Satin yazi=MARTORA
+motor kapak=Paint_Second yazi=MARTORA
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.014
 kasa z=-1.40/-2.20 x=.66/.58 y=.72 yan=.24

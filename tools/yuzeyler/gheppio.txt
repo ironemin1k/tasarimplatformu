@@ -265,7 +265,7 @@ zemin y=0.160 z=0.755/-0.655 x=.722 tunel=.120/.10 gogusluk=0.785
 paspas : .41 0.161 0.285 .40 .54
 paspas : .40 0.161 -0.475 .38 .20
 pedal n=3 x=.365 y=0.290 z=0.575 dinlenme
-direksiyon yer=.365/.800/.205 r=.176 egim=20 kol=-6/186/270 levha=.058/.030/.050 pencere=.013 kolmal=Dash_Metal gobektip=yuvarlak gobek=.080/.080/.030 duz=.04 kalin=.0140 mal=Leather_Kara ust=Leather_Kara gobekmal=Leather_Kara isaret=Dash_Halka tus kolon=.20
+direksiyon yer=.365/.800/.188 r=.176 egim=20 kol=-6/186/270 levha=.058/.030/.050 pencere=.013 kolmal=Dash_Metal gobektip=yuvarlak gobek=.080/.080/.030 duz=.04 kalin=.0140 mal=Leather_Kara ust=Leather_Kara gobekmal=Leather_Kara isaret=Dash_Halka tus kolon=.20
 kemer : .598 1.080 -.437 | .650 .945 -.427 | .662 .645 -.405 | .672 .265 -.355
 tavan mal=Headliner_Gri pay=.015
 gunesluk mal=Headliner_Gri x=.36 z=.050 olcu=.32/.12 pay=.022
@@ -276,4 +276,4 @@ kaput_ic
 sandik z=1.76/1.00 x=.40 y=.30 ust=.575 mal=Carpet
 kapak_ic Engine_Cover mal=Dash_Plastic pay=.012
 bolme z=-1.42/-1.94 x=.36/.36 y=.42 ust=.80/.80 radyatorsuz
-motor tip=duz yer=0/.740/-1.66 olcu=.56/.16/.44 silindir=6 kapak=Paint_Body mal=Alu_Satin yazi=GHEPPIO
+motor tarz=spor ust=.80 kapak=Paint_Body yazi=GHEPPIO

@@ -1146,8 +1146,13 @@ void Renderer::setWreck(const CrashMesh& w) {
 void Renderer::moveLitter(const std::vector<Vertex>& v) { if (litter_ < 0) return; glBindBuffer(GL_ARRAY_BUFFER, parts_[size_t(litter_)].vbo); glBufferData(GL_ARRAY_BUFFER, v.size() * sizeof(Vertex), v.data(), GL_STREAM_DRAW); }
 void Renderer::poseWreck(const float body[12], const std::vector<std::array<float, 12>>& off, const std::vector<std::array<float, 12>>& sway) { std::memcpy(body_, body, 48); offPose_ = off; swayPose_ = sway; geomKey_.clear(); still_ = 0; }
 
+void Renderer::poseCar(const Rig* rig, const float body[12]) {
+    geomKey_.clear(); still_ = 0; posed_ = rig && !wrecked_; if (!posed_) { move_.clear(); moves_.clear(); if (!wrecked_) for (int k = 0; k < 12; ++k) body_[k] = k == 0 || k == 4 || k == 8; return; }
+    std::memcpy(body_, body, 48); move_ = rig->part; moves_ = rig->moves; for (int k = 0; k < 4; ++k) { wheelM_[k] = rig->wheel[k]; hubM_[k] = rig->hub[k]; }
+}
+
 void Renderer::setVehicle(const VehicleMesh& m) {
-    geomKey_.clear(); still_ = 0; wrecked_ = false; litter_ = -1; offPose_.clear(); swayPose_.clear(); for (int k = 0; k < 12; ++k) body_[k] = k == 0 || k == 4 || k == 8; for (auto* v : {&parts_, &wheel_, &wheelRear_}) for (auto& p : *v) { p.worn = false; p.loose = p.sway = -1; }
+    geomKey_.clear(); still_ = 0; wrecked_ = posed_ = false; move_.clear(); moves_.clear(); litter_ = -1; offPose_.clear(); swayPose_.clear(); for (int k = 0; k < 12; ++k) body_[k] = k == 0 || k == 4 || k == 8; for (auto* v : {&parts_, &wheel_, &wheelRear_}) for (auto& p : *v) { p.worn = false; p.loose = p.sway = -1; }
     // Keep the GL object names through a drag. BufferData replaces the backing
     // store so a frame in flight can finish reading its previous geometry.
     auto upload = [&](std::vector<GPUPart>& dst,const std::vector<Part>& src) {
@@ -1345,7 +1350,7 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
         }
     };
     float m[16];
-    for (auto& p : parts_) { partMatrix(p, rs, m); if (wrecked_) { M4 q; std::memcpy(q.m, m, 64); q = mul(p.loose >= 0 && size_t(p.loose) < offPose_.size() ? rigid(offPose_[size_t(p.loose)].data()) : p.loose >= 0 ? ident() : body, q); std::memcpy(m, q.m, 64); } drawPart(p, m); }
+    for (auto& p : parts_) { partMatrix(p, rs, m); if (wrecked_) { M4 q; std::memcpy(q.m, m, 64); q = mul(p.loose >= 0 && size_t(p.loose) < offPose_.size() ? rigid(offPose_[size_t(p.loose)].data()) : p.loose >= 0 ? ident() : body, q); std::memcpy(m, q.m, 64); } if (posed_) { const size_t i = size_t(&p - parts_.data()); M4 q; std::memcpy(q.m, m, 64); if (i < moves_.size() && moves_[i]) q = mul(rigid(move_[i].data()), q); q = mul(body, q); std::memcpy(m, q.m, 64); } drawPart(p, m); }
     for (int k = 0; k < 4; ++k) {
         const WheelInstance& w = wheels_[k]; if (wrecked_ && wheelOff_[k]) continue;
         for (auto& p : (w.front || wheelRear_.empty()) ? wheel_ : wheelRear_) {
@@ -1354,6 +1359,7 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
                 float q[12] = {}; std::memcpy(q, wheelPose_[k], 36); mm = mul(mul(body, mm), rigid(q)); const bool f = flat_[k] > 0 && p.tyre;
                 glUniform4f(U(prog, "uFlat"), mm.m[12], mm.m[13], mm.m[14], flat_[k]); glUniform2f(U(prog, "uFlatR"), f ? wheelR_[w.front ? 0 : 1] : 0.f, 0.f);
             }
+            if (posed_) { mm = mul(body, rigid((p.kind == PK_WHEEL_ROT ? wheelM_ : hubM_)[k].data())); if (w.leftSide) mm = mul(mm, scl(-1, 1, 1)); drawPart(p, mm.m); continue; }
             if (w.front && rs.wheelSteer != 0) { float ay[3] = {0, 1, 0}; mm = mul(mm, rot(ay, rs.wheelSteer)); }
             if (w.leftSide) mm = mul(mm, scl(-1, 1, 1));
             if (p.kind == PK_WHEEL_ROT && rs.wheelSpin != 0) { float ax[3] = {1, 0, 0}; mm = mul(mm, rot(ax, rs.wheelSpin)); }

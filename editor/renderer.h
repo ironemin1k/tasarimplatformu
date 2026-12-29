@@ -3,6 +3,7 @@
 #pragma once
 #include "../core/vehgen.h"
 #include "../core/vk_crash.h"
+#include "../core/vk_motion.h"
 #include <array>
 #include <vector>
 #include <string>
@@ -45,6 +46,7 @@ public:
     void setWreck(const vg::CrashMesh& w);
     void poseWreck(const float body[12], const std::vector<std::array<float, 12>>& off, const std::vector<std::array<float, 12>>& sway = {});      // rotation by rows, then shift; off: one per CrashMesh::off, sway: one per CrashMesh::hanging
     void moveLitter(const std::vector<vg::Vertex>& v);      // CrashMesh::litter as it lies now, in the world
+    void poseCar(const vg::Rig* rig, const float body[12]);      // the car at work: where its simulation puts body, wheels and moving parts; nullptr: at rest
     void setMaterials(const std::vector<vg::Material>& mats);
     // renders into the given framebuffer (0 = window) at w x h
     void render(int w, int h, const Camera& cam, const RenderSettings& rs, unsigned targetFbo = 0);
@@ -103,7 +105,7 @@ private:
     void partMatrix(const GPUPart& p, const RenderSettings& rs, float* m) const;
     void uploadPart(GPUPart& g, const vg::Part& p);
     void uploadDamage(GPUPart& g, const std::vector<vg::DamagePaint>& d);
-    bool wrecked_ = false, wheelOff_[4] = {}; float body_[12] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, wheelPose_[4][9] = {}, flat_[4] = {}, wheelR_[2] = {}; std::vector<std::array<float, 12>> offPose_, swayPose_; int litter_ = -1;
+    bool wrecked_ = false, wheelOff_[4] = {}; float body_[12] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, wheelPose_[4][9] = {}, flat_[4] = {}, wheelR_[2] = {}; std::vector<std::array<float, 12>> offPose_, swayPose_, move_; std::vector<uint8_t> moves_; std::array<float, 12> wheelM_[4] = {}, hubM_[4] = {}; bool posed_ = false; int litter_ = -1;
     void freeParts();
     // the panes of the mirrors, found when a car is loaded; their picture is drawn only when somebody sits in it
     struct Pane { float c[3] = {}, n[3] = {}, hw = 0, hh = 0; int part = 0; bool inner = false; };

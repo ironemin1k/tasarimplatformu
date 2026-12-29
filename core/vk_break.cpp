@@ -77,7 +77,7 @@ float ripAt(const Rip& r, F3 x) {
 }
 namespace {
 // finer triangles along the break, then every triangle that crosses it cut in two. side: per vertex -1, +1
-void sever(Part& p, const Rip& r, float fine, float reach, std::vector<int8_t>& side, std::vector<std::array<uint32_t, 3>>* seam) {
+void sever(Part& p, const Rip& r, float fine, float reach, std::vector<int8_t>& side, std::vector<std::array<uint32_t, 3>>* seam, const std::vector<uint8_t>* only = nullptr) {
     const Frame f = frameOf(r); auto close = [&](F3 x) { return reach <= 0 || len(x - f.p) < reach + .06f; }; std::vector<float> d; auto dist = [&](uint32_t i) { while (d.size() <= i) d.push_back(ripAt(r, v3(p.verts[d.size()].pos))); return d[i]; };
     for (int round = 0; round < 8; ++round) if (!cutEdges(p, [&](uint32_t a, uint32_t b) { const F3 x = v3(p.verts[a].pos), y = v3(p.verts[b].pos); const float l = len(y - x); if (l < fine || !(close(x) || close(y) || close((x + y) * .5f))) return false; const float u = dist(a), v = dist(b); return std::min(std::fabs(u), std::fabs(v)) < .6f * l + .5f * fine || u * v < 0; })) break;
     side.assign(p.verts.size(), 0); for (uint32_t i = 0; i < p.verts.size(); ++i) side[i] = dist(i) > 0 ? 1 : -1;
@@ -85,7 +85,7 @@ void sever(Part& p, const Rip& r, float fine, float reach, std::vector<int8_t>& 
     auto at = [&](uint32_t a, uint32_t b, int s) { const uint32_t lo = std::min(a, b), hi = std::max(a, b); const uint64_t key = (uint64_t(lo) << 32) | hi; auto it = cut.find(key); if (it == cut.end()) { const float u = d[lo] / (d[lo] - d[hi]); Vertex v = p.verts[lo]; const Vertex w = p.verts[hi]; put(v.pos, v3(v.pos) + (v3(w.pos) - v3(v.pos)) * u); put(v.nrm, unit(v3(v.nrm) * (1 - u) + v3(w.nrm) * u)); const uint32_t n = uint32_t(p.verts.size()); p.verts.push_back(v); p.verts.push_back(v); side.push_back(-1); side.push_back(1); it = cut.emplace(key, std::array<uint32_t, 2>{n, n + 1}).first; } return it->second[s > 0 ? 1 : 0]; };
     for (auto& s : p.submeshes) {
         const uint32_t first = uint32_t(idx.size()); for (uint32_t i = s.firstIndex; i + 2 < s.firstIndex + s.indexCount; i += 3) {
-            const uint32_t v[3] = {p.indices[i], p.indices[i + 1], p.indices[i + 2]}; auto T = [&](uint32_t a, uint32_t b, uint32_t c) { idx.push_back(a); idx.push_back(b); idx.push_back(c); }; const int sum = side[v[0]] + side[v[1]] + side[v[2]]; const F3 c = (v3(p.verts[v[0]].pos) + v3(p.verts[v[1]].pos) + v3(p.verts[v[2]].pos)) * (1.f / 3); if (sum == 3 || sum == -3 || (reach > 0 && len(c - f.p) > reach + .05f)) { T(v[0], v[1], v[2]); continue; }
+            const uint32_t v[3] = {p.indices[i], p.indices[i + 1], p.indices[i + 2]}; auto T = [&](uint32_t a, uint32_t b, uint32_t c) { idx.push_back(a); idx.push_back(b); idx.push_back(c); }; const int sum = side[v[0]] + side[v[1]] + side[v[2]]; const F3 c = (v3(p.verts[v[0]].pos) + v3(p.verts[v[1]].pos) + v3(p.verts[v[2]].pos)) * (1.f / 3); if (sum == 3 || sum == -3 || (only && !(*only)[size_t(s.material)]) || (reach > 0 && len(c - f.p) > reach + .05f)) { T(v[0], v[1], v[2]); continue; }
             int k = 0; while (side[v[(k + 1) % 3]] == side[v[k]] || side[v[(k + 2) % 3]] == side[v[k]]) ++k; const uint32_t a = v[k], b = v[(k + 1) % 3], e = v[(k + 2) % 3]; const int s0 = side[a]; T(a, at(a, b, s0), at(a, e, s0)); const uint32_t x = at(a, b, -s0), y = at(a, e, -s0); T(x, b, e); T(x, e, y); if (seam) { seam->push_back({at(a, b, 1), at(a, e, 1), uint32_t(s.material)}); seam->push_back({at(a, b, -1), at(a, e, -1), uint32_t(s.material)}); }
         }
         s.firstIndex = first; s.indexCount = uint32_t(idx.size()) - first;
@@ -104,7 +104,13 @@ void cutThrough(Part& p, const Rip& r, Part& away, float fine, int raw, float th
     p.verts.swap(keep); p.indices.swap(idx); p.submeshes.swap(subs);
 }
 void openGash(Part& p, const Rip& r, float fine, int raw, float thick, const std::vector<uint8_t>& outer) {
-    const Frame f = frameOf(r); bool any = false; for (auto& v : p.verts) if (len(v3(v.pos) - f.p) < r.reach + .08f) { any = true; break; } if (!any) return; std::vector<int8_t> side; std::vector<std::array<uint32_t, 3>> seam; sever(p, r, fine, r.reach, side, &seam);
+    const Frame f = frameOf(r); bool any = false; for (auto& v : p.verts) if (len(v3(v.pos) - f.p) < r.reach + .08f) { any = true; break; } if (!any) return; std::vector<int8_t> side; std::vector<std::array<uint32_t, 3>> seam; sever(p, r, fine, r.reach, side, &seam, r.metal ? &outer : nullptr);
+    if (r.metal) {      // only the skin itself opens: a corner that belongs to anything else stays where it is
+        std::vector<uint8_t> skin(p.verts.size(), 0); for (auto& s : p.submeshes) if (outer[size_t(s.material)]) for (uint32_t i = s.firstIndex; i < s.firstIndex + s.indexCount; ++i) skin[p.indices[i]] = 1;
+        std::vector<std::array<uint32_t, 3>> lips; for (auto& e : seam) if (std::fabs(dot((v3(p.verts[e[0]].pos) + v3(p.verts[e[1]].pos)) * .5f - f.p, f.a)) < .96f * r.reach) lips.push_back(e); float face = 0; for (size_t i = 0; i < p.verts.size(); ++i) if (skin[i] && len(v3(p.verts[i].pos) - f.p) < r.reach) face += dot(v3(p.verts[i].nrm), f.w); const F3 up = f.w * (face < 0 ? -1.f : 1.f); edgeWalls(p, &side, lips, outer, f.n, raw, thick); skin.resize(p.verts.size(), 1); const bool in = r.seed & 1;
+        for (size_t i = 0; i < p.verts.size(); ++i) if (skin[i]) { const F3 x = v3(p.verts[i].pos), d = x - f.p; const float t = dot(d, f.a) / r.reach, off = std::fabs(ripAt(r, x)); if (std::fabs(t) >= 1 || len(d) > r.reach + .06f) continue; const float g = r.open * std::pow(1 - t * t, .7f), near = std::max(0.f, 1 - off / .055f), s = float(side[i]); put(p.verts[i].pos, x + f.n * (s * .5f * g * near * near) + up * (((s > 0) == in ? -.95f : .40f) * g * near * near * near)); }
+        return;
+    }
     std::vector<std::array<uint32_t, 3>> gape; for (auto& e : seam) if (std::fabs(dot((v3(p.verts[e[0]].pos) + v3(p.verts[e[1]].pos)) * .5f - f.p, f.a)) < .93f * r.reach) gape.push_back(e); edgeWalls(p, &side, gape, outer, f.n, raw, thick);
     for (size_t i = 0; i < p.verts.size(); ++i) { const F3 x = v3(p.verts[i].pos), d = x - f.p; const float t = dot(d, f.a) / r.reach, w = dot(d, f.w); if (std::fabs(t) >= 1 || std::fabs(w) > r.reach + .06f) continue; const float g = .5f * r.open * std::pow(1 - t * t, .8f), k = std::max(0.f, 1 - std::fabs(dot(d, f.n)) / .06f); put(p.verts[i].pos, x + f.n * (float(side[i]) * g * k * k) - unit(v3(p.verts[i].nrm)) * (float(side[i]) * .25f * g * k * k)); }
 }

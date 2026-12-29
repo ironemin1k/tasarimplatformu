@@ -268,7 +268,6 @@ icayna yer=0/1.285/.140
 # ================ açılınca görünenler
 kaput_ic
 bolme z=1.81/.80 x=.60/.54 y=.40 ust=.80/.66
-motor tip=duz yer=0/.775/1.21 olcu=.80/.22/.40 kapak=Paint_Second mal=Dash_Sari yazi=ISTRICE
-depolar yer=.42/.76/.98
+motor tarz=spor enine kapak=Dash_Sari yazi=ISTRICE
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.014
 kasa z=-1.36/-1.785 x=.62/.56 y=.60 yan=.24

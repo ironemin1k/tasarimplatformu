@@ -45,7 +45,12 @@ struct Material {
 
 struct Vertex { float pos[3]; float nrm[3]; float uv[2]; };
 
-enum PartKind : int { PK_STATIC, PK_DOOR, PK_HOOD, PK_TRUNK, PK_WHEEL_ROT, PK_WHEEL_FIXED };
+enum PartKind : int {
+    PK_STATIC, PK_DOOR, PK_HOOD, PK_TRUNK, PK_WHEEL_ROT, PK_WHEEL_FIXED,
+    // moved by the car itself while it drives, see vk_motion.h. A program that does not know them draws them as they stand
+    PK_STEER, PK_NEEDLE, PK_PEDAL, PK_WIPER,      // turn about pivot and axis; openAngle: full scale, pedal pressed, blade at the other end
+    PK_LINK, PK_SPRING                            // behind the wheels: from pivot on the body to pivot + axis on the hub; a spring gets longer and shorter
+};
 
 struct Submesh { int material; uint32_t firstIndex, indexCount; };
 
@@ -61,8 +66,17 @@ struct Part {
     std::vector<float> restPos;       // xyz per vertex before shaping (GenOptions::keepRest only)
 };
 
+inline bool cabinPart(const std::string& name) { return name.rfind("Interior", 0) == 0; }      // "Interior" and what moves in it ("Interior_Steering", ...)
+inline bool axlePart(const Part& p) { return p.kind == PK_LINK || p.kind == PK_SPRING; }
+
 struct WheelInstance { float pos[3]; bool leftSide; bool front; };
+struct Screen { std::string name; float centre[3], right[3], up[3], size[2]; };      // a lit display in the cabin, as the driver sees it: a program that wants live pictures lays its own over it
 struct Socket { std::string name; float pos[3]; };   // exhaust, lights, camera, centre of mass...
+
+// Something between body and wheel (kind PK_LINK or PK_SPRING): it runs from a on the car to b. ka, kb: how much of the wheel's way that end goes along
+// (0 on the body, 1 on the hub, between: on an arm). wheel2: the wheel that end a belongs to, for an axle from one wheel to the other. steers: the
+// ends that go with the wheel also turn about `about` with it; with ka = kb = 1 the whole part does (the upright).
+struct Link { std::string part; int wheel = 0, wheel2 = -1; float a[3], b[3]; float ka = 0, kb = 1; bool stretch = false, steers = false; float about[3] = {}; };
 
 struct VehicleMesh {
     std::vector<Material> materials;
@@ -73,6 +87,9 @@ struct VehicleMesh {
     float wheelRadius = 0, wheelRadiusRear = 0;
     float bmin[3], bmax[3];
     std::vector<Socket> sockets;
+    std::vector<Screen> screens;
+    bool electric = false;               // no combustion engine
+    std::vector<Link> links;             // suspension and drive shafts: how the parts named here follow the wheels (vk_motion)
     float curbMassKg = 0;              // runtime recipe estimate, independent of render detail (0 = unspecified)
     size_t triangleCount() const;
     size_t vertexCount() const;

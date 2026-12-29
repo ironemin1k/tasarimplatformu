@@ -28,7 +28,7 @@ void units(const VehicleMesh& m, CrashModel& M) {
 }
 // Badges, plates, vents and lips sit on something that may leave the car: then they go with it.
 void seats(const VehicleMesh& m, CrashModel& M) {
-    constexpr float g = .02f; std::vector<std::pair<int64_t, std::pair<int, F3>>> all; for (size_t k = 0; k < M.pieces.size(); ++k) { const std::string& n = M.pieces[k].name; if (M.pieces[k].wheel >= 0 || (k && !starts(n, "Bumper_") && !starts(n, "Grille") && !isLid(n) && n != "Fender_L" && n != "Fender_R" && !starts(n, "Door_"))) continue; for (int i : M.pieces[k].parts) { if (m.parts[size_t(i)].name == "Interior" || m.parts[size_t(i)].name == "Engine") continue; for (auto& v : m.parts[size_t(i)].verts) all.push_back({cellOf(v3(v.pos), g), {int(k), v3(v.pos)}}); } } std::sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    constexpr float g = .02f; std::vector<std::pair<int64_t, std::pair<int, F3>>> all; for (size_t k = 0; k < M.pieces.size(); ++k) { const std::string& n = M.pieces[k].name; if (M.pieces[k].wheel >= 0 || (k && !starts(n, "Bumper_") && !starts(n, "Grille") && !isLid(n) && n != "Fender_L" && n != "Fender_R" && !starts(n, "Door_"))) continue; for (int i : M.pieces[k].parts) { if (cabinPart(m.parts[size_t(i)].name) || m.parts[size_t(i)].name == "Engine") continue; for (auto& v : m.parts[size_t(i)].verts) all.push_back({cellOf(v3(v.pos), g), {int(k), v3(v.pos)}}); } } std::sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     for (size_t k = 1; k < M.pieces.size(); ++k) {
         DamagePiece& q = M.pieces[k]; const std::string& n = q.name; if (q.parent != 0 || q.wheel >= 0 || q.parts.empty() || isLamp(n) || starts(n, "Bumper_") || isLid(n) || starts(n, "Door_") || n == "Fender_L" || n == "Fender_R" || starts(n, "Mirror") || starts(n, "Wiper") || starts(n, "Exhaust")) continue;
         std::vector<int> near(M.pieces.size(), 0); int seen = 0; std::vector<F3> pts; if (M.unitOf[k] >= 0) for (size_t i = 0; i + 2 < M.feel[k].size(); i += 3) pts.push_back(v3(&M.feel[k][i])); else for (int i : q.parts) { const auto& V = m.parts[size_t(i)].verts; const size_t step = std::max<size_t>(1, V.size() / 160); for (size_t v = 0; v < V.size(); v += step) pts.push_back(v3(V[v].pos)); }
@@ -38,7 +38,7 @@ void seats(const VehicleMesh& m, CrashModel& M) {
 }
 }  // namespace
 std::shared_ptr<const CrashModel> CrashModel::build(const VehicleMesh& m, const CrushOptions& o) {
-    auto out = std::make_shared<CrashModel>(); out->crush = CrushModel::build(m, o); DamageOptions d; d.curbMassKg = o.massKg; out->pieces = buildDamage(m, d); units(m, *out); seats(m, *out); out->feel.resize(out->pieces.size()); std::vector<int> owner(m.parts.size(), 0);
+    auto out = std::make_shared<CrashModel>(); out->electric = m.electric; out->crush = CrushModel::build(m, o); DamageOptions d; d.curbMassKg = o.massKg; out->pieces = buildDamage(m, d); units(m, *out); seats(m, *out); out->feel.resize(out->pieces.size()); std::vector<int> owner(m.parts.size(), 0);
     for (size_t k = 0; k < out->pieces.size(); ++k) {
         size_t n = 0; for (int i : out->pieces[k].parts) { if (out->unitOf[k] < 0 || out->unitOf[k] == int(k)) owner[size_t(i)] = int(k); n += m.parts[size_t(i)].verts.size(); } if (!k || !out->feel[k].empty()) continue; const size_t step = std::max<size_t>(1, n / (isLamp(out->pieces[k].name) || starts(out->pieces[k].name, "Mirror") ? 420 : starts(out->pieces[k].name, "Bumper_") ? 260 : 120)); size_t c = 0;
         for (int i : out->pieces[k].parts) for (auto& v : m.parts[size_t(i)].verts) if (c++ % step == 0) for (float q : v.pos) out->feel[k].push_back(q);
@@ -51,7 +51,7 @@ std::shared_ptr<const CrashModel> CrashModel::build(const VehicleMesh& m, const 
     {
         constexpr float g = .03f; std::unordered_map<int64_t, size_t> at; const CarFrame& f = out->crush->frame;
         for (size_t i = 0; i < m.parts.size(); ++i) {
-            const Part& p = m.parts[i]; if (p.name == "Interior" || p.name == "Engine" || starts(p.name, "Wheelhouse")) continue; const int k = owner[i]; const std::string& n = out->pieces[size_t(k)].name; const bool door = starts(n, "Door_F") || starts(n, "Fender_");
+            const Part& p = m.parts[i]; if (axlePart(p) || cabinPart(p.name) || p.name == "Engine" || starts(p.name, "Wheelhouse")) continue; const int k = owner[i]; const std::string& n = out->pieces[size_t(k)].name; const bool door = starts(n, "Door_F") || starts(n, "Fender_");
             for (size_t t = 0; t + 2 < p.indices.size(); t += 3) {
                 const F3 a = v3(p.verts[p.indices[t]].pos), b = v3(p.verts[p.indices[t + 1]].pos), c = v3(p.verts[p.indices[t + 2]].pos); const int s = std::min(24, 1 + int(std::max({len(b - a), len(c - a), len(c - b)}) / (.8f * g)));
                 for (int u = 0; u <= s; ++u) for (int v = 0; v <= s - u; ++v) { const F3 x = a + (b - a) * (float(u) / float(s)) + (c - a) * (float(v) / float(s)); const float q[3] = {x.x, x.y, x.z};

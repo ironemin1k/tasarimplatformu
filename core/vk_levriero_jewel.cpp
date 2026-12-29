@@ -53,9 +53,9 @@ void jewels(Car& c) {
         const P2v hb = c.D.curve2("kaput_arka", 60); auto edge = [&](double x) { x = std::fabs(x); for (size_t i = 0; i + 1 < hb.size(); ++i) if (hb[i + 1].x >= x) return mix(hb[i].y, hb[i + 1].y, (x - hb[i].x) / std::max(1e-9, hb[i + 1].x - hb[i].x)); return hb.back().y; };
         auto on = [&](double x, double z, double h) { static thread_local double u, v; u = 6; v = .7 * (c.C.nv - 1) * (1 - .5 * std::fabs(x)); c.C.find(2, {std::fabs(x), z}, u, v); V p = c.C.at(u, v) + c.C.normal(u, v) * h; if (x < 0) p.x = -p.x; return p; };
         Msh m; static const double w[2][3] = {{.560, .030, .10}, {.010, -.500, .02}};
-        for (auto& q : w) { std::vector<V> b, a, l; const int n = c.seg(26, 7); for (int i = 0; i <= n; ++i) { const double t = double(i) / n, x = mix(q[0], q[1], t), z = edge(x) - .050 - .030 * std::sin(PI * t); b.push_back(on(x, z, .010)); l.push_back(on(x, z, .003)); } for (int i = 0; i <= n; ++i) { const double t = double(i) / n, x = mix(q[0] + .05, mix(q[0], q[1], .52), t), z = edge(x) - mix(-.02, .066, std::pow(t, .7)); a.push_back(on(x, z, mix(.018, .020, t))); }
-            sweep(m, b, {0, 1, 0}, rrect(.010, .008, .003, 2), [](int) { return 1.0; }, satin); sweep(m, l, {0, 1, 0}, rrect(.0025, .010, .001, 1), [](int) { return 1.0; }, rubber); sweep(m, a, {0, 1, 0}, rrect(.016, .007, .003, 2), [&](int i) { return mix(1.15, .62, double(i) / n); }, satin); }
-        put(c.part("Wiper"), m, 40, false, RG_GREENHOUSE);
+        int no = 0; for (auto& q : w) { m = Msh(); std::vector<V> b, a, l; const int n = c.seg(26, 7); for (int i = 0; i <= n; ++i) { const double t = double(i) / n, x = mix(q[0], q[1], t), z = edge(x) - .050 - .030 * std::sin(PI * t); b.push_back(on(x, z, .010)); l.push_back(on(x, z, .003)); } for (int i = 0; i <= n; ++i) { const double t = double(i) / n, x = mix(q[0] + .05, mix(q[0], q[1], .52), t), z = edge(x) - mix(-.02, .066, std::pow(t, .7)); a.push_back(on(x, z, mix(.018, .020, t))); }
+            sweep(m, b, {0, 1, 0}, rrect(.010, .008, .003, 2), [](int) { return 1.0; }, satin); sweep(m, l, {0, 1, 0}, rrect(.0025, .010, .001, 1), [](int) { return 1.0; }, rubber); sweep(m, a, {0, 1, 0}, rrect(.016, .007, .003, 2), [&](int i) { return mix(1.15, .62, double(i) / n); }, satin);
+            const V foot = a.front(), n0 = unit(on(foot.x, foot.z, .02) - on(foot.x, foot.z, 0)); moving(c, no++ ? "Wiper_2" : "Wiper_1", PK_WIPER, m, 40, foot, n0, q[1] > q[0] ? 1.7 : -1.7, RG_GREENHOUSE); }
     }
 }
 }  // namespace vg::lev

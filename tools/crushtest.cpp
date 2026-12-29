@@ -5,6 +5,7 @@
 // impact leaves another wreck, though the dent stays about as deep; from a slant and off the middle it crushes as well. What hangs stays off the
 // road, on its wires and at rest in the end; the litter is whole.
 #include "../editor/wreck_play.h"
+#include "../core/vk_motion.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -26,6 +27,10 @@ static bool same(const VehicleMesh& a, const VehicleMesh& b) {
 }
 // what is wrong with the mesh of a wreck, empty if nothing
 static std::string check(const CrashMesh& w, const VehicleMesh& m, const CrashCar& car) {
+    {      // arms and springs still hold what they held, and move from where they are now
+        Rig rig(w.car); for (auto& l : w.car.links) for (size_t i = 0; i < w.car.parts.size(); ++i) { const Part& p = w.car.parts[i]; if (p.name != l.part) continue; for (int k = 0; k < 12; ++k) if (!(std::fabs(rig.part[i][size_t(k)] - (k == 0 || k == 4 || k == 8 ? 1.f : 0.f)) < 2e-3f)) return "kol yerinde durmuyor: " + p.name; float lo[3] = {9, 9, 9}, hi[3] = {-9, -9, -9}; for (auto& v : p.verts) for (int k = 0; k < 3; ++k) { if (!std::isfinite(v.pos[k])) return "bozuk nokta: " + p.name; lo[k] = std::min(lo[k], v.pos[k]); hi[k] = std::max(hi[k], v.pos[k]); } for (int k = 0; k < 3; ++k) if (l.a[k] < lo[k] - .12f || l.a[k] > hi[k] + .12f) return "kol baglantisindan ayrildi: " + p.name;
+            if (p.name.find("Upright") != std::string::npos && !w.wheelOff[l.wheel]) { float d = 0; for (int k = 0; k < 3; ++k) d += (l.b[k] - w.car.wheels[l.wheel].pos[k]) * (l.b[k] - w.car.wheels[l.wheel].pos[k]); if (d > .02f * .02f) return "aks basi tekerden ayrildi: " + p.name; } }
+    }
     auto bad = [&](const Part& p, size_t materials) -> std::string {
         for (auto& v : p.verts) { for (float x : v.pos) if (!std::isfinite(x)) return "NaN"; const float n = v.nrm[0] * v.nrm[0] + v.nrm[1] * v.nrm[1] + v.nrm[2] * v.nrm[2]; if (!(n > .98f && n < 1.02f)) return "normal"; }
         for (uint32_t i : p.indices) if (i >= p.verts.size()) return "indis"; for (auto& s : p.submeshes) if (s.material < 0 || size_t(s.material) >= materials || size_t(s.firstIndex) + s.indexCount > p.indices.size()) return "malzeme"; return "";
@@ -82,6 +87,18 @@ int main(int argc, char** argv) {
         for (const auto& t : {std::array<float, 4>{CT_FRONT, 45, 30, 0}, std::array<float, 4>{CT_OFFSET, 45, -20, .5f}, std::array<float, 4>{CT_POLE, 35, 20, .6f}, std::array<float, 4>{CT_SIDE_POLE, 32, -25, -.6f}, std::array<float, 4>{CT_SIDE_CAR, 50, 25, .7f}, std::array<float, 4>{CT_REAR, 40, -30, 0}}) {
             const Impact h = crashTest(*model->crush, int(t[0]), t[1], t[2], t[3]); CrashCar one(model); one.seed = 7; one.hit(h); double kin = 0; for (int a = 0; a < 3; ++a) { kin += .5 * model->crush->mass * h.velocity[a] * h.velocity[a]; kin += .5 * h.obstacles[0].mass * h.obstacles[0].velocity[a] * h.obstacles[0].velocity[a]; } const std::string name = std::string(kCrashTestKey[int(t[0])]) + " capraz";
             if (one.last.energy < .06 * kin || one.last.energy > 1.02 * kin) { std::snprintf(b, sizeof(b), "%s: enerji %.0f / %.0f kJ", name.c_str(), one.last.energy * .001, kin * .001); why.push_back(b); } const std::string c = check(wreckMesh(one, lods[size_t(lod)], lod), lods[size_t(lod)], one); if (!c.empty()) why.push_back(name + ": " + c);
+        }
+        // rubbing along: a light touch only scratches, a heavy one dents as far as its force goes and then stands; the other side does not notice
+        {
+            const float y = .55f * f.beltY + .5f * f.sillY; const auto side = [&](float force, float slide) { Rub r; r.pos[0] = f.wide - .02f; r.pos[1] = y; r.pos[2] = .5f * (f.firewall + f.pillarB); r.normal[0] = -1; r.slide[2] = slide; r.force = force; r.width = .13f; r.seconds = 1.f / 60; return r; };
+            CrashCar light(model), heavy(model), twin(model); const std::vector<float> rest = light.crush.pos; for (int i = 0; i < 60; ++i) light.rub(side(900, -6)); float moved = 0, worn = 0; for (size_t i = 0; i < rest.size(); ++i) moved = std::max(moved, std::fabs(light.crush.pos[i] - rest[i])); for (float x : light.crush.scrape) worn = std::max(worn, x);
+            if (moved > .002f || worn < .2f) { std::snprintf(b, sizeof(b), "hafif surtunme: %.1f mm ezik, %.2f cizik", moved * 1000, worn); why.push_back(b); }
+            const auto deep = [&](const CrashCar& q) { const float p[3] = {f.wide - .03f, y, .5f * (f.firewall + f.pillarB)}; const CrushPoint at = CrushField(q.crush).at(p, 0); return p[0] - at.pos[0]; }; int meshes = 0; for (int i = 0; i < 40; ++i) { bool n = false; heavy.rub(side(45000, -2), &n); meshes += n; twin.rub(side(45000, -2)); } const float d1 = deep(heavy); if (!alike(heavy, twin)) why.push_back("ayni surtunme iki ayri sonuc"); for (int i = 0; i < 40; ++i) heavy.rub(side(45000, -2)); const float d2 = deep(heavy);
+            if (d1 < .008f || d1 > .30f || d2 > 1.25f * d1 + .01f || meshes < 1) { std::snprintf(b, sizeof(b), "agir surtunme: %.0f mm, sonra %.0f mm, %d mesh", d1 * 1000, d2 * 1000, meshes); why.push_back(b); } float far = 0; const auto& M = *model->crush; for (size_t i = 0; i < M.solid; ++i) if (M.nodes[i].rest[0] < -.2f) for (size_t k = 0; k < 3; ++k) far = std::max(far, std::fabs(heavy.crush.pos[3 * i + k] - M.nodes[i].rest[k])); if (far > .002f) why.push_back("surtunme obur yani oynatti");
+            const std::string c = check(wreckMesh(heavy, lods[size_t(lod)], lod), lods[size_t(lod)], heavy); if (!c.empty()) why.push_back("surtunme: " + c); std::snprintf(b, sizeof(b), " surtunme %.0f mm", d2 * 1000); row += b;
+            // the wreck as a rigid body
+            const WreckBody whole = wreckBody(CrashCar(model)); CrashCar hit(model); hit.hit(crashTest(f, CT_FRONT, 70)); const WreckBody w = wreckBody(hit); const auto nose = [](const WreckBody& q) { float z = -9; for (auto& h : q.hulls) for (size_t i = 2; i < h.points.size(); i += 3) z = std::max(z, h.points[i]); return z; }; float off = 0; for (int k = 0; k < 3; ++k) off = std::max(off, std::fabs(whole.com[k] - M.com[k]));
+            if (std::fabs(whole.mass - M.mass) > .01f || off > 1e-3f || whole.hulls.empty()) why.push_back("saglam govde kutlesi degisti"); if (nose(w) > nose(whole) - .20f || w.mass > whole.mass + .01f || w.mass < .6f * whole.mass || w.com[2] > whole.com[2] || !(w.inertia[0] > 0 && w.inertia[1] > 0 && w.inertia[2] > 0) || w.inertia[1] > whole.inertia[1]) { std::snprintf(b, sizeof(b), "ezik govde: burun %.2f -> %.2f, kutle %.0f -> %.0f, agirlik merkezi %.3f -> %.3f", nose(whole), nose(w), whole.mass, w.mass, whole.com[2], w.com[2]); why.push_back(b); }
         }
         // car against car, the same car twice: nose to nose at 40 km/h each, and nose into the side at 50
         for (int k = 0; k < 2; ++k) {

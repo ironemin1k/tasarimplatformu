@@ -28,6 +28,7 @@ public:
     std::vector<std::vector<float>> feel;      // per piece: points of it (xyz), to see how much its own shape has suffered
     struct Bump { float pos[3]; short piece; short view; };      // the outside of the car as seen from the front, the rear, the left and the right (0..3): what hangs loose lies against it
     std::vector<Bump> bumps;
+    bool electric = false;                     // no engine block: no oil, no petrol
     std::vector<int> unitOf;                   // per piece: -1, or the piece whose second unit it is (a strip of daytime lights above the headlamp proper, the other wiper): same parts of the mesh, told apart by `feel`
 };
 
@@ -41,7 +42,19 @@ enum class Harm : uint8_t {
     Ajar, FlungOpen, HingeTorn,              // doors and lids: not shut any more; wide open; hanging on one hinge
     Peeled, Dangling, FoldedBack, Gone       // a wing bent away from the car; trim held at one end; a mirror folded away; off the car
 };
-enum class CrashEventKind : uint8_t { JointBroken, PieceLoose, PieceOff, GlassCracked, GlassBroken, LampOut, TyreBurst, RadiatorHoled, EngineDead, PieceSplit, LensCracked };      // PieceSplit: a part of a piece came off, see CrashEvent::fragment
+enum class CrashEventKind : uint8_t { JointBroken, PieceLoose, PieceOff, GlassCracked, GlassBroken, LampOut, TyreBurst, RadiatorHoled, EngineDead, PieceSplit, LensCracked, SheetTorn, Airbag, OilLeak, FuelLeak };      // PieceSplit: a part of a piece came off, see CrashEvent::fragment
+// Something light that lasts: a wall the car slides along, a car leaning on the door, a kerb under the sill. Call rub() once per physics step and
+// contact. It costs a few dozen microseconds, may run on the physics thread, and says when enough has changed for a new mesh.
+struct Rub {
+    float pos[3] = {}, normal[3] = {};         // of the contact, in the car's space as it now is; the normal points into the car
+    float slide[3] = {};                       // of the other surface along the car (m/s)
+    float force = 0, width = .12f, seconds = 1.f / 60;      // newtons pressing; half size of the contact (m)
+};
+// The car as a rigid body after a crash: give this to the physics once the new mesh is there.
+struct WreckBody {
+    float mass = 0, com[3] = {}, inertia[3] = {};             // what is still on it, wheels included; moments about the centre of mass (kg m2)
+    std::vector<Hull> hulls; std::vector<int> piece;          // convex solids as bent as the car is now, and the piece each belongs to (wheels are left to the game's own)
+};
 struct CrashEvent {
     CrashEventKind kind; int piece = -1, joint = -1, pane = -1, fragment = -1;
     float pos[3] = {0, 0, 0};                  // where, in the car's space
@@ -57,6 +70,9 @@ struct DriveDamage {                           // for a "realistic" damage setti
     float toe[4] = {}, camber[4] = {};         // radians
     bool burst[4] = {}, lost[4] = {};          // tyre, whole wheel
     bool lamp[4] = {true, true, true, true};   // front left, front right, rear left, rear right still work
+    float oil = 0, fuel = 0;                   // leaks, litres a second (cooling water: see cooling); an electric car leaks neither
+    bool airbag[4] = {};                       // driver, passenger, left side, right side have gone off
+    bool starter = true, battery = true;       // still there and connected
 };
 
 // A loose piece is turned about a pivot and shifted, after it was bent with the body. This grows from nothing at `from` to the full amount at `to`
@@ -64,13 +80,15 @@ struct DriveDamage {                           // for a "realistic" damage setti
 struct PieceBend { float pivot[3] = {}, axis[3] = {}, angle = 0, shift[3] = {}, dir[3] = {}, from = 0, to = 0; };
 // A ragged break through a cover, on the intact car. reach 0: right through it, the side the normal points to has come off; otherwise a gash of
 // that half length along `along`, gaping by `open`.
-struct Rip { float point[3] = {}, normal[3] = {}, along[3] = {}, reach = 0, open = 0; uint32_t seed = 0; };
+// metal: a tear in sheet steel: only the outer skin opens, one lip is pressed in and the other curls out.
+struct Rip { float point[3] = {}, normal[3] = {}, along[3] = {}, reach = 0, open = 0; uint32_t seed = 0; bool metal = false; };
 
 class CrashCar {
 public:
     explicit CrashCar(std::shared_ptr<const CrashModel> m = nullptr);
     std::vector<CrashEvent> hit(const Impact& i);          // runs the impact; see the timing in docs/ezilme.md
     std::vector<CrashEvent> settle(const Crushed& c, const float velocityBefore[3]);   // the consequences alone, when the game steps crush() itself
+    std::vector<CrashEvent> rub(const Rub& r, bool* newMesh = nullptr);      // a light contact, see Rub
     void reset();
     void detach(int piece);                                // the game's own physics tore it off
     using Frozen = std::shared_ptr<const std::vector<float>>;      // the lattice at the moment something left the car
@@ -95,8 +113,9 @@ public:
     uint32_t seed = 1;                                     // luck of this car: give every car on the road its own, keep it with a recording
     uint32_t stir = 0;                                     // luck of the latest impact, from its own numbers
 private:
-    void opened(const DamagePiece& q);
+    void opened(const DamagePiece& q); float rubbed = 0;
 };
+WreckBody wreckBody(const CrashCar& c);
 uint32_t impactLuck(const Impact& i);                      // from every number of the impact: a hair's difference gives another crash
 
 // Two cars run into each other: what to give to hit() of each. body: how the car stands in the world (rotation by rows, then position), velocity and

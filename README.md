@@ -23,6 +23,12 @@ Oyunda kurmak için: `Spec s; vg::handSpec(no, s); auto araba = vg::assemble(kit
 
 Modüldeki her araba çarpınca ezilir: sac katlanır, boya sıyrılır, camlar çatlar. Her parça kendi biçiminde kırılır (far çatlar, camı dökülür, yuvasına gömülür, kablosuyla sarkıp sallanır ya da kopar; tampon köşesinden açılır, yerde sürünür, bölünür), altından gerçek arabadaki gibi köpük, tampon demiri, radyatör, kablolar ve kaynaklı sac çıkar ve aynı tür çarpma her arabada başka türlü biter. Tarif dosyaları değişmedi. Stüdyoda sağ paneldeki **Çarpma denemesi** ile dene. [Oyuna bağlama, bedeli, sınama ve zayıf yerler](docs/ezilme.md)
 
+## Sürüş
+
+![Araba işbaşında](docs/qa/simulasyon/hareket.jpg)
+
+Her arabanın bütün sürüş verisi (motor, vites, süspansiyon, lastik, fren, hava, kütle), hareket eden parçaları (direksiyon, ibreler, pedallar, silecekler, salıncaklar, yaylar, akslar) ve motordan bağımsız bir sürüş çözücüsü var; kazadan sonra da hasarlı hâliyle sürülür. Stüdyoda sağ paneldeki **Sürüş** ile dene. [Oyuna bağlama, arabaların değerleri, bedeli ve zayıf yerler](docs/surus.md)
+
 ## Diğer 26 tasarım
 
 **Gövde → Yeni tasarım** bölümünde 26 tasarım kart olarak duruyor. Birine tıklayın ya da **Rastgele araç üret** düğmesine basın: her tasarım gövdesi, farı, ızgarası, tamponları, stopu ve kabiniyle bir bütün olarak çizildi; rastgelelik yalnızca birbirine uyan seçenekler, renkler ve küçük ölçü farkları arasında seçiyor. **Sürücü** düğmesi kamerayı sürücünün gözüne koyar, fareyle etrafa bakılır. Stüdyo araçla birlikte güneşli bir dağ yolunda açılıyor; stüdyo, açık hava ve gece ışığı alttaki düğmelerde.

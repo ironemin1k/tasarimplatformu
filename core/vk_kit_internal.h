@@ -37,7 +37,7 @@ struct KBody {
     BayPatch wideGrille;             // the grille bay across the whole nose, for a grille that hides the lamps (runtime bodies)
     mutable std::vector<float> shapeL;
     std::vector<Material> mats;
-    std::vector<Socket> sockets;
+    std::vector<Socket> sockets; std::vector<Screen> screens;
     std::vector<KPart> parts;
     uint64_t genKey = 0;                   // runtime generated bodies: hash of the recipe (0 = from the kit)
     bool recipeShaped = false;             // the shape sliders are already in the generated geometry: assemble must not bend it again

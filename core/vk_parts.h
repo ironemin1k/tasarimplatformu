@@ -58,6 +58,8 @@ Msh tyre(Shop& c, const Size& z);
 Msh letters(Shop& c, const Part& tyre, const Size& z);      // maker's name in raised letters
 Msh disc(Shop& c, const Brake& z);
 Msh caliper(Shop& c, const Brake& z);
-void dial(Shop& c, Msh& m, const Ink& k, const Chart& ch, double r, double from, double to, int big, int small, const std::function<std::string(int)>& word, double needle, const char* name, int redFrom);
+// what: what the needle shows ("Speed_260", "Rev_8000", "Fuel", "Heat_40_120"...): it becomes a part of its own at the start of the scale; empty: a still needle at `needle`
+void dial(Shop& c, Msh& m, const Ink& k, const Chart& ch, double r, double from, double to, int big, int small, const std::function<std::string(int)>& word, double needle, const char* name, int redFrom, const std::string& what = "");
+void moving(Shop& c, const std::string& name, int kind, const Msh& m, double crease, V pivot, V axis, double open, float region = RG_INTERIOR);      // a part that moves on its own (vk_motion): it turns about axis through pivot, by `open` at most
 void knob(Shop& c, Msh& m, const Chart& ch, double r, double h, int side, int top);
 }  // namespace vg::shop

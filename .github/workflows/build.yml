@@ -13,6 +13,8 @@ jobs:
       - run: build/Release/seattest.exe valtorre.vkit 1 24 1
       - run: build/Release/handtest.exe valtorre.vkit
       - run: build/Release/crushtest.exe valtorre.vkit presets/albanella.vveh presets/renna.vveh presets/corteo.vveh --random 2 5000
+      - run: build/Release/surustest.exe valtorre.vkit solver
+      - run: build/Release/harekettest.exe valtorre.vkit hand
       # software OpenGL (Mesa llvmpipe) so the editor itself can be started on the runner
       - uses: ssciwr/setup-mesa-dist-win@v2
       - name: Run the committed one-click exe (screenshot + export self test)
@@ -88,6 +90,9 @@ jobs:
       - run: ls elle/*.vveh | xargs -P 4 -I{} build/seattest valtorre.vkit {} 1 1
       - run: ls elle/*.vveh | xargs -P 4 -I{} build/drivetest valtorre.vkit {}
       - run: ls elle/*.vveh | xargs -P 4 -I{} build/damagetest valtorre.vkit 1 {}
+      # driving: the solver's physics, every car's figures within its class; everything that moves goes all its way without touching anything
+      - run: build/surustest valtorre.vkit solver && build/surustest valtorre.vkit hand && build/surustest valtorre.vkit design
+      - run: build/harekettest valtorre.vkit hand && build/harekettest valtorre.vkit design && build/harekettest valtorre.vkit random 12 7000
       # crashes: seven impacts and two cars into each other for every car drawn by hand, a sample of the designs and random cars
       - run: ls elle/*.vveh presets/{corteo,gemma,lucerna,ondina,rocca,sferza,solenne,sovrana,strale}.vveh | xargs -P 4 -n 2 build/crushtest valtorre.vkit
       - run: seq 5000 2 5010 | xargs -P 4 -I{} build/crushtest valtorre.vkit --random 2 {}

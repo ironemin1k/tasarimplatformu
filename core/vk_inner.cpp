@@ -163,7 +163,7 @@ void Rig::front() {
 
 // where the floor of a load bed lies over the beam; 9: the car has none
 double Rig::floor_() const {
-    if (!f.bed) return 9; double y = 9; for (auto& p : m.parts) if (p.name == "Bed" || p.name == "Body" || p.name == "Interior") for (size_t t = 0; t + 2 < p.indices.size(); t += 3) { const float *a = p.verts[p.indices[t]].pos, *b = p.verts[p.indices[t + 1]].pos, *d = p.verts[p.indices[t + 2]].pos; const V n = cross(V{b[0] - a[0], b[1] - a[1], b[2] - a[2]}, V{d[0] - a[0], d[1] - a[1], d[2] - a[2]}); const double l = len(n), h = (a[1] + b[1] + d[1]) / 3, r = -(a[2] + b[2] + d[2]) / 3; if (l > 2e-4 && std::fabs(n.y) > .92 * l && std::fabs(a[0] + b[0] + d[0]) < 1.5 && h > yb && h < yb + .5 && r > tip - .9 && r < tip - .05) y = std::min(y, h); } return y;
+    if (!f.bed) return 9; double y = 9; for (auto& p : m.parts) if (p.name == "Bed" || p.name == "Body" || cabinPart(p.name)) for (size_t t = 0; t + 2 < p.indices.size(); t += 3) { const float *a = p.verts[p.indices[t]].pos, *b = p.verts[p.indices[t + 1]].pos, *d = p.verts[p.indices[t + 2]].pos; const V n = cross(V{b[0] - a[0], b[1] - a[1], b[2] - a[2]}, V{d[0] - a[0], d[1] - a[1], d[2] - a[2]}); const double l = len(n), h = (a[1] + b[1] + d[1]) / 3, r = -(a[2] + b[2] + d[2]) / 3; if (l > 2e-4 && std::fabs(n.y) > .92 * l && std::fabs(a[0] + b[0] + d[0]) < 1.5 && h > yb && h < yb + .5 && r > tip - .9 && r < tip - .05) y = std::min(y, h); } return y;
 }
 
 void Rig::rear(Inner& o, const Room& sheetOnly) {
@@ -241,7 +241,7 @@ void dropTriangles(VehicleMesh& m, const std::vector<Inner::Backing>& b) {
 }
 void behindWall(VehicleMesh& m, const Inner::Wall& w) {
     if (w.z.empty()) return;
-    for (auto& p : m.parts) if (p.name == "Interior" || p.name == "Engine") for (auto& v : p.verts) {
+    for (auto& p : m.parts) if (cabinPart(p.name) || p.name == "Engine") for (auto& v : p.verts) {
         const float over = std::max({0.f, (v.pos[1] - w.y1) / .10f, (std::fabs(v.pos[0]) - w.x) / .06f}); if (over >= 1 || v.pos[2] > -.6f) continue;
         const float a = std::clamp((v.pos[0] / w.x + 1) * .5f, 0.f, 1.f) * float(w.nx), b = std::clamp((v.pos[1] - w.y0) / (w.y1 - w.y0), 0.f, 1.f) * float(w.ny); const int i = std::min(int(a), w.nx - 1), j = std::min(int(b), w.ny - 1); const float u = a - float(i), t = b - float(j); auto Z = [&](int e, int g) { return w.z[size_t((j + g) * (w.nx + 1) + i + e)]; };
         const float limit = (Z(0, 0) * (1 - u) + Z(1, 0) * u) * (1 - t) + (Z(0, 1) * (1 - u) + Z(1, 1) * u) * t - .006f, out = -v.pos[2] - limit; if (out > 0) v.pos[2] += out * (1 - over);

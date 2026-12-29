@@ -7,6 +7,7 @@
 #include "backends/imgui_impl_opengl3.h"
 #include "renderer.h"
 #include "crash_bench.h"
+#include "drive_bench.h"
 #include "../core/vk_lamp.h"
 #include "../core/vk_taillamp.h"
 #include "../core/vk_pages.h"
@@ -113,6 +114,7 @@ struct App {
 static App A;
 static const int kTabLamp = 7;    // "Far" is the last tab
 static CrashBench gCrash;         // "Çarpma denemesi"
+static DriveBench gDrive;         // "Sürüş"
 
 // The camera a picture is taken with: the one that goes round the car, or the driver's eyes.
 static Camera viewCamera() {
@@ -939,12 +941,36 @@ static void crashSection() {
     const bool wait = gCrash.busy(), ready = A.kit && !A.dirty && gExplode <= 0 && (A.sync || gShownSerial == gSerial) && A.shownLod == std::max(0, gForceLod);
     const float hw = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
     ImGui::BeginDisabled(wait || !ready);
-    if (ImGui::Button(wait ? "Hesaplanıyor" : gCrash.active() ? "Bir daha çarp" : "Çarp", ImVec2(hw, 0))) gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod);
+    if (ImGui::Button(wait ? "Hesaplanıyor" : gCrash.active() ? "Bir daha çarp" : "Çarp", ImVec2(hw, 0))) { gDrive.stop(A.R); A.rs.brake = false; gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod); }
     ImGui::EndDisabled(); ImGui::SameLine();
     ImGui::BeginDisabled(wait || !gCrash.active()); if (ImGui::Button("Onar", ImVec2(hw, 0))) A.dirty = true; ImGui::EndDisabled();
     if (gCrash.active()) { ImGui::BeginDisabled(wait); if (ImGui::Button("Sarsıp sallandır", ImVec2(-1, 0))) gCrash.shake(); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Kablosundan sarkan far, sürünen tampon, menteşesinde kalan kapak sallanır"); ImGui::EndDisabled(); }
     ImGui::PushStyleColor(ImGuiCol_Text, kMuted); for (auto& l : gCrash.report()) ImGui::TextWrapped("%s", l.c_str()); ImGui::PopStyleColor();
     static std::vector<std::string> seen; if (seen != gCrash.report()) { seen = gCrash.report(); if (!seen.empty()) ImGui::SetScrollHereY(1); }      // a low window: what came of it scrolls into view
+}
+
+// What the car is made of and does on the road; the car at work on the spot.
+static void driveSection() {
+    ImGui::Dummy(ImVec2(0, 4 * A.ui));
+    ImGui::PushFont(A.fHead, A.fHead->LegacySize); ImGui::TextUnformatted("Sürüş"); ImGui::PopFont();
+    const bool calm = A.kit && !A.dirty && (A.sync || gShownSerial == gSerial) && !ImGui::IsMouseDown(0) && now() - A.lastEdit > .8; if (calm) gDrive.measure(A.kit, A.spec);
+    if (!gDrive.known()) { ImGui::PushStyleColor(ImGuiCol_Text, kMuted); ImGui::TextUnformatted("Hesaplanıyor"); ImGui::PopStyleColor(); return; }
+    const DriveSpec& d = gDrive.spec(); const DriveReport& o = gDrive.report(); const bool ev = d.engine.type == EngineType::Electric; char b[240];
+    // torque and power over the engine speed
+    const ImVec2 at = ImGui::GetCursorScreenPos(); const float w = ImGui::GetContentRegionAvail().x, h = 76 * A.ui; ImDrawList* L = ImGui::GetWindowDrawList(); L->AddRectFilled(at, ImVec2(at.x + w, at.y + h), IM_COL32(255, 255, 255, 8), 6 * A.ui);
+    if (d.engine.full.size() > 1) { const float r0 = d.engine.full.front().rpm, r1 = std::max(r0 + 1, d.engine.full.back().rpm); float most = 1, kw = 1; for (auto& p : d.engine.full) { most = std::max(most, p.Nm); kw = std::max(kw, p.Nm * p.rpm / 9549.3f); } const float pad = 7 * A.ui; std::vector<ImVec2> a, c; for (int i = 0; i <= 64; ++i) { const float r = r0 + (r1 - r0) * i / 64, q = d.engine.torque(r), x = at.x + pad + (w - 2 * pad) * i / 64; a.push_back(ImVec2(x, at.y + h - pad - (h - 2 * pad) * q / most)); c.push_back(ImVec2(x, at.y + h - pad - (h - 2 * pad) * q * r / 9549.3f / kw)); } L->AddPolyline(a.data(), int(a.size()), ImGui::GetColorU32(kAccent), 0, 2 * A.ui); L->AddPolyline(c.data(), int(c.size()), IM_COL32(225, 228, 235, 210), 0, 2 * A.ui); }
+    ImGui::Dummy(ImVec2(w, h)); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Turuncu: tork, beyaz: güç, devire göre. En yüksek devir %.0f", d.engine.redline);
+    float Nm = 0; for (auto& p : d.engine.full) Nm = std::max(Nm, p.Nm);
+    ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
+    if (ev) std::snprintf(b, sizeof b, "%s, %.0f kW, %.0f Nm, %s, %.0f kg", engineTypeName(d.engine.type), d.engine.power(), Nm, drivenName(d.driven), d.mass); else std::snprintf(b, sizeof b, "%.1f litre %s%s, %.0f kW, %.0f Nm, %d vites, %s, %.0f kg", d.engine.litres, engineTypeName(d.engine.type), d.engine.breath == Breath::Turbo ? " turbo" : d.engine.breath == Breath::Diesel ? " dizel" : "", d.engine.power(), Nm, int(d.gearbox.ratio.size()), drivenName(d.driven), d.mass); ImGui::TextWrapped("%s", b);
+    std::snprintf(b, sizeof b, "0-100 km/s %.1f sn, son hız %.0f km/s, 100'den duruş %.0f m, viraj %.2f g, 100 km'de %.1f %s", o.to100, o.top, o.stop, o.corner, o.litres, ev ? "kWh" : "litre"); ImGui::TextWrapped("%s", b);
+    std::snprintf(b, sizeof b, "Süspansiyon önde %s, arkada %s", suspensionName(d.axle[0].type), suspensionName(d.axle[1].type)); ImGui::TextWrapped("%s", b); ImGui::PopStyleColor();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Değerler arabanın sınıfına göre tahmin, ölçülmüş gerçek bir araba değil");
+    const bool can = calm && gExplode <= 0 && !gCrash.active() && !gCrash.busy(); const float hw = (w - ImGui::GetStyle().ItemSpacing.x) * .5f;
+    ImGui::SetNextItemWidth(-1); ImGui::BeginDisabled(gDrive.active()); ImGui::Combo("##surus", &gDrive.test, kDriveTestName, DT_COUNT); ImGui::EndDisabled();
+    ImGui::BeginDisabled(!can); if (ImGui::Button("Sür", ImVec2(hw, 0))) gDrive.start(A.mesh); ImGui::EndDisabled(); if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Araba olduğu yerde, silindir üzerindeymiş gibi çalışır");
+    ImGui::SameLine(); ImGui::BeginDisabled(!gDrive.active()); if (ImGui::Button("Durdur", ImVec2(hw, 0))) { gDrive.stop(A.R); A.rs.brake = false; } ImGui::EndDisabled();
+    if (gDrive.active()) { ImGui::PushStyleColor(ImGuiCol_Text, kMuted); ImGui::TextWrapped("%s", gDrive.line().c_str()); ImGui::PopStyleColor(); }
 }
 
 static void rightPanel(float W, float H) {
@@ -999,6 +1025,7 @@ static void rightPanel(float W, float H) {
     ImGui::SameLine();
     if (ImGui::Button("Blender (.glb)", ImVec2(hw, 0))) exportGlb();
     if (ImGui::Button("Klasörü aç", ImVec2(-1, 0))) { makeDir(A.outDir); openFolder(A.outDir); }
+    driveSection();
     crashSection();
     if (!A.saved.empty()) {
         ImGui::Dummy(ImVec2(0, 4 * A.ui));
@@ -1183,7 +1210,7 @@ static void regenerateIfNeeded() {
         if (!lampErr.empty()) say("Far takılamadı: " + lampErr);
         A.genMs = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
         if (A.region >= 0) markRegion(A.mesh, A.region);
-        A.R.setVehicle(A.mesh);
+        A.R.setVehicle(A.mesh); gDrive.drop();
         A.shownLod = want;
         A.dirty = false;
         return;
@@ -1211,7 +1238,7 @@ static void regenerateIfNeeded() {
     }
     if (got) {
         if (A.region >= 0) markRegion(A.mesh, A.region);
-        A.R.setVehicle(A.mesh);
+        A.R.setVehicle(A.mesh); gDrive.drop();
         if (gShownSerial == gSerial) gPendingLod = -1;
     }
 }
@@ -1306,7 +1333,7 @@ int main(int argc, char** argv) {
     int benchFrames = 0;   // --bench N: drag two sliders for N frames, report frame times and edit-to-screen delay
     float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f; float cliTarget[3] = {0, -1, 0};
     int shotLamp = -1, shotLampSeed = -1; float shotYaw = -100.f; bool shotLampFit = false;
-    std::string crashes;
+    std::string crashes, drives; bool held = false;      // held: the picture is of one moment of the drive
     int shotLampFinish = -1, shotLampTint = -1, cliHand = -1;
     A.rs.env = 4;            // the car is met out on the road; the studio is one press away
     for (int i = 1; i < argc; ++i) {
@@ -1337,6 +1364,7 @@ int main(int argc, char** argv) {
         else if (a == "--trunk" && i + 1 < argc) A.trunkGoal = float(std::atof(argv[++i]));
         else if (a == "--explode" && i + 1 < argc) gExplode = float(std::atof(argv[++i]));
         else if (a == "--carp" && i + 1 < argc) crashes = argv[++i];      // --carp on:50,yandirek:32 : what the car on the picture has been through; kind:km/h:angle:place
+        else if (a == "--surus" && i + 1 < argc) drives = argv[++i];      // --surus fren:1.2 : the car on the picture 1.2 s into that drive (kalkis, fren, viraj, slalom, yay, kumanda)
         else if (a == "--carpno" && i + 1 < argc) gCrash.number = std::max(1, std::atoi(argv[++i]));      // the number of that wreck
         else if (a == "--noui") noUI = true;
         else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
@@ -1489,6 +1517,7 @@ int main(int argc, char** argv) {
         A.spec = factorySpec(*A.kit, 3); handSpec(1, A.spec); A.dirty = true; A.shownLod = -1; gForceLod = 1; regenerateIfNeeded(); bool crash = true;
         for (int k : {int(CT_OFFSET), int(CT_REAR)}) { gCrash.kind = k; gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod); gCrash.finish(A.R); crash = crash && gCrash.active() && gCrash.report().size() > 2; std::printf("%s, %.0f km/s\n", kCrashTestName[k], gCrash.kmh); for (auto& line : gCrash.report()) std::printf("  %s\n", line.c_str()); }
         A.dirty = true; regenerateIfNeeded(); crash = crash && !gCrash.active();
+        gDrive.measure(A.kit, A.spec); gDrive.wait(); bool drive = gDrive.known() && gDrive.report().to100 > 2 && gDrive.report().steady; for (int k = 0; k < DT_COUNT; ++k) { gDrive.test = k; gDrive.start(A.mesh); drive = drive && gDrive.active(); int n = 0; for (; n < 60 * 45 && gDrive.active(); ++n) gDrive.show(A.R, 1 / 60.f, A.rs); drive = drive && n > 60 && !gDrive.active(); std::printf("%s: %.1f s\n", kDriveTestName[k], n / 60.); } crash = crash && drive;
         return (crash && hits >= 5 && lampOk == lampTemplateCount() && L.err.empty()) ? 0 : 3;
     }
 
@@ -1629,7 +1658,8 @@ int main(int argc, char** argv) {
             const size_t c = crashes.find(':'); for (int k = 0; k < CT_COUNT; ++k) if (crashes.substr(0, c) == kCrashTestKey[k]) { gCrash.kind = k; if (c != std::string::npos) { gCrash.kmh = 50; gCrash.angle = gCrash.place = 0; std::sscanf(crashes.c_str() + c + 1, "%f:%f:%f", &gCrash.kmh, &gCrash.angle, &gCrash.place); } gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod); gCrash.finish(A.R); }
         }
         if (!A.mesh.parts.empty()) crashes.clear();
-        gCrash.show(A.R, dt);
+        if (!A.mesh.parts.empty() && !drives.empty()) { const size_t c = drives.find(':'); for (int k = 0; k < DT_COUNT; ++k) if (drives.substr(0, c) == kDriveTestKey[k]) { gDrive.test = k; gDrive.measure(A.kit, A.spec); gDrive.wait(); gDrive.start(A.mesh); const int n = c == std::string::npos ? 60 : int(std::atof(drives.c_str() + c + 1) * 60); for (int i = 0; i < n && gDrive.active(); ++i) gDrive.show(A.R, 1 / 60.f, A.rs); std::printf("%s: %s\n", kDriveTestName[k], gDrive.line().c_str()); } drives.clear(); held = true; }
+        gCrash.show(A.R, dt); if (!held) gDrive.show(A.R, dt, A.rs);
         if (!noUI) updateStats();
 
         if (!noUI) {

@@ -166,7 +166,7 @@ ayna tip=cizim yer=.940/1.215/.470 olcu=.225/.172/.112 egik=.05 bolum=.56 dolgun
 kapikolu Door_F tip=cubuk mal=Trim_Dark : -.150 .955
 kapikolu Door_R tip=cubuk mal=Trim_Dark : -.985 .985
 boru Roof_Rail kesit=.026/.024 kose=.010 mal=Trim_Dark yumusak iki : .604 1.578 .03 | .603 1.628 -.09 | .598 1.654 -.45 | .592 1.655 -.85 | .584 1.640 -1.30 | .574 1.620 -1.62 | .570 1.575 -1.74
-silecek x=.56/.03 x2=.01/-.50
+silecek x=.56/.10 x2=.02/-.44
 plaka arka yukari=.862 yazi=MUFLONE kapak
 yazi MUFLONE bak=arka boy=.026 aralik=1.4 parca=Badge_Lid : 0 1.070
 isaret bak=on en=.003/.010/.003 ayna mal=Trim_Chrome : .004 .740 | .034 .775 | .072 .762 | .078 .720 | .052 .700
@@ -303,7 +303,6 @@ icayna yer=0/1.485/.235
 # ================ açılınca görünenler
 kaput_ic
 bolme z=2.06/.93 x=.62/.57 y=.50 ust=1.00/.86
-motor tip=ortu yer=0/.965/1.30 olcu=.66/.24/.60 kapak=Paint_Second mal=Alu_Satin yazi=MUFLONE
-depolar yer=.44/.95/1.10
+motor tarz=modern kapak=Paint_Second yazi=MUFLONE
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.016
 kasa z=-1.53/-2.22 x=.625/.59 y=.745 yan=.28

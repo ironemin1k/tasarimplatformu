@@ -180,7 +180,7 @@ cita Interior ag=gogus hat=yuz mal=Dash_Chrome en=.0045 yuk=.0026
 cita Interior ag=gogus hat=bant mal=Dash_Chrome en=.0045 yuk=.0026
 dikis ag=gogus hat=alin pay=-.012 cift=.006
 dikis ag=gogus hat=bant pay=.012
-kapus olcu=.345/.142 us=.40/.46 siper=.070 mal=Dash_Kara taban=Dash_Plastic yon=0/.16/-.99 : .365 .905 .030
+kapus olcu=.345/.142 us=.40/.46 siper=.026 mal=Dash_Kara taban=Dash_Plastic yon=0/.16/-.99 : .365 .905 .030
 kadran r=.055 olcek=0/7 bol=7/5 ad=RPM ibre=.13 kirmizi=6 cerceve=Dash_Chrome yon=0/.16/-.99 : .446 .903 .024
 kadran r=.055 olcek=0/240 bol=8/2 ad=KM ibre=.02 cerceve=Dash_Chrome yon=0/.16/-.99 : .284 .903 .024
 kadran r=.030 olcek=0/4 bol=4/2 ad=F ibre=.6 cerceve=Dash_Chrome agx=gogus : .085 3.5 .003
@@ -257,7 +257,7 @@ zemin y=.195 z=.47/-.94 x=.722 tunel=.120/.10 gogusluk=.82
 paspas : .41 .1955 .00 .40 .54
 paspas : .40 .1955 -.76 .38 .20
 pedal n=3 x=.365 y=.325 z=.290 dinlenme
-direksiyon yer=.365/.838/-.075 r=.188 egim=22 kol=0/180/270 en=.030/.018 gobek=.105/.105/.052 kalin=.0135 mal=Leather_Kara ust=Leather_Kara kolmal=Dash_Chrome gobekmal=Leather_Kara isaret=Dash_Chrome kolon=.20
+direksiyon yer=.365/.838/-.088 r=.188 egim=22 kol=0/180/270 en=.030/.018 gobek=.105/.105/.052 kalin=.0135 mal=Leather_Kara ust=Leather_Kara kolmal=Dash_Chrome gobekmal=Leather_Kara isaret=Dash_Chrome kolon=.20
 kemer : .640 1.112 -.722 | .664 .98 -.712 | .668 .68 -.69 | .676 .30 -.64
 tavan mal=Headliner_Kara pay=.015
 gunesluk mal=Headliner_Kara x=.36 z=-.115 olcu=.34/.13 pay=.024
@@ -266,7 +266,6 @@ icayna yer=0/1.200/.030
 # ================ açılınca görünenler
 kaput_ic
 bolme z=2.00/.88 x=.66/.62 y=.40 ust=.82/.70
-motor tip=v8 yer=0/.730/1.26 olcu=.62/.24/.68 kapak=Engine_Kan mal=Alu_Satin yazi=MONTONE
-depolar yer=.45/.74/1.04
+motor tarz=klasik kapak=Engine_Kan yazi=MONTONE
 sandik z=-1.86/-2.30 x=.50 y=.42 ust=.90
 kapak_ic Trunk_Lid mal=Carpet pay=.014

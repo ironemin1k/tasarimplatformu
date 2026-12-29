@@ -260,8 +260,7 @@ gunesluk mal=Headliner_Light x=.36 z=-.118 olcu=.36/.14 pay=.024
 icayna yer=0/1.235/.045
 kaput_ic
 bolme z=2.02/.86 x=.62/.56 y=.40 ust=.80/.64
-motor tip=ortu yer=0/.775/1.28 olcu=.60/.22/.62 kapak=Paint_Second mal=Bronze_Satin yazi=ALBANELLA
-depolar yer=.43/.76/1.12
+motor tarz=spor kapak=Paint_Second yazi=ALBANELLA
 sandik z=-1.92/-2.36 x=.50 y=.42 ust=.93
 kapak_ic Trunk_Lid mal=Carpet pay=.014)~"},
 {"Razza", "Ortadan motorlu süper spor", R"~(renk govde=.46/.115/.030 ikinci=.02/.02/.02 kaplama=1
@@ -489,7 +488,7 @@ icayna yer=0/1.030/.300
 kaput_ic
 sandik z=1.92/1.20 x=.42 y=.28 ust=.545 mal=Carpet
 bolme z=-.66/-1.86 x=.62/.60 y=.30 ust=.68/.78 radyatorsuz
-motor tip=arka yer=0/.735/-1.12 olcu=.66/.30/.72 silindir=4 kapak=Caliper_Paint mal=Alu_Satin yazi=RAZZA)~"},
+motor tarz=spor ust=.82 kapak=Caliper_Paint yazi=RAZZA)~"},
 {"Istrice", "Hızlı küçük araba, 3 kapı", R"~(renk govde=.60/.335/.012 ikinci=.02/.02/.02 kaplama=1
 teker dingil=1.345/-1.255 r=.335/.335 en=.240/.240 jant=.252/.252 iz=.776/.776
 agirlik kg=1310
@@ -730,8 +729,7 @@ gunesluk mal=Headliner_Kara x=.35 z=-.040 olcu=.34/.14 pay=.024
 icayna yer=0/1.285/.140
 kaput_ic
 bolme z=1.81/.80 x=.60/.54 y=.40 ust=.80/.66
-motor tip=duz yer=0/.775/1.21 olcu=.80/.22/.40 kapak=Paint_Second mal=Dash_Sari yazi=ISTRICE
-depolar yer=.42/.76/.98
+motor tarz=spor enine kapak=Dash_Sari yazi=ISTRICE
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.014
 kasa z=-1.36/-1.785 x=.62/.56 y=.60 yan=.24)~"},
 {"Muflone", "Aile SUV'u, 5 kapı", R"~(renk govde=.060/.135/.100 ikinci=.02/.02/.02 kaplama=1
@@ -882,7 +880,7 @@ ayna tip=cizim yer=.940/1.215/.470 olcu=.225/.172/.112 egik=.05 bolum=.56 dolgun
 kapikolu Door_F tip=cubuk mal=Trim_Dark : -.150 .955
 kapikolu Door_R tip=cubuk mal=Trim_Dark : -.985 .985
 boru Roof_Rail kesit=.026/.024 kose=.010 mal=Trim_Dark yumusak iki : .604 1.578 .03 | .603 1.628 -.09 | .598 1.654 -.45 | .592 1.655 -.85 | .584 1.640 -1.30 | .574 1.620 -1.62 | .570 1.575 -1.74
-silecek x=.56/.03 x2=.01/-.50
+silecek x=.56/.10 x2=.02/-.44
 plaka arka yukari=.862 yazi=MUFLONE kapak
 yazi MUFLONE bak=arka boy=.026 aralik=1.4 parca=Badge_Lid : 0 1.070
 isaret bak=on en=.003/.010/.003 ayna mal=Trim_Chrome : .004 .740 | .034 .775 | .072 .762 | .078 .720 | .052 .700
@@ -1010,8 +1008,7 @@ gunesluk mal=Headliner_Light x=.38 z=0.030 olcu=.38/.16 pay=.026
 icayna yer=0/1.485/.235
 kaput_ic
 bolme z=2.06/.93 x=.62/.57 y=.50 ust=1.00/.86
-motor tip=ortu yer=0/.965/1.30 olcu=.66/.24/.60 kapak=Paint_Second mal=Alu_Satin yazi=MUFLONE
-depolar yer=.44/.95/1.10
+motor tarz=modern kapak=Paint_Second yazi=MUFLONE
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.016
 kasa z=-1.53/-2.22 x=.625/.59 y=.745 yan=.28)~"},
 {"Stambecco", "Köşeli arazi aracı, 5 kapı", R"~(renk govde=.185/.335/.385 ikinci=.62/.60/.54 kaplama=.6
@@ -1157,7 +1154,7 @@ egzoz r=.030 aci=-20 : .62 .405 -1.93
 ayna tip=kutu yer=.985/1.300/.520 olcu=.170/.220/.085 mal=Plastic_Black_Satin ayak=.862/.500
 kapikolu Door_F tip=cubuk mal=Plastic_Black_Satin : -.150 1.010
 kapikolu Door_R tip=cubuk mal=Plastic_Black_Satin : -.905 1.060
-silecek x=.60/.06 x2=.04/-.50
+silecek x=.54/.19 x2=.02/-.33
 plaka arka yukari=.585 yazi=STAMBECCO
 yazi STAMBECCO bak=arka boy=.022 aralik=1.0 parca=Badge_Lid mal=Paint_Second : .455 .760
 yedek : -.06 1.080 -2.150 .96
@@ -1271,8 +1268,7 @@ gunesluk mal=Headliner_Light x=.40 z=.30 olcu=.40/.15 pay=.028
 icayna yer=0/1.690/.395
 kaput_ic
 bolme z=1.90/.86 x=.66/.64 y=.62 ust=1.06/1.00 yan=Door_Jamb_Paint
-motor tip=duz yer=0/1.010/1.30 olcu=.56/.24/.66 kapak=Paint_Second mal=Alu_Satin yazi=STAMBECCO
-depolar yer=.46/1.00/1.05
+motor tarz=is kapak=Paint_Second yazi=STAMBECCO
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.016
 kasa z=-1.48/-1.93 x=.690/.66 y=.800 yan=.30 mal=Dash_Rubber)~"},
 {"Renna", "Çift kabinli kamyonet, V8", R"~(renk govde=.42/.215/.115 ikinci=.40/.38/.35 kaplama=.7
@@ -1542,8 +1538,7 @@ gunesluk mal=Headliner_Light x=.42 z=.34 olcu=.40/.15 pay=.026
 icayna yer=0/1.690/.480
 kaput_ic
 bolme z=2.46/1.14 x=.70/.68 y=.62 ust=1.06/1.02 yan=Door_Jamb_Paint
-motor tip=v8 yer=0/1.030/1.78 olcu=.62/.24/.70 kapak=Paint_Body mal=Alu_Satin yazi=RENNA
-depolar yer=.50/1.02/1.46
+motor tarz=is kapak=Paint_Body yazi=RENNA
 kapak_ic Trunk_Lid mal=Cladding pay=.018)~"},
 {"Damigella", "Üstü açık iki kişilik roadster", R"~(renk govde=.045/.300/.275 ikinci=.42/.40/.36 kaplama=.8
 teker dingil=1.260/-1.190 r=.318/.325 en=.215/.240 jant=.222/.229 iz=.770/.782
@@ -1755,8 +1750,7 @@ tavan mal=Leather_Fume pay=.010
 icayna yer=0/1.105/.250
 kaput_ic
 bolme z=1.50/.72 x=.50/.54 y=.36 ust=.585/.66
-motor tip=duz yer=0/.645/1.10 olcu=.50/.22/.56 kapak=Bronze_Satin mal=Alu_Satin yazi=DAMIGELLA
-depolar yer=.34/.64/.79
+motor tarz=klasik kapak=Bronze_Satin yazi=DAMIGELLA
 sandik z=-1.31/-1.80 x=.46 y=.40 ust=.74
 kapak_ic Trunk_Lid mal=Carpet pay=.014
 cift Body mal=Paint_Body renk=Paint_Body
@@ -1921,7 +1915,7 @@ cita Interior ag=gogus hat=yuz mal=Dash_Chrome en=.0045 yuk=.0026
 cita Interior ag=gogus hat=bant mal=Dash_Chrome en=.0045 yuk=.0026
 dikis ag=gogus hat=alin pay=-.012 cift=.006
 dikis ag=gogus hat=bant pay=.012
-kapus olcu=.345/.142 us=.40/.46 siper=.070 mal=Dash_Kara taban=Dash_Plastic yon=0/.16/-.99 : .365 .905 .030
+kapus olcu=.345/.142 us=.40/.46 siper=.026 mal=Dash_Kara taban=Dash_Plastic yon=0/.16/-.99 : .365 .905 .030
 kadran r=.055 olcek=0/7 bol=7/5 ad=RPM ibre=.13 kirmizi=6 cerceve=Dash_Chrome yon=0/.16/-.99 : .446 .903 .024
 kadran r=.055 olcek=0/240 bol=8/2 ad=KM ibre=.02 cerceve=Dash_Chrome yon=0/.16/-.99 : .284 .903 .024
 kadran r=.030 olcek=0/4 bol=4/2 ad=F ibre=.6 cerceve=Dash_Chrome agx=gogus : .085 3.5 .003
@@ -1995,15 +1989,14 @@ zemin y=.195 z=.47/-.94 x=.722 tunel=.120/.10 gogusluk=.82
 paspas : .41 .1955 .00 .40 .54
 paspas : .40 .1955 -.76 .38 .20
 pedal n=3 x=.365 y=.325 z=.290 dinlenme
-direksiyon yer=.365/.838/-.075 r=.188 egim=22 kol=0/180/270 en=.030/.018 gobek=.105/.105/.052 kalin=.0135 mal=Leather_Kara ust=Leather_Kara kolmal=Dash_Chrome gobekmal=Leather_Kara isaret=Dash_Chrome kolon=.20
+direksiyon yer=.365/.838/-.088 r=.188 egim=22 kol=0/180/270 en=.030/.018 gobek=.105/.105/.052 kalin=.0135 mal=Leather_Kara ust=Leather_Kara kolmal=Dash_Chrome gobekmal=Leather_Kara isaret=Dash_Chrome kolon=.20
 kemer : .640 1.112 -.722 | .664 .98 -.712 | .668 .68 -.69 | .676 .30 -.64
 tavan mal=Headliner_Kara pay=.015
 gunesluk mal=Headliner_Kara x=.36 z=-.115 olcu=.34/.13 pay=.024
 icayna yer=0/1.200/.030
 kaput_ic
 bolme z=2.00/.88 x=.66/.62 y=.40 ust=.82/.70
-motor tip=v8 yer=0/.730/1.26 olcu=.62/.24/.68 kapak=Engine_Kan mal=Alu_Satin yazi=MONTONE
-depolar yer=.45/.74/1.04
+motor tarz=klasik kapak=Engine_Kan yazi=MONTONE
 sandik z=-1.86/-2.30 x=.50 y=.42 ust=.90
 kapak_ic Trunk_Lid mal=Carpet pay=.014)~"},
 {"Camoscio", "Avcı freni: spor kupe burnu, uzun tavan", R"~(renk govde=.175/.022/.062 ikinci=.02/.02/.02 kaplama=1
@@ -2248,8 +2241,7 @@ gunesluk mal=Headliner_Krem x=.36 z=-.115 olcu=.34/.13 pay=.024
 icayna yer=0/1.205/.030
 kaput_ic
 bolme z=1.92/.88 x=.62/.60 y=.40 ust=.78/.70
-motor tip=duz yer=0/.715/1.27 olcu=.50/.26/.80 kapak=Engine_Erik mal=Alu_Satin yazi=CAMOSCIO
-depolar yer=.45/.73/1.03
+motor tarz=spor kapak=Engine_Erik yazi=CAMOSCIO
 kasa z=-1.50/-2.06 x=.62/.56 y=.52 yan=.24
 kapak_ic Trunk_Lid mal=Carpet pay=.014)~"},
 {"Pellicano", "Tek hacimli aile aracı, 7 koltuk", R"~(renk govde=.66/.65/.61 ikinci=.54/.335/.080 kaplama=1
@@ -2280,9 +2272,9 @@ ist k0 z 2.500 : 0 .680 | .240 .684 | .480 .668 | .820 .640
 ist k1 z 2.350 : 0 .775 | .250 .781 | .490 .763 | .820 .738
 ist k2 z 2.180 : 0 .849 | .270 .858 | .510 .834 | .830 .812
 ist k3 z 2.000 : 0 .925 | .300 .938 | .540 .906 | .840 .882
-ist k4 z 1.800 : 0 1.003 | .335 1.020 | .570 .980 | .860 .945
-ist k5 z 1.550 : 0 1.079 | .365 1.096 | .590 1.049 | .860 1.003
-ist k6 z 1.250 : 0 1.161 | .395 1.175 | .610 1.126 | .860 1.063
+ist k4 z 1.800 : 0 1.005 | .335 1.012 | .570 .980 | .860 .945
+ist k5 z 1.550 : 0 1.083 | .365 1.079 | .590 1.049 | .860 1.003
+ist k6 z 1.250 : 0 1.164 | .395 1.156 | .610 1.126 | .860 1.063
 kaput_kenar : 0 2.246 | .295 2.235 | .558 2.175 | .709 2.010 | .768 1.820 | .767 1.517 | .765 1.300
 kaput_otur ic=.012 alt=.004 boy=.18
 ag kabin v1=ayna yogun=88 duz=4
@@ -2524,8 +2516,8 @@ tavan mal=Headliner_Light pay=.016
 gunesluk mal=Headliner_Light x=.38 z=.455 olcu=.36/.13 pay=.026
 icayna yer=0/1.555/.590
 kaput_ic
-bolme z=2.06/1.70 x=.49/.49 y=.52 ust=.775/.92
-motor tip=ortu yer=0/.70/1.88 olcu=.70/.14/.26 kapak=Paint_Second mal=Alu_Satin yazi=PELLICANO
+bolme z=2.06/1.36 x=.56/.52 y=.46 ust=.80/.90 ort=1.70
+motor tarz=modern enine kapak=Paint_Second yazi=PELLICANO
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.016
 kasa z=-1.99/-2.33 x=.63/.60 y=.69 yan=.28)~"},
 {"Gheppio", "Arkadan motorlu spor", R"~(renk govde=.040/.155/.410 ikinci=.02/.02/.02 kaplama=1
@@ -2769,7 +2761,7 @@ zemin y=0.160 z=0.755/-0.655 x=.722 tunel=.120/.10 gogusluk=0.785
 paspas : .41 0.161 0.285 .40 .54
 paspas : .40 0.161 -0.475 .38 .20
 pedal n=3 x=.365 y=0.290 z=0.575 dinlenme
-direksiyon yer=.365/.800/.205 r=.176 egim=20 kol=-6/186/270 levha=.058/.030/.050 pencere=.013 kolmal=Dash_Metal gobektip=yuvarlak gobek=.080/.080/.030 duz=.04 kalin=.0140 mal=Leather_Kara ust=Leather_Kara gobekmal=Leather_Kara isaret=Dash_Halka tus kolon=.20
+direksiyon yer=.365/.800/.188 r=.176 egim=20 kol=-6/186/270 levha=.058/.030/.050 pencere=.013 kolmal=Dash_Metal gobektip=yuvarlak gobek=.080/.080/.030 duz=.04 kalin=.0140 mal=Leather_Kara ust=Leather_Kara gobekmal=Leather_Kara isaret=Dash_Halka tus kolon=.20
 kemer : .598 1.080 -.437 | .650 .945 -.427 | .662 .645 -.405 | .672 .265 -.355
 tavan mal=Headliner_Gri pay=.015
 gunesluk mal=Headliner_Gri x=.36 z=.050 olcu=.32/.12 pay=.022
@@ -2778,7 +2770,7 @@ kaput_ic
 sandik z=1.76/1.00 x=.40 y=.30 ust=.575 mal=Carpet
 kapak_ic Engine_Cover mal=Dash_Plastic pay=.012
 bolme z=-1.42/-1.94 x=.36/.36 y=.42 ust=.80/.80 radyatorsuz
-motor tip=duz yer=0/.740/-1.66 olcu=.56/.16/.44 silindir=6 kapak=Paint_Body mal=Alu_Satin yazi=GHEPPIO)~"},
+motor tarz=spor ust=.80 kapak=Paint_Body yazi=GHEPPIO)~"},
 {"Garzetta", "Altmışların iki kapılı GT'si", R"~(renk govde=.830/.810/.740 ikinci=.02/.02/.02 kaplama=.55
 teker dingil=1.200/-1.220 r=.314/.316 en=.180/.190 jant=.196/.196 iz=.662/.668
 agirlik kg=1020
@@ -3001,8 +2993,7 @@ gunesluk mal=Headliner_Fil x=.30 z=-.285 olcu=.28/.10 pay=.018
 icayna yer=0/1.134/-.115 olcu=.190/.050 kose=.024
 kaput_ic
 bolme z=1.56/.66 x=.42/.50 y=.36 ust=.49/.66
-motor tip=klasik yer=0/.635/1.05 olcu=.44/.18/.62 kapak=Dash_Trim_Kirisik mal=Alu_Satin yazi=GARZETTA
-depolar yer=.34/.66/.72
+motor tarz=klasik kapak=Dash_Trim_Kirisik yazi=GARZETTA
 sandik z=-1.58/-1.86 x=.31 y=.46 ust=.76
 kapak_ic Trunk_Lid mal=Carpet_Kizil pay=.012)~"},
 {"Tasso", "Seksenlerin ralli arabası, 3 kapı", R"~(renk govde=.520/.530/.540 ikinci=.760/.750/.720 kaplama=1
@@ -3276,8 +3267,7 @@ gunesluk mal=Headliner_Kara x=.35 z=-0.255 olcu=.34/.14 pay=.024
 icayna yer=0/1.225/-.085
 kaput_ic
 bolme z=1.76/.70 x=.60/.54 y=.36 ust=.615/.70
-motor tip=duz yer=0/.655/1.16 olcu=.70/.18/.36 kapak=Dash_Kirmizi mal=Alu_Satin yazi=TASSO
-depolar yer=.42/.70/.90
+motor tarz=spor kapak=Dash_Kirmizi yazi=TASSO
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.014)~"},
 {"Martora", "Elektrikli crossover, 5 kapı", R"~(renk govde=.250/.122/.058 ikinci=.760/.640/.390 kaplama=1
 teker dingil=1.450/-1.450 r=.380/.380 en=.245/.255 jant=.286/.286 iz=.812/.816
@@ -3553,7 +3543,7 @@ gunesluk mal=Headliner_Light x=.36 z=0.090 olcu=.36/.14 pay=.024
 icayna yer=0/1.355/0.235
 kaput_ic
 bolme z=1.96/1.12 x=.54/.54 y=.46 ust=.745/.88
-motor tip=ortu yer=0/.80/1.52 olcu=.62/.18/.50 kapak=Paint_Second mal=Alu_Satin yazi=MARTORA
+motor kapak=Paint_Second yazi=MARTORA
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.014
 kasa z=-1.40/-2.20 x=.66/.58 y=.72 yan=.24)~"},
 {"Cigno", "Uzun lüks sedan, V12", R"~(renk govde=.015/.070/.092 ikinci=.700/.675/.620 kaplama=1
@@ -3830,7 +3820,7 @@ gunesluk mal=Headliner_Inci x=.36 z=.088 olcu=.36/.14 pay=.024
 icayna yer=0/1.285/0.255
 kaput_ic
 bolme z=2.26/1.12 x=.62/.60 y=.42 ust=.80/.70
-motor tip=v8 silindir=6 yer=0/.790/1.52 olcu=.62/.22/.84 kapak=Paint_Second mal=Alu_Satin yazi=CIGNO
+motor tarz=modern kapak=Paint_Second yazi=CIGNO
 sandik z=-2.12/-2.66 x=.51 y=.42 ust=.92
 kapak_ic Trunk_Lid mal=Carpet pay=.014)~"},
 {"Ghiro", "Şehir arabası, elektrikli, 3 kapı", R"~(renk govde=.420/.460/.270 ikinci=.780/.735/.620 kaplama=.8
@@ -4062,6 +4052,6 @@ gunesluk mal=Headliner_Krem x=.35 z=0.080 olcu=.34/.14 pay=.024
 icayna yer=0/1.320/0.240
 kaput_ic
 bolme z=1.52/.90 x=.50/.47 y=.40 ust=.735/.69
-motor tip=ortu yer=0/.700/1.20 olcu=.46/.14/.30 kapak=Paint_Second mal=Alu_Satin yazi=GHIRO
+motor kapak=Paint_Second yazi=GHIRO
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.014
 kasa z=-1.27/-1.625 x=.52/.48 y=.58 yan=.22)~"},

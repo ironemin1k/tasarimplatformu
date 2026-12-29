@@ -299,6 +299,5 @@ icayna yer=0/1.225/-.085
 # ================ açılınca görünenler
 kaput_ic
 bolme z=1.76/.70 x=.60/.54 y=.36 ust=.615/.70
-motor tip=duz yer=0/.655/1.16 olcu=.70/.18/.36 kapak=Dash_Kirmizi mal=Alu_Satin yazi=TASSO
-depolar yer=.42/.70/.90
+motor tarz=spor kapak=Dash_Kirmizi yazi=TASSO
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.014

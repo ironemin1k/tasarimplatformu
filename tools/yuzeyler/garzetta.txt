@@ -248,7 +248,6 @@ icayna yer=0/1.134/-.115 olcu=.190/.050 kose=.024
 # ================ açılınca görünenler
 kaput_ic
 bolme z=1.56/.66 x=.42/.50 y=.36 ust=.49/.66
-motor tip=klasik yer=0/.635/1.05 olcu=.44/.18/.62 kapak=Dash_Trim_Kirisik mal=Alu_Satin yazi=GARZETTA
-depolar yer=.34/.66/.72
+motor tarz=klasik kapak=Dash_Trim_Kirisik yazi=GARZETTA
 sandik z=-1.58/-1.86 x=.31 y=.46 ust=.76
 kapak_ic Trunk_Lid mal=Carpet_Kizil pay=.012

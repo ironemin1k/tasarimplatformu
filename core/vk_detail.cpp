@@ -282,7 +282,7 @@ int detailKind(const Material& m) {
     if (has(n, "Floor_Mat")) return DK_LOOP;
     if (has(n, "Dash_Soft")) return DK_SOFT;
     if (has(n, "Carbon")) return DK_CARBON;
-    if (n.compare(0, 6, "Crash_") == 0 || n.compare(0, 7, "Broken_") == 0) {      // what a wreck shows (vk_under)
+    if (n.compare(0, 6, "Crash_") == 0 || n.compare(0, 7, "Broken_") == 0 || n.compare(0, 8, "Chassis_") == 0) {      // what a wreck shows (vk_under)
         static const struct { const char* key; int kind; } W[] = {{"_Mill", DK_MILL}, {"_Coat", DK_COAT}, {"_Body", DK_COAT}, {"_Raw", DK_RAW}, {"_Tank", DK_COAT}, {"_Plastic", DK_RAW}, {"_Edge", DK_TORN}, {"_Cast", DK_CAST}, {"_Foam", DK_FOAM}, {"_Fin", DK_FIN}, {"_Felt", DK_FELT}, {"_Rust", DK_RUST}, {"_Foil", DK_FOIL}};
         for (auto& w : W) if (has(n, w.key)) return w.kind; return DK_NONE;
     }

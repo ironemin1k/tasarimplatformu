@@ -124,6 +124,19 @@ struct Fates {
     void gash(size_t k, F3 at, Dice& dice, float hard) {
         auto& me = car.pieces[k]; if (me.gashes.size() > 2) return; Rip r{}; const float lean = dice(-.6f, .6f); put(r.point, at); put(r.normal, unit(F3{1, lean, 0})); put(r.along, unit(F3{-lean, 1, 0})); r.reach = dice(.05f, .11f) * std::min(1.8f, .7f + .5f * hard); r.open = dice(.004f, .011f) * std::min(2.f, .6f + .6f * hard); r.seed = uint32_t(dice() * 65535); me.gashes.push_back(r);
     }
+    // sheet steel gives way where it is drawn out too far: a pole in the door, the corner of another car in the wing. It opens across the pull.
+    void tearSheet(size_t k, Dice& dice) {
+        auto& me = car.pieces[k]; if (me.state == PieceState::Off) return; const auto& feel = car.model->feel[k]; const float limit = .20f * dice(.85f, 1.35f); float best = 0; F3 at{0, 0, 0}, pull{0, 1, 0}, along{0, 0, 1};
+        for (size_t i = 0; i + 2 < feel.size(); i += 3) {
+            const F3 x = v3(&feel[i]); if (kindOf(D[k]) == DOOR && x.y > f.beltY - .05f) continue; const CrushPoint q = F.at(&feel[i], 0); if (q.squeeze + q.scrape < .02f) continue; bool near = false; for (auto& g : me.gashes) near = near || len(v3(g.point) - x) < g.reach + .18f; if (near) continue;
+            const F3 o = unit(v3(q.out)), t1 = unit(std::fabs(o.y) < .8f ? cross(o, F3{0, 1, 0}) : cross(o, F3{1, 0, 0})), t2 = cross(o, t1); constexpr float h = .05f; const F3 A = (now(x + t1 * h) - now(x - t1 * h)) * (.5f / h), B = (now(x + t2 * h) - now(x - t2 * h)) * (.5f / h);
+            const float a = dot(A, A), b = dot(A, B), d = dot(B, B), l2 = .5f * (a + d) + std::sqrt(.25f * (a - d) * (a - d) + b * b), e = std::sqrt(l2) - 1 + .10f * smooth(.5f, 1.6f, q.scrape); if (e <= best) continue; const F3 p = std::fabs(b) > 1e-6f ? unit(t1 * b + t2 * (l2 - a)) : (a >= d ? t1 : t2), w = cross(o, p);
+            // it opens within the sheet, not along its edge, where the panel is free to give: there has to be sheet on all sides
+            int round = 0; for (size_t j = 0; j + 2 < feel.size() && round != 15; j += 3) { const F3 r = v3(&feel[j]) - x; if (dot(r, r) > .20f * .20f || std::fabs(dot(r, o)) > .06f) continue; const float u = dot(r, p), v = dot(r, w); if (std::fabs(v) < .09f) round |= u > .055f ? 1 : u < -.055f ? 2 : 0; if (std::fabs(u) < .09f) round |= v > .055f ? 4 : v < -.055f ? 8 : 0; } if (round != 15) continue;
+            best = e; at = x; pull = p; along = w;
+        }
+        if (best < limit || me.gashes.size() > 1) return; const float hard = std::min(2.f, best / limit - 1); Rip r{}; const float lean = dice(-.35f, .35f); put(r.point, at); put(r.normal, unit(pull + along * lean)); put(r.along, unit(along - pull * lean)); r.metal = true; r.reach = dice(.045f, .085f) * (1 + 1.1f * hard); r.open = std::min(.030f, r.reach * (.10f + .16f * hard) * dice(.7f, 1.3f)); r.seed = uint32_t(dice() * 65535); me.gashes.push_back(r); if (me.harm == Harm::None) me.harm = Harm::Cracked; tell(CrashEventKind::SheetTorn, int(k), -1, -1, now(at));
+    }
     void bumper(size_t k, Dice& dice) {
         auto& me = car.pieces[k]; const Look& L = looks[k]; const float W = std::max(.3f, std::max(L.hi.x, -L.lo.x)); float s[3] = {}, m[3] = {}, z[3] = {}, n[3] = {}; for (size_t i = 0; i < L.rest.size(); ++i) { const int e = L.rest[i].x > .42f * W ? 0 : L.rest[i].x < -.42f * W ? 2 : 1; s[e] += L.squeeze[i]; m[e] += len(L.now[i] - L.rest[i]); z[e] = std::max(z[e], L.squeeze[i]); n[e] += 1; }
         float h[3]; for (int e = 0; e < 3; ++e) h[e] = n[e] > 0 ? s[e] / n[e] / .40f + m[e] / n[e] / .35f : 0; const float a = h[0], b = h[1], d = h[2]; h[0] += .25f * std::max(b, d) + .15f * L.scrape * (a > d); h[1] += .20f * std::max(a, d); h[2] += .25f * std::max(b, a) + .15f * L.scrape * (d > a); const float worst = std::max({h[0], h[1], h[2]}), jerk = .55f * D[k].mass * G * 9.81f / 7200; if (worst < 1.04f * me.hurt + .02f) return; me.hurt = worst;
@@ -266,7 +279,7 @@ struct Fates {
 }  // namespace
 
 std::vector<CrashEvent> CrashCar::settle(const Crushed& c, const float before[3]) {
-    if (!model) return {}; const auto& D = model->pieces; Fates T(*this, c, before); Dice dice{T.luck}; auto now = [&](const float* x) { return v3(T.F.at(x, 0).pos); };
+    if (!model) return {}; const auto electric = [&] { return model->electric; }; const auto& D = model->pieces; Fates T(*this, c, before); Dice dice{T.luck}; auto now = [&](const float* x) { return v3(T.F.at(x, 0).pos); };
     // parents before what hangs on them
     std::vector<size_t> order; for (int depth = 0; depth < 3; ++depth) for (size_t k = 1; k < D.size(); ++k) { int d = 0; for (int q = D[k].parent; q > 0; q = D[size_t(q)].parent) ++d; if (d == depth) order.push_back(k); }
     for (size_t k : order) {
@@ -279,6 +292,7 @@ std::vector<CrashEvent> CrashCar::settle(const Crushed& c, const float before[3]
             continue;
         }
         T.look(k); if (me.state != PieceState::Off) T.decide(k);
+        if (const Kind kind = kindOf(q); kind == DOOR || kind == LID || kind == WING) { Dice own{mixed(me.seed + 991u + uint32_t(crush.hits) * 31u)}; T.tearSheet(k, own); }
     }
     for (int pass = 0; pass < 2; ++pass) for (size_t k : order) if (!T.looks[k].rest.empty()) { const int gone = rootOff(D, *this, int(k)); if (gone && gone != int(k)) continue; const bool wires = pieces[k].wires.state != 0; if (wires == (pass == 1)) T.arrange(k); }
     T.offRoad(order);
@@ -299,6 +313,12 @@ std::vector<CrashEvent> CrashCar::settle(const Crushed& c, const float before[3]
     }
     const CarFrame& f = model->crush->frame; const float e[3] = {0, .5f * (f.engineLo[1] + f.engineHi[1]), .5f * (f.engineLo[2] + f.engineHi[2])}, rad[3] = {0, f.beamF - .05f, f.front - .32f}; const CrushPoint en = T.F.at(e, 0), ra = T.F.at(rad, 0); const float moved = len(v3(en.pos) - v3(e)), power = moved > .30f ? 0 : 1 - .75f * smooth(.04f, .30f, moved), cool = 1 - smooth(.05f, .16f, len(v3(ra.pos) - v3(rad)));
     if (power < drive.power) { if (power == 0 && drive.power > 0) tell(CrashEventKind::EngineDead, 0, -1, -1, v3(en.pos)); drive.power = power; } if (cool < drive.cooling) { if (cool < .3f && drive.cooling >= .3f) tell(CrashEventKind::RadiatorHoled, 0, -1, -1, v3(ra.pos)); drive.cooling = cool; }
+    if (!electric()) {      // the sump under the engine, the tank ahead of the rear axle (behind the seats where the engine is in the back)
+        const float sump[3] = {0, f.engineLo[1] + .02f, .5f * (f.engineLo[2] + f.engineHi[2])}, tank[3] = {.12f, .30f, f.rearEngine ? f.firewall - .15f : f.bulkhead + .05f}; const CrushPoint su = T.F.at(sump, 0), ta = T.F.at(tank, 0); const float o = .035f * smooth(.10f, .34f, su.squeeze + .4f * len(v3(su.pos) - v3(sump))), l = .06f * smooth(.14f, .40f, ta.squeeze + .25f * std::max(0.f, len(v3(ta.pos) - v3(tank)) - .05f));
+        if (o > drive.oil + .001f) { if (drive.oil == 0) tell(CrashEventKind::OilLeak, 0, -1, -1, v3(su.pos)); drive.oil = o; } if (l > drive.fuel + .001f) { if (drive.fuel == 0) tell(CrashEventKind::FuelLeak, 0, -1, -1, v3(ta.pos)); drive.fuel = l; } }
+    {      // airbags: a hard stop to the front, or the side struck
+        const F3 lost = v3(before) - v3(c.velocity); const auto fire = [&](int k, F3 at) { if (drive.airbag[k]) return; drive.airbag[k] = true; tell(CrashEventKind::Airbag, 0, -1, -1, at).joint = k; }; if (c.peakG > 9 && lost.z > 6.5f) { fire(0, {.36f, .95f, f.firewall - .55f}); fire(1, {-.36f, .95f, f.firewall - .35f}); } if (c.peakG > 9 && std::fabs(lost.x) > 4.5f) fire(lost.x > 0 ? 2 : 3, {lost.x > 0 ? .62f : -.62f, .85f, f.pillarB + .1f}); }
+    { const float bat[3] = {.45f, f.beltY - .22f, f.rearEngine ? f.rear + .6f : f.firewall + .25f}; const CrushPoint b = T.F.at(bat, 0); if (b.squeeze > .30f || len(v3(b.pos) - v3(bat)) > .28f) drive.battery = false; if (drive.power < .35f) drive.starter = false; }
     drive.pull = .5f * (drive.toe[0] + drive.toe[1]) - .5f * (drive.toe[2] + drive.toe[3]) + .12f * (drive.shift[0][2] - drive.shift[1][2]); drive.drag = 0; for (int k = 0; k < 4; ++k) drive.drag += .25f * (drive.lost[k] ? .5f : (drive.burst[k] ? .06f : 0.f) + .4f * std::fabs(std::sin(drive.toe[k])));
     for (size_t k = 1; k < D.size(); ++k) if (pieces[k].state != PieceState::Fixed || !pieces[k].lost.empty() || !pieces[k].gashes.empty() || (pieces[k].harm == Harm::Smashed && isLamp(D[k].name))) opened(D[k]);
     return ev;

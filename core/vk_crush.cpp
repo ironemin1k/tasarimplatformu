@@ -132,7 +132,8 @@ std::shared_ptr<const CrushModel> CrushModel::build(const VehicleMesh& m, const 
     // 1 = metal, 2 = enclosed air
     std::vector<uint8_t> is(total, 0), skin(total, 0);
     for (auto& p : m.parts) {
-        const bool inner = p.name == "Interior" || p.name == "Engine" || p.name == "Underbody";
+        if (axlePart(p)) continue;
+        const bool inner = cabinPart(p.name) || p.name == "Engine" || p.name == "Underbody";
         for (size_t t = 0; t + 2 < p.indices.size(); t += 3) {
             const F3 a = v3(p.verts[p.indices[t]].pos), b = v3(p.verts[p.indices[t + 1]].pos), c = v3(p.verts[p.indices[t + 2]].pos);
             const int n = std::min(40, 1 + int(std::max({len(b - a), len(c - a), len(c - b)}) / (.6f * h)));
@@ -231,7 +232,7 @@ std::shared_ptr<const CrushModel> CrushModel::build(const VehicleMesh& m, const 
     {
         const float g = .075f; std::vector<std::pair<uint64_t, std::pair<float, F3>>> all;
         auto add = [&](F3 p) { const float r[3] = {p.x, p.y, p.z}; const float in = deep[at(cellOf(r, 0), cellOf(r, 1), cellOf(r, 2))]; if (in > .72f) return; const uint64_t key = (uint64_t(std::floor((p.x + 8) / g)) << 40) | (uint64_t(std::floor((p.y + 8) / g)) << 20) | uint64_t(std::floor((p.z + 8) / g)); const float away = -(p.x * p.x + (p.y - .6f) * (p.y - .6f) + .6f * p.z * p.z); all.push_back({key, {away, p}}); };
-        for (auto& p : m.parts) if (p.name != "Interior" && p.name != "Engine" && !starts(p.name, "Mirror_") && !starts(p.name, "Lamp_")) for (size_t t = 0; t + 2 < p.indices.size(); t += 3) {
+        for (auto& p : m.parts) if (!axlePart(p) && !cabinPart(p.name) && p.name != "Engine" && !starts(p.name, "Mirror_") && !starts(p.name, "Lamp_")) for (size_t t = 0; t + 2 < p.indices.size(); t += 3) {
             const F3 a = v3(p.verts[p.indices[t]].pos), b = v3(p.verts[p.indices[t + 1]].pos), c = v3(p.verts[p.indices[t + 2]].pos); const int n = std::min(60, 1 + int(std::max({len(b - a), len(c - a), len(c - b)}) / g));
             for (int i = 0; i <= n; ++i) for (int j = 0; j <= n - i; ++j) if (n > 1 || i + j == 0) add(a + (b - a) * (float(i) / n) + (c - a) * (float(j) / n));
         }

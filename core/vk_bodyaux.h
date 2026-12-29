@@ -33,6 +33,8 @@ inline double steerReach(const Design& d) {
 using MatLookup = std::function<int(const char* materialName)>;
 
 struct AuxResult {
+    std::vector<Part> moves;         // steering wheel, needles, pedals: parts with a pivot and an axis
+    std::vector<Screen> screens;     // lit displays
     Part interior;                   // all cabin pieces, submeshes sorted by material, smooth normals (crease split)
     Part underbody;                  // liners (4), undertray, engine bay / trunk tubs
     BayPatch wideGrille;

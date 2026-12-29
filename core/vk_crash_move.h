@@ -98,4 +98,6 @@ inline void stiffness(Mover& mv, const std::string& name, const std::vector<floa
 inline int rootOff(const std::vector<DamagePiece>& D, const CrashCar& c, int k) { for (; k > 0; k = D[size_t(k)].parent) if (c.pieces[size_t(k)].state == PieceState::Off) return k; return 0; }      // the piece it has left the car with, 0: still there
 inline int rootOf(const std::vector<DamagePiece>& D, int k) { while (k > 0 && D[size_t(k)].parent > 0) k = D[size_t(k)].parent; return k; }
 }  // namespace wreck
+// Links and controls of a wreck (vk_wreck_rig.cpp): bends or turns them, moves their links and pivots along. Answers which parts are done.
+std::vector<uint8_t> carryRig(VehicleMesh& m, const CrushField& F, const float hubWas[4][3], const float wheelPose[4][9], const bool wheelOff[4], uint32_t seed);
 }  // namespace vg

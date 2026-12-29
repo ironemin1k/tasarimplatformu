@@ -56,7 +56,7 @@ static bool clearance(const VehicleMesh& m, int wheelIndex, int design) {
     for (const auto& t : rubber) for (auto v : t.v)
         extent = std::max(extent, std::sqrt(v.x*v.x + v.z*v.z));
     extent = std::max(extent, (hub.front ? m.wheelRadius : m.wheelRadiusRear) + 0.10f) + 0.005f;
-    for (const auto& p : m.parts) for (size_t i = 0; i < p.indices.size(); i += 3) {
+    for (const auto& p : m.parts) if (!axlePart(p)) for (size_t i = 0; i < p.indices.size(); i += 3) {      // arms and springs go along with the wheel: harekettest looks at them
         isect::Tri t;
         t.obj = body;
         for (int j = 0; j < 3; ++j) {

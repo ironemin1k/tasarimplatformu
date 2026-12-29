@@ -292,6 +292,5 @@ icayna yer=0/1.690/.480
 # ================ açılınca görünenler
 kaput_ic
 bolme z=2.46/1.14 x=.70/.68 y=.62 ust=1.06/1.02 yan=Door_Jamb_Paint
-motor tip=v8 yer=0/1.030/1.78 olcu=.62/.24/.70 kapak=Paint_Body mal=Alu_Satin yazi=RENNA
-depolar yer=.50/1.02/1.46
+motor tarz=is kapak=Paint_Body yazi=RENNA
 kapak_ic Trunk_Lid mal=Cladding pay=.018

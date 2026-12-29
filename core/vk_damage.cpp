@@ -94,7 +94,7 @@ float wheelBumpLimit(const VehicleMesh& m, int wheel, float steerRadians, float 
         return last >= 0 ? std::min(limit,first) : limit;
     };
     float limit = maxTravel;
-    for (const auto& p : m.parts) for (size_t i = 0; i+2 < p.indices.size(); i += 3) {
+    for (const auto& p : m.parts) if (!axlePart(p)) for (size_t i = 0; i+2 < p.indices.size(); i += 3) {
         Point tri[3];
         for (int j = 0; j < 3; ++j) {
             const auto* v = p.verts[p.indices[i+j]].pos;
@@ -286,7 +286,8 @@ std::string pieceOf(const Part& p) {
     if (n == "Trunk_Lid_L" || n == "Trunk_Lid_R") return "Trunk_Lid";
     if (n == "Taillamp_Bar_L" || n == "Taillamp_Bar_R") return n;
     // welded, or part of the body's own inside: the pocket a lamp sits in stays when the lamp goes
-    for (const char* t : {"Body", "Interior", "Underbody", "Crash_", "Engine", "Bed", "Body_L", "Body_R", "Quarter", "Quarter_L", "Quarter_R", "Wheelhouse_L", "Wheelhouse_R", "Bay_Headlamp_L", "Bay_Headlamp_R", "Roll_Hoop"}) if (n == t || (t[0] == 'C' && starts(n, t))) return "";
+    if (cabinPart(n)) return "";
+    for (const char* t : {"Body", "Underbody", "Crash_", "Chassis_", "Engine", "Bed", "Body_L", "Body_R", "Quarter", "Quarter_L", "Quarter_R", "Wheelhouse_L", "Wheelhouse_R", "Bay_Headlamp_L", "Bay_Headlamp_R", "Roll_Hoop"}) if (n == t || (t[0] == 'C' && starts(n, t))) return "";
     return n;
 }
 const float kSheet = 6.3f;   // kg per m2 of 0.8 mm steel
@@ -341,7 +342,7 @@ std::vector<DamagePiece> buildDamage(const VehicleMesh& m, const DamageOptions& 
             const Part& p = m.parts[size_t(i)];
             D3 pc; double A = areaOf(p, &pc);
             // both faces of a sheet are in the mesh; the shell also carries engine, axles and frame
-            double k = p.name == "Interior" ? 11.0 : p.name == "Underbody" ? 55.0 : p.name == "Crash_Structure" ? 6.0 : p.name == "Engine" ? 40.0 : (p.name == "Body" || p.name == "Bed") ? 1.9 * kSheet
+            double k = axlePart(p) || (cabinPart(p.name) && p.name != "Interior") ? 0.0 : cabinPart(p.name) ? 11.0 : p.name == "Underbody" ? 55.0 : p.name == "Crash_Structure" ? 6.0 : p.name == "Engine" ? 40.0 : (p.name == "Body" || p.name == "Bed") ? 1.9 * kSheet
                        : starts(q.name, "Door_") ? 1.7 * kSheet : q.name == "Hood" ? 0.7 * kSheet : isPanel(q) ? 1.0 * kSheet
                        : starts(q.name, "Fender_") ? 4.0 : starts(q.name, "Bumper_") ? 3.2 : 2.0;
             M += k * A; c = c + pc * (k * A);

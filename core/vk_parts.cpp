@@ -13,6 +13,10 @@ Part& Shop::part(const std::string& name, int kind) {
 }
 void both(Shop& c, const std::string& name, const Skin& s, int mat, int kind, float rg) { put(c.part(name + "_L", kind), s, mat, false, rg); put(c.part(name + "_R", kind), s, mat, true, rg); }
 void merged(Shop& c, const std::string& name, const Skin& s, int mat, int kind, float rg) { put(c.part(name, kind), s, mat, false, rg); put(c.part(name, kind), s, mat, true, rg); }
+void moving(Shop& c, const std::string& name, int kind, const Msh& m, double crease, V pivot, V axis, double open, float rg) {
+    if (m.F.empty()) return;
+    Part& p = c.part(name, kind); put(p, m, crease, false, rg); axis = unit(axis); p.pivot[0] = float(pivot.x); p.pivot[1] = float(pivot.y); p.pivot[2] = float(pivot.z); p.axis[0] = float(axis.x); p.axis[1] = float(axis.y); p.axis[2] = float(axis.z); p.openAngle = float(open);
+}
 void put(Part& p, Msh m, double crease, bool mirror, float rg) {
     if (m.F.empty()) return;
     if (mirror) m.mirror();
@@ -49,7 +53,7 @@ void materials(Shop& c) {
     add("Glass_Projector", .1f, .1f, .1f, 0, .02f, 0, .30f, MF_TRANSPARENT | MF_EMISSIVE | MF_LIGHT_HEAD, R_NONE, .95f, .97f, 1, .5f);
     add("Lamp_DRL", .85f, .85f, .85f, 0, .2f, 0, 1, MF_EMISSIVE | MF_LIGHT_DRL, R_NONE, 1, .97f, .92f, 1); add("Lamp_Low", .014f, .017f, .022f, 0, .05f, 1, 1, MF_EMISSIVE | MF_LIGHT_HEAD, R_NONE, 1, .95f, .86f, 1); add("Lamp_High", .014f, .017f, .022f, 0, .05f, 1, 1, MF_EMISSIVE | MF_LIGHT_HEAD, R_NONE, .92f, .95f, 1, 1);
     add("Lamp_Turn_Front", .60f, .56f, .50f, 0, .2f, 0, 1, MF_EMISSIVE | MF_LIGHT_INDICATOR, R_NONE, 1, .42f, .04f, 1);
-    add("Engine_Block", .30f, .30f, .31f, .85f, .42f); add("Engine_Cover_Paint", .030f, .031f, .034f, .35f, .55f); add("Hood_Felt", .030f, .030f, .032f, 0, .95f); add("Tank_Plastic", .55f, .54f, .50f, 0, .38f, .2f); add("Hose_Rubber", .016f, .016f, .017f, 0, .6f);
+    add("Engine_Block", .30f, .30f, .31f, .85f, .42f); add("Engine_Cover_Paint", .030f, .031f, .034f, .35f, .55f); add("Hood_Felt", .030f, .030f, .032f, 0, .95f); add("Tank_Plastic", .55f, .54f, .50f, 0, .38f, .2f); add("Hose_Rubber", .016f, .016f, .017f, 0, .6f); add("Eng_Foil", .50f, .50f, .51f, 1, .42f); add("Eng_Yellow", .72f, .46f, .02f, 0, .45f); add("Eng_Blue", .02f, .10f, .38f, 0, .45f); add("Eng_Red", .40f, .018f, .012f, .1f, .42f, .4f); add("Eng_Orange", .80f, .17f, .008f, 0, .46f);
     // cabin: ink above, saddle leather below, walnut, bronze
     add("Dash_Soft", .016f, .018f, .019f, 0, .62f); add("Leather_Main", .150f, .064f, .028f, 0, .46f, .12f, 1, MF_NAPPA, R_LEATHER); add("Leather_Secondary", .020f, .022f, .023f, 0, .50f, .1f, 1, MF_NAPPA); add("Carpet", .046f, .036f, .029f, 0, .95f); add("Headliner_Suede", .030f, .030f, .031f, 0, .95f);
     add("Dash_Plastic", .022f, .022f, .024f, 0, .52f); add("Dash_Gloss", .006f, .006f, .007f, 0, .10f, 1); add("Dash_Metal", .62f, .62f, .64f, 1, .30f); add("Dash_Trim_Walnut", .150f, .082f, .043f, 0, .42f, .35f); add("Dash_Thread", .42f, .24f, .12f, 0, .7f); add("Dash_Rubber", .014f, .014f, .015f, 0, .85f); add("Dash_Webbing", .050f, .050f, .053f, 0, .75f); add("Dash_Mirror", .86f, .87f, .88f, 1, .02f); add("Dash_Bronze", .40f, .265f, .155f, 1, .27f);
@@ -185,7 +189,7 @@ Msh caliper(Shop& c, const Brake& z) {
 
 // ------------------------------------------------------------------ dials and knobs
 // a dial with a turned bezel; b, a: angles of zero and full scale (from the right, counter-clockwise)
-void dial(Shop& c, Msh& m, const Ink& k, const Chart& ch, double r, double from, double to, int big, int small, const std::function<std::string(int)>& word, double needle, const char* name, int redFrom) {
+void dial(Shop& c, Msh& m, const Ink& k, const Chart& ch, double r, double from, double to, int big, int small, const std::function<std::string(int)>& word, double needle, const char* name, int redFrom, const std::string& what) {
     const int seg = c.seg(64, 16);
     turned(m, ch, {{r + .0065, -.020}, {r + .0065, .0050}, {r + .0055, .0068}, {r + .0036, .0074}, {r + .0018, .0062}, {r, .0030}, {r - .0010, -.0040}}, seg, {k.bronze}, false); turned(m, ch, {{r - .0008, -.0040}, {r * .93, -.0052}, {r * .62, -.0060}, {0, -.0060}}, seg, {k.gloss}, false);
     if (c.lod > 1) return;
@@ -193,7 +197,9 @@ void dial(Shop& c, Msh& m, const Ink& k, const Chart& ch, double r, double from,
     const int N = big * small; for (int i = 0; i <= N; ++i) { const double a = mix(from, to, double(i) / N), q = i % small == 0 ? .80 : .87; const bool hot = redFrom >= 0 && i >= redFrom * small; line(m, ch, {{r * q * std::cos(a), r * q * std::sin(a)}, {r * .925 * std::cos(a), r * .925 * std::sin(a)}}, i % small == 0 ? .0011 : .0005, -.0042, hot ? k.red : k.white); }
     if (c.lod == 0) for (int i = 0; i <= big; ++i) { const double a = mix(from, to, double(i) / big); const std::string w = word(i); if (!w.empty()) script::write(m, ch, w, r * .675 * std::cos(a), r * .675 * std::sin(a), r * (w.size() > 1 ? .105 : .135), -.0046, redFrom >= 0 && i >= redFrom ? k.red : k.white, .115, .20); }
     if (c.lod == 0 && *name) script::write(m, ch, name, 0, -r * .36, r * .075, -.0052, k.bronze, .11, .34);
-    { const double a = mix(from, to, needle), u = std::cos(a), v = std::sin(a); const size_t f0 = m.F.size(); const int b = int(m.P.size()); for (auto& q : {std::array<double, 3>{-.16, .0016, 0}, {.86, .00045, 0}}) for (int s = -1; s <= 1; s += 2) { m.v(ch(r * q[0] * u - s * q[1] * v, r * q[0] * v + s * q[1] * u, -.0012)); } m.quad(b, b + 2, b + 3, b + 1, k.accent); m.towards(f0, ch(0, 0, 1) - ch(0, 0, 0)); }
+    { Msh own; Msh& o = what.empty() ? m : own; const V n = ch(0, 0, 1) - ch(0, 0, 0), x = ch(1, 0, 0) - ch(0, 0, 0), y = ch(0, 1, 0) - ch(0, 0, 0);
+      const double a = what.empty() ? mix(from, to, needle) : from, u = std::cos(a), v = std::sin(a); const size_t f0 = o.F.size(); const int b = int(o.P.size()); for (auto& q : {std::array<double, 3>{-.16, .0016, 0}, {.86, .00045, 0}}) for (int s = -1; s <= 1; s += 2) { o.v(ch(r * q[0] * u - s * q[1] * v, r * q[0] * v + s * q[1] * u, -.0012)); } o.quad(b, b + 2, b + 3, b + 1, k.accent); o.towards(f0, n);
+      if (!what.empty()) moving(c, "Interior_Needle_" + what, PK_NEEDLE, own, 38, ch(0, 0, 0), n, (to - from) * (dot(cross(x, y), n) < 0 ? -1 : 1)); }
     turned(m, ch, {{r * .105, -.0056}, {r * .105, .0002}, {r * .085, .0014}, {0, .0018}}, c.seg(28, 8), {k.gloss, k.bronze, k.bronze}, false);
 }
 // knurled knob

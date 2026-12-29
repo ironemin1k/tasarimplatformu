@@ -236,8 +236,7 @@ icayna yer=0/1.105/.250
 # ================ açılınca görünenler
 kaput_ic
 bolme z=1.50/.72 x=.50/.54 y=.36 ust=.585/.66
-motor tip=duz yer=0/.645/1.10 olcu=.50/.22/.56 kapak=Bronze_Satin mal=Alu_Satin yazi=DAMIGELLA
-depolar yer=.34/.64/.79
+motor tarz=klasik kapak=Bronze_Satin yazi=DAMIGELLA
 sandik z=-1.31/-1.80 x=.46 y=.40 ust=.74
 kapak_ic Trunk_Lid mal=Carpet pay=.014
 cift Body mal=Paint_Body renk=Paint_Body

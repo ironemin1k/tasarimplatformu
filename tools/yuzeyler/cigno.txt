@@ -303,6 +303,6 @@ icayna yer=0/1.285/0.255
 # ================ açılınca görünenler
 kaput_ic
 bolme z=2.26/1.12 x=.62/.60 y=.42 ust=.80/.70
-motor tip=v8 silindir=6 yer=0/.790/1.52 olcu=.62/.22/.84 kapak=Paint_Second mal=Alu_Satin yazi=CIGNO
+motor tarz=modern kapak=Paint_Second yazi=CIGNO
 sandik z=-2.12/-2.66 x=.51 y=.42 ust=.92
 kapak_ic Trunk_Lid mal=Carpet pay=.014
