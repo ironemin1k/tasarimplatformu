@@ -26,6 +26,7 @@ public:
     std::vector<Pane> panes;
     int pieceNamed(const std::string& name) const;
     std::vector<std::vector<float>> feel;      // per piece: points of it (xyz), to see how much its own shape has suffered
+    std::vector<std::vector<float>> hem;       // per piece: the lowest point of each of 24 strips across it (xyz), to keep what hangs off the road
     struct Bump { float pos[3]; short piece; short view; };      // the outside of the car as seen from the front, the rear, the left and the right (0..3): what hangs loose lies against it
     std::vector<Bump> bumps;
     bool electric = false;                     // no engine block: no oil, no petrol

@@ -141,7 +141,7 @@ serit stop mal=Tail_Reverse en=.003 yuk=.010 : .16 .12 .008 | .34 .07 .008 | .50
 izgara Grille bak=on desen=yatay adim=.050 kesit=.004/.040 ice=.030 derin=.12 mal=Plastic_Black_Gloss egim=8 : .68 .38
 izgara Grille bak=on desen=petek adim=.024 kesit=.0028/.010 ice=.014 derin=.08 mal=Plastic_Black_Gloss : .05 .240
 izgara Quarter_Intake bak=yan desen=dikey adim=.034 kesit=.004/.040 ice=.040 derin=.10 mal=Plastic_Black_Gloss taban=Panel_Gap egim=20 : -.78 .55
-izgara Tail_Mesh bak=arka desen=petek adim=.020 kesit=.0026/.009 ice=.012 derin=.08 mal=Plastic_Black_Gloss : .30 .46
+izgara Tail_Mesh bak=arka egzozsuz desen=petek adim=.020 kesit=.0026/.009 ice=.012 derin=.08 mal=Plastic_Black_Gloss : .30 .46
 izgara Engine_Cover net=kabin bak=ust desen=yatay adim=.046 kesit=.006/.040 ice=.008 derin=.07 mal=Plastic_Black_Satin uc=Paint_Body egim=24 : .1 -1.7
 etek Splitter yer=on z=9/1.66 tasma=.016 y=.116 kalin=.012 mal=Plastic_Black_Gloss
 etek Sill yer=yan z=.80/-.79 tasma=.016 y=.114 kalin=.014 mal=Plastic_Black_Gloss kalk=.008

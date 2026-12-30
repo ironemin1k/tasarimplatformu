@@ -378,7 +378,7 @@ serit stop mal=Tail_Reverse en=.003 yuk=.010 : .02 .80 .006 | .25 .80 .006
 izgara Grille bak=on desen=yatay adim=.058 kesit=.007/.050 ice=.020 derin=.12 mal=Plastic_Black_Gloss uc=Paint_Body yatik=.10 : .60 .30
 izgara Grille bak=on desen=bos derin=.05 : .05 .205
 izgara Quarter_Intake bak=yan desen=dikey adim=.038 kesit=.005/.050 ice=.050 derin=.11 mal=Plastic_Black_Gloss taban=Panel_Gap egim=20 : -.68 .55
-izgara Tail_Mesh bak=arka desen=petek adim=.024 kesit=.0028/.010 ice=.014 derin=.09 mal=Plastic_Black_Gloss : .30 .60
+izgara Tail_Mesh bak=arka egzozsuz desen=petek adim=.024 kesit=.0028/.010 ice=.014 derin=.09 mal=Plastic_Black_Gloss : .30 .60
 etek Splitter yer=on z=9/1.85 tasma=.022 y=.112 kalin=.012 mal=Carbon_Fibre
 etek Sill yer=yan z=.96/-.88 tasma=.022 y=.112 kalin=.014 mal=Carbon_Fibre kalk=.010
 taban y=.120
@@ -408,8 +408,8 @@ ist g0 x 0 : .790 .930 | .806 .630 | .794 .482 | .770 .468 | .728 .474 | .680 .5
 ist g1 x .17 : .790 .920 | .808 .600 | .797 .462 | .772 .450 | .729 .456 | .680 .490 | .60 .56 | .44 .66
 ist g2 x .36 : .785 .880 | .814 .555 | .803 .436 | .776 .426 | .731 .432 | .680 .468 | .60 .55 | .46 .65
 ist g3 x .55 : .775 .830 | .808 .510 | .797 .398 | .772 .390 | .727 .396 | .674 .425 | .59 .50 | .46 .60
-ist g4 x .67 : .765 .760 | .796 .440 | .786 .338 | .762 .332 | .720 .338 | )~"
-R"~(.668 .365 | .58 .43 | .45 .52
+ist g4 x .67 : .765 .760 | .796 .440 | .786 .338 | .762 .332 | .72)~"
+R"~(0 .338 | .668 .365 | .58 .43 | .45 .52
 ist g5 x .735 : .760 .700 | .784 .390 | .774 .290 | .751 .286 | .712 .294 | .660 .315 | .57 .37 | .44 .45
 otur gogus cizgi=silecek alt=.018 ic=-.010
 bant gogus yer=cam/yuz mal=Leather_Suet yumusak=.0004
@@ -2643,7 +2643,7 @@ serit stop mal=Tail_Reverse en=.003 yuk=.010 : .16 .12 .008 | .34 .07 .008 | .50
 izgara Grille bak=on desen=yatay adim=.050 kesit=.004/.040 ice=.030 derin=.12 mal=Plastic_Black_Gloss egim=8 : .68 .38
 izgara Grille bak=on desen=petek adim=.024 kesit=.0028/.010 ice=.014 derin=.08 mal=Plastic_Black_Gloss : .05 .240
 izgara Quarter_Intake bak=yan desen=dikey adim=.034 kesit=.004/.040 ice=.040 derin=.10 mal=Plastic_Black_Gloss taban=Panel_Gap egim=20 : -.78 .55
-izgara Tail_Mesh bak=arka desen=petek adim=.020 kesit=.0026/.009 ice=.012 derin=.08 mal=Plastic_Black_Gloss : .30 .46
+izgara Tail_Mesh bak=arka egzozsuz desen=petek adim=.020 kesit=.0026/.009 ice=.012 derin=.08 mal=Plastic_Black_Gloss : .30 .46
 izgara Engine_Cover net=kabin bak=ust desen=yatay adim=.046 kesit=.006/.040 ice=.008 derin=.07 mal=Plastic_Black_Satin uc=Paint_Body egim=24 : .1 -1.7
 etek Splitter yer=on z=9/1.66 tasma=.016 y=.116 kalin=.012 mal=Plastic_Black_Gloss
 etek Sill yer=yan z=.80/-.79 tasma=.016 y=.114 kalin=.014 mal=Plastic_Black_Gloss kalk=.008
@@ -2656,8 +2656,8 @@ kapikolu Door_F tip=gomme : -.52 .760
 silecek x=.50/.02 x2=.02/-.46
 plaka arka yukari=.545 yazi=GHEPPIO
 isaret bak=on en=.002/.007/.002 ayna : .002 .470 | .020 .492 | .052 .496 | .092 .480
-yazi GHEPPIO bak=arka boy=.0)~"
-R"~(26 aralik=1.3 parca=Badge_R mal=Trim_Dark : 0 .800
+yazi GHEPPIO bak=ar)~"
+R"~(ka boy=.026 aralik=1.3 parca=Badge_R mal=Trim_Dark : 0 .800
 jant icbukey=.030/.070 egri=1.8
 kol 7 : 0 -5 .0070 0 .036 .0018 0 | .30 -4 .0058 0 .030 .0022 -10 | .66 2 .0052 0 .026 .0020 -14 | .92 9 .0070 0 .022 .001 -6 | 1 11 .016 0 .020 0 0
 kol 7 : 0 5 .0070 0 .036 .0018 0 | .30 8 .0058 .002 .030 .0022 -10 | .66 17 .0052 .003 .026 .0020 -14 | .92 27 .0070 .001 .022 .001 -6 | 1 30 .016 0 .020 0 0
@@ -4172,7 +4172,7 @@ sac Hood net=kaput bak=ust : .05 1.2
 sac Body net=kaput bak=camdibi mal=Plastic_Black_Satin kabart=-.014
 sac Body net=kabin bak=ust mal=Glass_Windscreen cam=.02 : .1 .6
 sac Body net=kabin bak=ust mal=Carbon_Fibre : .1 -.2
-sac Engine_Cover net=kabin bak=ust mal=Glass_Privacy cam=.02 : .05 -1.0
+sac Engine_Cover net=kabin bak=ust mal=Glass_Side cam=.02 : .05 -1.0
 sac Engine_Cover net=kabin bak=ust : .45 -.74
 sac Door_F net=kabin bak=yan mal=Glass_Side cam=.012 : .1 .98
 sac Door_F net=kabin bak=yan mal=Plastic_Black_Gloss : -.42 .95 | .70 .83
@@ -4195,7 +4195,7 @@ izgara Grille bak=on desen=yatay adim=.048 kesit=.005/.055 ice=.030 derin=.14 ma
 izgara Quarter_Intake bak=yan desen=dikey adim=.040 kesit=.005/.050 ice=.040 derin=.12 mal=Plastic_Black_Gloss taban=Panel_Gap egim=20 : -.70 .47
 izgara Fender bak=ust desen=yatay adim=.040 kesit=.005/.044 ice=.012 derin=.05 mal=Plastic_Black_Gloss taban=Panel_Gap egim=35 : .81 1.36
 izgara Hood net=kaput bak=ust desen=yatay adim=.036 kesit=.004/.040 ice=.012 derin=.07 mal=Plastic_Black_Gloss taban=Panel_Gap egim=35 : .26 1.56
-izgara Tail_Mesh bak=arka desen=petek adim=.022 kesit=.0026/.010 ice=.016 derin=.10 mal=Plastic_Black_Gloss : .30 .67
+izgara Tail_Mesh bak=arka egzozsuz desen=petek adim=.022 kesit=.0026/.010 ice=.016 derin=.10 mal=Plastic_Black_Gloss : .30 .67
 izgara Engine_Cover net=kabin bak=ust desen=yatay adim=.028 kesit=.0042/.030 ice=.004 derin=.03 mal=Plastic_Black_Satin taban=yok egim=32 : .43 -1.05
 etek Splitter yer=on z=9/1.78 tasma=.042 y=.112 kalin=.012 mal=Carbon_Fibre
 etek Sill yer=yan z=.93/-.88 tasma=.026 y=.112 kalin=.014 mal=Carbon_Fibre kalk=.010
@@ -4246,7 +4246,7 @@ ekran olcu=.078/.082 kose=.012 kalin=.006 sayfa=karehiz yon=0/.24/-.97 : .472 .8
 ekran olcu=.078/.082 kose=.012 kalin=.006 sayfa=kareisi yon=0/.24/-.97 : .248 .800 .400
 ekran olcu=.230/.082 kose=.010 kalin=.007 sayfa=harita cerceve=Dash_Tunc yon=0/.22/-.97 : 0 .848 .530
 hava tip=yuvarlak r=.032 cerceve=Dash_Tunc agx=gogus : .118 3.50 .002 | -.118 3.50 .002
-hava tip=yuvarlak r=.032 cerceve=Dash_Tunc agx=gogus iki : .640 3.50 .002
+hava tip=yuvarlak r=.032 cerceve=Dash_Tunc agx=gogus iki boy=.021 : .640 3.50 .002
 mandal n=5 ara=.026 agx=gogus : 0 3.50 .0038
 yazi CETONIA agx=gogus boy=.013 aralik=1.4 kalin=.0018 mal=Dash_Tunc : -.37 3.5 .0022
 ag omurga v0=ayna yogun=44 duz=2
@@ -4299,17 +4299,19 @@ koltuk koltuk tepe=.0040 ic=Leather_Kum yan=Leather_Kum dis=Leather_Koyu kabuk=D
 kapat Interior mal=Carpet yon=-1/0/0 : .695 .17 .50 | .655 .17 1.00 | .655 .74 1.00 | .700 .66 .50
 kapat Interior mal=Leather_Kum yon=0/0/1 : 0 .17 -.500 | .675 .17 -.500 | .660 .800 -.545 | 0 .800 -.545
 kapat Interior mal=Leather_Suet yon=0/0/1 : 0 .798 -.544 | .660 .798 -.544 | .600 .950 -.558 | 0 .950 -.558
+kapat Interior mal=Glass_Clear yon=0/0/1 : 0 .944 -.557 | .598 .944 -.557 | .545 1.012 -.560 | 0 1.070 -.560
+kapat Interior mal=Plastic_Black_Satin yon=0/0/1 : 0 .944 -.5565 | .600 .944 -.5565 | .597 .954 -.5568 | 0 .954 -.5568
 zemin y=.170 z=.96/-.52 x=.690 tunel=.100/.12 gogusluk=.76
 paspas : .40 .1705 .46 .42 .50
 pedal n=2 x=.34 y=.32 z=.86 dinlenme
-direksiyon yer=.360/.735/.270 r=.172 egim=20 kol=5/175/270 levha=.062/.036/.056 pencere=.016 kolmal=Dash_Carbon gobektip=yuvarlak gobek=.088/.088/.034 duz=.05 mal=Leather_Suet ust=Leather_Suet gobekmal=Leather_Koyu isaret=Dash_Tunc tus kulak=Dash_Carbon kolon=.20
+direksiyon yer=.360/.735/.270 r=.172 egim=20 kol=5/175/270 levha=.062/.036/.056 pencere=.016 kolmal=Dash_Carbon gobektip=yuvarlak gobek=.088/.088/.034 duz=.05 mal=Leather_Suet ust=Leather_Suet gobekmal=Leather_Koyu isaret=Dash_Tunc tus kulak=Da)~"
+R"~(sh_Carbon kolon=.20
 kemer : .664 .975 -.440 | .655 .86 -.430 | .650 .52 -.40 | .650 .22 -.36
 tavan mal=Leather_Suet pay=.012 arka=-.55
 gunesluk mal=Leather_Suet x=.34 z=0.120 olcu=.33/.12 pay=.020
-icayna yer=0/1.030/.300
+icayna yer=0/1.030/.300 bak=-.025
 kaput_ic
-kapak_ic Engi)~"
-R"~(ne_Cover pay=.020 mal=Plastic_Black_Satin
+kapak_ic Engine_Cover pay=.020 mal=Plastic_Black_Satin
 sandik z=1.92/1.20 x=.42 y=.28 ust=.545 mal=Carpet
 bolme z=-.66/-1.86 x=.62/.60 y=.30 ust=.68/.78 radyatorsuz yan=Carbon_Fibre
 motor tarz=yaris yazi=CETONIA cikis=.085/.655/-2.07)~"},

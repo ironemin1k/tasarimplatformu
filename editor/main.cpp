@@ -1517,6 +1517,7 @@ int main(int argc, char** argv) {
         if (!A.saved.empty()) { A.spec = factorySpec(*A.kit, 1); loadFile(A.saved[0]); std::printf("%s -> %s\n", A.toast.c_str(), A.spec.name); }
         regenerateIfNeeded();
         takePhoto(); std::printf("%s\n", A.toast.c_str());
+        const std::string traced = A.outDir + "/fotograflar/gercek_isik_sinama.png"; tracedPhoto(traced, 2); if (gPhotoThread.joinable()) gPhotoThread.join(); const bool lightOk = gPhotoState == 2; gPhotoState = 0; std::printf("gerçek ışık fotoğrafı: %s\n", lightOk ? "tamam" : "olmadı");
         applySteps(kSport, 1); std::printf("sportif adım: tavan %+.3f\n", A.spec.get(P_ROOF));
         randomize(); std::printf("rastgele: %s\n", A.spec.name);
         A.spec = factorySpec(*A.kit, 3); A.dirty = true; regenerateIfNeeded();
@@ -1545,7 +1546,7 @@ int main(int argc, char** argv) {
         for (int k : {int(CT_OFFSET), int(CT_REAR)}) { gCrash.kind = k; gCrash.hit(A.kit, A.spec, A.mesh, A.shownLod); gCrash.finish(A.R); crash = crash && gCrash.active() && gCrash.report().size() > 2; std::printf("%s, %.0f km/s\n", kCrashTestName[k], gCrash.kmh); for (auto& line : gCrash.report()) std::printf("  %s\n", line.c_str()); }
         A.dirty = true; regenerateIfNeeded(); crash = crash && !gCrash.active();
         gDrive.measure(A.kit, A.spec); gDrive.wait(); bool drive = gDrive.known() && gDrive.report().to100 > 2 && gDrive.report().steady; for (int k = 0; k < DT_COUNT; ++k) { gDrive.test = k; gDrive.start(A.mesh); drive = drive && gDrive.active(); int n = 0; for (; n < 60 * 45 && gDrive.active(); ++n) gDrive.show(A.R, 1 / 60.f, A.rs); drive = drive && n > 60 && !gDrive.active(); std::printf("%s: %.1f s\n", kDriveTestName[k], n / 60.); } crash = crash && drive;
-        return (crash && hits >= 5 && lampOk == lampTemplateCount() && L.err.empty()) ? 0 : 3;
+        return (lightOk && crash && hits >= 5 && lampOk == lampTemplateCount() && L.err.empty()) ? 0 : 3;
     }
 
     A.path.on = pathWait > 0;

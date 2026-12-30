@@ -2,7 +2,7 @@
 
 ![Araba işbaşında: kollar, yaylar, akslar, direksiyon ve göstergeler](qa/simulasyon/hareket.jpg)
 
-Modüldeki her arabanın (elle çizilen 17 araba, 26 tasarım, rastgele üretilenler) artık üç şeyi daha var:
+Modüldeki her arabanın (elle çizilen 18 araba, 26 tasarım, rastgele üretilenler) artık üç şeyi daha var:
 
 1. **Sürüş verisi:** kütle ve atalet, tork eğrisi, vites oranları, diferansiyel, yay, amortisör, denge çubuğu, lastik, fren, direksiyon, hava direnci, soğutma, yakıt. Arabanın kendi ölçülerinden ve sınıfından çıkar, tek satır elle yazılmaz.
 2. **Hareket eden parçalar:** direksiyon, ibreler, pedallar, silecekler; tekerin arkasında salıncaklar, aks başı, amortisör, yay, rot, aks mili, fren hortumu. Hepsi ayrı parça, hepsi her karede tek matrisle oynar.
@@ -85,6 +85,7 @@ vg::WreckBody g = vg::wreckBody(hasar);              // oyunun fiziği için kü
 |---|---|---|---|---|---|---|---|---|
 | Albanella | V6 | 375 kW | 1720 kg | arkadan itiş | 4,22 sn | 305 km/s | 33 m | 1,01 g |
 | Camoscio | Sıralı 6 | 290 kW | 1590 kg | arkadan itiş | 4,66 sn | 278 km/s | 33 m | 1,02 g |
+| Cetonia | V12 | 610 kW | 1320 kg | arkadan itiş | 2,95 sn | 348 km/s | 28 m | 1,15 g |
 | Cigno | V12 | 450 kW | 2340 kg | arkadan itiş | 5,19 sn | 249 km/s | 37 m | 0,94 g |
 | Damigella | Sıralı 4 | 135 kW | 1050 kg | arkadan itiş | 6,47 sn | 218 km/s | 33 m | 1,03 g |
 | Garzetta | Sıralı 4 | 90 kW | 1020 kg | arkadan itiş | 9,89 sn | 188 km/s | 52 m | 0,81 g |

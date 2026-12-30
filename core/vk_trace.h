@@ -59,7 +59,7 @@ private:
 
 // The openness of a whole car for a game or a quick renderer: 4 bytes per vertex, in the order of the mesh, in each part's own space, laid out as
 // vk_light_glsl.h reads it. pose: a second set for the car with everything open; blend the two by how far it is open. Wheels are done by
-// themselves, since they turn. About 1 s for LOD1 on four cores; once per car, or keep it with the car.
+// themselves, since they turn. On four cores 7 s for LOD0, 3.5 s for LOD1, 1.5 s for LOD2; once per car, or keep it in a file with the car. Half the rays take half the time.
 struct CarOpenness { std::vector<std::vector<uint8_t>> parts, wheel, wheelRear; };
 CarOpenness carOpenness(const VehicleMesh& m, const TracePose& pose = TracePose(), int rays = 32, int threads = 0, const std::atomic<bool>* stop = nullptr);
 

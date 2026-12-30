@@ -38,10 +38,11 @@ void seats(const VehicleMesh& m, CrashModel& M) {
 }
 }  // namespace
 std::shared_ptr<const CrashModel> CrashModel::build(const VehicleMesh& m, const CrushOptions& o) {
-    auto out = std::make_shared<CrashModel>(); out->electric = m.electric; out->crush = CrushModel::build(m, o); DamageOptions d; d.curbMassKg = o.massKg; out->pieces = buildDamage(m, d); units(m, *out); seats(m, *out); out->feel.resize(out->pieces.size()); std::vector<int> owner(m.parts.size(), 0);
+    auto out = std::make_shared<CrashModel>(); out->electric = m.electric; out->crush = CrushModel::build(m, o); DamageOptions d; d.curbMassKg = o.massKg; out->pieces = buildDamage(m, d); units(m, *out); seats(m, *out); out->feel.resize(out->pieces.size()); out->hem.resize(out->pieces.size()); std::vector<int> owner(m.parts.size(), 0);
     for (size_t k = 0; k < out->pieces.size(); ++k) {
         size_t n = 0; for (int i : out->pieces[k].parts) { if (out->unitOf[k] < 0 || out->unitOf[k] == int(k)) owner[size_t(i)] = int(k); n += m.parts[size_t(i)].verts.size(); } if (!k || !out->feel[k].empty()) continue; const size_t step = std::max<size_t>(1, n / (isLamp(out->pieces[k].name) || starts(out->pieces[k].name, "Mirror") ? 420 : starts(out->pieces[k].name, "Bumper_") ? 260 : 120)); size_t c = 0;
         for (int i : out->pieces[k].parts) for (auto& v : m.parts[size_t(i)].verts) if (c++ % step == 0) for (float q : v.pos) out->feel[k].push_back(q);
+        if (out->pieces[k].wheel < 0) { float lo = 9, hi = -9; for (int i : out->pieces[k].parts) for (auto& v : m.parts[size_t(i)].verts) { lo = std::min(lo, v.pos[0]); hi = std::max(hi, v.pos[0]); } const float* low[24] = {}; for (int i : out->pieces[k].parts) for (auto& v : m.parts[size_t(i)].verts) { const float*& e = low[std::clamp(int(24 * (v.pos[0] - lo) / std::max(1e-3f, hi - lo)), 0, 23)]; if (!e || v.pos[1] < e[1]) e = v.pos; } for (auto* e : low) if (e) out->hem[k].insert(out->hem[k].end(), e, e + 3); }
     }
     for (auto& g : findPanes(m)) {
         CrashModel::Pane p; p.part = m.parts[size_t(g.part)].name; p.piece = owner[size_t(g.part)]; p.area = g.area; std::memcpy(p.center, g.center, 12); p.laminated = p.part == "Body" && std::fabs(g.center[0]) < .12f && g.center[2] > .5f * (out->crush->frame.roofFront + out->crush->frame.roofRear) && g.center[1] < out->crush->frame.roofY - .06f;

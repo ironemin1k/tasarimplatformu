@@ -14,7 +14,7 @@ Bir arabayı oyuncak gibi gösteren şey çoğu zaman üçgen değil ışıktır
 
 - **Gerçek ışık** düğmesi (altta): resim ışın ışın hesaplanır. Kamera durunca başlar, birkaç saniyede netleşir, kamera kımıldayınca hızlı görüntüye döner. Ekran kartı kullanmaz.
 - Düğme açıkken **Fotoğraf** da böyle çekilir (1920 × 1080, 192 geçiş); dört çekirdekte birkaç dakika sürer, stüdyo bu sırada kullanılabilir.
-- Hızlı görüntü, araba ekrana geldikten sonra arka planda açıklığını hesaplar; birkaç saniye sonra ızgara, çamurluk içi ve kabin yerine oturur.
+- Hızlı görüntü, araba ekrana geldikten sonra arka planda açıklığını hesaplar; bu sırada stüdyo kullanılabilir; 7-15 saniye sonra ızgara, çamurluk içi ve kabin yerine oturur.
 
 ## 2. Oyuna bağlama (Vulkan)
 
@@ -29,7 +29,7 @@ vg::TracePose p; p.doors = p.hood = p.trunk = 1;
 vg::CarOpenness acik = vg::carOpenness(mesh, p);           // yalnız kapısı, kaputu açılan araba için
 ```
 
-Arka plan iş parçacığında çağır. Aynı tariften gelen bütün arabalar aynı tamponu paylaşır; diske de yazılabilir. Süreler dört çekirdekli bulut makinesinde: LOD0 SURE0, LOD1 SURE1, LOD2 SURE2.
+Arka plan iş parçacığında çağır. Aynı tariften gelen bütün arabalar aynı tamponu paylaşır; diske de yazılabilir. Süreler dört çekirdekli bulut makinesinde: LOD0 6,7 sn, LOD1 3,4 sn, LOD2 1,4 sn; ışın sayısı yarıya inerse süre de yarıya iner. Yükleme ekranında ya da derleme sırasında bir kez hesaplayıp dosyaya yazmak en iyisi.
 Tamponu ayrı bir köşe akışı olarak bağla: `VK_FORMAT_R8G8B8A8_UNORM`, adım 4.
 
 ### Köşe gölgelendiricisi
