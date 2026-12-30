@@ -13,7 +13,9 @@ namespace vg {
 enum DetailKind : int { DK_NONE, DK_LEATHER, DK_CLOTH, DK_CARPET, DK_SOFT, DK_TYRE, DK_DISC, DK_CARBON,
                        DK_NAPPA, DK_AGED, DK_KNIT, DK_WEAVE, DK_LOOP, DK_PLASTIC, DK_BELT, DK_WALNUT, DK_BURL,
                        // what only a wreck shows: bare mill finish, painted inner sheet, raw moulded and broken plastic, castings, expanded foam, cooler fins, felt, rusty exhaust sheet, embossed foil
-                       DK_MILL, DK_COAT, DK_RAW, DK_TORN, DK_CAST, DK_FOAM, DK_FIN, DK_FELT, DK_RUST, DK_FOIL, DK_COUNT };
+                       DK_MILL, DK_COAT, DK_RAW, DK_TORN, DK_CAST, DK_FOAM, DK_FIN, DK_FELT, DK_RUST, DK_FOIL,
+                       DK_CERAMIC,      // carbon ceramic brake disc: bundles of short carbon fibre in every direction, silicon between them
+                       DK_COUNT };
 
 struct DetailTexture {
     int size = 0;                      // square, a power of two

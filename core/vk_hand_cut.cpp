@@ -5,7 +5,7 @@
 //   kaynak [kapak=PART cizgi=bagaj/bagaj_t] : z r | z r ... how wide the pillar melts into the wing at z (0: a gap or a window foot);  kapak: a lid whose shut line (on kabin / on tekne) crosses the weld
 //   kesim NAME net=tekne bak=yan tur=aralik [kapali] [yumusak] [pay=m] : a b [corner] | ...
 //       bak  yan (z y), on / arka (x y), ust / alt (x z), uzay (x y z)      the view the points are drawn in
-//            satir hat=FEATURE [pay=m] [z=from/to]         along a feature of the net
+//            satir hat=FEATURE [pay=m [ince]] [z=from/to]         along a feature of the net; ince: `pay` is walked in half millimetres, for a line that starts in a sharp turn
 //            kemer dingil=on|arka r=.40 [yukari=1] [kare=2]      wheel arch
 //            kaput, taban                                  rim of the bonnet; foot of the upper body (with its weld)
 //            camdibi [pay=m]                               where the screen comes out of the bonnet. On kabin: the foot of the glass, `pay` below the bonnet's skin.
@@ -58,11 +58,11 @@ void reach(const Net& n, P2v& l, double by, const bool* off = nullptr) {
     }
 }
 P2v evenly(const P2v& l, double st) { P2v o; for (size_t i = 0; i + 1 < l.size(); ++i) { const int n = std::max(1, int(std::ceil(len(l[i + 1] - l[i]) / st))); for (int k = 0; k < n; ++k) o.push_back(mix(l[i], l[i + 1], double(k) / n)); } o.push_back(l.back()); return o; }
-P2v shiftBy(const Net& n, const P2v& o, const std::vector<double>& d) {
+P2v shiftBy(const Net& n, const P2v& o, const std::vector<double>& d, double pace = .006) {
     P2v r; const size_t k = o.size(); std::vector<V> S; for (auto& q : o) S.push_back(n.at(q.x, q.y));
     for (size_t i = 0; i < k; ++i) { V a, b; n.at(o[i].x, o[i].y, &a, &b); const V N = n.normal(o[i].x, o[i].y) * (n.flip ? -1 : 1), T = unit(S[std::min(k - 1, i + 2)] - S[i > 1 ? i - 2 : 0]), D = cross(N, T); 
         // walk in small steps: the way is long where a pillar melts into the wing
-        P2 q = o[i]; const int st = std::max(1, int(std::fabs(d[i]) / .006)); for (int s = 0; s < st; ++s) { V u, v; n.at(q.x, q.y, &u, &v); const V M = n.normal(q.x, q.y); V w = D - M * dot(D, M); w = unit(w) * (d[i] / st); const double E = dot(u, u), F = dot(u, v), G = dot(v, v), p = dot(u, w), g = dot(v, w), Q = std::max(1e-18, E * G - F * F); q.x = std::min(double(n.nu - 1), std::max(0.0, q.x + (p * G - g * F) / Q)); q.y = std::min(double(n.nv - 1), std::max(0.0, q.y + (g * E - p * F) / Q)); }
+        P2 q = o[i]; const int st = std::max(1, int(std::fabs(d[i]) / pace)); for (int s = 0; s < st; ++s) { V u, v; n.at(q.x, q.y, &u, &v); const V M = n.normal(q.x, q.y); V w = D - M * dot(D, M); w = unit(w) * (d[i] / st); const double E = dot(u, u), F = dot(u, v), G = dot(v, v), p = dot(u, w), g = dot(v, w), Q = std::max(1e-18, E * G - F * F); q.x = std::min(double(n.nu - 1), std::max(0.0, q.x + (p * G - g * F) / Q)); q.y = std::min(double(n.nv - 1), std::max(0.0, q.y + (g * E - p * F) / Q)); }
         r.push_back(q); }
     return r;
 }
@@ -239,7 +239,7 @@ bool cuts(Car& c) {
                 Item q; for (int i = 0; i <= 24; ++i) { const double x = X * 1.08 * i / 24, h = 1e-3, d = (z(x + h) - z(std::max(0.0, x - h))) / (x > h ? 2 * h : h), L = std::hypot(1.0, d), off2 = sg * (std::fabs(pay) + std::min(.5 * std::fabs(pay), worst)); q.pt.push_back({i ? x - d / L * off2 : 0.0, z(x) + off2 / L}); }
                 q.key["yumusak"] = "1"; q.key["ayna0"] = "1"; k.uv = drawn(c, n, q, "ust", step, off); }
         } else if (how == "satir") {
-            const int r = c.row1(k.net.substr(0, k.net.find('+')), it.str("hat")); if (r < 0) { c.fail(it, "hat yok: " + it.str("hat")); continue; } P2v l; for (int i = 0; i <= 3 * (n.nu - 1); ++i) l.push_back({i / 3.0, double(r)}); const double pay = it.num("pay", 0); if (pay != 0) { P2v t = shiftBy(n, l, std::vector<double>(l.size(), pay)); if ((t[l.size() / 2].y - r) * pay < 0) t = shiftBy(n, l, std::vector<double>(l.size(), -pay)); l = t; }
+            const int r = c.row1(k.net.substr(0, k.net.find('+')), it.str("hat")); if (r < 0) { c.fail(it, "hat yok: " + it.str("hat")); continue; } P2v l; for (int i = 0; i <= 3 * (n.nu - 1); ++i) l.push_back({i / 3.0, double(r)}); const double pay = it.num("pay", 0), pace = it.has("ince") ? .0005 : .006; if (pay != 0) { P2v t = shiftBy(n, l, std::vector<double>(l.size(), pay), pace); if ((t[l.size() / 2].y - r) * pay < 0) t = shiftBy(n, l, std::vector<double>(l.size(), -pay), pace); l = t; }
             if (it.has("z")) { const double a = it.num("z", 9), b = it.num("z", -9, 1); P2v q; for (auto& p : l) { const double z = n.at(p.x, p.y).z; if ((z - a) * (z - b) <= 0) q.push_back(p); } l = q; } k.uv = l;
         } else if (how == "kemer") {
             const int ax = it.str("dingil", "on") == "arka"; const double R = it.num("r", c.tyreR[ax] + .05), up = it.num("yukari", 1), pw = 2 / it.num("kare", 2), y0 = it.num("y", c.tyreR[ax]), z0 = c.axle[ax] + it.num("kay", 0); Item q; const int N = 90; P2v l; for (int i = 0; i <= N; ++i) { const double w = mix(-.75, PI + .75, double(i) / N), cs = std::cos(w), sn = std::sin(w); l.push_back({z0 + R * std::copysign(std::pow(std::fabs(cs), pw), cs), y0 + (sn > 0 ? up : 1) * R * std::copysign(std::pow(std::fabs(sn), pw), sn)}); }

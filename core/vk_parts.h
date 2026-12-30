@@ -43,7 +43,7 @@ struct Sec { double out, up; int mat; };
 struct Hose { int rubber, band, spigot; };
 struct Ink { int soft, tan, ink, carpet, suede, plastic, gloss, metal, wood, thread, rubber, web, bronze, white, accent, red, carbon, mirror, gap; };
 // brake disc and caliper: R outer radius, ring height of the friction ring, x how far the outer face lies inside the wheel's middle, at and half: where the caliper sits (angle) and half its length
-struct Brake { double R = .205, ring = .074, x = 0, at = -1.38, half = .56; int pistons = 3; };
+struct Brake { double R = .205, ring = .074, x = 0, at = -1.38, half = .56; int pistons = 3; bool ceramic = false; };
 
 void bar(Msh& m, const std::vector<V>& at, const std::vector<V>& up, const std::function<double(double)>& w, double h0, int top, int side, int arc, double flat = 1);      // bar with a rounded top: its foot stands in the tray, `up` is the way to the glass
 void strip(Msh& m, const std::vector<V>& at, const std::vector<V>& out, const std::function<std::vector<Sec>(double)>& sec, bool caps);

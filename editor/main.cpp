@@ -8,6 +8,7 @@
 #include "renderer.h"
 #include "crash_bench.h"
 #include "drive_bench.h"
+#include "path_view.h"
 #include "../core/vk_lamp.h"
 #include "../core/vk_taillamp.h"
 #include "../core/vk_pages.h"
@@ -110,6 +111,7 @@ struct App {
     bool regionScroll = false;  // scroll the region list to the picked region once
     bool sync = false;          // build on the main thread (screenshots, self test)
     double lastLatency = 0;     // seconds from an edit to its car on screen
+    PathView path; uint64_t stamp = 1;      // "Gerçek ışık", and which car it shows
 };
 static App A;
 static const int kTabLamp = 7;    // "Far" is the last tab
@@ -518,13 +520,22 @@ static void loadFile(const std::string& name) {
     if (!readFile(A.outDir + "/" + name, b) || !loadSpec(b.data(), b.size(), s, &err)) { say("Açılamadı: " + name + " " + err); return; }
     pushUndo(); A.spec = s; A.design = -1; syncDesignLamp(); changed(); say(std::string("Açıldı: ") + s.name);
 }
+// with "Gerçek ışık" on, the photo is traced too: on a thread of its own, the window stays free meanwhile
+static std::thread gPhotoThread; static std::atomic<int> gPhotoState{0};      // 1 at work, 2 saved, 3 failed
+static bool pathShown() { return A.path.on && A.tab != kTabLamp && !gCrash.active() && !gDrive.active(); }
+static void tracedPhoto(const std::string& file, int passes) {
+    if (gPhotoState == 1) { say("Önceki fotoğraf daha bitmedi"); return; } if (gPhotoThread.joinable()) gPhotoThread.join(); gPhotoState = 1; say("Fotoğraf gerçek ışıkla çekiliyor…");
+    auto car = std::make_shared<VehicleMesh>(A.mesh); const Camera cam = viewCamera(); const RenderSettings rs = A.rs;
+    gPhotoThread = std::thread([car, cam, rs, file, passes] { PathView one; std::vector<uint8_t> px; Camera c = cam; c.shiftX = 0; one.still(*car, 1, c, rs, 1920, 1080, passes, px); int len = 0; unsigned char* png = stbi_write_png_to_mem(px.data(), 1920 * 4, 1920, 1080, 4, &len); gPhotoState = png && writeFile(file, png, size_t(len)) ? 2 : 3; if (png) STBIW_FREE(png); });
+}
 static void takePhoto() {
     makeDir(A.outDir);
     std::string dir = A.outDir + "/fotograflar"; makeDir(dir);
-    std::vector<unsigned char> px;
-    A.R.renderToPixels(1920, 1080, viewCamera(), A.rs, px);
     char t[64]; std::time_t tt = std::time(nullptr); std::strftime(t, sizeof(t), "%Y%m%d_%H%M%S", std::localtime(&tt));
     std::string p = dir + "/" + safeName(A.spec.name) + "_" + t + ".png";
+    if (pathShown()) { tracedPhoto(p, 192); return; }
+    std::vector<unsigned char> px;
+    A.R.renderToPixels(1920, 1080, viewCamera(), A.rs, px);
     int len = 0;
     unsigned char* png = stbi_write_png_to_mem(px.data(), 1920 * 4, 1920, 1080, 4, &len);
     if (png && writeFile(p, png, size_t(len))) say("Fotoğraf kaydedildi"); else say("Fotoğraf kaydedilemedi");
@@ -1063,6 +1074,7 @@ static void bottomBar(float W, float H) {
     toggle("Kapılar", &d); toggle("Kaput", &h); toggle("Bagaj", &t);
     A.doorGoal = d ? 1.f : 0.f; A.hoodGoal = h ? 1.f : 0.f; A.trunkGoal = t ? 1.f : 0.f;
     toggle("Döndür", &A.turntable);
+    toggle("Gerçek ışık", &A.path.on); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Resmi ışın ışın hesaplar: yansıma, gölge ve farların içi gerçektir.\nKamera durunca birkaç saniyede netleşir.");
     if (A.rs.env == 4) { bool back = A.rs.roadTurn > .25f; toggle("Güneş arkada", &back); A.rs.roadTurn = back ? .5f : 0.f; }      // the front is lit as the place was scanned; this shows the tail in the same light
     gap = 24;
     struct CamP { const char* n; float yaw, pitch, dist; };
@@ -1100,6 +1112,7 @@ static void topBar(float W) {
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 4 * A.ui);
     if (A.tab == kTabLamp) ImGui::Text("Far: %s · %.0f ms", L.spec.name, L.ms);
     else if (A.dirty || gPendingLod >= 0) ImGui::Text("%s · Hazırlanıyor…", A.spec.name);
+    else if (pathShown()) ImGui::Text("%s · gerçek ışık, %d geçiş%s", A.spec.name, A.path.passes(), A.path.passes() ? "" : " (hazırlanıyor)");
     else ImGui::Text("%s · %.0f ms · %zu üçgen", A.spec.name, A.genMs, A.mesh.triangleCount());
     ImGui::PopStyleColor();
     ImGui::End();
@@ -1210,7 +1223,7 @@ static void regenerateIfNeeded() {
         if (!lampErr.empty()) say("Far takılamadı: " + lampErr);
         A.genMs = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
         if (A.region >= 0) markRegion(A.mesh, A.region);
-        A.R.setVehicle(A.mesh); gDrive.drop();
+        A.R.setVehicle(A.mesh); gDrive.drop(); ++A.stamp; A.path.drop();
         A.shownLod = want;
         A.dirty = false;
         return;
@@ -1238,7 +1251,7 @@ static void regenerateIfNeeded() {
     }
     if (got) {
         if (A.region >= 0) markRegion(A.mesh, A.region);
-        A.R.setVehicle(A.mesh); gDrive.drop();
+        A.R.setVehicle(A.mesh); gDrive.drop(); ++A.stamp; A.path.drop();
         if (gShownSerial == gSerial) gPendingLod = -1;
     }
 }
@@ -1328,7 +1341,7 @@ int main(int argc, char** argv) {
     std::string shotPath, vvehPath;
     std::string shotViews;   // --views frsnbt: several angles from one build, written as <shot>_<letter>.png
     size_t shotView = 0;
-    int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900;
+    int shotFrames = 8, shotTab = -1, shotPreset = -1, W0 = 1600, H0 = 900, pathWait = 0;
     bool selfTest = false, noUI = false, customCam = false, seeded = false;
     int benchFrames = 0;   // --bench N: drag two sliders for N frames, report frame times and edit-to-screen delay
     float cliYaw = 0.80f, cliPitch = 0.13f, cliDist = 8.4f; float cliTarget[3] = {0, -1, 0};
@@ -1367,6 +1380,7 @@ int main(int argc, char** argv) {
         else if (a == "--surus" && i + 1 < argc) drives = argv[++i];      // --surus fren:1.2 : the car on the picture 1.2 s into that drive (kalkis, fren, viraj, slalom, yay, kumanda)
         else if (a == "--carpno" && i + 1 < argc) gCrash.number = std::max(1, std::atoi(argv[++i]));      // the number of that wreck
         else if (a == "--noui") noUI = true;
+        else if (a == "--gercek" && i + 1 < argc) pathWait = std::max(1, std::atoi(argv[++i]));      // the traced picture after so many passes
         else if (a == "--selftest") { selfTest = true; shotPath = "selftest"; }
         else if (a == "--gen") gRuntimeBody = true;
         else if (a == "--kit") gRuntimeBody = false;
@@ -1521,6 +1535,7 @@ int main(int argc, char** argv) {
         return (crash && hits >= 5 && lampOk == lampTemplateCount() && L.err.empty()) ? 0 : 3;
     }
 
+    A.path.on = pathWait > 0;
     int frame = 0;
     double last = now();
     while (!glfwWindowShouldClose(A.win)) {
@@ -1675,8 +1690,15 @@ int main(int argc, char** argv) {
         } else {
             A.cam.shiftX = 0.f;
         }
+        if (gPhotoState >= 2) { say(gPhotoState == 2 ? "Fotoğraf kaydedildi" : "Fotoğraf kaydedilemedi"); gPhotoState = 0; }
+        if (pathShown() && !A.mesh.parts.empty() && A.shownLod == 0) {      // traced over the quick picture as soon as the camera rests
+            const double k = std::min(1.0, std::sqrt(1.45e6 / std::max(1.0, double(W) * H))); A.path.want(A.mesh, A.stamp, viewCamera(), A.rs, int(W * k), int(H * k));
+            if (pathWait > 0) { while (A.path.show(), A.path.passes() < pathWait) std::this_thread::sleep_for(std::chrono::milliseconds(20)); }
+            if (A.path.show()) ImGui::GetBackgroundDrawList()->AddImage(ImTextureID(intptr_t(A.path.texture())), ImVec2(0, 0), io.DisplaySize);
+        }
         ImGui::Render();
         A.R.render(W, H, viewCamera(), A.rs, 0);
+        if (noUI && pathWait > 0) ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         if (!noUI) ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         if (!shotPath.empty() && ++frame >= shotFrames) {
             if (!noUI && frame == shotFrames) { A.statsDirty = true; A.lastEdit = -10; updateStats(); continue; }
@@ -1691,7 +1713,7 @@ int main(int argc, char** argv) {
         }
         glfwSwapBuffers(A.win);
     }
-    gBuild.stop(); gStats.stop();
+    A.path.stop(); if (gPhotoThread.joinable()) gPhotoThread.join(); gBuild.stop(); gStats.stop();
     if (!A.thumbs.empty()) glDeleteTextures(int(A.thumbs.size()), A.thumbs.data());
     if (!A.handThumbs.empty()) glDeleteTextures(int(A.handThumbs.size()), A.handThumbs.data());
     if (!A.wheelThumbs.empty()) glDeleteTextures(int(A.wheelThumbs.size()), A.wheelThumbs.data());

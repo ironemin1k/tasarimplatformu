@@ -162,10 +162,16 @@ H sample(int kind, float u, float v) {
         const float x = u * 14, y = v * 14 + .5f * float(int(std::floor(u * 14)) & 1), a = x - std::floor(x) - .5f, b = y - std::floor(y) - .5f, d = std::sqrt(a * a + b * b), crease = fbm(u, v, 5, 221), film = fbm(u, v, 9, 225);
         return {.85f * smooth(.42f, .12f, d) + .7f * crease, .80f + .5f * film, .84f + .16f * smooth(.5f, .2f, d), .84f + .30f * (film - .5f)};
     }
+    case DK_CERAMIC: {      // chips of fibre bundle, each lying its own way, polished flat; bright silicon in the seams between them
+        float best = 9, next = 9; int own = 0, wn = 0; const int n = 15; const float x = u * n, y = v * n; const int bi = int(std::floor(x)), bj = int(std::floor(y));
+        for (int q = -2; q <= 2; ++q) for (int p = -2; p <= 2; ++p) { const int i = wrap(bi + p, n), j = wrap(bj + q, n); const float dx = x - (bi + p + rnd(i, j, 231)), dy = y - (bj + q + rnd(i, j, 232)), g = kPi * rnd(i, j, 233), c = std::cos(g), s = std::sin(g), a = (dx * c + dy * s) / 1.60f, b = (dy * c - dx * s) / .50f, d = std::sqrt(a * a + b * b) + .35f * rnd(i, j, 234); if (d < best) { next = best; best = d; own = i; wn = j; } else next = std::min(next, d); }
+        const float seam = smooth(.0f, .13f, next - best), g = kPi * rnd(own, wn, 233), t = rnd(own, wn, 235), fil = noise(u + .013f * std::cos(g), v + .013f * std::sin(g), 160, 160, 236), dust = fbm(u, v, 6, 237);
+        return {.010f * seam + .003f * fil, .62f + .55f * t * seam + .10f * (1 - seam), 1.f, (.66f + .50f * t + .20f * (fil - .5f)) * seam + 1.45f * (1 - seam) + .16f * (dust - .5f)};
+    }
     default: return {0, 1, 1};
     }
 }
-bool toned(int k) { return k >= DK_MILL && k <= DK_FOIL; }
+bool toned(int k) { return (k >= DK_MILL && k <= DK_FOIL) || k == DK_CERAMIC; }
 
 DetailTexture make(int kind) {
     DetailTexture t; const int n = kind == DK_FIN ? 2 * kSize : kSize; t.size = n;
@@ -274,6 +280,7 @@ bool detailScanned(int kind) { const Wear* w = wear(kind); return w && scanOf(w-
 int detailKind(const Material& m) {
     const std::string& n = m.name;
     if (has(n, "Tyre")) return DK_TYRE;
+    if (has(n, "Brake_Disc_Ceramic")) return DK_CERAMIC;
     if (has(n, "Brake_Disc")) return DK_DISC;
     if (has(n, "Alcantara")) return DK_CLOTH;
     if (has(n, "Headliner")) return has(n, "Suede") ? DK_CLOTH : DK_KNIT;
@@ -287,7 +294,7 @@ int detailKind(const Material& m) {
         for (auto& w : W) if (has(n, w.key)) return w.kind; return DK_NONE;
     }
     // liners, castings and tanks under the bonnet and in the arches
-    static const struct { const char* name; int kind; } U[] = {{"Bay_Liner", DK_RAW}, {"Wheelhouse_Liner", DK_RAW}, {"Undertray", DK_RAW}, {"Eng_Plastic", DK_RAW}, {"Hood_Felt", DK_FELT}, {"Eng_Cast", DK_CAST}, {"Engine_Block", DK_CAST}, {"Eng_Tank", DK_COAT}, {"Tank_Plastic", DK_COAT}, {"Radiator", DK_FIN}};
+    static const struct { const char* name; int kind; } U[] = {{"Bay_Liner", DK_RAW}, {"Wheelhouse_Liner", DK_RAW}, {"Undertray", DK_RAW}, {"Eng_Plastic", DK_RAW}, {"Hood_Felt", DK_FELT}, {"Eng_Cast", DK_CAST}, {"Engine_Block", DK_CAST}, {"Eng_Tank", DK_COAT}, {"Tank_Plastic", DK_COAT}, {"Radiator", DK_FIN}, {"Engine_Crackle", DK_CAST}, {"Heat_Foil_Gold", DK_FOIL}};
     for (auto& u : U) if (n == u.name) return u.kind;
     int k = DK_NONE;
     if (has(n, "Dash_Plastic") || has(n, "Trim_Plastic")) k = DK_PLASTIC;
@@ -301,7 +308,7 @@ float detailTile(int k) {
     const Wear* w = wear(k);
     if (w && scanOf(w->scan)) return w->tile;
     if (w) k = w->without;
-    return k == DK_LEATHER ? 0.085f : k == DK_CLOTH ? 0.09f : k == DK_CARPET ? 0.11f : k == DK_SOFT ? 0.07f : k == DK_CARBON ? 0.0110f : k == DK_MILL ? 0.16f : k == DK_COAT ? 0.21f : k == DK_RAW ? 0.12f : k == DK_TORN ? 0.030f : k == DK_CAST ? 0.075f : k == DK_FOAM ? 0.075f : k == DK_FIN ? 0.080f : k == DK_FELT ? 0.070f : k == DK_RUST ? 0.34f : k == DK_FOIL ? 0.11f : 1.f;
+    return k == DK_LEATHER ? 0.085f : k == DK_CLOTH ? 0.09f : k == DK_CARPET ? 0.11f : k == DK_SOFT ? 0.07f : k == DK_CARBON ? 0.0110f : k == DK_MILL ? 0.16f : k == DK_COAT ? 0.21f : k == DK_RAW ? 0.12f : k == DK_TORN ? 0.030f : k == DK_CAST ? 0.075f : k == DK_FOAM ? 0.075f : k == DK_FIN ? 0.080f : k == DK_FELT ? 0.070f : k == DK_RUST ? 0.34f : k == DK_FOIL ? 0.11f : k == DK_CERAMIC ? 0.115f : 1.f;
 }
 int detailTurns(int k) { return k == DK_TYRE ? 10 : k == DK_DISC ? 9 : 0; }
 const DetailTexture& detailTexture(int kind) {

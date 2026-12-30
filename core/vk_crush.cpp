@@ -435,7 +435,9 @@ Crushed crush(CrushState& S, const Impact& hit) {
             // ringing dies out: every node leans towards the movement of the whole car
             const float damp = rest ? .22f : .012f; 
             for (size_t i = 0; i < N; ++i) { const F3 u = vc + cross(om, F3{x[i].x, x[i].y, x[i].z} - c), e{u.x - v[i].x, u.y - v[i].y, u.z - v[i].z}; v[i].x += damp * e.x; v[i].y += damp * e.y; v[i].z += damp * e.z; }
-            bool over = touchedEver && quiet > .008f; if (touchedEver && !over && step > 20) { over = true; for (size_t k = 0; k < at.size() && over; ++k) { F3 n, u = vc; if (fresh[k] >= 0 && meetW[k] > 0) { n = unit(meetN[k]); u = u + cross(om, meetAt[k] * (1 / meetW[k]) - c); } else outside(hit.obstacles[k], at[k], c, &n); if (dot(u - vel[own[k]], n) < -.35f) over = false; } }      // it stands still or moves away
+            bool over = touchedEver && quiet > .008f;
+            if (over && quiet < .045f) for (size_t k = 0; k < at.size() && over; ++k) if (fresh[k] >= 0 && meetW[k] > 0) { const F3 n = unit(meetN[k]), u = vc + cross(om, meetAt[k] * (1 / meetW[k]) - c); if (dot(u - vel[own[k]], n) < -1.f) over = false; }      // a corner that broke through into a wheel arch touches nothing for a moment and still comes on
+            if (touchedEver && !over && quiet <= 0 && step > 20) { over = true; for (size_t k = 0; k < at.size() && over; ++k) { F3 n, u = vc; if (fresh[k] >= 0 && meetW[k] > 0) { n = unit(meetN[k]); u = u + cross(om, meetAt[k] * (1 / meetW[k]) - c); } else outside(hit.obstacles[k], at[k], c, &n); if (dot(u - vel[own[k]], n) < -.35f) over = false; } }      // it stands still or moves away
             if (!rest && (over || step + 1 >= total || (!touchedEver && time > .08f))) {
                 settle = 1;
                 // whatever did not fold springs back

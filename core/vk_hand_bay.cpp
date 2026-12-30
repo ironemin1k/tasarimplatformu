@@ -4,6 +4,7 @@
 //   kapak_ic PART mal=MAT                                       lining of a lid or tailgate
 //   bolme z=on/arka x=.60 y=.42 ust=.80 [mal=Bay_Liner] [yan=MAT] [radyatorsuz]         tub of the engine bay, round the front or the rear axle, with radiator and bulkhead; in front a moulded cover (yan) runs all round
 //                                                             under the edge of the bonnet, behind the seats rails and strut towers (yan) stand along the wings; ort: where the cover ends when the bay goes on under the screen; kule: how far the strut towers reach in
+//   motor tarz=yaris ..: an engine to be looked at, see vk_hand_engine.cpp
 //   motor tarz=modern|spor|klasik|is [kapak=MAT] [yazi=WORD] [enine] [ust=y] [net=..]        the engine the car drives with (vk_drive), with its tanks, hoses, battery, turbocharger (with bolme).
 //                                                             enine: crankshaft across the car; ust: nothing higher than this; an electric car gets its power electronics
 //   sandik PART z=on/arka x=.5 y=.35 ust=.72 [mal=Carpet] [kose=.05] [agiz=MAT]        lined box: boot, front luggage space
@@ -88,6 +89,7 @@ void tub(Car& c, const Item& it) {
 }
 // The engine the car drives with (driveBrief), standing in its bay with everything that belongs to it.
 void engine(Car& c, const Item& it) {
+    if (it.str("tarz") == "yaris") { showEngine(c, it); return; }
     const Item* b = c.first("bolme"); if (!b || !c.spec || c.lod > 2) return; const DriveBrief d = driveBrief(*c.spec); using E = EngineType; gen::BayPlan p; const double z1 = b->num("z", 2.0), z0 = b->num("z", .8, 1), X = std::min(b->num("x", .60), b->num("x", .60, 1)); p.rear = .5 * (z0 + z1) < 0;
     switch (d.engine) { case E::Electric: p.layout = -1; break; case E::I3: p.layout = 6; break; case E::I4: p.layout = 0; break; case E::I5: p.layout = 7; break; case E::I6: p.layout = 1; break; case E::V6: p.layout = 2; break; case E::V8: p.layout = 3; break; case E::V10: p.layout = 8; break; case E::V12: p.layout = 4; break; case E::Flat4: p.layout = 9; break; case E::Flat6: p.layout = 5; break; }
     const Item* dv = c.first("davlumbaz"); const int ax = p.rear ? 1 : 0; const double room = (dv ? dv->num("ic", beside(c, ax), ax) : beside(c, ax)) - .018;      // as wide as the tub comes out
