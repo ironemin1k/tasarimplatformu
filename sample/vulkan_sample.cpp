@@ -10,6 +10,7 @@
 //   5. upload to VkBuffers and draw per material  -> submeshes + vg::Material (PBR values)
 // The image is rendered off-screen and written to PNG, so it runs without a window.
 #include "../core/vehgen.h"
+#include "../core/vk_trace.h"
 #include "impact_test.h"
 #include "shaders_spv.h"
 #include <vulkan/vulkan.h>
@@ -135,6 +136,15 @@ int main(int argc, char** argv) {
     }
     std::printf("%s: %zu vertices, %zu triangles, %zu materials\n", fleet ? "12 cars" : spec.name, all.verts.size(), all.indices.size() / 3, mesh.materials.size());
 
+    // How open every vertex is to the sky (core/vk_trace.h): keeps reflections of the studio out of grilles, arches and gaps. A game bakes it once per car.
+    std::vector<uint8_t> open(all.verts.size()*4, 128);
+    for (size_t i=0;i<open.size();i+=4) open[i]=255;
+    if (!moving && !std::getenv("NO_OPENNESS")) {
+        const auto t=Clock::now(); vg::VehicleMesh one; one.materials=mesh.materials; one.parts.push_back(all);
+        open=std::move(vg::carOpenness(one).parts[0]);
+        std::printf("openness %.0f ms\n",std::chrono::duration<double,std::milli>(Clock::now()-t).count());
+    }
+
     const unsigned lights = argc>6 ? unsigned(std::strtoul(argv[6],nullptr,0)) : vg::MF_LIGHT_DRL | vg::MF_LIGHT_TAIL;
     const int frames = argc>5 ? std::clamp(std::atoi(argv[5]),1,100000) : 1;
     std::printf("LOD%d build+flatten %.2f ms\n",go.lod,std::chrono::duration<double,std::milli>(Clock::now()-start).count());
@@ -166,8 +176,10 @@ int main(int argc, char** argv) {
     const VkDeviceSize vbBytes = all.verts.size() * sizeof(vg::Vertex);
     const VkDeviceSize ibBytes = all.indices.size() * sizeof(uint32_t);
     Buf srcV = makeBuffer(vbBytes,VK_BUFFER_USAGE_TRANSFER_SRC_BIT,all.verts.data());
+    Buf srcO = makeBuffer(open.size(),VK_BUFFER_USAGE_TRANSFER_SRC_BIT,open.data());
     Buf srcI = makeBuffer(ibBytes,VK_BUFFER_USAGE_TRANSFER_SRC_BIT,all.indices.data());
     Buf vb = makeBuffer(vbBytes,VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,nullptr,true);
+    Buf ob = makeBuffer(open.size(),VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,nullptr,true);
     Buf ib = makeBuffer(ibBytes,VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,nullptr,true);
     VkCommandPoolCreateInfo cpi{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO}; cpi.queueFamilyIndex = qfi;
     VkCommandPool pool; VK(vkCreateCommandPool(gDev, &cpi, nullptr, &pool));
@@ -177,9 +189,10 @@ int main(int argc, char** argv) {
     VkFenceCreateInfo fci{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
     VkFence done; VK(vkCreateFence(gDev,&fci,nullptr,&done));
     VK(vkBeginCommandBuffer(cmd,&bbi));
-    VkBufferCopy vCopy{0,0,vbBytes}, iCopy{0,0,ibBytes};
+    VkBufferCopy vCopy{0,0,vbBytes}, iCopy{0,0,ibBytes}, oCopy{0,0,open.size()};
     vkCmdCopyBuffer(cmd,srcV.b,vb.b,1,&vCopy);
     vkCmdCopyBuffer(cmd,srcI.b,ib.b,1,&iCopy);
+    vkCmdCopyBuffer(cmd,srcO.b,ob.b,1,&oCopy);
     VkMemoryBarrier ready{VK_STRUCTURE_TYPE_MEMORY_BARRIER};
     ready.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
     ready.dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INDEX_READ_BIT;
@@ -190,8 +203,8 @@ int main(int argc, char** argv) {
     upload.commandBufferCount=1; upload.pCommandBuffers=&cmd;
     VK(vkQueueSubmit(queue,1,&upload,done));
     VK(vkWaitForFences(gDev,1,&done,VK_TRUE,UINT64_MAX));
-    for (auto x : {srcV,srcI}) { vkDestroyBuffer(gDev,x.b,nullptr); vkFreeMemory(gDev,x.m,nullptr); }
-    std::printf("resident %.2f MiB, stage+upload %.2f ms\n", double(vbBytes+ibBytes)/1048576.,
+    for (auto x : {srcV,srcI,srcO}) { vkDestroyBuffer(gDev,x.b,nullptr); vkFreeMemory(gDev,x.m,nullptr); }
+    std::printf("resident %.2f MiB, stage+upload %.2f ms\n", double(vbBytes+ibBytes+open.size())/1048576.,
         std::chrono::duration<double,std::milli>(Clock::now()-uploadStart).count());
     all.verts.clear(); all.verts.shrink_to_fit();
     all.indices.clear(); all.indices.shrink_to_fit();
@@ -255,12 +268,12 @@ int main(int argc, char** argv) {
         VK(vkMapMemory(gDev,instances.m,0,poseBytes,0,&mapped));
     }
     VkVertexInputBindingDescription bindings[]={{0,sizeof(vg::Vertex),VK_VERTEX_INPUT_RATE_VERTEX},
-        {1,sizeof(ImpactTest::Pose),VK_VERTEX_INPUT_RATE_INSTANCE}};
-    VkVertexInputAttributeDescription attrs[] = {{0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0}, {1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12}, {2, 0, VK_FORMAT_R32G32_SFLOAT, 24},
+        {2,4,VK_VERTEX_INPUT_RATE_VERTEX},{1,sizeof(ImpactTest::Pose),VK_VERTEX_INPUT_RATE_INSTANCE}};
+    VkVertexInputAttributeDescription attrs[] = {{0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0}, {1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12}, {2, 0, VK_FORMAT_R32G32_SFLOAT, 24}, {6,2,VK_FORMAT_R8G8B8A8_UNORM,0},
         {3,1,VK_FORMAT_R32G32B32A32_SFLOAT,0},{4,1,VK_FORMAT_R32G32B32A32_SFLOAT,16},{5,1,VK_FORMAT_R32G32B32A32_SFLOAT,32}};
     VkPipelineVertexInputStateCreateInfo vin{VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO};
-    vin.vertexBindingDescriptionCount = moving?2:1; vin.pVertexBindingDescriptions = bindings;
-    vin.vertexAttributeDescriptionCount = moving?6:3; vin.pVertexAttributeDescriptions = attrs;
+    vin.vertexBindingDescriptionCount = moving?3:2; vin.pVertexBindingDescriptions = bindings;
+    vin.vertexAttributeDescriptionCount = moving?7:4; vin.pVertexAttributeDescriptions = attrs;
     VkPipelineInputAssemblyStateCreateInfo ia{VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO}; ia.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     VkViewport vp{0, 0, float(W), float(H), 0, 1}; VkRect2D sc{{0, 0}, {W, H}};
     VkPipelineViewportStateCreateInfo vps{VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO}; vps.viewportCount = 1; vps.pViewports = &vp; vps.scissorCount = 1; vps.pScissors = &sc;
@@ -359,6 +372,7 @@ int main(int argc, char** argv) {
         vkCmdBeginRenderPass(cmd, &rbi, VK_SUBPASS_CONTENTS_INLINE);
         VkDeviceSize off = 0;
         vkCmdBindVertexBuffers(cmd, 0, 1, &vb.b, &off);
+        vkCmdBindVertexBuffers(cmd, 2, 1, &ob.b, &off);
         if (moving) vkCmdBindVertexBuffers(cmd,1,1,&instances.b,&off);
         vkCmdBindIndexBuffer(cmd, ib.b, 0, VK_INDEX_TYPE_UINT32);
         // Studio backdrop. Supply a world-space camera ray basis and the car footprint.
@@ -447,7 +461,7 @@ int main(int argc, char** argv) {
     vkDestroyPipelineLayout(gDev,layout,nullptr);
     vkDestroyFramebuffer(gDev,fb,nullptr);
     vkDestroyRenderPass(gDev,rp,nullptr);
-    for(auto x:{vb,ib,rb}) { vkDestroyBuffer(gDev,x.b,nullptr); vkFreeMemory(gDev,x.m,nullptr); }
+    for(auto x:{vb,ib,ob,rb}) { vkDestroyBuffer(gDev,x.b,nullptr); vkFreeMemory(gDev,x.m,nullptr); }
     for(auto x:{color,depth,multi}) {
         if (!x.i) continue;
         vkDestroyImageView(gDev,x.v,nullptr);

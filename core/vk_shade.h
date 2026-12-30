@@ -45,7 +45,7 @@ inline float swell(V3 p, V3& g) {
 
 // ------------------------------------------------------------------ a material in the terms of this file
 struct Look {
-    V3 base; float metal = 0, rough = .5f, spec = .04f;      // spec: mirror of the bare surface seen square on
+    V3 base; float metal = 0, rough = .5f, spec = .04f, edge = 1;      // spec: mirror of the bare surface seen square on; edge: seen flat (stones that stand up hide the rest)
     float coat = 0, coatRough = .02f, peel = 0;              // peel: how much the varnish waves (1: a good factory finish)
     float flakes = 0, pearl = 0, mid = 0;                    // mid: depth of the tinted lacquer
     float aniso = 0;                                         // stretch of the highlight across the grooves (0..1)
@@ -69,6 +69,7 @@ inline Look lookOf(const Material& m) {
     if (extraPattern(m)) k.aniso = .80f;
     if (in(n, "Suede") || in(n, "Alcantara")) { k.sheen = k.base * .9f + V3{.02f, .02f, .02f}; k.sheenRough = .45f; k.spec = .02f; }
     else if (in(n, "Carpet") || in(n, "Floor_Mat") || in(n, "Headliner") || in(n, "Wool") || in(n, "Cloth") || in(n, "Felt")) { k.sheen = k.base * .5f; k.sheenRough = .6f; k.spec = .015f; }
+    if (k.coat <= 0 && k.metal < .5f) k.edge = 1 - .85f * sat((k.rough - .30f) / .30f);      // a rough dull skin seen flat shades itself: it does not flare up like water
     return k;
 }
 // how strongly a lamp shines
@@ -111,7 +112,7 @@ inline void patternLook(int kind, float u, float v, V3 o, const float sec[4], Lo
 }
 
 // ------------------------------------------------------------------ the layers at one point, in world space
-struct Layers {
+struct Layers { float edge = 1;
     V3 n, g, nc, nf, t, b;                                   // base, sheet, varnish, flake; along and across the grooves
     V3 kd, f0, ff, sheen, albedo; V3 mid; float ax = .1f, ay = .1f, af = .1f, cc = 0, ac = .001f, sr = .5f;
     float wc = 0, ws = 0, wf = 0, wd = 1;                    // how often each is tried
@@ -135,8 +136,8 @@ inline Layers layers(Look k, int kind, V3 n, V3 smoothN, V3 t, V3 wo, V3 o, V3 o
         const int i = int(std::floor(u * c)), j = int(std::floor(v * c)); const float r1 = rnd3(i, j, ax * 7 + 1), r2 = rnd3(i, j, ax * 7 + 2), r3 = rnd3(i, j, ax * 7 + 3); const float tilt = .17f * std::sqrt(-std::log(std::max(1e-4f, 1 - r1 * .995f))), ph = 6.2831853f * r2; V3 x, y; basis(n, x, y); l.nf = unit(n + x * (tilt * std::cos(ph)) + y * (tilt * std::sin(ph))); if (dot(l.nf, wo) < .02f) l.nf = n;
         const V3 metal = lerp(l.f0, V3{1, 1, 1} * (lum(l.f0) + .02f), .25f); const float share = .45f * std::min(1.f, k.flakes); l.ff = metal * (share * (.35f + 1.3f * r3)); l.f0 = l.f0 * (1 - share); l.af = .09f;
     }
-    l.sheen = k.sheen; l.sr = std::max(.1f, k.sheenRough); l.albedo = l.kd + l.f0 + l.ff; l.g = smoothN;
-    const float fc = l.cc * coatF(std::max(.02f, dot(l.nc, wo))), sF = schlick(nv), ls = lum(l.f0) + (1 - lum(l.f0)) * sF * (1 - k.rough) * (k.coat > .5f ? .1f : 1), lf = lum(l.ff), ld = lum(l.kd) + lum(l.sheen); const float all = fc * 1.5f + ls + lf + ld + 1e-6f;
+    l.edge = k.edge * (k.coat > .5f ? .1f : 1); l.sheen = k.sheen; l.sr = std::max(.1f, k.sheenRough); l.albedo = l.kd + l.f0 + l.ff; l.g = smoothN;
+    const float fc = l.cc * coatF(std::max(.02f, dot(l.nc, wo))), sF = schlick(nv), ls = lum(l.f0) + (1 - lum(l.f0)) * sF * (1 - k.rough) * l.edge, lf = lum(l.ff), ld = lum(l.kd) + lum(l.sheen); const float all = fc * 1.5f + ls + lf + ld + 1e-6f;
     l.wc = l.cc > 0 ? std::max(.22f, fc * 1.5f / all) : 0; const float rest = (1 - l.wc) / (ls + lf + ld + 1e-6f); l.ws = ls * rest; l.wf = lf * rest; l.wd = 1 - l.wc - l.ws - l.wf; return l;
 }
 inline float D_aniso(V3 h, V3 n, V3 t, V3 b, float ax, float ay) { const float x = dot(h, t) / ax, y = dot(h, b) / ay, z = dot(h, n), d = x * x + y * y + z * z; return z > 0 ? 1 / (kPi * ax * ay * d * d) : 0; }
@@ -156,7 +157,7 @@ inline V3 value(const Layers& l, V3 wo, V3 wi) {
     const float nl = dot(l.n, wi), nv = std::max(1e-3f, dot(l.n, wo)); if (dot(l.g, wi) <= 0) return {0, 0, 0}; const V3 h = unit(wo + wi); const float vh = sat(dot(wo, h)), fh = schlick(vh); V3 o{0, 0, 0}; float down = 1;
     if (l.cc > 0) { down = (1 - l.cc * coatF(dot(l.nc, wo))) * (1 - l.cc * coatF(dot(l.nc, wi))); const float c = lobeValue(coatLobe(l), wo, wi, h) * l.cc * (.04f + .96f * fh); o = {c, c, c}; }
     if (nl > 0) {
-        const float s = lobeValue(baseLobe(l), wo, wi, h), edge = l.cc > .5f ? .1f : 1; V3 q = (l.f0 + (V3{1, 1, 1} - l.f0) * (fh * edge)) * s; if (l.wf > 0) q = q + (l.ff + (V3{1, 1, 1} * lum(l.ff) - l.ff) * fh) * lobeValue(flakeLobe(l), wo, wi, h);
+        const float s = lobeValue(baseLobe(l), wo, wi, h), edge = l.edge; V3 q = (l.f0 + (V3{1, 1, 1} - l.f0) * (fh * edge)) * s; if (l.wf > 0) q = q + (l.ff + (V3{1, 1, 1} * lum(l.ff) - l.ff) * fh) * lobeValue(flakeLobe(l), wo, wi, h);
         q = q + l.kd * ((1 - schlick(nv) * .5f) * nl / kPi);
         if (l.sheen.x + l.sheen.y + l.sheen.z > 0) { const float c = dot(l.n, h), sn = std::sqrt(std::max(0.f, 1 - c * c)), D = (2 + 1 / l.sr) * std::pow(std::max(sn, 1e-4f), 1 / l.sr) / 6.2831853f; q = q + l.sheen * (D * nl / (4 * (nl + nv - nl * nv) + 1e-4f) * 3.f); }
         o = o + q * down;

@@ -1,6 +1,6 @@
 // vk_hand_wheel.cpp - wheels of a hand drawn car: rims made of drawn strokes or of a drawn disc with windows, tyres, brakes
 //
-//   jant [icbukey=.05/.07] [egri=1.55] [gobek=.046] [govde=Rim_Main] [yuz=Rim_Machined] [kova=Rim_Barrel_Dark] [dudak=MATERIAL] [genisdudak=m]
+//   jant [icbukey=.05/.07] [egri=1.55] [gobek=.046] [govde=Rim_Main] [yuz=Rim_Machined] [kova=Rim_Barrel_Dark] [on=MATERIAL of the first 5 cm behind the lip] [dudak=MATERIAL] [genisdudak=m]
 //          icbukey: how far the hub lies inside the outer edge (front/rear, m);  egri: how the face runs there (1 straight, 2 hollow);  genisdudak: a deep outer lip of this width
 //   kol N [ayna] [don=deg] [arka|on] [govde=..] [yuz=..] [kaydir=m] [pah=.0016] : t deg half [front] [deep] [ridge] [turn] | ...
 //          one stroke drawn from the hub (t 0) to the rim (t 1): place round the wheel in degrees, half width (m), how far it stands behind the face (m), depth (m), ridge (m), turn (deg);  repeated N times
@@ -24,9 +24,9 @@ std::vector<std::pair<double, double>> pairs(const std::string& s) { std::vector
 struct Face2 { double R, xo, hub, bend, r0; double at(double r) const { const double t = clamp01((r - r0) / (R - r0)); return mix(hub, xo + .0072, std::pow(t, bend)); } };
 
 void barrel(Car& c, Msh& m, const Size& z, const Item& j) {
-    const int main = c.m(j, "govde", "Rim_Main"), face = j.has("dudak") ? c.m(j, "dudak", "Rim_Machined") : c.m(j, "yuz", "Rim_Machined"), dark = c.m(j, "kova", "Rim_Barrel_Dark"); const double R = z.rim, xo = -(.5 * z.w - .014), xi = .5 * z.w - .020, lip = j.num("genisdudak", 0);
+    const int main = c.m(j, "govde", "Rim_Main"), face = j.has("dudak") ? c.m(j, "dudak", "Rim_Machined") : c.m(j, "yuz", "Rim_Machined"), dark = c.m(j, "kova", "Rim_Barrel_Dark"), front = j.has("on") ? c.m(j, "on", "Rim_Main") : main; const double R = z.rim, xo = -(.5 * z.w - .014), xi = .5 * z.w - .020, lip = j.num("genisdudak", 0);
     std::vector<P2> p{{R - .012, -xi + .004}, {R + .004, -xi + .002}, {R + .010, -xi + .006}, {R + .006, -xi + .012}, {R - .004, -xi + .016}, {R - .012, -xi + .05}, {R - .030, -xi + .075}, {R - .030, -xo - .075 - lip}, {R - .012, -xo - .05}, {R - .004, -xo - .016}, {R + .006, -xo - .012}, {R + .010, -xo - .006}, {R + .0095, -xo - .002}, {R + .0065, -xo}, {R + .001, -xo - .0004}, {R - .0035, -xo - .003}, {R - .0065, -xo - .008}}; std::vector<int> q{dark, dark, dark, dark, dark, dark, dark, dark, dark, main, main, main, face, face, face, face};
-    if (lip > 0) { p.insert(p.end(), {{R - .0085, -xo - .5 * lip}, {R - .0125, -xo - lip}, {R - .026, -xo - lip - .006}, {R - .0345, -xo - lip - .04}, {R - .0345, -xi + .066}, {R - .0165, -xi + .030}, {R - .012, -xi + .004}}); q.insert(q.end(), {face, face, face, main, dark, dark, dark}); } else { p.insert(p.end(), {{R - .010, -xo - .026}, {R - .026, -xo - .054}, {R - .0345, -xo - .085}, {R - .0345, -xi + .066}, {R - .0165, -xi + .030}, {R - .012, -xi + .004}}); q.insert(q.end(), {main, main, dark, dark, dark, dark}); }
+    if (lip > 0) { p.insert(p.end(), {{R - .0085, -xo - .5 * lip}, {R - .0125, -xo - lip}, {R - .026, -xo - lip - .006}, {R - .0345, -xo - lip - .04}, {R - .0345, -xi + .066}, {R - .0165, -xi + .030}, {R - .012, -xi + .004}}); q.insert(q.end(), {face, face, face, main, dark, dark, dark}); } else { p.insert(p.end(), {{R - .010, -xo - .026}, {R - .026, -xo - .054}, {R - .0345, -xo - .085}, {R - .0345, -xi + .066}, {R - .0165, -xi + .030}, {R - .012, -xi + .004}}); q.insert(q.end(), {front, front, dark, dark, dark, dark}); }
     turned(m, AXLE, p, c.seg(144, 28), q, true);
 }
 // a stroke whose stations are drawn; between them it runs smoothly

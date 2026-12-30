@@ -520,12 +520,25 @@ static void loadFile(const std::string& name) {
     if (!readFile(A.outDir + "/" + name, b) || !loadSpec(b.data(), b.size(), s, &err)) { say("Açılamadı: " + name + " " + err); return; }
     pushUndo(); A.spec = s; A.design = -1; syncDesignLamp(); changed(); say(std::string("Açıldı: ") + s.name);
 }
+// The quick picture learns where the car stands in its own light (vk_light_glsl.h) once the full mesh is on screen and nothing changes any more.
+struct OpenBake {
+    std::thread th; std::atomic<bool> stop{false}; std::atomic<int> done{0}; int given = 0; uint64_t stamp = 0; std::shared_ptr<VehicleMesh> car; CarOpenness shut, open;
+    void end() { stop = true; if (th.joinable()) th.join(); stop = false; }
+    void show(bool wait) {
+        if (A.shownLod != 0 || A.mesh.parts.empty() || gCrash.active()) return;
+        if (stamp != A.stamp) { if (!wait && now() - A.lastEdit < 0.6) return; end(); stamp = A.stamp; done = given = 0; car = std::make_shared<VehicleMesh>(A.mesh); const int n = wait ? 0 : std::max(1, int(std::thread::hardware_concurrency()) - 1);
+            th = std::thread([this, n] { shut = carOpenness(*car, TracePose(), 32, n, &stop); if (stop) return; done = 1; TracePose p; p.doors = p.hood = p.trunk = 1; open = carOpenness(*car, p, 32, n, &stop); if (!stop) done = 2; }); }
+        if (wait && th.joinable()) th.join(); const int d = done; if (d > given) { A.R.setOpenness(shut, d > 1 ? &open : nullptr); given = d; if (d > 1) car.reset(); }
+    }
+};
+static OpenBake gOpen;
 // with "Gerçek ışık" on, the photo is traced too: on a thread of its own, the window stays free meanwhile
 static std::thread gPhotoThread; static std::atomic<int> gPhotoState{0};      // 1 at work, 2 saved, 3 failed
 static bool pathShown() { return A.path.on && A.tab != kTabLamp && !gCrash.active() && !gDrive.active(); }
+static RenderSettings tracedLook() { RenderSettings r = A.rs; if (A.seat) r.exposure *= 2.3f; return r; }      // the eye opens in the shade of the cabin
 static void tracedPhoto(const std::string& file, int passes) {
     if (gPhotoState == 1) { say("Önceki fotoğraf daha bitmedi"); return; } if (gPhotoThread.joinable()) gPhotoThread.join(); gPhotoState = 1; say("Fotoğraf gerçek ışıkla çekiliyor…");
-    auto car = std::make_shared<VehicleMesh>(A.mesh); const Camera cam = viewCamera(); const RenderSettings rs = A.rs;
+    auto car = std::make_shared<VehicleMesh>(A.mesh); const Camera cam = viewCamera(); const RenderSettings rs = tracedLook();
     gPhotoThread = std::thread([car, cam, rs, file, passes] { PathView one; std::vector<uint8_t> px; Camera c = cam; c.shiftX = 0; one.still(*car, 1, c, rs, 1920, 1080, passes, px); int len = 0; unsigned char* png = stbi_write_png_to_mem(px.data(), 1920 * 4, 1920, 1080, 4, &len); gPhotoState = png && writeFile(file, png, size_t(len)) ? 2 : 3; if (png) STBIW_FREE(png); });
 }
 static void takePhoto() {
@@ -1468,7 +1481,7 @@ int main(int argc, char** argv) {
 
     A.spec = seeded ? randomSpec(*A.kit,A.randSeed,A.design) :
              A.design>=0 ? designSpec(*A.kit,A.design) : gRuntimeBody && shotPreset < 0 ? designSpec(*A.kit, 14) : factorySpec(*A.kit, std::max(0, shotPreset));
-    if (gRuntimeBody && !seeded && A.design < 0 && shotPreset < 0) handSpec(cliHand > 0 ? cliHand : 1, A.spec);      // the studio opens on its flagship
+    if (gRuntimeBody && !seeded && A.design < 0 && shotPreset < 0) handSpec(cliHand > 0 ? cliHand : handCount() - 1, A.spec);      // the studio opens on the newest car
     if (!vvehPath.empty()) {
         std::vector<uint8_t> vb; std::string verr;
         if (!readFile(vvehPath, vb) || !loadSpec(vb.data(), vb.size(), A.spec, &verr)) {
@@ -1690,9 +1703,10 @@ int main(int argc, char** argv) {
         } else {
             A.cam.shiftX = 0.f;
         }
+        gOpen.show(A.sync || benchFrames < 0);
         if (gPhotoState >= 2) { say(gPhotoState == 2 ? "Fotoğraf kaydedildi" : "Fotoğraf kaydedilemedi"); gPhotoState = 0; }
         if (pathShown() && !A.mesh.parts.empty() && A.shownLod == 0) {      // traced over the quick picture as soon as the camera rests
-            const double k = std::min(1.0, std::sqrt(1.45e6 / std::max(1.0, double(W) * H))); A.path.want(A.mesh, A.stamp, viewCamera(), A.rs, int(W * k), int(H * k));
+            const double k = std::min(1.0, std::sqrt(1.45e6 / std::max(1.0, double(W) * H))); A.path.want(A.mesh, A.stamp, viewCamera(), tracedLook(), int(W * k), int(H * k));
             if (pathWait > 0) { while (A.path.show(), A.path.passes() < pathWait) std::this_thread::sleep_for(std::chrono::milliseconds(20)); }
             if (A.path.show()) ImGui::GetBackgroundDrawList()->AddImage(ImTextureID(intptr_t(A.path.texture())), ImVec2(0, 0), io.DisplaySize);
         }
@@ -1713,7 +1727,7 @@ int main(int argc, char** argv) {
         }
         glfwSwapBuffers(A.win);
     }
-    A.path.stop(); if (gPhotoThread.joinable()) gPhotoThread.join(); gBuild.stop(); gStats.stop();
+    gOpen.end(); A.path.stop(); if (gPhotoThread.joinable()) gPhotoThread.join(); gBuild.stop(); gStats.stop();
     if (!A.thumbs.empty()) glDeleteTextures(int(A.thumbs.size()), A.thumbs.data());
     if (!A.handThumbs.empty()) glDeleteTextures(int(A.handThumbs.size()), A.handThumbs.data());
     if (!A.wheelThumbs.empty()) glDeleteTextures(int(A.wheelThumbs.size()), A.wheelThumbs.data());

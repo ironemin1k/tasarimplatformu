@@ -12,7 +12,7 @@
 //          [yarik=0] [delik]  one bar an arm, with holes;  [levha=hub/waist/rim [bel=.52] [kakma=MAT] [pencere=m]]  moulded blades, with a metal spear laid in or a slot through;  [gobektip=yuvarlak|kalkan|yamuk]
 //   kadran r=.05 [olcek=0/8] [bol=8/5] [carp=1] [ad=NAME] [ibre=.2] [aci=225/-45] [kirmizi=n] [cerceve=MAT] [yuz=MAT] [yazi=MAT] [igne=MAT] [cukur=m] (place)
 //   kapus olcu=w/h [us=.78/.86] [siper=.052] [mal=..] [cerceve=MAT] (place)    hood round the instruments
-//   ekran olcu=w/h [kose=.01] [kalin=.012] [sayfa=gosterge|harita|muzik|iklim|yuvarlak|tur|pusula|yuk|dikey|ufuk|saatli|enerji|tepe|denge|led|bos] [tarz=tek|serit] [saat=10:24] [renk=MAT] [cerceve=MAT] [sayi=..] (place)      what is on it: lap board, compass, load plan, tall page, way ahead, clock, energy, hill map, balance ball, rally computer of the eighties
+//   ekran olcu=w/h [kose=.01] [kalin=.012] [sayfa=gosterge|harita|muzik|iklim|yuvarlak|tur|pusula|yuk|dikey|ufuk|saatli|enerji|tepe|denge|led|karehiz|kareisi|bos] [tarz=tek|serit] [saat=10:24] [renk=MAT] [cerceve=MAT] [sayi=..] (place)      what is on it: lap board, compass, load plan, tall page, way ahead, clock, energy, hill map, balance ball, rally computer of the eighties
 //   hava tip=yuvarlak|yarik|kutu r=.03 | olcu=w/h [n=5] [cerceve=MAT] [mal=MAT] (place)          air vents
 //   dugme r=.018 h=.02 [mal=..] [ust=..] (place)          tuslar n=5 olcu=w/h [ara=.004] [mal=..] [dik] [isik] (place)          mandal n=4 ara=.02 (place)
 //   vites tip=topuz|kol|kisa|ince [h=.09] [mal=..] [ust=..] [korukmal=..] (place)
@@ -164,6 +164,12 @@ static bool typedPage(const Pen& d, const std::string& p, double w, double h) {
     if (p == "denge") {      // the car's balance: a ball for cornering and braking force, its trace, the greatest values
         const double r = .84 * Y, x = -.40 * X; for (int i = 1; i <= 3; ++i) d.arc(x, 0, r * i / 3, 0, 360, i == 3 ? .0014 : .0007, i == 3 ? u.white : u.grey); d.bar(x - r, x + r, 0, .0006, u.grey); line(d.m, d.ch, {{x, -r}, {x, r}}, .0006, d.z, u.grey); d.curve({{x + .04 * r, -.10 * r}, {x + .34 * r, -.34 * r}, {x + .62 * r, -.06 * r}, {x + .52 * r, .30 * r}, {x + .20 * r, .44 * r}, {x - .12 * r, .20 * r}, {x - .46 * r, .06 * r}}, .0012, u.grey, .0001); d.fill(x - .46 * r, .06 * r, .15 * r, .15 * r, .074 * r, d.main);
         const double g = .52 * X; d.word("1.24 G", g, .56 * Y, .13 * h, u.white, .10); d.word("LATERAL", g, .24 * Y, .060 * h, u.grey); d.word("0.38 G", g, -.08 * Y, .13 * h, u.white, .10); d.word("BRAKE", g, -.40 * Y, .060 * h, u.grey); d.word(d.clock, g, -.78 * Y, .075 * h, d.main); return true; }
+    if (p == "karehiz") {      // a small square beside the rev counter: speed, gear, clock, range
+        d.word("0", 0, .02 * Y, .34 * h, u.white, .10); d.word("KM/H", 0, -.40 * Y, .075 * h, u.grey); d.word("N", -.66 * X, .68 * Y, .13 * h, d.main); d.word(d.clock, .46 * X, .70 * Y, .085 * h, u.grey);
+        d.bar(-.78 * X, .78 * X, -.60 * Y, .0022, u.grey); d.bar(-.78 * X, .34 * X, -.60 * Y, .0022, d.main, .0001); d.word("412 KM", 0, -.84 * Y, .070 * h, u.white); return true; }
+    if (p == "kareisi") {      // its twin: oil, water, tyres
+        static const char* const a[3][2] = {{"OIL", "96 C"}, {"WATER", "88 C"}, {"FUEL", "71 L"}}; static const double k[3] = {.58, .46, .74};
+        for (int i = 0; i < 3; ++i) { const double y = (.62 - .62 * i) * Y; d.word(a[i][0], -.48 * X, y, .070 * h, u.grey); d.word(a[i][1], .40 * X, y, .110 * h, u.white, .10); d.bar(-.80 * X, .80 * X, y - .19 * Y, .0014, u.grey); d.bar(-.80 * X, (-.80 + 1.6 * k[i]) * X, y - .19 * Y, .0020, i == 2 ? u.white : d.main, .0001); } return true; }
     if (p == "tepe") { hills(d, 0, 0, .98 * w, .96 * h, true); d.word(d.clock, -.80 * X, .72 * Y, .07 * h, u.white); return true; }
     return false;
 }

@@ -202,7 +202,7 @@ struct Tracer::Impl {
             }
             float u, v; Layers l; V3 p, g; const V3 wo = r.d * -1.f;
             if (floorT < h.t) {
-                p = r.o + r.d * floorT; g = {0, 1, 0}; Look k; k.base = floorColour(p); k.rough = sky.floorRough; k.spec = .04f * sky.floorGloss; l = layers(k, 0, g, g, {1, 0, 0}, wo, p, g);
+                p = r.o + r.d * floorT; g = {0, 1, 0}; Look k; k.base = floorColour(p); k.rough = sky.floorRough; k.spec = .04f * sky.floorGloss; k.edge = sky.floorEdge; l = layers(k, 0, g, g, {1, 0, 0}, wo, p, g);
                 if (sky.floor[0] < 0) { const float f = std::sqrt(p.x * p.x + p.z * p.z) / sky.dome, m = std::max(0.f, std::min(1.f, (f - .55f) / .42f)), a = m * m * (3 - 2 * m); if (a > 0) { L = L + mul(th, seen(unit(p - centre()))) * a; th = th * (1 - a); if (a > .995f) { if (!noted) { outA = {1, 1, 1}; outN = {0, 0, 0}; } break; } } }      // far out the ground is the photograph itself
             } else {
                 Spot s; spot(r, h, s); const Mat& m = *s.m; p = s.p; g = s.g;
@@ -238,6 +238,11 @@ size_t Tracer::triangles() const { return d->I.size() / 3; }
 double Tracer::buildSeconds() const { return d->secs; }
 void Tracer::setSky(TraceSky s) { d->sky = std::move(s); d->table(); d->n = 0; }
 
+static void about(const float* axis, float a, const float* piv, float* M) { V3 x = unit({axis[0], axis[1], axis[2]}); const float cs = std::cos(a), s = std::sin(a), t = 1 - cs; const float R[9] = {t * x.x * x.x + cs, t * x.x * x.y - s * x.z, t * x.x * x.z + s * x.y, t * x.x * x.y + s * x.z, t * x.y * x.y + cs, t * x.y * x.z - s * x.x, t * x.x * x.z - s * x.y, t * x.y * x.z + s * x.x, t * x.z * x.z + cs}; std::memcpy(M, R, sizeof R); for (int k = 0; k < 3; ++k) M[9 + k] = piv[k] - (R[3 * k] * piv[0] + R[3 * k + 1] * piv[1] + R[3 * k + 2] * piv[2]); }
+static void openTurn(const Part& p, const TracePose& pose, float* M) {      // where a door or lid stands: rotation by rows, then the shift
+    const float I[12] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}; std::memcpy(M, I, sizeof I); const float t = p.kind == PK_DOOR ? pose.doors : p.kind == PK_HOOD ? pose.hood : p.kind == PK_TRUNK ? pose.trunk : 0;
+    if (t > 0 && p.openAngle != 0) about(p.axis, p.openAngle * t * t * (3 - 2 * t), p.pivot, M);
+}
 void Tracer::setCar(const VehicleMesh& m, const TracePose& pose) {
     const auto t0 = std::chrono::steady_clock::now(); Impl& c = *d; c.P.clear(); c.N.clear(); c.O.clear(); c.I.clear(); c.at.clear(); c.place.clear(); c.mat.clear(); c.name.clear(); c.n = 0;
     for (const Material& q : m.materials) {
@@ -250,8 +255,7 @@ void Tracer::setCar(const VehicleMesh& m, const TracePose& pose) {
         for (const Vertex& v : p.verts) { const V3 q{v.pos[0], v.pos[1], v.pos[2]}, k{v.nrm[0], v.nrm[1], v.nrm[2]}; c.O.push_back(q); c.P.push_back({M[0] * q.x + M[1] * q.y + M[2] * q.z + M[9], M[3] * q.x + M[4] * q.y + M[5] * q.z + M[10], M[6] * q.x + M[7] * q.y + M[8] * q.z + M[11]}); c.N.push_back({M[0] * k.x + M[1] * k.y + M[2] * k.z, M[3] * k.x + M[4] * k.y + M[5] * k.z, M[6] * k.x + M[7] * k.y + M[8] * k.z}); }
         for (const Submesh& s : p.submeshes) { Place q; q.mat = s.material; q.r[0] = {M[0], M[1], M[2]}; q.r[1] = {M[3], M[4], M[5]}; q.r[2] = {M[6], M[7], M[8]}; if (c.mat[size_t(s.material)].pat.turns) detailSection(p, s, q.sec); const uint16_t id = uint16_t(c.place.size()); c.place.push_back(q); for (uint32_t i = 0; i + 2 < s.indexCount; i += 3) { for (uint32_t k = 0; k < 3; ++k) c.I.push_back(base + p.indices[s.firstIndex + i + k]); c.at.push_back(id); } }
     };
-    auto about = [](const float* axis, float a, const float* piv, float* M) { V3 x = unit({axis[0], axis[1], axis[2]}); const float cs = std::cos(a), s = std::sin(a), t = 1 - cs; const float R[9] = {t * x.x * x.x + cs, t * x.x * x.y - s * x.z, t * x.x * x.z + s * x.y, t * x.x * x.y + s * x.z, t * x.y * x.y + cs, t * x.y * x.z - s * x.x, t * x.x * x.z - s * x.y, t * x.y * x.z + s * x.x, t * x.z * x.z + cs}; std::memcpy(M, R, sizeof R); for (int k = 0; k < 3; ++k) M[9 + k] = piv[k] - (R[3 * k] * piv[0] + R[3 * k + 1] * piv[1] + R[3 * k + 2] * piv[2]); };
-    for (const Part& p : m.parts) { float M[12] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}; const float t = p.kind == PK_DOOR ? pose.doors : p.kind == PK_HOOD ? pose.hood : p.kind == PK_TRUNK ? pose.trunk : 0; if (t > 0 && p.openAngle != 0) about(p.axis, p.openAngle * t * t * (3 - 2 * t), p.pivot, M); add(p, M); }
+    for (const Part& p : m.parts) { float M[12]; openTurn(p, pose, M); add(p, M); }
     for (const WheelInstance& w : m.wheels) for (const Part& p : w.front || m.wheelRear.empty() ? m.wheel : m.wheelRear) {
         const float ay[3] = {0, 1, 0}, ax[3] = {1, 0, 0}, z[3] = {0, 0, 0}; float S[12], R[12], M[12]; about(ay, w.front ? pose.steer : 0, z, S); about(ax, p.kind == PK_WHEEL_ROT ? pose.spin : 0, z, R); const float f = w.leftSide ? -1.f : 1.f;
         for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) { float s = 0; for (int k = 0; k < 3; ++k) s += S[3 * i + k] * (k == 0 ? f : 1.f) * R[3 * k + j]; M[3 * i + j] = s; } for (int k = 0; k < 3; ++k) M[9 + k] = w.pos[k]; add(p, M);
@@ -309,9 +313,9 @@ void Tracer::picture(std::vector<uint8_t>& rgba, float exposure, bool clean) con
     rgba.resize(n * 4); parallel(H, T, [&](int y) { for (int x = 0; x < W; ++x) { const size_t i = size_t(y) * size_t(W) + size_t(x); const float qx = (float(x) + .5f) / float(W) - .5f, qy = (float(y) + .5f) / float(H) - .5f, vg = 1 - .28f * (qx * qx + qy * qy); V3 q = film(V3{L[3 * i] * ex + glare[3 * i], L[3 * i + 1] * ex + glare[3 * i + 1], L[3 * i + 2] * ex + glare[3 * i + 2]} * vg); const float dn = float(mix32(uint32_t(x), uint32_t(y)) & 255u) / 255.f - .5f; auto o = [&](float v) { return uint8_t(std::max(0.f, std::min(255.f, toScreen(v) * 255.f + .5f + .7f * dn))); }; rgba[4 * i] = o(q.x); rgba[4 * i + 1] = o(q.y); rgba[4 * i + 2] = o(q.z); rgba[4 * i + 3] = 255; } });
 }
 
-std::vector<uint8_t> Tracer::openness(const std::vector<float>& pos, const std::vector<float>& nrm, int rays, float reach) const {
+std::vector<uint8_t> Tracer::openness(const std::vector<float>& pos, const std::vector<float>& nrm, int rays, float reach, const std::atomic<bool>* stop) const {
     const Impl& c = *d; const int n = int(pos.size() / 3), B = 2048; std::vector<uint8_t> out(size_t(n) * 4);
-    parallel((n + B - 1) / B, c.cores(threads), [&](int b) { for (int i = b * B; i < std::min(n, b * B + B); ++i) {
+    parallel((n + B - 1) / B, c.cores(threads), [&](int b) { if (stop && *stop) return; for (int i = b * B; i < std::min(n, b * B + B); ++i) {
         const V3 p{pos[size_t(3 * i)], pos[size_t(3 * i + 1)], pos[size_t(3 * i + 2)]}, g = unit({nrm[size_t(3 * i)], nrm[size_t(3 * i + 1)], nrm[size_t(3 * i + 2)]}); V3 x, y; basis(g, x, y); float sumO = 0; V3 way{0, 0, 0}; const uint32_t h = mix32(uint32_t(int(p.x * 4000)), mix32(uint32_t(int(p.y * 4000)), uint32_t(int(p.z * 4000))));
         for (int k = 0; k < rays; ++k) { const float a = (float(k) + float(h & 1023u) / 1023.f) / float(rays), ph = 6.2831853f * (float(k) * .61803399f + float(h >> 10 & 1023u) / 1023.f), r = std::sqrt(a); const V3 dir = unit(x * (r * std::cos(ph)) + y * (r * std::sin(ph)) + g * std::sqrt(std::max(0.f, 1 - a))); float o = 1; float lim = reach; if (c.sky.ground && dir.y < 0) lim = std::min(lim, std::max(.01f, -p.y / dir.y)); const float far = lim; float hitT = far; bool shut = false; c.tree.walk({p + g * 6e-4f, dir, 1e-5f, far}, lim, [&](uint32_t id, float t, float, float) { if (c.mat[size_t(c.place[c.at[id]].mat)].see) return false; shut = true; hitT = t; lim = t; return false; }); if (shut) o = std::min(1.f, hitT / reach) * .35f; sumO += o; way = way + dir * o; }
         const float l = len(way); way = l > 1e-5f ? way * (1 / l) : g; auto u8 = [](float v) { return uint8_t(std::max(0.f, std::min(255.f, v * 255.f + .5f))); }; uint8_t* q = &out[size_t(i) * 4]; q[0] = u8(sumO / float(rays)); q[1] = u8(way.x * .5f + .5f); q[2] = u8(way.y * .5f + .5f); q[3] = u8(way.z * .5f + .5f);
@@ -319,10 +323,30 @@ std::vector<uint8_t> Tracer::openness(const std::vector<float>& pos, const std::
     return out;
 }
 
+CarOpenness carOpenness(const VehicleMesh& m, const TracePose& pose, int rays, int threads, const std::atomic<bool>* stop) {
+    CarOpenness out; Tracer t; t.threads = threads; const Tracer& ct = t;
+    auto bake = [&](const Part& p, const float* M, std::vector<uint8_t>& o) { if (stop && *stop) return;      // points that lie together and face the same way are asked once
+        std::vector<float> P, N; std::vector<uint32_t> of(p.verts.size()); std::unordered_map<uint64_t, uint32_t> seen; seen.reserve(p.verts.size());
+        for (size_t i = 0; i < p.verts.size(); ++i) { const Vertex& v = p.verts[i]; uint64_t k = 1469598103934665603ull; for (int c = 0; c < 3; ++c) k = (k ^ uint64_t(uint32_t(int(std::lround(v.pos[c] * 700))))) * 1099511628211ull; for (int c = 0; c < 3; ++c) k = (k ^ uint64_t(uint32_t(int(std::lround(v.nrm[c] * 4)) + 9))) * 1099511628211ull;
+            auto f = seen.emplace(k, uint32_t(P.size() / 3)); of[i] = f.first->second; if (f.second) for (int c = 0; c < 3; ++c) P.push_back(M[3 * c] * v.pos[0] + M[3 * c + 1] * v.pos[1] + M[3 * c + 2] * v.pos[2] + M[9 + c]), N.push_back(M[3 * c] * v.nrm[0] + M[3 * c + 1] * v.nrm[1] + M[3 * c + 2] * v.nrm[2]); }
+        const std::vector<uint8_t> q = ct.openness(P, N, rays, 3.f, stop); const size_t n = P.size() / 3; std::vector<float> a(n * 4), b, w; for (size_t i = 0; i < n * 4; ++i) a[i] = i % 4 ? float(q[i]) / 127.5f - 1 : float(q[i]) / 255;
+        for (int round = 0; round < 3; ++round) {      // few rays leave a grain: neighbours that face the same way even it out
+            b.assign(n * 4, 0); w.assign(n, 0); auto add = [&](uint32_t i, uint32_t j, float k) { for (size_t c = 0; c < 4; ++c) b[4 * i + c] += k * a[4 * j + c]; w[i] += k; }; for (uint32_t i = 0; i < n; ++i) add(i, i, 2);
+            for (size_t i = 0; i + 2 < p.indices.size(); i += 3) for (size_t k = 0; k < 3; ++k) { const uint32_t x = of[p.indices[i + k]], y = of[p.indices[i + (k + 1) % 3]]; if (x == y || std::fabs(P[3 * x] - P[3 * y]) + std::fabs(P[3 * x + 1] - P[3 * y + 1]) + std::fabs(P[3 * x + 2] - P[3 * y + 2]) > .06f || N[3 * x] * N[3 * y] + N[3 * x + 1] * N[3 * y + 1] + N[3 * x + 2] * N[3 * y + 2] < .8f) continue; add(x, y, 1); add(y, x, 1); }
+            for (size_t i = 0; i < n * 4; ++i) a[i] = b[i] / w[i / 4];
+        }
+        o.resize(p.verts.size() * 4); for (size_t i = 0; i < p.verts.size(); ++i) { const float* s = &a[4 * size_t(of[i])]; const float *d = s + 1; o[4 * i] = uint8_t(std::min(255.f, s[0] * 255 + .5f)); for (int c = 0; c < 3; ++c) o[4 * i + 1 + size_t(c)] = uint8_t(std::max(0.f, std::min(255.f, (M[c] * d[0] + M[3 + c] * d[1] + M[6 + c] * d[2]) * 127.5f + 128))); }
+    };
+    t.setCar(m, pose); for (const Part& p : m.parts) { float M[12]; openTurn(p, pose, M); out.parts.emplace_back(); bake(p, M, out.parts.back()); }
+    for (int rear = 0; rear < 2; ++rear) { const std::vector<Part>& w = rear ? m.wheelRear : m.wheel; std::vector<std::vector<uint8_t>>& o = rear ? out.wheelRear : out.wheel; if (w.empty()) continue; VehicleMesh one; one.materials = m.materials; one.parts = w; for (Part& p : one.parts) p.kind = PK_STATIC; for (WheelInstance& i : one.wheels) i = WheelInstance{{0, 0, 0}, false, true};
+        const float M[12] = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 50, 0}; for (Part& p : one.parts) for (Vertex& v : p.verts) v.pos[1] += 50; t.setCar(one); for (const Part& p : w) { o.emplace_back(); bake(p, M, o.back()); } }      // high above the floor: a tyre that rolls carries no shadow of the road round with it
+    return out;
+}
+
 // ------------------------------------------------------------------ places to stand
 TraceSky roadSky(float turn) {
     TraceSky s; RoadScan r; if (!roadScan(r)) return s; s.w = r.w; s.h = r.h; s.px = std::move(r.px); s.flip = r.flip > .5f; s.turn = r.turn + (s.flip ? -turn : turn); s.eye = r.eye; s.dome = 14; const float a = turn * 6.2831853f; s.sun[0] = r.sun[0] * std::cos(a) + r.sun[2] * std::sin(a); s.sun[1] = r.sun[1]; s.sun[2] = r.sun[2] * std::cos(a) - r.sun[0] * std::sin(a);
-    const float g[3] = {1.02f, 1, .94f}; for (int k = 0; k < 3; ++k) { s.gain[k] = g[k]; s.sunLight[k] = g[k] * 2 * r.sunLight[k]; } s.exposure = .84f; return s;
+    const float g[3] = {1.02f, 1, .94f}; for (int k = 0; k < 3; ++k) { s.gain[k] = g[k]; s.sunLight[k] = g[k] * 2 * r.sunLight[k]; } s.exposure = .84f; s.floorEdge = .12f; return s;
 }
 TraceSky studioSky(float warmth) {
     TraceSky s; s.w = 1024; s.h = 512; s.light.assign(size_t(s.w) * size_t(s.h) * 3, 0); s.dome = 9; s.eye = 0; s.floor[0] = s.floor[1] = .030f; s.floor[2] = .032f; s.floorRough = .22f; s.floorGloss = 1;

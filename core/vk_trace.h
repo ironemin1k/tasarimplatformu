@@ -4,7 +4,7 @@
 //   the studio's photo mode        the car mirrors itself and the road, glass bends and tints, lamps and cabin are lit by what really reaches them
 //   a judge for the drawing        what looks wrong here is wrong in the mesh or its material, not in a game's shortcuts
 //   openness for the game          openness(): how much of the sky every vertex sees and from where, once per car; a game without ray tracing closes
-//                                  its gaps, arches and cabin with it and keeps the sky out of reflections that the car itself blocks (vk_trace_glsl.h)
+//                                  its gaps, arches and cabin with it and keeps the sky out of reflections that the car itself blocks (vk_light_glsl.h)
 //
 //   vg::Tracer t; t.setCar(mesh); t.setSky(vg::roadSky()); t.begin(1600, 900, view); while (t.samples() < 200) t.pass(); t.picture(rgba);
 #pragma once
@@ -26,7 +26,7 @@ struct TraceSky {      // light from all round, as a camera saw it (equirectangu
     float sunSize = 0.0060f;               // its radius (rad)
     float gain[3] = {1, 1, 1};             // white balance
     bool ground = true; float floor[3] = {-1, -1, -1};      // a floor under the car; its colour (negative: what the picture shows there)
-    float floorRough = 0.55f, floorGloss = 0.5f;
+    float floorRough = 0.55f, floorGloss = 0.5f, floorEdge = 1;      // floorEdge: how much of a mirror it is seen flat
     std::shared_ptr<const std::vector<uint8_t>> grit; int gritSize = 0; float gritMetres = 1;      // a scan laid over the floor near the car: RGB8 tone (128: as it is)
     float exposure = 1;
 };
@@ -49,12 +49,18 @@ public:
     void picture(std::vector<uint8_t>& rgba, float exposure = 1, bool clean = true) const;
     std::vector<float> light() const;      // the same before the tone curve, RGB
     // Openness of points: 4 bytes each, how open (0..1) and the mean open direction (-1..1 coded 0..1). rays per point; hidden parts of the car (glass) let light through.
-    std::vector<uint8_t> openness(const std::vector<float>& pos, const std::vector<float>& nrm, int rays = 48, float reach = 3.0f) const;
+    std::vector<uint8_t> openness(const std::vector<float>& pos, const std::vector<float>& nrm, int rays = 48, float reach = 3.0f, const std::atomic<bool>* stop = nullptr) const;
     size_t triangles() const; double buildSeconds() const;
     int threads = 0;                       // 0: all there are
     int depth = 9;
 private:
     struct Impl; std::unique_ptr<Impl> d;
 };
+
+// The openness of a whole car for a game or a quick renderer: 4 bytes per vertex, in the order of the mesh, in each part's own space, laid out as
+// vk_light_glsl.h reads it. pose: a second set for the car with everything open; blend the two by how far it is open. Wheels are done by
+// themselves, since they turn. About 1 s for LOD1 on four cores; once per car, or keep it with the car.
+struct CarOpenness { std::vector<std::vector<uint8_t>> parts, wheel, wheelRear; };
+CarOpenness carOpenness(const VehicleMesh& m, const TracePose& pose = TracePose(), int rays = 32, int threads = 0, const std::atomic<bool>* stop = nullptr);
 
 }  // namespace vg

@@ -1,8 +1,10 @@
 #version 450
 layout(location = 0) in vec3 vPos;
 layout(location = 1) in vec3 vNrm;
+layout(location = 2) in vec4 vOpen;      // openness and the way out of it
 layout(location = 0) out vec4 outColor;
 layout(push_constant) uniform PC { mat4 viewProj; vec4 base; vec4 params; vec4 cam; vec4 light; } pc;
+// @vk_light_glsl.h
 // World-space studio lighting. The reflected panels broaden with roughness.
 float box(vec2 p, vec2 extent, float width) {
     vec2 r = abs(p) - extent;
@@ -48,9 +50,11 @@ void main() {
     vec3 F = mix(mix(vec3(0.04),base,metal),vec3(1.0),fresnel);
     vec3 R = reflect(-V,N);
     vec3 diffuse = base*(1.0-metal)*(0.18+0.64*smoothstep(-0.8,1.0,N.y));
-    vec3 col = diffuse + studio(R,rough)*F;
+    diffuse *= vgBounce(vOpen.x, base*(1.0-metal));
+    vec3 own = vgOwn(vec3(0.5), vec3(0.2));      // what the car shows itself where it stands in its own way
+    vec3 col = diffuse + mix(own, studio(R,rough), vgSeen(vOpen.x, vOpen.yzw, R, rough))*F;
     float fc = 0.04 + 0.96*fresnel;
-    if (coat > 0.0) col = mix(col,studio(R,pc.params.w),fc*coat);
+    if (coat > 0.0) col = mix(col,mix(own,studio(R,pc.params.w),vgSeen(vOpen.x,vOpen.yzw,R,pc.params.w)),fc*coat);
     float alpha = pc.base.a;
     if (pc.cam.w > 0.0) {
         alpha = mix(alpha,0.96,fc);
