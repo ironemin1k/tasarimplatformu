@@ -35,7 +35,8 @@ Aynı arabanın ilk çizimi ile ikinci turdan sonraki hâli:
 - **Sürücünün önü:** göstergeler 2 cm alçaldı ve yaklaştı, direksiyon büyüdü, vites kulakları kısaldı; hız, yağ, su ve yakıt simidin içinden okunur.
 - **Kabin ışığı:** tavan ve direkler kum rengi süet, zemin kum rengi halı, ön ve yan camlar daha açık; iç ayna motor camından arkayı görür.
 - **Motorun önü:** boş panonun yerinde preslenmiş, cıvatalı karbon ısı kalkanı.
-- **Göbek işareti:** iki köşeli eski işaret bilinen bir markayı andırıyordu; onu taşıyan 16 arabanın hepsinde direksiyondaki kanat çizgisiyle değişti.
+- **Göbek işareti:** iki köşeli eski işaret bilinen bir markayı andırıyordu; onu taşıyan 16 arabanın hepsinde direksiyondaki kanat çizgisiyle değişti ve dururken düz durur.
+- **Çamurluk içi:** kaplama artık gövdenin içeri kıvrıldığı yerde sacın arkasında kalır (ön tampon köşesinden birkaç milimetre taşıyordu).
 - **Fren:** kaliper tek parça okunur, jantın boşluğuna oturur. Jant kollarının sırtı uçtan uca tek keskin çizgi (bütün elle çizilen arabalarda).
 - **Çarpma:** kopan köpük tuğla gibi değil, yırtık yüzlü, boncuklu parçalar ve kırıntılar hâlinde dökülür. Petek ızgara kırılınca arkasında kâğıt gibi siyah bir levha kalmıyor, radyatör ve tampon demiri görünüyor (yedi arabada böyleydi: Albanella, Cetonia, Damigella, Gheppio, Montone, Muflone, Pellicano).
 - **Direksiyon:** tam dönüşte vites kulağı gösterge siperine değiyordu, siper kısaldı (`harekettest`).
