@@ -417,10 +417,14 @@ Skin skin(const Net& n, const std::vector<Cut>& cuts, const Density& d) {
 }
 // How far under the skin a place lies, whichever part of the skin is nearest: samples of the whole net in cells, then the exact foot
 struct Under {      // less than nothing: outside
-    const Net& n; double cell = .02; std::unordered_map<long, std::vector<P2>>* at = nullptr;
-    static long key(V p, double g) { return (long(std::floor(p.x / g)) + 1000) * 100000000L + (long(std::floor(p.y / g)) + 1000) * 10000L + long(std::floor(p.z / g)) + 5000; }
+    using Cells = std::unordered_map<int64_t, std::vector<P2>>;
+    const Net& n; double cell = .02; Cells* at = nullptr;
+    static int64_t key(V p, double g) {
+        return (int64_t(std::floor(p.x / g)) + 1000) * 100000000 +
+               (int64_t(std::floor(p.y / g)) + 1000) * 10000 + int64_t(std::floor(p.z / g)) + 5000;
+    }
     explicit Under(const Net& net) : n(net) {
-        if (!n.care) return; struct Kept { double sum = 0; size_t size = 0; std::unordered_map<long, std::vector<P2>> at; }; static thread_local std::array<Kept, 3> kept; static thread_local size_t turn = 0;
+        if (!n.care) return; struct Kept { double sum = 0; size_t size = 0; Cells at; }; static thread_local std::array<Kept, 3> kept; static thread_local size_t turn = 0;
         double sum = 0; for (size_t i = 0; i < n.P.size(); ++i) sum += (n.P[i].x + 2.3 * n.P[i].y + 3.7 * n.P[i].z) * double(i % 97 + 1); for (auto& k : kept) if (k.size == n.P.size() && k.sum == sum) { at = &k.at; return; }
         Kept& k = kept[turn++ % kept.size()]; k.sum = sum; k.size = n.P.size(); k.at.clear(); const double g = .010;
         for (int i = 0; i + 1 < n.nu; ++i) for (int j = 0; j + 1 < n.nv; ++j) { const V a = n.at(i, j), b = n.at(i + 1, j), c = n.at(i, j + 1), d = n.at(i + 1, j + 1); const int A = std::min(12, 1 + int(std::max(len(b - a), len(d - c)) / g)), B = std::min(12, 1 + int(std::max(len(c - a), len(d - b)) / g)); for (int x = 0; x < A; ++x) for (int y = 0; y < B; ++y) { const P2 q{i + double(x) / A, j + double(y) / B}; k.at[key(n.at(q.x, q.y), cell)].push_back(q); } }

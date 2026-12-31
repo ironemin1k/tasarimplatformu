@@ -1300,7 +1300,7 @@ static void loadThumbnails(uint32_t kitKey) {
     const int bodies = gRuntimeBody ? designCount() : kitBodyCount(*A.kit), wheels = kitWheelCount(*A.kit);
     if (gRuntimeBody) for (int i = 0; i < bodies; ++i) { const uint64_t m = drawnMark(designSpec(*A.kit, i)); kitKey = (kitKey ^ uint32_t(m ^ (m >> 32))) * 16777619u; }      // a design drawn anew gets a new picture
     if (gRuntimeBody) for (int h = 1; h < handCount(); ++h) { Spec s; handSpec(h, s); const uint64_t m = drawnMark(s) + uint64_t(h); kitKey = (kitKey ^ uint32_t(m ^ (m >> 32))) * 16777619u; }
-    const std::string file = A.outDir + (gRuntimeBody ? "/thumb-gen-v4-" : "/thumb-kit-v1-") +
+    const std::string file = A.outDir + (gRuntimeBody ? "/thumb-gen-v5-" : "/thumb-kit-v1-") +
                              std::to_string(kitKey) + ".rgba";
     std::vector<uint8_t> data;
     const int hands = gRuntimeBody ? handCount() - 1 : 0;

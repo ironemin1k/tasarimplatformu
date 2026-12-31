@@ -8,6 +8,7 @@
 
 | Görüntü | Ölçüm |
 |---|---|
+| [Windows editöründe gövde](vmesh/ghiro-windows.png) | Ghiro LOD 1 modelinde MinGW derlemesi bazı panel sınırlarını bulamıyordu. Tavan, ön cam ve kapılar geri geldi. Windows ve Linux'ta üçgen sayısı 579.918 oldu. |
 | [Sol ön süspansiyon](vmesh/ghiro-suspansiyon.png) | Eski dışa aktarımda tekerlek yükselirken taşıyıcı yerinde kalıyordu. Yeniden kaydedilen dosyada taşıyıcı 44 mm yükseldi ve aracın 26 bağlantısı da hareket etti. |
 | [Amortisörün üst bağlantısı](vmesh/ghiro-amortisor.png) | Aynı yeni dosya iki hareket hesabıyla açıldı. Üst bağlantının yana kayması bu konumda 105,6 mm'den 0,001 mm'nin altına indi. |
 | [Kabin ekranı ve elektrikli araç bilgisi](vmesh/ghiro-kabin.png) | Çerçeve, dosyadan okunan 182 × 182 mm ekranın dört köşesini gösteriyor. Hasar sistemi Ghiro'yu elektrikli olarak tanıdı. |
@@ -18,6 +19,12 @@ Yakın çekimler için Ghiro LOD 1 dosyalarında aynı kamerayı ve aynı `Motio
 Tabloda her araç için 12 konumun en yüksek değeri yer alıyor. Her tekerlekte −40, 0, +40 ve +44 mm hareketle ön tekerleklerde −0,32, 0 ve +0,32 radyan yön açılarını denedik. Her amortisörün gövde tarafındaki bağlantı noktasını (`Link::a`) parçanın hareket matrisiyle dönüştürüp ilk konuma uzaklığını ölçtük.
 
 Sürekli denetimde `build/harekettest valtorre.vkit hand` direksiyon tam kırıldığında ve tekerlekler 40 mm yükseldiğinde üst bağlantının 1 mm'den fazla kaymasını hata sayar. `build/classtest valtorre.vkit` dosyaya yazılan bağlantıları, ekranları ve elektrikli araç bilgisini yeniden yükleyip karşılaştırır.
+
+Windows x64 editörünü Wine üzerinde aynı Ghiro tarifiyle iki kez çalıştırdık. Önceki MinGW derlemesinde panel sınırlarını eşleştiren hesap 32 bitlik `long` aralığını aşıyordu. Izgara anahtarlarını 64 bite çıkardık ve eksik gövdeyi gösteren küçük resimlerin yeniden oluşturulmasını sağladık. Aynı görüntüyü Windows'ta almak için proje dizininde şu komutu çalıştırın.
+
+```powershell
+.\AracStudyosu.exe --shot Ghiro.png --size 1840 1060 --el 17 --lod 1 --surus yay:0.12 --env 0
+```
 
 ## Gövde işçiliği: arka yüz, kanat ağzı, iz genişliği (önceki sürüm)
 
