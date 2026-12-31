@@ -147,11 +147,13 @@ lamba yanak alt=yan_alt ust=yan_ust ic=yan_ic dis=yan_dis tur=on derin=.065 kena
 kup yanak mal=Lamp_Low en=.058/.038 kose=.008 halka=Trim_Satin : .46 .84 .022
 kup yanak mal=Lamp_Low en=.058/.038 kose=.008 halka=Trim_Satin : .46 .43 .022
 kup yanak mal=Lamp_High en=.058/.038 kose=.008 halka=Trim_Satin : .46 .16 .024
-lamba stop alt=stop_alt ust=stop_ust tur=arka derin=.040 kapak :
-serit stop mal=Tail_Light en=.009/.009/.010/.013/.012/.003 yuk=.016 : .003 .60 .008 | .30 .60 .008 | .55 .60 .008 | .72 .62 .008 | .86 .62 .008 | .98 .50 .007
-serit stop mal=Tail_Brake en=.005/.007/.005 yuk=.014 : .04 .22 .009 | .20 .22 .009 | .36 .22 .009
-serit stop mal=Tail_Turn en=.004/.008/.006/.003 yuk=.012 : .62 .24 .009 | .75 .26 .009 | .86 .28 .009 | .95 .38 .008
-serit stop mal=Tail_Reverse en=.007 yuk=.014 : .40 .22 .009 | .50 .22 .009 | .59 .23 .009
+lamba stopd alt=stop_alt ust=stop_ust ic=bagaj_t tur=arka derin=.040 :
+lamba stopi alt=stop_alt ust=stop_ust dis=bagaj_t tur=arka derin=.040 kapak :
+serit stopi mal=Tail_Light en=.009/.009/.010/.0125 yuk=.016 : .006 .60 .008 | .555 .60 .008 | .985 .60 .008
+serit stopd mal=Tail_Light en=.0125/.0127/.0108/.003 yuk=.016 : .015 .60 .008 | .390 .62 .008 | .695 .62 .008 | .956 .50 .007
+serit stopi mal=Tail_Brake en=.005/.007/.005 yuk=.014 : .074 .22 .009 | .370 .22 .009 | .666 .22 .009
+serit stopd mal=Tail_Turn en=.004/.008/.006/.003 yuk=.012 : .172 .24 .009 | .456 .26 .009 | .695 .28 .009 | .891 .38 .008
+serit stopi mal=Tail_Reverse en=.007 yuk=.014 : .700 .22 .009 | .835 .22 .009 | .970 .22 .009
 
 # ---- ağız, üstüne konanlar
 izgara Grille bak=on desen=dikey adim=.046 kesit=.014/.034 ice=.006 derin=.10 mal=Plastic_Black_Satin uc=Paint_Second : .05 .38
