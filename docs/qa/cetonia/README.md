@@ -27,6 +27,19 @@ Solda bir önceki ortadan motorlu arabamız Razza ve stüdyonun eski görüntüs
 
 ![Önce ve sonra](once-sonra.jpg)
 
+Aynı arabanın ilk çizimi ile ikinci turdan sonraki hâli:
+
+![Düzeltmeler](duzeltmeler.jpg)
+
+- **Duruş:** ön çamurlukla lastik arasındaki boşluk 80 mm'den 71'e, önde ve arkada 80 mm'den 51'e indi; ön jant 24, arka jant 36 mm büyüdü. Teker 6 cm yaylanıp 30° dönerken hâlâ hiçbir yere değmez (`drivetest`).
+- **Sürücünün önü:** göstergeler 2 cm alçaldı ve yaklaştı, direksiyon büyüdü, vites kulakları kısaldı; hız, yağ, su ve yakıt simidin içinden okunur.
+- **Kabin ışığı:** tavan ve direkler kum rengi süet, zemin kum rengi halı, ön ve yan camlar daha açık; iç ayna motor camından arkayı görür.
+- **Motorun önü:** boş panonun yerinde preslenmiş, cıvatalı karbon ısı kalkanı.
+- **Göbek işareti:** iki köşeli eski işaret bilinen bir markayı andırıyordu; onu taşıyan 16 arabanın hepsinde direksiyondaki kanat çizgisiyle değişti.
+- **Fren:** kaliper tek parça okunur, jantın boşluğuna oturur. Jant kollarının sırtı uçtan uca tek keskin çizgi (bütün elle çizilen arabalarda).
+- **Kırık köpük:** düz tuğla gibi kopmuyor, köşesi eksik, yırtık yüzlü parçalar hâlinde kopuyor (bütün arabalarda).
+- Motor bölmesinin altın folyosu arka çamurluğun içinden görünmüyor.
+
 ## Tasarımın fikri
 
 - **Kabuk ve gövde.** Metal yeşili kabuk, koyu titan gövdenin üstünde yüzer. Aralarındaki tek dikiş burundan başlar, içinde farı taşır, yanda hava girişini açar, arkada stop bandı olup kapanır.
@@ -71,9 +84,9 @@ Karşılaştırma yayımlanmış görüntülerle ve gözle yapıldı; oyunların
 
 | | |
 |---|---|
-| Üçgen, LOD0 / 1 / 2 / 3 | 1,57 milyon / 638 bin / 254 bin / 128 bin |
+| Üçgen, LOD0 / 1 / 2 / 3 | 1,52 milyon / 638 bin / 254 bin / 125 bin |
 | 0-100, son hız, 100'den duruş, viraj | 2,95 sn, 348 km/s, 27,9 m, 1,15 g (`surustest`) |
-| Sac kusuru | sacdan taşan parça yok (`skintest`), sacın ters yüzü araba görüntüsünün binde 2,9'unda (`leaktest`; sınır 3) |
-| Sürücünün gözü | 0 kusur (`seattest`), camsız görünen kabin yüz binde 2 (`camtest`) |
+| Sac kusuru | sacdan taşan parça yok (`skintest`), sacın ters yüzü araba görüntüsünün binde 2,8'inde (`leaktest`; sınır 3) |
+| Sürücünün gözü | 0 kusur (`seattest`), camsız görünen kabin yüz binde 12 (`camtest`) |
 | Çarpma, hasar, hareket | temiz (`crushtest`, `damagetest`, `harekettest`) |
-| Bütün sınamalar | 153 / 153 geçti; 26 tasarım, rastgele arabalar ve elle çizilen 15 eski araba birebir aynı kaldı. Razza ile Gheppio'da yalnız egzozun içinden geçen örgü kaldırıldı |
+| Bütün sınamalar | 153 / 153 geçti; 26 tasarım ve rastgele arabalar birebir aynı kaldı. Elle çizilen eski arabalarda yalnız jant değişti (göbek işareti, kol sırtı); Razza ile Gheppio'da ayrıca egzozun içinden geçen örgü kaldırıldı |

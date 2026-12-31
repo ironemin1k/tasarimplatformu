@@ -110,13 +110,13 @@ void hoseOn(Msh& m, const Hose& h, const std::vector<V>& at, double r, int n, in
 
 // ------------------------------------------------------------------ wheel, tyre, brake
 void stroke(Msh& m, const Stroke& s, int n, int face, int side) {
-    const int b = int(m.P.size()), C = 9; const size_t f0 = m.F.size();
+    const int b = int(m.P.size()), C = 10; const size_t f0 = m.F.size();      // the ridge has its points twice: a sharp line from end to end, however flat it runs
     for (int i = 0; i <= n; ++i) {
         const double t = mix(double(i) / n, 1 - (1 - double(i) / n) * (1 - double(i) / n), .45), r = s.r(t), a = s.ang(t), h = s.half(t), xf = s.front(t), d = s.deep(t), k = s.turn(t), e = std::min(s.bevel, .3 * h), rg = s.ridge(t);
-        const double q[C][2] = {{-h * .82, d}, {-h, d * .55}, {-h, e * 1.3}, {-h + e, 0}, {h * .16, -rg}, {h - e, 0}, {h, e * 1.3}, {h, d * .55}, {h * .82, d}};
+        const double q[C][2] = {{-h * .82, d}, {-h, d * .55}, {-h, e * 1.3}, {-h + e, 0}, {h * .16, -rg}, {h * .16, -rg}, {h - e, 0}, {h, e * 1.3}, {h, d * .55}, {h * .82, d}};
         for (auto& p : q) { const double u = p[0] * std::cos(k) + p[1] * std::sin(k), x = p[1] * std::cos(k) - p[0] * std::sin(k); m.v(pt(r, a + u / r, xf + x)); }
     }
-    for (int i = 0; i < n; ++i) for (int j = 0; j < C; ++j) { const int j2 = (j + 1) % C; m.quad(b + i * C + j, b + i * C + j2, b + (i + 1) * C + j2, b + (i + 1) * C + j, j == 3 || j == 4 ? face : side); }
+    for (int i = 0; i < n; ++i) for (int j = 0; j < C; ++j) { if (j == 4) continue; const int j2 = (j + 1) % C; m.quad(b + i * C + j, b + i * C + j2, b + (i + 1) * C + j2, b + (i + 1) * C + j, j == 3 || j == 5 ? face : side); }
     m.outward(f0);
 }
 Msh tyre(Shop& c, const Size& z) {
@@ -174,7 +174,7 @@ Msh disc(Shop& c, const Brake& z) {
 // monobloc caliper: one shape swept round the disc, waisted between the pistons
 Msh caliper(Shop& c, const Brake& z) {
     Msh m; const int body = c.mat("Caliper_Paint"), steel = c.mat("Alu_Satin"), dark = c.mat("Panel_Gap"), pad = c.mat("Plastic_Black_Satin"); const double R = z.R, x = z.x, half = z.half, am = z.at, thick = .034; const int P = z.pistons;
-    auto bulge = [=](double t) { double b = 0; for (int k = 0; k < P; ++k) { const double d = (t - (P == 3 ? .64 * (k - 1) : .74 * (k - .5))) / (P == 3 ? .30 : .36); b = std::max(b, std::exp(-d * d * 1.6)); } return b; };
+    auto bulge = [=](double t) { double b = 0; for (int k = 0; k < P; ++k) { const double d = (t - (P == 3 ? .64 * (k - 1) : .74 * (k - .5))) / (P == 3 ? .30 : .36); b = std::max(b, std::exp(-d * d * 1.6)); } return z.ceramic ? .62 + .38 * b : b; };
     const int n = c.seg(56, 10), arc = c.lod < 2 ? 3 : 1; const int b0 = int(m.P.size()); int K = 0;
     for (int i = 0; i <= n; ++i) {
         const double t = -1 + 2.0 * i / n, a = am + half * t, end = std::sqrt(std::max(0.0, 1 - std::pow(std::fabs(t), 7))), q = bulge(t), rI = R - mix(.050, .072, q * end), rO = R + mix(.008, .0205, end), xo = x - mix(.018, mix(.036, .0475, q), end), xi = x + thick + mix(.014, mix(.032, .042, q), end);
@@ -190,7 +190,10 @@ Msh caliper(Shop& c, const Brake& z) {
         for (int e = -1; e <= 1; e += 2) turned(m, on(.93 * e, R - .022, -.012), {{.0070, -.004}, {.0070, .0060}, {.0056, .0074}, {.0040, .0074}, {.0038, .0040}, {0, .0040}}, 6, {steel, steel, steel, dark, dark}, false);
         // pads and the plate that holds them, seen from the gap over the disc
         for (int e = 0; e < 2; ++e) { const double x0 = e ? x + thick + .0008 : x - .0128; const size_t f0 = m.F.size(); const int b = int(m.P.size()), N = 12; for (int i = 0; i <= N; ++i) { const double a = am + half * .80 * (-1 + 2.0 * i / N); for (int j = 0; j < 4; ++j) m.v(pt(j == 0 || j == 3 ? R - .066 : R + .002, a, x0 + (j < 2 ? 0 : .012))); } for (int i = 0; i < N; ++i) for (int j = 0; j < 4; ++j) m.quad(b + 4 * i + j, b + 4 * i + (j + 1) % 4, b + 4 * i + 4 + (j + 1) % 4, b + 4 * i + 4 + j, pad); m.outward(f0); }
-        // the V on the cheek
+        if (z.ceramic) {      // a full cheek, milled, with the pair of wings cut into its shoulder
+            const auto on2 = [=](double u, double v, double h) { const double t = u / (R * half), q = bulge(t), a = am + t * half, x0 = x - mix(.036, .0475, q) + .001, dr = .0325, dx = .017, l = std::hypot(dr, dx), k = .5 + v / l; return pt(R - .012 + dr * k + h * dx / l, a, x0 + dx * k - h * dr / l); };
+            for (int s = -1; s <= 1; s += 2) line(m, on2, {{0, -.0072}, {s * .0105, .0016}, {s * .0215, .0040}, {s * .0305, -.0014}}, .0030, .0007, dark);
+        } else      // the V on the cheek
         { const double t0 = P == 3 ? .32 : 0; for (double t : {t0, -t0}) { const Chart q = on(t, R - .036, P == 3 ? -.0002 : .0004); for (int s = -1; s <= 1; s += 2) line(m, q, {{s * .0010, -.0085}, {s * .0086, .0070}, {s * .0062, .0070}}, .0016, .0006, dark); if (t0 == 0) break; } }
     }
     return m;
