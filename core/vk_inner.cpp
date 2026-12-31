@@ -65,8 +65,9 @@ struct Rig {
     double wheel() const { const int k = s > 0 ? 0 : 2; return s * f.hub[k][2] + f.tyreR[k] + .085; }      // nothing beside the rails reaches further in than this
     double inside() const { const int k = s > 0 ? 0 : 2; return std::fabs(f.hub[k][0]) - .5 * f.tyreW[k] - .060; }
     double xCan() const { return std::min(.50, X - .09); }
+    bool steelBlade() const { const char* n = s > 0 ? "Bumper_Blade_F" : "Bumper_Blade_R"; for (auto& p : m.parts) if (p.name == n) return true; return false; }      // a chromed steel bumper on brackets never had foam behind it
     void bumper(double canLen) {
-        const std::vector<V> line = across(X, yb, tf); under::beam(R, line, out(), hb - .003, d, drawn); under::foam(R, across(X - .022, yb, tf), out(), hb - .006, tf - .004, d);
+        const std::vector<V> line = across(X, yb, tf); under::beam(R, line, out(), hb - .003, d, drawn); if (!steelBlade()) under::foam(R, across(X - .022, yb, tf), out(), hb - .006, tf - .004, d);
         for (int e = -1; e <= 1; e += 2) { const double x = e * xCan(); under::can(R, w(x, yb, faceAt(x) - tf - d + .002), out(), canLen, drawn); }
     }
     // a loom in its corrugated sleeve, clipped on every hand's breadth or so
