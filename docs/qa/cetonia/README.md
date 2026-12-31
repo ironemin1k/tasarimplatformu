@@ -37,7 +37,8 @@ Aynı arabanın ilk çizimi ile ikinci turdan sonraki hâli:
 - **Motorun önü:** boş panonun yerinde preslenmiş, cıvatalı karbon ısı kalkanı.
 - **Göbek işareti:** iki köşeli eski işaret bilinen bir markayı andırıyordu; onu taşıyan 16 arabanın hepsinde direksiyondaki kanat çizgisiyle değişti.
 - **Fren:** kaliper tek parça okunur, jantın boşluğuna oturur. Jant kollarının sırtı uçtan uca tek keskin çizgi (bütün elle çizilen arabalarda).
-- **Kırık köpük:** düz tuğla gibi kopmuyor, köşesi eksik, yırtık yüzlü parçalar hâlinde kopuyor (bütün arabalarda).
+- **Çarpma:** kopan köpük tuğla gibi değil, yırtık yüzlü, boncuklu parçalar ve kırıntılar hâlinde dökülür. Petek ızgara kırılınca arkasında kâğıt gibi siyah bir levha kalmıyor, radyatör ve tampon demiri görünüyor (yedi arabada böyleydi: Albanella, Cetonia, Damigella, Gheppio, Montone, Muflone, Pellicano).
+- **Direksiyon:** tam dönüşte vites kulağı gösterge siperine değiyordu, siper kısaldı (`harekettest`).
 - Motor bölmesinin altın folyosu arka çamurluğun içinden görünmüyor.
 
 ## Tasarımın fikri

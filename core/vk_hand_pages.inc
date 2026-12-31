@@ -4245,7 +4245,7 @@ cita Interior ag=gogus hat=yuz mal=Dash_Tunc en=.0034 yuk=.0022
 cita Interior ag=gogus hat=bant mal=Dash_Tunc en=.0044 yuk=.0026
 dikis ag=gogus hat=alin pay=-.012 cift=.006
 dikis ag=gogus hat=bant pay=.012
-kapus olcu=.330/.140 us=.80/.84 siper=.046 mal=Leather_Suet taban=Dash_Plastic yon=0/.28/-.96 : .360 .784 .382
+kapus olcu=.330/.140 us=.80/.84 siper=.030 mal=Leather_Suet taban=Dash_Plastic yon=0/.28/-.96 : .360 .784 .382
 kadran r=.063 olcek=0/9 bol=9/5 ad=RPM ibre=.12 kirmizi=8 cerceve=Dash_Tunc yon=0/.28/-.96 : .360 .784 .376
 ekran olcu=.078/.082 kose=.012 kalin=.006 sayfa=karehiz yon=0/.28/-.96 : .470 .780 .378
 ekran olcu=.078/.082 kose=.012 kalin=.006 sayfa=kareisi yon=0/.28/-.96 : .250 .780 .378

@@ -63,7 +63,10 @@ void dropFloating(Part& p, const std::vector<uint32_t>& before) {
 
 bool studsOnWall(const Part& p, const std::vector<uint8_t>& wall) {
     std::vector<uint32_t> idx; for (auto& s : p.submeshes) if (!wall[size_t(s.material)]) idx.insert(idx.end(), p.indices.begin() + s.firstIndex, p.indices.begin() + s.firstIndex + s.indexCount); if (idx.empty()) return false; const std::vector<int> is = islands(p, idx); std::unordered_map<int, std::array<F3, 2>> box; for (uint32_t i : idx) { const F3 x = v3(p.verts[i].pos); auto it = box.emplace(is[i], std::array<F3, 2>{x, x}).first; for (int a = 0; a < 3; ++a) { (&it->second[0].x)[a] = std::min((&it->second[0].x)[a], (&x.x)[a]); (&it->second[1].x)[a] = std::max((&it->second[1].x)[a], (&x.x)[a]); } }
-    int studs = 0, bars = 0; for (auto& b : box) { const F3 d = b.second[1] - b.second[0]; (std::max({d.x, d.y, d.z}) < .05f ? studs : bars) += 1; } return studs > 60 && studs > 8 * bars;
+    std::vector<std::array<F3, 2>> stud, bar; for (auto& b : box) { const F3 d = b.second[1] - b.second[0]; (std::max({d.x, d.y, d.z}) < .05f ? stud : bar).push_back(b.second); } const size_t studs = stud.size(); if (studs <= 60 || studs <= 8 * bar.size()) return false;
+    // the short walls of a net end on its long ones: it holds together without a sheet behind it
+    size_t held = 0; const float e = .0008f; for (auto& s : stud) { int ends = 0; for (auto& b : bar) ends += b[0].x < s[1].x + e && b[1].x > s[0].x - e && b[0].y < s[1].y + e && b[1].y > s[0].y - e && b[0].z < s[1].z + e && b[1].z > s[0].z - e; held += ends > 1; }
+    return studs - held > 60 && studs - held > 8 * bar.size();
 }
 
 // ---------------------------------------------------------------- ragged breaks
