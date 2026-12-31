@@ -20,7 +20,7 @@
 //   anahtar [deri=MAT] [isaret=MAT] (place)  key in its lock with a leather drop on a ring;   krank [boy=.082] [aci=215] [topuz=MAT] (place)  window crank
 //   hoparlor r=.07 | olcu=w/h [mal=..] [cerceve=..] [adim=.0065] [tel=.0011: width of its wires] (place)
 //   raf [cizgi=arka_alt] y=1.02 z=-1.56 x=.66 [alt=.010] [mal=..]      shelf behind the rear seat, up to the foot of the back glass
-//   yan NET [mal=..] [y=foot] [z=back]      the open end of a bench (its last line) closed with a cheek
+//   yan NET [mal=..] [y=foot] [z=back[/back at the top]]      the open end of a bench (its last line) closed with a cheek
 //   pedal n=2|3 y=.33 z=.33 x=.37    paspas [mal=..] [kenar=..] : x y z w l    kemer mal=.. : x y z | ... (from the pillar down;  kapali: the anchor has a back, where glass shows it)
 //   tavan mal=Headliner_Suede [pay=.016] [arka=z]        lining under everything painted on the upper body
 //   kapat PART mal=.. [bol=6] : a | b | c | d (x y z)    a closing sheet;  dolap: see kapat
@@ -322,8 +322,8 @@ void cheek(Car& c, const Item& it) {      // yan: the open end of a bench closed
     const Net& n = sheetOf(c, it.name); if (!n.nu) { c.fail(it, "yüzey yok: " + it.name); return; } const int N = c.seg(48, 14); std::vector<V> p; for (int i = 0; i <= N; ++i) p.push_back(n.at((n.nu - 1.0) * i / N, n.nv - 1.0));
     // the inner corner: the place furthest under the straight line from the front foot to the top of the back
     const V a = p.front(), b = p.back(); int at = 0; double far = -1e9; for (int i = 0; i <= N; ++i) { const double d = (b.y - a.y) * -(p[size_t(i)].z - a.z) - (p[size_t(i)].y - a.y) * -(b.z - a.z); if (d > far) { far = d; at = i; } }
-    const double y0 = it.num("y", a.y), z0 = it.num("z", b.z); Msh m; for (int part = 0; part < 2; ++part) { const int i0 = part ? at : 0, i1 = part ? N : at; if (i1 - i0 < 1) continue; sheet(m, i1 - i0 + 1, 2, [&](int i, int j) { V q = p[size_t(i0 + i)]; q.x -= .0015; if (j) { if (part) q.z = z0; else q.y = y0; } return q; }, [&](int, int) { return c.m(it, "mal", "Leather_Secondary"); }); }
-    { const size_t f0 = m.F.size(); const V k = p[size_t(at)]; sheet(m, 2, 2, [&](int i, int j) { return V{k.x - .0015, j ? k.y : y0, i ? z0 : k.z}; }, [&](int, int) { return c.m(it, "mal", "Leather_Secondary"); }); (void)f0; }      // the corner itself
+    const double y0 = it.num("y", a.y), z0 = it.num("z", b.z), z1 = it.num("z", z0, 1); const auto rear = [&](double y) { return z0 == z1 ? z0 : mix(z0, z1, clamp01((y - y0) / std::max(1e-6, b.y - y0))); }; Msh m; for (int part = 0; part < 2; ++part) { const int i0 = part ? at : 0, i1 = part ? N : at; if (i1 - i0 < 1) continue; sheet(m, i1 - i0 + 1, 2, [&](int i, int j) { V q = p[size_t(i0 + i)]; q.x -= .0015; if (j) { if (part) q.z = rear(q.y); else q.y = y0; } return q; }, [&](int, int) { return c.m(it, "mal", "Leather_Secondary"); }); }
+    { const size_t f0 = m.F.size(); const V k = p[size_t(at)]; sheet(m, 2, 2, [&](int i, int j) { return V{k.x - .0015, j ? k.y : y0, i ? rear(j ? k.y : y0) : k.z}; }, [&](int, int) { return c.m(it, "mal", "Leather_Secondary"); }); (void)f0; }      // the corner itself
     m.towards(0, {1, 0, 0}); backed(m, 0); merged(c, "Interior", m, 40, PK_STATIC, RGI);
 }
 void shelf(Car& c, const Item& it) {      // raf: the shelf between the rear seat and the foot of the back glass, station by station along the drawn line of the glass

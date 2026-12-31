@@ -354,7 +354,7 @@ bant arka yer=2/4 mal=Seat_Kazayagi desen=enine adim=.074 derin=.005 soluk=.10/.
 bant arka yer=4/kenar mal=Leather_Tutun yumusak=.0008
 dikis ag=arka hat=ic pay=.006
 dikis ag=arka hat=yan pay=-.006
-yan arka mal=Leather_Tutun
+yan arka mal=Leather_Tutun y=.36 z=-1.375/-1.546
 baslik olcu=.250/.120/.080 mal=Leather_Tutun ic=Seat_Kazayagi direk=.04 yon=0/.10/1 iki : .365 1.105 -1.475
 zemin y=.195 z=.62/-.90 x=.725 tunel=.12/.10 gogusluk=.84 mal=Carpet_Boz duvar=Carpet_Boz
 paspas mal=Carpet kenar=Leather_Tutun : .40 .1955 .12 .40 .56
@@ -382,7 +382,7 @@ ist y5 p : .690 .953 -1.96 | .668 .949 -1.96 | .660 .876 -1.97 | .658 .775 -1.98
 ist y6 p : .652 .955 -2.075 | .640 .950 -2.078 | .636 .878 -2.105 | .634 .775 -2.135 | .634 .690 -2.140 | .634 .570 -2.140
 bant yuk yer=bel/orta mal=Dash_Yastik s=0/1
 bant yuk yer=orta/dip mal=Carpet_Boz s=0/1
-kapat Interior mal=Carpet_Boz yon=0/0/-1 : 0 .55 -1.435 | .625 .55 -1.435 | .620 1.010 -1.552 | 0 1.028 -1.560
+kapat Interior mal=Carpet_Boz yon=0/0/-1 : 0 .55 -1.435 | .672 .55 -1.435 | .668 1.004 -1.550 | 0 1.028 -1.560
 yukzemin z=-1.43/-2.06 y=.572 yan=yuk mal=Carpet_Boz kulp=-1.965 esikcizgi=tampon_ar esikx=.622
 rulo z=-1.605 y=.905 x=.640 mal=Dash_Plastic kumas=Leather_Gece
 file ag=yuk iki z=-1.76/-2.05 t=2.6/3.9 adim=.034
