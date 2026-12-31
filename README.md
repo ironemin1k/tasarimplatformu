@@ -93,6 +93,8 @@ Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkl
 
 Gereken tek şey OpenGL 3.3 destekleyen bir ekran kartı. Kaydedilen araçlar exe'nin yanındaki `araclar/` klasörüne gider; Türkçe karakterli klasör yollarında da çalışır.
 
+Eski bir `.vmesh` dosyasına süspansiyon bağlantılarını, ekran konumlarını ve elektrikli araç bilgisini eklemek için araç tarifini (`.vveh`) bu sürümde açıp **Pişmiş mesh** düğmesiyle yeniden dışa aktarın.
+
 ## Sürüm 2: neden temel değişti
 
 İlk sürüm her parçayı (gövde, cam, far, ayna, iç mekân) ayrı bir formülden, birbirinden habersiz üretiyordu. Ölçünce her arabada 14–23 bin üçgen çiftinin birbirinin içinden geçtiği çıktı; örneğin iç mekân arka jantların, cam çıtaları kaportanın içindeydi. 96 baytlık saf formülle hem temiz birleşen hem de AAA görünen bir gövde çıkmıyordu.
@@ -457,7 +459,7 @@ cmake --build build --config Release
 cmake -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --build build-win
 ```
 
-Kökteki `AracStudyosu.exe`, bu koddan `cmake-mingw.cmake` ile statik derlenmiştir (yalnızca Windows'un kendi DLL'lerini kullanır). `.github/workflows/build.yml` her push'ta Windows (MSVC) ve Linux derlemesini yapar, exe'yi Türkçe karakterli bir klasörde yazılımsal OpenGL ile açar; Linux'ta kesişme, normal, far/ızgara takma (LOD0 ve LOD1), rastgele tarif, araç sınıfı, parçalanma ve tarama testlerini (her gövde için 71 ayar, LOD2) çalıştırır ve denetimin listesini yazdırır.
+Kökteki `AracStudyosu.exe`, [GitHub Actions'ın Windows derlemesinden](https://github.com/ironemin1k/tasarimplatformu/actions/runs/52926234074) alınmıştır (MSVC, x64 Release, statik çalışma zamanı). Yalnızca Windows'un kendi DLL'lerini kullanır. `.github/workflows/build.yml` her gönderimde Windows ve Linux sürümlerini derler. Windows'ta hem kökteki hem de yeni derlenen editörü Türkçe karakterli bir klasörde yazılımsal OpenGL ile sınar. Linux'ta kesişme, normal, far ve ızgara montajı, rastgele tarif, araç sınıfı, parçalanma ve tarama testlerini çalıştırır.
 
 ## Kapsam ve önceki sürümlerde yapılan denemeler
 
