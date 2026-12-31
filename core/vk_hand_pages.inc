@@ -4411,7 +4411,7 @@ ist c16 p : 0.5984 0.8230 -1.4200 | 0.5712 0.8505 -1.4200 | 0.5200 0.8780 -1.420
 ist c17 p : 0.5650 0.7950 -1.5200 | 0.5320 0.8225 -1.5200 | 0.4750 0.8500 -1.5200 | 0.2850 0.8637 -1.5712 | 0.0000 0.8680 -1.6000
 ist c18 p : 0.5290 0.7670 -1.5750 | 0.4965 0.7945 -1.5750 | 0.4400 0.8220 -1.5750 | 0.2640 0.8342 -1.6326 | 0.0000 0.8380 -1.6650
 ist c19 p : 0.4994 0.7250 -1.6100 | 0.4717 0.7525 -1.6100 | 0.4200 0.7800 -1.6100 | 0.2520 0.7914 -1.6740 | 0.0000 0.7950 -1.7100
-kaynak mal=Paint_Second kapak=Trunk_Lid : -.86 0 | -.98 .022 | -1.15 .040 | -1.40 .040 | -1.60 .030 | -1.80 .022
+kaynak mal=Paint_Second kapak=Trunk_Lid duzgun : -.86 0 | -.98 .022 | -1.15 .040 | -1.40 .040 | -1.60 .030 | -1.80 .022
 kesim kaput_t bak=kaput
 kesim ayak_t bak=taban
 kesim kemer_on tur=kemer bak=kemer dingil=on r=.347 y=.316
@@ -4455,8 +4455,8 @@ sac Body net=kabin bak=ust mal=Glass_Windscreen cam=.010 : .1 .50
 sac Body net=kabin bak=ust mal=Paint_Second : .1 -.3
 sac Body net=kabin bak=arka mal=Glass_Windscreen cam=.010 : .1 1.15
 sac Trunk_Lid net=kabin bak=ust mal=Paint_Second : .1 -1.5
-sac Door_F net=)~"
-R"~(kabin bak=yan mal=Paint_Second : -.506 1.10
+sac Door)~"
+R"~(_F net=kabin bak=yan mal=Paint_Second : -.506 1.10
 sac Door_F net=kabin bak=yan mal=Glass_Side cam=.008 : -.1 1.05
 sac Body net=kabin bak=yan mal=Glass_Side cam=.008 : -.75 1.05
 yuvarlak Far r=.092 tur=on klasik mal=Lamp_Low halka=Trim_Chrome cam=Lens_Clear derin=.075 bombe=.024 akis=.060 kirpik=.016/62 yon=.27/.03/1 : .556 .642 1.594
@@ -4527,7 +4527,7 @@ dikis ag=gogus hat=alin pay=-.014 cift=.006
 kadran baski=.0003 r=.070 olcek=0/160 bol=8/4 ad=KM ibre=.0 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red yon=-.13/.07/-1 agx=gogus : .330 3.80 .0085
 kadran baski=.0003 r=.026 olcek=0/4 bol=4/2 ad=F ibre=.6 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red agx=gogus : .222 3.5 .003
 kadran baski=.0003 r=.026 olcek=40/120 bol=4/2 ad=C ibre=.45 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red agx=gogus : .438 3.5 .003
-kadran baski=.0003 r=.030 olcek=0/12 bol=12/1 ad=ORA ibre=.40 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red agx=gogus : -.0002 3.5 .003
+kadran saat=10/9 baski=.0003 r=.030 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dial_Ink agx=gogus : -.0002 3.5 .003
 dugme r=.013 h=.022 mal=Dash_Bakelite halka=Dash_Chrome agx=gogus : .110 4.5 | -.110 4.5
 levha Interior kalin=.004 pah=.0012 mal=Dash_Chrome ust=Dash_Chrome cizim=-.080:-.022:.008/.080:-.022:.008/.080:.022:.008/-.080:.022:.008 agx=gogus : -.0002 4.5 .001
 levha Interior kalin=.002 pah=.0006 mal=Dash_Gloss ust=Dial_Cream cizim=-.068:-.004:.003/.068:-.004:.003/.068:.016:.003/-.068:.016:.003 agx=gogus : -.0002 4.5 .005
@@ -4592,10 +4592,10 @@ malzeme Bezli_Kablo gibi=Hose_Rubber taban=.115/.050/.022
 kaput_ic mal=Paint_Second kece=Paint_Second
 bolme z=1.50/.72 x=.46/.40 y=.34 ust=.665/.70 sade radyatorsuz mal=Paint_Second yan=Paint_Second
 motor tarz=eski kapak=Dash_Kizil yazi=PETTIROSSO z=1.225 y=.345 blok=Motor_Gri suzgec=Dash_Fildis pirinc=Pirinc kablo=Bezli_Kablo pervane=Dash_Fildis korna=Dash_Kizil canta=Leather_Kestane petek=1.395
-sandik z=-1.262/-1.722 x=.474 y=.50 ust=.850/.738 kose=.075 mal=Carpet_Yulaf agiz=Paint_Second
+sandik z=-1.262/-1.722 x=.474 y=.50 ust=.850/.738 kose=.075 mal=Carpet_Yulaf agiz=Paint_Second oluk=Paint_Second
 malzeme Leather_Bal gibi=Leather_Main taban=.40/.185/.070
-bavul olcu=.52/.165/.33 mal=Leather_Bal kayis=)~"
-R"~(Leather_Kestane2 toka=Pirinc don=-4 : .08 .508 -1.500
+bavul olcu=.52/.165/.33 mal=Leather_Bal kayis=Leat)~"
+R"~(her_Kestane2 toka=Pirinc don=-4 : .08 .508 -1.500
 kapak_ic Trunk_Lid mal=Carpet_Yulaf pay=.012
 boru Door_F iki kesit=.0055/.0125 kose=.002 mal=Dash_Rubber : .6245 .922 .231 | .6055 1.060 .210 | .5835 1.176 .192
 krank agz=kapi_ic topuz=Dash_Bakelite aci=205 : 0.165 4.30

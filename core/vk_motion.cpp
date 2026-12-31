@@ -20,7 +20,7 @@ M3 operator*(const M3& a, const M3& b) { M3 r; for (int i = 0; i < 3; ++i) for (
 M3 about(F3 a, float w) { const float c = std::cos(w), s = std::sin(w), t = 1 - c; M3 r; const float q[9] = {t * a.x * a.x + c, t * a.x * a.y - s * a.z, t * a.x * a.z + s * a.y, t * a.x * a.y + s * a.z, t * a.y * a.y + c, t * a.y * a.z - s * a.x, t * a.x * a.z - s * a.y, t * a.y * a.z + s * a.x, t * a.z * a.z + c}; std::memcpy(r.m, q, sizeof q); return r; }
 Rig::Matrix place(const M3& r, F3 from, F3 to) { Rig::Matrix o; std::memcpy(o.data(), r.m, 36); const F3 t = to - r * from; o[9] = t.x; o[10] = t.y; o[11] = t.z; return o; }      // turned about `from`, which comes to lie at `to`
 const Rig::Matrix kStill = {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0};
-enum What { WHEEL, SPEED, REV, FUEL, HEAT, OIL, PRESSURE, BOOST, VOLT, GO, STOP, CLUTCH, WIPE };
+enum What { WHEEL, SPEED, REV, FUEL, HEAT, OIL, PRESSURE, BOOST, VOLT, GO, STOP, CLUTCH, WIPE, HOUR, MINUTE };
 bool starts(const std::string& s, const char* t) { return s.rfind(t, 0) == 0; }
 }  // namespace
 
@@ -35,7 +35,7 @@ Rig::Rig(const VehicleMesh& m) {
         else if (p.kind == PK_PEDAL) { t.what = p.name.find("Throttle") != std::string::npos ? GO : p.name.find("Clutch") != std::string::npos ? CLUTCH : STOP; reach(m, t); }
         else {      // the scale stands in the name: Interior_Needle_Speed_260, ..._Heat_40_120
             const std::string n = p.name.substr(std::min(p.name.size(), std::strlen("Interior_Needle_"))); const size_t q = n.find('_'); float v[2] = {0, 1}; int k = 0; for (size_t e = q; e != std::string::npos && k < 2; e = n.find('_', e + 1)) v[k++] = float(std::atof(n.c_str() + e + 1));
-            t.what = starts(n, "Speed") ? SPEED : starts(n, "Rev") ? REV : starts(n, "Fuel") ? FUEL : starts(n, "Heat") ? HEAT : starts(n, "Oil") ? (v[1] > 20 ? OIL : PRESSURE) : starts(n, "Boost") ? BOOST : VOLT; if (k == 1) { t.lo = 0; t.hi = v[0]; } else if (k == 2) { t.lo = v[0]; t.hi = v[1]; }
+            t.what = starts(n, "Speed") ? SPEED : starts(n, "Rev") ? REV : starts(n, "Fuel") ? FUEL : starts(n, "Heat") ? HEAT : starts(n, "Oil") ? (v[1] > 20 ? OIL : PRESSURE) : starts(n, "Boost") ? BOOST : starts(n, "Hour") ? HOUR : starts(n, "Minute") ? MINUTE : VOLT; if (k == 1) { t.lo = 0; t.hi = v[0]; } else if (k == 2) { t.lo = v[0]; t.hi = v[1]; }
         }
         if (t.hi <= t.lo) t.hi = t.lo + 1;
         moves[i] = 1; things.push_back(std::move(t));
@@ -82,6 +82,7 @@ void Rig::pose(const MotionState& s) {
         case WHEEL: a = s.steeringWheel; break;
         case SPEED: a = share(s.speed); break; case REV: a = share(s.rpm); break; case FUEL: a = share(s.fuel); break; case HEAT: a = share(s.heat); break; case OIL: a = share(s.oil); break;
         case PRESSURE: a = share(s.rpm < 50 ? 0 : 1.2f + 3.6f * std::min(1.f, s.rpm / 4500.f)); break; case BOOST: a = share(s.boost); break; case VOLT: a = share(s.rpm < 50 ? 12.2f : s.volts); break;
+        case HOUR: a = s.clock < 0 ? 0 : std::fmod(s.clock * 60 - t.hi, 720.f) / 720; break; case MINUTE: a = s.clock < 0 ? 0 : std::fmod(s.clock * 60 - t.hi, 60.f) / 60; break;      // hi: the minute of the day they were drawn at
         case GO: a = std::clamp(s.throttle, 0.f, 1.f); break; case STOP: a = std::clamp(s.brake, 0.f, 1.f); break; case CLUTCH: a = std::clamp(s.clutch, 0.f, 1.f); break;
         default: a = std::clamp(s.wipers, 0.f, 1.f); }
         if (t.what != WHEEL) a *= t.open;

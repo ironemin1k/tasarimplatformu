@@ -10,7 +10,7 @@
 //   baslik olcu=w/h/d mal=.. [ic=..] [direk=.06] [us=.5/.7] (place)            headrest on two posts
 //   direksiyon yer=x/y/z r=.18 egim=24 kol=0/180/270 [en=.034/.018] [gobek=w/h/r] [duz=.03] [mal=..] [ust=..] [kolmal=..] [gobekmal=..] [kulak [kulakyer=.108/.030] [kulakboy=1]: paddles, where they stand and how tall] [tus] [kalin=.0145] [klasik] [ince] [korna=.60 [kornakol] [kornayari]: a chrome horn ring at this share of the radius, with spokes, only its lower half]
 //          [yarik=0] [delik]  one bar an arm, with holes;  [levha=hub/waist/rim [bel=.52] [kakma=MAT] [pencere=m]]  moulded blades, with a metal spear laid in or a slot through;  [gobektip=yuvarlak|kalkan|yamuk]
-//   kadran r=.05 [olcek=0/8] [bol=8/5] [carp=1] [ad=NAME] [ibre=.2] [aci=225/-45] [kirmizi=n] [cerceve=MAT] [yuz=MAT] [yazi=MAT] [igne=MAT] [cukur=m] [baski=.0003: figures printed on a flat face] (place)
+//   kadran r=.05 [olcek=0/8] [bol=8/5] [carp=1] [ad=NAME] [ibre=.2] [aci=225/-45] [kirmizi=n] [cerceve=MAT] [yuz=MAT] [yazi=MAT] [igne=MAT] [cukur=m] [baski=.0003: figures printed on a flat face] [saat=10/9: a clock, twelve at the top, two hands (MotionState::clock turns them)] (place)
 //   kapus olcu=w/h [us=.78/.86] [siper=.052] [mal=..] [cerceve=MAT] (place)    hood round the instruments
 //   ekran olcu=w/h [kose=.01] [kalin=.012] [sayfa=gosterge|harita|muzik|iklim|yuvarlak|tur|pusula|yuk|dikey|ufuk|saatli|enerji|tepe|denge|led|karehiz|kareisi|bos] [tarz=tek|serit] [saat=10:24] [renk=MAT] [cerceve=MAT] [sayi=..] (place)      what is on it: lap board, compass, load plan, tall page, way ahead, clock, energy, hill map, balance ball, rally computer of the eighties
 //   hava tip=yuvarlak|yarik|kutu r=.03 | olcu=w/h [n=5] [boy=.03: depth of a round one's tube] [cerceve=MAT] [mal=MAT] (place)          air vents
@@ -207,7 +207,21 @@ std::string needleOf(const std::string& word, double lo, double hi) {
     if (word == "VOLT") return name("Volt", lo, hi);
     return "";
 }
+// a clock: twelve at the top, a stroke for every minute, hands that taper to a point
+void clockFace(Car& c, const Item& it, const Spot& s) {
+    const int edge = c.m(it, "cerceve", "Dash_Chrome"), face = c.m(it, "yuz", "Dial_Face"), ink = c.m(it, "yazi", "Dash_UI_White"), hand = c.m(it, "igne", "Dash_UI_White"); const double r = it.num("r", .030), h = it.num("saat", 10), min = it.num("saat", 9, 1), up = -.0060 + it.num("baski", .0003); const Chart ch = shifted(s.ch, 0, 0, .004); const int seg = c.seg(64, 16); Msh m;
+    turned(m, ch, {{r + .0065, -.020}, {r + .0065, .0050}, {r + .0055, .0068}, {r + .0036, .0074}, {r + .0018, .0062}, {r, .0030}, {r - .0010, -.0040}}, seg, {edge}, false); turned(m, ch, {{r - .0008, -.0040}, {r * .955, -.0060}, {r * .5, -.0060}, {0, -.0060}}, seg, {face}, false);
+    if (c.lod < 2) {
+        for (int i = 0; i < 60; ++i) { const bool five = i % 5 == 0, quarter = i % 15 == 0; if (c.lod && !five) continue; const double a = .5 * PI - 2 * PI * i / 60, q = quarter ? .80 : five ? .78 : .86; line(m, ch, {{r * q * std::cos(a), r * q * std::sin(a)}, {r * .92 * std::cos(a), r * .92 * std::sin(a)}}, five ? .030 * r : .012 * r, up, ink); }
+        if (c.lod == 0) { for (int i = 1; i <= 4; ++i) { const double a = .5 * PI * (1 - i); script::write(m, ch, std::to_string(3 * i), r * (i == 4 ? .595 : .60) * std::cos(a), r * .585 * std::sin(a), r * .235, up, ink, .115, .20); } if (it.has("ad")) script::write(m, ch, it.str("ad").c_str(), 0, r * .26, r * .080, up, ink, .11, .30); }
+        const V n = ch(0, 0, 1) - ch(0, 0, 0), x = ch(1, 0, 0) - ch(0, 0, 0), y = ch(0, 1, 0) - ch(0, 0, 0); const double turn = 2 * PI * (dot(cross(x, y), n) < 0 ? 1 : -1); char name[48];
+        for (int k = 0; k < 2; ++k) { Msh o; const double a = .5 * PI - 2 * PI * (k ? min / 60 : (h + min / 60) / 12), u = std::cos(a), v = std::sin(a), z = k ? -.0014 : -.0034, L = k ? .80 : .54, w = k ? .026 : .036; const size_t f0 = o.F.size(); int b = 0; for (auto& q : {std::array<double, 2>{-.17, .7 * w}, {.62 * L, w}, {L, .10 * w}}) for (int e = -1; e <= 1; e += 2) { const int i = o.v(ch(r * (q[0] * u - e * q[1] * v), r * (q[0] * v + e * q[1] * u), z)); if (q[0] < 0 && e < 0) b = i; } for (int e = 0; e < 2; ++e) o.quad(b + 2 * e, b + 2 * e + 2, b + 2 * e + 3, b + 2 * e + 1, hand); o.towards(f0, n); std::snprintf(name, sizeof name, "Interior_Needle_%s_%.0f", k ? "Minute" : "Hour", h * 60 + min); moving(c, name, PK_NEEDLE, o, 38, ch(0, 0, 0), n, turn); }
+        turned(m, ch, {{r * .085, -.0056}, {r * .085, .0000}, {r * .065, .0010}, {0, .0013}}, c.seg(28, 8), {face, edge, edge}, false);
+    }
+    emit(c, it, "Interior", m, 38, RGI);
+}
 void dialItem(Car& c, const Item& it, const Spot& s) {
+    if (it.has("saat")) { clockFace(c, it, s); return; }
     Ink k = inkOf(c); k.bronze = c.m(it, "cerceve", "Dash_Chrome"); k.gloss = c.m(it, "yuz", "Dial_Face"); k.white = c.m(it, "yazi", "Dash_UI_White"); k.accent = c.m(it, "igne", "Dash_UI_Accent"); k.print = it.num("baski", 0); const int big = int(it.num("bol", 8)), small = int(it.num("bol", 5, 1)); const double lo = it.num("olcek", 0), hi = it.num("olcek", big, 1), r = it.num("r", .045); const int every = std::max(1, int(it.num("atla", 1))); Msh m; dial(c, m, k, shifted(s.ch, 0, 0, it.num("cukur", 0) ? -it.num("cukur", 0) : .004), r, it.num("aci", 225) * PI / 180, it.num("aci", -45, 1) * PI / 180, big, small, [&](int i) { if (i % every) return std::string(); char t[16]; const double v = mix(lo, hi, double(i) / big); std::snprintf(t, sizeof t, "%.*f", std::fabs(v - std::round(v)) > .01 ? 1 : 0, v); return std::string(t); }, it.num("ibre", 0), it.has("ad") ? it.str("ad").c_str() : "", int(it.num("kirmizi", -1)), needleOf(it.str("ad", ""), lo, hi));
     if (it.has("kovan")) { const double z = it.num("kovan", .02); turned(m, s.ch, {{r + .0075, -.03}, {r + .0075, z - .003}, {r + .0065, z}, {r + .0035, z}, {r + .0025, z - .003}, {r + .0025, .004}}, c.seg(64, 16), {c.m(it, "kovanmal", "Dash_Plastic")}, false); } emit(c, it, "Interior", m, 38, RGI);
 }

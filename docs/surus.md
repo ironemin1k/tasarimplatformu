@@ -54,7 +54,7 @@ iskelet.pose(araba.motion());
 - Yeni parça adları: `Interior_Steering`, `Interior_Needle_...`, `Interior_Pedal_...`, `Wiper_1`, `Wiper_2`, `Chassis_...`. Oyun parçaları ada göre ayırıyorsa bunları da tanımalı; eskiden hepsi `Interior` ve `Body` içindeydi.
 - Ekranlı kabinlerde (ibresi olmayan arabalar) mesh'teki yazı duran bir resimdir. `mesh.screens` her ekranın yerini ve ölçüsünü verir; canlı hızı oyun kendi çizdirir.
 
-Kendi çözücün varsa `MotionState` yapısını kendin doldur: teker başına yaylanma, direksiyon açısı, dönüş, kamber; hız, devir, yakıt, ısı, pedallar, silecek.
+Kendi çözücün varsa `MotionState` yapısını kendin doldur: teker başına yaylanma, direksiyon açısı, dönüş, kamber; hız, devir, yakıt, ısı, pedallar, silecek; ibreli saati olan arabada `clock` (günün saati, 0-24; verilmezse ibreler çizildiği yerde durur).
 
 ### 3. Kazadan sonra
 

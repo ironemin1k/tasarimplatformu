@@ -19,6 +19,7 @@ struct MotionState {
     float fuel = 1, heat = 90, oil = 90, boost = 0, volts = 13.8f;      // share of the tank, degrees, degrees, bar
     float wipers = 0;                          // 0 parked .. 1 at the other end of the stroke
     int gear = 1;
+    float clock = -1;                          // hour of the day, 0..24, for a clock with hands; below 0 the hands stand as they were drawn
 };
 
 class Rig {

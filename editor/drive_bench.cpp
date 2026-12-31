@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 using namespace vg;
 
 const char* const kDriveTestName[DT_COUNT] = {"Kalkış, tam gaz", "Tam fren, 120'den", "Viraj, sınıra kadar", "Slalom, 70 km/s", "Yaylandır", "Kumandalar"};
@@ -23,7 +24,7 @@ void DriveBench::stop(Renderer& r) { if (on) r.poseCar(nullptr, nullptr); on = f
 
 void DriveBench::show(Renderer& r, float seconds, RenderSettings& rs) {
     if (!on) return; const double dt = std::min(.05f, std::max(0.f, seconds)); clock += dt; DriveSim& c = *car; const double v = c.speed(), t = clock; Controls& h = hands; const auto to = [&](float& x, double goal, double rate) { x += float(std::clamp(goal - double(x), -rate * dt, rate * dt)); };
-    MotionState s; bool end = false; const double hold = std::clamp((19.4 - v) * .4 + .12, 0., 1.);      // keeps 70 km/h
+    MotionState s; { const std::time_t now = std::time(nullptr); if (const std::tm* q = std::localtime(&now)) s.clock = float(q->tm_hour + q->tm_min / 60.); } bool end = false; const double hold = std::clamp((19.4 - v) * .4 + .12, 0., 1.);      // keeps 70 km/h
     if (test == DT_START) { if (over > 0) { h.throttle = 0; to(h.brake, .55, 3); end = v < .3 && t > over + .5; } else { h.throttle = 1; if (v > 27.9 || t > 25) over = t; } }
     else if (test == DT_BRAKE) { to(h.brake, t > .5 ? 1 : 0, 9); end = v < .2 && t > 1; }
     else if (test == DT_CORNER) { to(h.steer, .16 + .03 * t, .5); h.throttle = float(std::clamp((9 + 1.1 * t - v) * .35 + .1, 0., .8)); if (t > 11) over = t; end = over > 0; }

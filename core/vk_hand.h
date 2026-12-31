@@ -45,6 +45,7 @@ struct Car : Shop {
     std::map<std::string, Lamp> lamp;
     // the foot of the upper body: on both nets, in space, and how wide the weld to the hull is there (0: a gap)
     P2v baseC, baseT; std::vector<V> base; std::vector<double> weld;
+    std::vector<std::array<V, 2>> mouth; size_t mouthBare = 0;      // the edge of the boot's opening with the skin's normals, one half, from the middle at the front to the middle at the back (kaynak duzgun); mouthBare: from there on the sheet has no flange
     std::vector<V> hoodEdge; P2v hoodUV;
     double axle[2] = {1.4, -1.4}, tyreR[2] = {.34, .34}, tyreW[2] = {.24, .24}, rimR[2] = {.24, .24}, track[2] = {.8, .8};
     std::map<std::string, Skin> skins;            // faces of the panels already made, by part, for linings

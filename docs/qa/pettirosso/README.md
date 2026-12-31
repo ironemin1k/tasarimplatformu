@@ -55,6 +55,8 @@ Hepsi modülde durur, sonraki arabalar da kullanır.
 | Motor bölmesi | siyah plastik kaplama | boyalı sac, preslenmiş boğumlar | `bolme … sade` |
 | Bagaj | düz kutu | eşiğe uyan eğik ağız; kayışlı bavul | `sandik ust=ön/arka`, `bavul` |
 | Kabin | sayfada yoktu | kontak ve deri anahtarlık, cam kolu, krom korna yayı, kendi renginde ayak duvarı | `anahtar`, `krank`, `direksiyon korna`, `zemin duvar` |
+| Bagaj ağzı | kapağın çizgisi kaynak şeridinden geçerken kırılır, sacla kutunun arası siyah kalırdı | kaynaktan tek düzgün eğriyle, kıvrık kenarla geçer; ağızdan kutuya boyalı iç sac iner | `kaynak … duzgun`, `sandik oluk` |
+| Saat | hız göstergesi gibi yarım yay | 12 tepede, akrep ve yelkovanlı; ibreleri `MotionState::clock` döndürür | `kadran saat` |
 | Kadran | rakamlar yüzün bir milim önünde durur, güneşte gölgeleri çift yazı gibi görünürdü | yüze basılı rakamlar | `kadran baski` |
 | Gövde | sayfada yoktu | mine arma, ayaklı ince plaka, kaynak dikişine kendi boyası, jant sacının arkası | `arma`, `plaka ayakli`, `kaynak mal`, `disk sirt` |
 
@@ -73,7 +75,7 @@ Eski bir kusur da düzeldi: ön camı ortadan çizilen arabalarda camın ortası
 Karşılaştırma gözle yapıldı: gerçek küçük arabaların yayımlanmış fotoğrafları, Ghiro ve Cetonia ile.
 
 - **İyi:** oran ve duruş, far, jant ve kapak, kabinin biçimi ve ışığı, kaputun altı, gövdedeki yansıma akışı.
-- **Zayıf:** arka yüz arabanın en sade yeri. Bagaj ağzının iki yanındaki siyah kenarda küçük bir kırık var; yalnız kapak açıkken, yakından görünür. Kapı içleri sade.
+- **Zayıf:** arka yüz arabanın en sade yeri. Kapı içleri sade.
 - **Hesapla üretilen:** lastik, krom, bakalit ve boya dokusu taranmış değil (deri, kumaş ve halı taranmış). Toz, pas, çizik gibi yaşanmışlık yok; bağ kurulan bir araba için en çok işe yarayacak eksik bu.
 - **Denenmedi:** gerçek ekran kartında ve oyunun içinde. Ad yalnız internette arandı, marka tescil araştırması yapılmadı.
 
