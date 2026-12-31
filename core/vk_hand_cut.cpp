@@ -16,7 +16,7 @@
 //   sac PART net=tekne bak=yan mal=Paint_Body [kenar=MATERIAL] [kabart=m] [cam=frit m] [yan|orta] : a b | ...      the fields holding these points
 //       bak=camdibi (no points)             the strip the screen comes out of: the cowl, laid lower with kabart=-.014
 //       dal=NAME [pay=m] [kalk=silecek]     the sheet dives under the net that line NAME is on, `pay` below it, and is back in its own place at the line `kalk` (a cowl from under the bonnet's rear edge to the foot of the screen)
-//   kapi_kabuk [ic=.74] [pay=.03]                          how far in the door's shell and the jamb run: to x = ic, at least `pay` inside the shut line's innermost point
+//   kapi_kabuk [ic=.74] [pay=.03] [tam]                    how far in the door's shell and the jamb run: to x = ic, at least `pay` inside the shut line's innermost point;  tam: a door drawn as several sheets has one shell round them all
 //   mente PART pivot=x/y/z eksen=x/y/z aci=rad             hinge, where the plain rule does not suit
 #include "vk_hand.h"
 #include <algorithm>
@@ -205,6 +205,12 @@ std::vector<Face> partition(const Net& n, const std::vector<Curve>& cut) {
     return F;
 }
 
+// fields side by side as one outline: the edges they share go, what is left is walked round
+P2v joined(const std::vector<P2v>& rings) {
+    P2v P; std::vector<std::pair<int, int>> E; const auto node = [&](P2 p) { for (size_t i = 0; i < P.size(); ++i) if (len(P[i] - p) < 1e-5) return int(i); P.push_back(p); return int(P.size()) - 1; };
+    for (P2v q : rings) { if (area(q) < 0) std::reverse(q.begin(), q.end()); std::vector<int> n; for (auto& p : q) n.push_back(node(p)); for (size_t i = 0; i < n.size(); ++i) { const int u = n[i], v = n[(i + 1) % n.size()]; if (u == v) continue; const auto back = std::find(E.begin(), E.end(), std::make_pair(v, u)); if (back != E.end()) E.erase(back); else E.push_back({u, v}); } }
+    P2v best; double most = 0; while (!E.empty()) { P2v l; auto e = E.back(); E.pop_back(); const int start = e.first; l.push_back(P[size_t(e.first)]); int at = e.second; while (at != start) { l.push_back(P[size_t(at)]); size_t k = 0; while (k < E.size() && E[k].first != at) ++k; if (k == E.size()) break; at = E[k].second; E.erase(E.begin() + long(k)); } if (std::fabs(area(l)) > most) { most = std::fabs(area(l)); best = l; } } return best.size() > 2 ? best : rings.front();
+}
 // ------------------------------------------------------------------ a sheet that goes under its neighbour
 // The cowl of a real car starts under the rear edge of the bonnet and climbs from there to the foot of the screen
 static void dive(Car& c, const Item& it, Panel& g) {
@@ -258,7 +264,7 @@ bool cuts(Car& c) {
     if (const char* out = std::getenv("HAND_LINES")) if (FILE* fp = std::fopen(out, "w")) { for (auto& k : c.cut) { std::fprintf(fp, "%s %s", k.net.c_str(), k.name.c_str()); for (auto& q : k.uv) std::fprintf(fp, " %.4f %.4f", q.x, q.y); std::fprintf(fp, "\n"); } for (auto& s : c.field) { std::fprintf(fp, "size %s %d %d\n", s.first.c_str(), c.net[s.first].nu - 1, c.net[s.first].nv - 1); for (auto& f : s.second) { std::fprintf(fp, "field %s", s.first.c_str()); for (auto& q : f.ring) std::fprintf(fp, " %.4f %.4f", q.x, q.y); std::fprintf(fp, "\n"); } } std::fclose(fp); }
     // panels
     PanelStyle st(c.lod); if (auto* q = c.first("kemer_dudak")) st.k[E_ARCH].hem.depth = q->num("derin", .012); else st.k[E_ARCH].hem.depth = .012; const int gap = c.mat("Panel_Gap"), black = c.mat("Plastic_Black_Gloss"); std::set<std::string> gaps; std::map<std::pair<std::string, const Face*>, const Item*> filled;
-    for (auto& it : c.D.item) if (it.kind == "sac") {
+    std::map<std::string, std::vector<P2v>> doorFields; for (auto& it : c.D.item) if (it.kind == "sac") {
         const std::string name = it.str("net", "tekne"), view = it.str("bak", "yan"); if (!c.net.count(name) || !c.field.count(name)) { c.fail(it, "bu yüzeyde kesim yok"); continue; } const double up = it.num("kabart", 0); const Net& base = c.net[name]; const Net& n = up != 0 ? c.skinOf(name + "+" + std::to_string(up * 1000)) : base; const int mat = c.m(it, "mal", "Paint_Body"), edge = it.has("kenar") ? c.m(it, "kenar", "Paint_Body") : it.has("cam") ? black : mat; const int kind = kindOf(it.name); const float rg = it.has("cam") ? float(RG_GREENHOUSE) : regionOf(it.name);
         std::vector<std::vector<double>> seeds = it.pt; if (view == "camdibi") { const P2v l = sillLine(c, 0); if (l.size() > 2) { const V q = c.net["kabin"].at(l[1].x, l[1].y); seeds = {{q.x, q.z}}; } }      // the cowl: the strip of the bonnet's own surface the glass stands in
         for (auto& p : seeds) { Item one = it; one.pt = {p}; const P2v at = drawn(c, base, one, view == "camdibi" ? "ust" : view, step); if (at.empty()) { c.fail(it, "nokta yüzeyde değil: " + std::to_string(p[0]) + " " + std::to_string(p[1])); continue; } const Face* f = nullptr; for (auto& q : c.field[name]) if (q.holds(at[0])) { f = &q; break; } if (!f) { c.fail(it, "alan yok"); continue; }
@@ -272,7 +278,7 @@ bool cuts(Car& c) {
             else { Panel g = panel(n, f->outline, f->holes, d, st); if (it.has("dal")) dive(c, it, g); if (debug) { std::fprintf(stderr, "    %zu faces, %zu loops:", g.face.F.size(), g.loops.size()); for (auto& l : g.loops) std::fprintf(stderr, " %zu points %.2f", l.size(), area(l)); std::fprintf(stderr, "\n"); if (const char* o = std::getenv("HAND_LOOPS")) { FILE* fp = std::fopen(o, "a"); for (auto& l : g.loops) { std::fprintf(fp, "%s", it.name.c_str()); for (auto& q : l) std::fprintf(fp, " %.4f %.4f", q.x, q.y); std::fprintf(fp, "\n"); } std::fclose(fp); } } if (g.face.F.empty()) c.fail(it, "sac örülemedi: kenarında iki çizgi neredeyse üst üste"); go(c, two, it.name, g.face, mat, kind, rg);
                 // down in a shut line no light reaches the paint: past the rounded lip its walls are dark, or a light studio wall draws every gap white
                 for (int e = 0; e < E_KINDS; ++e) { if (e != E_GAP) { if (!g.kind[e].F.empty()) go(c, two, it.name, g.kind[e], edge, kind, rg); continue; } Skin lip = g.kind[e], wall = g.kind[e]; lip.F.clear(); wall.F.clear(); const size_t ring = 2 * size_t(st.k[e].hem.steps + 1); for (size_t i = 0; i < g.kind[e].F.size(); ++i) (i % ring >= ring - 2 ? wall : lip).F.push_back(g.kind[e].F[i]); if (!lip.F.empty()) go(c, two, it.name, lip, edge, kind, rg); if (!wall.F.empty()) go(c, two, it.name, wall, c.mat("Panel_Frame"), kind, rg); } Skin& s = c.skins[it.name + "/" + name]; const int o = int(s.P.size()); s.P.insert(s.P.end(), g.face.P.begin(), g.face.P.end()); s.N.insert(s.N.end(), g.face.N.begin(), g.face.N.end()); for (auto& q : g.face.F) s.F.push_back({q[0] + o, q[1] + o, q[2] + o}); }
-            if (name == "tekne" && kind == PK_DOOR && up == 0) c.doorRing[it.name] = f->ring;
+            if (name == "tekne" && kind == PK_DOOR && up == 0) { const Item* shell = c.first("kapi_kabuk"); auto& all = doorFields[it.name]; all.push_back(f->ring); c.doorRing[it.name] = shell && shell->has("tam") && all.size() > 1 ? joined(all) : f->ring; }
             // dark strips behind the shut lines
             // along the foot of the upper body the dark strip goes with its panel, or it would hang in an open doorway; the upper body carries one too, so that no eye slips in between
             const auto foot = [&](const Piece& q) { if (q.l.size() < 2 || c.base.size() < 2) return false; const P2 m = q.l[q.l.size() / 2]; const V p = base.at(m.x, m.y); double b = 1e9; for (size_t i = 0; i + 1 < c.base.size(); ++i) { const V d = c.base[i + 1] - c.base[i]; const double t = std::min(1.0, std::max(0.0, dot(p - c.base[i], d) / std::max(1e-12, dot(d, d)))); b = std::min(b, len(c.base[i] + d * t - p)); } return b < .003; };

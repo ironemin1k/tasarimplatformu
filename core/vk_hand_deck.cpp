@@ -3,6 +3,7 @@
 //   teyp [olcu=.182/.053] [mal=Dash_Plastic] [isik=Dash_UI_Accent] [yayin=98.4] (place)         radio of one slot: cassette door, window with the station, two turning knobs, six keys
 //   klima [r=.019] [ara=.058] [mal=Dash_Plastic] [isaret=Dial_Cream] (place)                      three heater knobs with printed scales: how warm, how strong, where to
 //   elfreni [boy=.27] [aci=14] [mal=Leather_Main] [ust=Dash_Chrome] [koruk=Leather_Secondary] : x y z      handbrake lever on the tunnel, its button at the end; aci: how far it is up
+//   esik z=.60/-.31 [y=.256] [ic=.716] [ust=.286] [zemin=.20] [mal=Dash_Plastic] [fitil=Dash_Rubber] [levha=Alu_Satin] [yazi=WORD]      door sill inside the shut line: rubber seal on its flange, moulded tread down to the carpet, metal plate with a word
 #include "vk_hand.h"
 #include <algorithm>
 #include <cmath>
@@ -42,5 +43,14 @@ void handbrake(Car& c, const Item& it) {
         // the gaiter: a leather sleeve gathered round the foot
         const int N = c.seg(40, 12), J = c.lod ? 5 : 12; const size_t f0 = m.F.size(); sheet(m, N + 1, J + 1, [&](int i, int j) { const double g2 = 2 * PI * i / N, t = double(j) / J, fold = 1 + .05 * std::sin(t * PI * 7); const V q0{o.x + .034 * std::cos(g2), o.y - .010, o.z + .062 * L / .27 * std::sin(g2) + .040}; const V m1 = at(.36, .006), sx{1, 0, 0}; const V q1 = m1 + sx * (.011 * std::cos(g2)) + u * (.018 * std::sin(g2)); V r = q0 * (1 - t) + q1 * t; const V mid = V{o.x, o.y + .012, o.z + .040} * (1 - t) + m1 * t; r = mid + (r - mid) * (fold * (1 - .10 * std::sin(PI * t))); return r; }, [&](int, int) { return boot; }); m.outward(f0);
         emit(c, it, "Interior", m, 44, float(RG_INTERIOR)); }
+}
+void sillPlate(Car& c, const Item& it) {
+    if (c.lod > 2) return; const double z1 = it.num("z", .6), z0 = it.num("z", -.3, 1), y = it.num("y", .256), X = it.num("ic", .716), top = it.num("ust", y + .030), base = it.num("zemin", .20); const int mould = c.m(it, "mal", "Dash_Plastic"), rub = c.m(it, "fitil", "Dash_Rubber"), plateMat = c.m(it, "levha", "Alu_Satin"), ink = c.m(it, "yaziMal", "Dash_Rubber"); Msh m;
+    // from the flange with its seal over a rounded crown and down to the carpet
+    const std::vector<P2> sec{{X + .030, y - .002}, {X + .006, y - .001}, {X + .002, y + .003}, {X + .0005, y + .010}, {X, top - .012}, {X - .004, top - .003}, {X - .012, top}, {X - .046, top - .002}, {X - .056, top - .008}, {X - .060, top - .020}, {X - .064, base}}; const int N = c.seg(16, 4);
+    sheet(m, N + 1, int(sec.size()), [&](int i, int j) { return V{sec[size_t(j)].x, sec[size_t(j)].y, mix(z1, z0, double(i) / N)}; }, [&](int, int j) { return j < 4 ? c.mat("Door_Jamb_Paint") : mould; }); m.towards(0, {.3, 1, 0});
+    if (c.lod < 2) { sweep(m, {{X + .006, top - .008, z1 + .004}, {X + .006, top - .008, mix(z1, z0, .5)}, {X + .006, top - .008, z0 - .004}}, {0, 1, 0}, rrect(.013, .017, .0060, 5), [](int) { return 1.0; }, rub);
+        if (it.has("levha")) { const double mid = .5 * (z1 + z0), L = .72 * (z1 - z0); const Chart q = plane({X - .029, top - .0005, mid}, {0, 0, -1}, {-1, 0, 0}); plate(m, q, rrect(L, .026, .004, 4), -.002, .0014, .0006, 2, plateMat, plateMat); const std::string word = it.str("yazi"); if (!word.empty()) script::write(m, q, word, 0, 0, .0125, .0016, ink, .15, .55); for (int e = -1; e <= 1; e += 2) bolt(m, shifted(q, e * (.5 * L - .012), 0, .0014), .0032, plateMat); } }
+    merged(c, "Interior", m, 40, PK_STATIC, float(RG_INTERIOR));
 }
 }  // namespace vg::hand

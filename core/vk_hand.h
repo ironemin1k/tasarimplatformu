@@ -105,7 +105,7 @@ void cabin(Car& c);
 void bay(Car& c);
 void pressed(Car& c, Lamp& l, const Item& it); void squareMirror(Car& c, Lamp& l, const Item& it); void bowlLight(Car& c, Lamp& l, const Item& it);      // vk_hand_optic.cpp
 void warmWires(Car& c, const Item& it); void rearWiper(Car& c, const Item& it); void gasStrut(Car& c, const Item& it); void openingFrame(Car& c, const Item& it); void loadDeck(Car& c, const Item& it); void roller(Car& c, const Item& it); void cargoNet(Car& c, const Item& it); void lashing(Car& c, const Item& it);      // vk_hand_wagon.cpp
-void deck(Car& c, const Item& it); void heater(Car& c, const Item& it); void handbrake(Car& c, const Item& it);      // vk_hand_deck.cpp
+void deck(Car& c, const Item& it); void heater(Car& c, const Item& it); void handbrake(Car& c, const Item& it); void sillPlate(Car& c, const Item& it);      // vk_hand_deck.cpp
 void showEngine(Car& c, const Item& it);      // vk_hand_engine.cpp
 void oldEngine(Car& c, const Item& it);       // vk_hand_engine_old.cpp
 void closeBacks(Car& c);

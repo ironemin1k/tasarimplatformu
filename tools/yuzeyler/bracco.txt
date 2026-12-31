@@ -219,6 +219,7 @@ malzeme Leather_Tutun gibi=Leather_Main taban=.180/.078/.032
 malzeme Leather_Gece gibi=Leather_Secondary taban=.020/.019/.020
 malzeme Dash_Yastik gibi=Dash_Soft taban=.021/.020/.021
 malzeme Dash_Sampanya gibi=Dash_Metal taban=.46/.375/.25 puruz=.34
+malzeme Carpet_Boz gibi=Carpet taban=.085/.070/.058
 malzeme Headliner_Boz gibi=Headliner_Light taban=.40/.365/.31
 malzeme Dash_Turuncu gibi=Dash_UI_Red
 malzeme Seat_Kazayagi gibi=Seat_Kazayagi taban=.38/.265/.150
@@ -320,12 +321,12 @@ bant kapi_ic yer=bel/ust mal=Dash_Yastik z=.622/-.324 parca=Door_F
 bant kapi_ic yer=ust/cukur mal=Seat_Kazayagi z=.622/-.324 parca=Door_F
 bant kapi_ic yer=cukur/kolalti mal=Leather_Tutun z=.622/-.324 parca=Door_F yumusak=.0005
 bant kapi_ic yer=kolalti/cepust mal=Leather_Gece z=.622/-.324 parca=Door_F yumusak=.0005
-bant kapi_ic yer=cepust/dip mal=Carpet z=.622/-.324 parca=Door_F
+bant kapi_ic yer=cepust/dip mal=Carpet_Boz z=.622/-.324 parca=Door_F
 bant kapi_ic yer=bel/ust mal=Dash_Yastik z=-.334/-1.135 parca=Door_R
 bant kapi_ic yer=ust/cukur mal=Seat_Kazayagi z=-.334/-1.135 parca=Door_R
 bant kapi_ic yer=cukur/kolalti mal=Leather_Tutun z=-.334/-1.135 parca=Door_R yumusak=.0005
 bant kapi_ic yer=kolalti/cepust mal=Leather_Gece z=-.334/-1.135 parca=Door_R yumusak=.0005
-bant kapi_ic yer=cepust/dip mal=Carpet z=-.334/-1.135 parca=Door_R
+bant kapi_ic yer=cepust/dip mal=Carpet_Boz z=-.334/-1.135 parca=Door_R
 bant kapi_ic yer=bel/ust mal=Dash_Yastik z=-1.142/-1.40
 bant kapi_ic yer=ust/dip mal=Dash_Plastic z=-1.142/-1.40
 cita Door_F agz=kapi_ic mal=Dash_Sampanya en=.0040 yuk=.0024 duz : .62 2 | -.322 2
@@ -348,9 +349,9 @@ bant arka yer=4/kenar mal=Leather_Tutun yumusak=.0008
 dikis ag=arka hat=ic pay=.006
 dikis ag=arka hat=yan pay=-.006
 baslik olcu=.250/.120/.080 mal=Leather_Tutun ic=Seat_Kazayagi direk=.04 yon=0/.10/1 iki : .365 1.105 -1.475
-zemin y=.195 z=.62/-.90 x=.725 tunel=.12/.10 gogusluk=.84
-paspas : .40 .1955 .12 .40 .56
-paspas : .40 .1955 -.72 .40 .22
+zemin y=.195 z=.62/-.90 x=.725 tunel=.12/.10 gogusluk=.84 mal=Carpet_Boz duvar=Carpet_Boz
+paspas mal=Carpet kenar=Leather_Tutun : .40 .1955 .12 .40 .56
+paspas mal=Carpet kenar=Leather_Tutun : .40 .1955 -.72 .40 .22
 pedal n=3 x=.355 y=.330 z=.445 dinlenme
 direksiyon yer=.360/.840/.045 r=.186 egim=23 kol=-4/184/270 levha=.066/.036/.058 kolmal=Leather_Gece gobektip=yamuk gobek=.130/.092/.032 duz=.0 kalin=.0150 mal=Leather_Gece ust=Leather_Gece gobekmal=Leather_Gece isaret=Dash_Sampanya kolon=.20
 kemer : .600 1.150 -.420 | .664 .99 -.405 | .676 .70 -.385 | .690 .30 -.360
@@ -358,6 +359,9 @@ tavan mal=Headliner_Boz pay=.014
 gunesluk mal=Headliner_Boz x=.35 z=.010 olcu=.34/.14 pay=.024
 icayna yer=0/1.262/.125
 
+kapi_kabuk pay=.03 tam
+esik z=.625/-.322 y=.257 ic=.716 levha=Alu_Satin yazi=BRACCO
+esik z=-.345/-.83 y=.257 ic=.716 levha=Alu_Satin yazi=BRACCO
 # ================ bagaj
 ag yuk yogun=44 duz=1
 hat bel 0 | kas .010 | orta 0 | dolap 0 | kalip .012 | dip 0
@@ -370,9 +374,9 @@ ist y4 z -1.82 : .716 .951 | .692 .947 | .682 .875 | .678 .775 | .672 .690 | .66
 ist y5 p : .690 .953 -1.96 | .668 .949 -1.96 | .660 .876 -1.97 | .658 .775 -1.985 | .656 .690 -1.99 | .652 .570 -1.99
 ist y6 p : .652 .955 -2.075 | .640 .950 -2.078 | .636 .878 -2.105 | .634 .775 -2.135 | .634 .690 -2.140 | .634 .570 -2.140
 bant yuk yer=bel/orta mal=Dash_Yastik s=0/1
-bant yuk yer=orta/dip mal=Carpet s=0/1
-kapat Interior mal=Carpet yon=0/0/-1 : 0 .55 -1.435 | .625 .55 -1.435 | .620 1.010 -1.552 | 0 1.028 -1.560
-yukzemin z=-1.43/-2.06 y=.572 yan=yuk kulp=-1.965 esikcizgi=tampon_ar esikx=.622
+bant yuk yer=orta/dip mal=Carpet_Boz s=0/1
+kapat Interior mal=Carpet_Boz yon=0/0/-1 : 0 .55 -1.435 | .625 .55 -1.435 | .620 1.010 -1.552 | 0 1.028 -1.560
+yukzemin z=-1.43/-2.06 y=.572 yan=yuk mal=Carpet_Boz kulp=-1.965 esikcizgi=tampon_ar esikx=.622
 rulo z=-1.605 y=.905 x=.640 mal=Dash_Plastic kumas=Leather_Gece
 file ag=yuk iki z=-1.76/-2.05 t=2.6/3.9 adim=.034
 halka agz=yuk iki : -1.68 4.55 | -2.00 4.55
