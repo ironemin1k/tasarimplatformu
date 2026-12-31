@@ -4778,20 +4778,20 @@ taban y=.186
 difuzor z=-1.74 y=.290 x=.72 boy=.0 mal=Undertray
 malzeme Emaye_Mor gibi=Paint_Body
 ayna tip=cizim yer=.905/1.000/.455 olcu=.205/.122/.105 egik=.05 bolum=.52 dolgun=.62 burun=.62 tut=.24 ayak=.795/.480 kolkesit=.011/.070 kavis=.008 : 0 .70 -.80 .74 | .03 .92 -.96 .92 | .12 1 -1 1 | .62 1 -.98 1 | .88 .90 -.84 .86 | .965 .66 -.62 .60 | .99 .42 -.40 .36 | 1 .20 -.20 .16
-blok Fender_Sinyal olcu=.060/.022/.004 kose=.008 pah=.002 mal=Plastic_Black_Satin yuz=Lamp_White bak=yan iki parca=Fender : .815 .705 -.001
-blok Fender_Sinyal olcu=.053/.0155/.0045 kose=.006 pah=.0025 mal=Lens_Amber_Turn bak=yan iki parca=Side_Repeater : .815 .705 .0025
+blok Fender olcu=.060/.022/.004 kose=.008 pah=.002 mal=Plastic_Black_Satin yuz=Lamp_Turn_Front bak=yan iki : .815 .705 -.001
+blok Fender_Repeater olcu=.053/.0155/.0045 kose=.006 pah=.0025 mal=Lens_Amber_Turn bak=yan iki : .815 .705 .0025
 kapikolu Door_F tip=kanat olcu=.158/.054 kilit=Trim_Satin : -.226 .778
 kapikolu Door_R tip=kanat olcu=.158/.054 : -.950 .790
 boru Roof_Rail kesit=.024/.022 kose=.008 mal=Plastic_Black_Satin yumusak iki : .553 1.296 -.095 | .552 1.330 -.175 | .550 1.360 -.38 | .548 1.369 -.80 | .545 1.360 -1.20 | .542 1.337 -1.52 | .540 1.319 -1.67 | .539 1.280 -1.755
 blok Roof_Rail olcu=.022/.060/.030 kose=.008 pah=.003 mal=Plastic_Black_Satin yon=0/1/0 iki : .549 1.332 -.62 | .546 1.325 -1.14
 ucak Trunk_Spoiler mal=Paint_Body uc=.006 : 0 1.313 -1.880 .135 3 .022 | .36 1.300 -1.879 .135 3 .022 | .47 1.281 -1.884 .128 4 .020 | .535 1.258 -1.900 .105 6 .014
-blok Tail_High olcu=.300/.014/.006 kose=.004 mal=Tail_Brake yon=0/-.10/-1 parca=Trunk_High_Brake : 0 1.300 -2.012
+blok Trunk_High_Brake olcu=.300/.014/.006 kose=.004 mal=Tail_Brake yon=0/-.10/-1 : 0 1.300 -2.012
 isitma n=14 y=1.018/1.222 x=.515/.470 anten=2
 arkasilecek pim=0/1.012 uc=-.445/1.034/-.075/1.034
 silecek x=.58/.04 x2=.02/-.50
 plaka on yukari=.330 yazi=BRACCO olcu=.52/.112 cikma=.012
 plaka arka yukari=.655 olcu=.52/.110 yazi=BRACCO kapak lamba
-blok Tutamak olcu=.560/.020/.026 kose=.006 pah=.004 mal=Plastic_Black_Satin bak=arka parca=Badge_Lid : .0005 .7325 .000
+blok Trunk_Handle olcu=.560/.020/.026 kose=.006 pah=.004 mal=Plastic_Black_Satin bak=arka : .0005 .7325 .000
 yazi SEI_TURBO bak=arka boy=.0155 aralik=.7 ince=.17 parca=Badge_Lid mal=Trim_Chrome : .515 .700
 yazi BRACCO bak=arka boy=.040 aralik=1.5 ince=.13 parca=Badge_Lid mal=Trim_Dark : 0 .781
 egzoz r=.031 boy=.16 sol : .455 .235 -2.265 | .535 .235 -2.258
@@ -4842,8 +4842,8 @@ ist o0 p : -0.1320 .905 0.3038 | -0.1320 .899 0.2818 | -0.1320 .866 0.2818 | -0.
 ist o1 p : -0.1316 .905 0.2489 | -0.1316 .899 0.2269 | -0.1316 .866 0.2269 | -0.1316 .794 0.2269 | -0.1316 .718 0.2269 | -0.1316 .666 0.2269 | -0.1316 .640 0.2269 | -0.1316 .600 0.2569
 ist o2 p : -0.1290 .905 0.2277 | -0.1290 .899 0.2057 | -0.1290 .866 0.2057 | -0.1290 .794 0.2057 | -0.1290 .718 0.2057 | -0.1290 .666 0.2057 | -0.1290 .640 0.2057 | -0.1290 .600 0.2357
 ist o3 p : -0.1235 .905 0.2220 | -0.1235 .899 0.2000 | -0.1235 .866 0.2000 | -0.1235 .794 0.2000 | -0.1235 .718 0.2000 | -0.1235 .666 0.2000 | -0.1235 .640 0.2000 | -0.1235 .600 0.2300
-ist o4 p : -0.1140 .905 0.2214 | -0.1140 .899 0.1994 | -0.1140 .866 0.1994 | -0.1140 .794 )~"
-R"~(0.1994 | -0.1140 .718 0.1994 | -0.1140 .666 0.1994 | -0.1140 .640 0.1994 | -0.1140 .600 0.2294
+ist o4 p : -0.1140 .905 0.2214 | -0.1140 .899 0.1994 | -0.1140 .866 0.1994 | -0.1140 .794 0.1994 | -0.1140 .718 0.1994 | -0.1140 .666 0.1994 | -0.1140)~"
+R"~( .640 0.1994 | -0.1140 .600 0.2294
 ist o5 p : -0.0800 .905 0.2264 | -0.0800 .899 0.2044 | -0.0800 .866 0.2044 | -0.0800 .794 0.2044 | -0.0800 .718 0.2044 | -0.0800 .666 0.2044 | -0.0800 .640 0.2044 | -0.0800 .600 0.2344
 ist o6 p : -0.0400 .905 0.2322 | -0.0400 .899 0.2102 | -0.0400 .866 0.2102 | -0.0400 .794 0.2102 | -0.0400 .718 0.2102 | -0.0400 .666 0.2102 | -0.0400 .640 0.2102 | -0.0400 .600 0.2402
 ist o7 p : 0.0000 .905 0.2380 | 0.0000 .899 0.2160 | 0.0000 .866 0.2160 | 0.0000 .794 0.2160 | 0.0000 .718 0.2160 | 0.0000 .666 0.2160 | 0.0000 .640 0.2160 | 0.0000 .600 0.2460
