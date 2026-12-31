@@ -83,7 +83,7 @@ Karşılaştırma gözle yapıldı: gerçek küçük arabaların yayımlanmış 
 
 | | |
 |---|---|
-| Üçgen, LOD0 / 1 / 2 / 3 | 1,51 milyon / 627 bin / 254 bin / 126 bin |
+| Üçgen, LOD0 / 1 / 2 / 3 | 1,52 milyon / 627 bin / 254 bin / 126 bin |
 | Motor ve sürüş | 1,1 L sıralı 4, 52 kW, arkadan itiş, 4 ileri; 0-100 14,2 sn, 143 km/s, 100'den duruş 54 m, viraj 0,78 g (`surustest`). Sınıf tahmini, ölçülmüş bir araba değil |
 | Sac kusuru | sacdan taşan parça yok (`skintest`), sacın ters yüzü araba görüntüsünün binde 1,1'inde (`leaktest`; sınır 3) |
 | Sürücünün gözü | 0 kusur (`seattest`), camsız görünen kabin yüz binde 1 (`camtest`) |
