@@ -49,12 +49,15 @@ Hepsi modülde durur, sonraki arabalar da kullanır.
 |---|---|---|---|
 | Kir ve aşınma | yoktu, her araba tertemizdi | toz, yol çamuru, fren tozu, taş izi, vernik çiziği, sileceğin temizlediği cam; bütün arabalarda | [yasanmislik.md](../../yasanmislik.md) |
 | Far ve stop | ışık çubukları ve düz merceklerden | kalıp cam: arkasında gerçek piramit, dikey oluk ya da yastık; köşeli parabol ayna, ampul | `optik`, `aynali`, `huzme` |
+| Far çanağı | düz ağızlı kutu; burnun döndüğü yerde camın önüne taşardı | ağzı camın kıvrımını izler, hep camın 6 mm ardında kalır | `aynali … izle` |
 | Bagaj | koltuk arkası düz kutu | wagon bagajı: ray, lastik, bağlama halkası, yan ağ, sarmal örtü, boyalı ağız çerçevesi ve fitil | `yukzemin`, `rulo`, `file`, `halka`, `pervaz` |
 | Kapak | havada dururdu | iki parçalı gazlı amortisör, kapakla birlikte uzar | `amortisor` |
 | Arka cam | düz | ısıtma telleri ve arka silecek; silecek yayı tozda iz bırakır | `isitma`, `arkasilecek` |
 | Kapı kolu | gömme şerit | siyah çerçeve içinde çekmeli kapak, parmak yuvası, kilit | `kapikolu tip=kanat` |
 | Kapı eşiği | boş | arabanın adını taşıyan metal levha | `esik` |
 | Kabin | dokunmatik ekran | kasetçalar, üç düğmeli klima, el freni; kazayağı kumaş (hesapla dokunur) | `teyp`, `klima`, `elfreni`, `Seat_Kazayagi` |
+| Koltuk başlığı | direkler koltuğun önünden inerdi, kumaşın kenarı açıktı | direkler sırtlığın tepesindeki bilezikten girer, kumaş biyeyle biter | `baslik … yuva= biye=` |
+| Düğmeler | anlamsız işaretler | sis farı, arka sis, rezistans, dörtlü, arka silecek, kilit, koltuk ısıtma, cam | `tuslar … isaretler=` |
 | Motor | dik dört ve yeni motorlar | yatık sıralı altı, turbo ve altın ısı kalkanı, emme haznesi, kule çubuğu | `motor tarz=sirali` |
 | Motor bölmesi | siyah kaplama | boyalı, derin iç çamurluk; cam altına kadar kapalı | `bolme cukur ortu`, `kaput_ic temiz` |
 
@@ -81,6 +84,7 @@ Hepsi modülde durur, sonraki arabalar da kullanır.
 | Üçgen, LOD0 / 1 / 2 / 3 | 1,53 milyon / 639 bin / 259 bin / 126 bin |
 | Motor ve sürüş | 2,8 L sıralı 6 turbo, 210 kW, arkadan itiş, 5 ileri; 0-100 5,8 sn, 248 km/s, 100'den duruş 34 m, viraj 1,03 g (`surustest`). Sınıf tahmini, ölçülmüş bir araba değil |
 | Sac kusuru | sacdan taşan parça yok (`skintest`), sacın ters yüzü araba görüntüsünün binde 2,8'inde (`leaktest`; sınır 3) |
+| Lambalar | hiçbir lambanın içi camının ya da sacın dışına çıkmıyor (`fartest`, yeni sınama; 20 arabada koşar) |
 | Sürücünün gözü | 0 kusur (`seattest`), camsız görünen kabin yüz binde 3 (`camtest`) |
 | Çarpma, hasar, hareket | temiz (`crushtest`, `damagetest`, `harekettest`) |
-| Eski arabalar | önceki 19 arabanın bütün parçaları birebir aynı |
+| Eski arabalar | 18'inin bütün parçaları birebir aynı. Martora'da yeni sınama bir kusur buldu: stop lambasının dış ucunun camı yoktu ve bagaj açılınca lamba gövdede delik bırakıyordu; düzeltildi |
