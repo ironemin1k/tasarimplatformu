@@ -103,6 +103,8 @@ void under(Car& c);           // floor, arch liners, diffuser, exhausts
 void wheels(Car& c);
 void cabin(Car& c);
 void bay(Car& c);
+void pressed(Car& c, Lamp& l, const Item& it); void squareMirror(Car& c, Lamp& l, const Item& it); void bowlLight(Car& c, Lamp& l, const Item& it);      // vk_hand_optic.cpp
+void warmWires(Car& c, const Item& it); void rearWiper(Car& c, const Item& it); void gasStrut(Car& c, const Item& it);      // vk_hand_wagon.cpp
 void showEngine(Car& c, const Item& it);      // vk_hand_engine.cpp
 void oldEngine(Car& c, const Item& it);       // vk_hand_engine_old.cpp
 void closeBacks(Car& c);

@@ -13,6 +13,7 @@
 //          a solid glass lens: a closed body that light bends in, its flanks narrowing to a small back face, held in a metal frame with a bright cup and a board of LED chips behind it
 //   kanat LAMP n=40 s=.1/.9 w=.1/.9 d=.010/.040 [kalin=.0014] [egim=.0] [mal=Lamp_Black] [kenar=MATERIAL]   fins across the lamp
 //   piksel LAMP mal=Tail_Light sira=3 adet=20 s=.03/.97 w=.1/.9 d=.006 [dolu=.72] [kose=.25]   cells in rows
+//   optik, aynali, huzme LAMP ...                      moulded lenses, square mirrors with bulbs, bowls behind tinted slabs: see vk_hand_optic.cpp
 //   yuvarlak NAME r=.085 tur=on|arka [mal=Lamp_Low] [halka=Trim_Chrome] [isik=MATERIAL: ring round the edge, of its own light] [cam=Glass_Lamp_Fluted] [derin=.07] [bombe=.018] [parca=..] [yon=x/y/z] [sarmal=turns/outer/inner/start deg] [kovan=Paint_Body [kovanboy=.07]] : x y z | ...
 //          kovan: a pod in this material behind the ring, for a lamp that stands on a sloping wing
 //          huni=LAMP: the lamp stands behind the pane of that lamba and a formed scuttle (hunimal=Paint_Body) runs from the edge of the pane to its ring
@@ -139,8 +140,9 @@ void lamps(Car& c) {
         c.lamp[l.name] = l;
     }
     for (auto& it : c.D.item) {
-        static const std::set<std::string> mine{"serit", "yaprak", "mercek", "kup", "kristal", "kanat", "piksel"}; if (it.kind == "yuvarlak") { roundLamp(c, it); continue; } if (!mine.count(it.kind)) continue; auto f = c.lamp.find(it.name); if (f == c.lamp.end()) { c.fail(it, "lamba yok: " + it.name); continue; } Lamp& l = f->second; const Bed& B = l.bed; const std::string base = l.front ? "Headlamp" : "Taillamp";
-        if (it.kind == "serit") {
+        static const std::set<std::string> mine{"serit", "yaprak", "mercek", "kup", "kristal", "kanat", "piksel", "optik", "aynali", "huzme"}; if (it.kind == "yuvarlak") { roundLamp(c, it); continue; } if (!mine.count(it.kind)) continue; auto f = c.lamp.find(it.name); if (f == c.lamp.end()) { c.fail(it, "lamba yok: " + it.name); continue; } Lamp& l = f->second; const Bed& B = l.bed; const std::string base = l.front ? "Headlamp" : "Taillamp";
+        if (it.kind == "optik") pressed(c, l, it); else if (it.kind == "aynali") squareMirror(c, l, it); else if (it.kind == "huzme") bowlLight(c, l, it);
+        else if (it.kind == "serit") {
             const std::string mn = it.str("mal", l.front ? "Lamp_DRL" : "Tail_Light"); const int lit = c.m(it, "mal", l.front ? "Lamp_DRL" : "Tail_Light"), cell = c.mat(l.front ? "Lamp_Cell" : "Tail_Frame"), foot = c.mat("Lamp_Black"); if (it.pt.size() < 2) { c.fail(it, "iki nokta gerekir"); continue; } const Way w(it); const auto en = it.list("en"); const double hgt = it.num("yuk", .010), pr = it.num("prizma", 0); const int N = c.lod == 0 ? 120 : c.lod == 1 ? 50 : 16; std::vector<V> at, up; for (int i = 0; i <= N; ++i) { const auto q = w.at(double(i) / N); V nn; at.push_back(B.at(q[0], q[1], q.size() > 2 ? q[2] : .008, &nn)); up.push_back(nn); }
             // yatay: a bar on the level from end to end, however the rims above and below it run
             if (it.has("yatay")) { const double y0 = at.front().y, y1 = at.back().y; std::vector<double> run{0}; for (int i = 1; i <= N; ++i) run.push_back(run.back() + std::hypot(at[size_t(i)].x - at[size_t(i - 1)].x, at[size_t(i)].z - at[size_t(i - 1)].z));
