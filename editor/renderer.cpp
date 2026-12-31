@@ -406,6 +406,7 @@ const char* kPBRVS = R"(
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV;
 layout(location=3) in vec4 aD;      // damage: DamagePaint (uWreck 0: none)
 layout(location=4) in vec4 aOpen; layout(location=5) in vec4 aOpen2;      // openness of vk_light_glsl.h: everything shut; everything open
+layout(location=6) in vec4 aLife; uniform int uLived; out vec4 vLife;      // where dust, road film, swirls and chips go (vk_life.h)
 uniform mat4 uModel, uVP; uniform mat4 uSway; uniform int uMirrorY, uWreck, uSways; uniform samplerCube uSpec; uniform float uMaxLod; out vec4 vD;
 uniform int uOpenOn; uniform float uOpenMix; out vec4 vOpen;
 uniform vec4 uFlat; uniform vec2 uFlatR;      // a burst tyre: hub and how far it has sunk; radius (0: whole)
@@ -415,7 +416,7 @@ void main() {
     vec3 p = aP, n = aN; if (uSways == 1) p = vgSway(aP, n, aD.z, uSway);
     vec4 w = uModel * vec4(p, 1.0);
     n = mat3(uModel) * n;
-    w.xyz = vgFlatTyre(w.xyz, n, uFlat.xyz, uFlatR.x, uFlat.w); vD = uWreck == 1 ? aD : vec4(0.0);
+    w.xyz = vgFlatTyre(w.xyz, n, uFlat.xyz, uFlatR.x, uFlat.w); vD = uWreck == 1 ? aD : vec4(0.0); vLife = uLived == 1 ? aLife : vec4(0.0);
     vec4 o = uOpenOn == 0 ? vec4(1.0, 0.5, 0.5, 0.5) : uOpenOn == 2 ? mix(aOpen, aOpen2, uOpenMix) : aOpen; vOpen = vec4(o.x, mat3(uModel) * (o.yzw * 2.0 - 1.0));
     vP = w.xyz; vN = vNs = n; vUV = aUV; vUp = textureLod(uSpec, vec3(0, 1, 0), uMaxLod).rgb;
     if (uMirrorY == 1) w.y = -w.y;
@@ -427,6 +428,7 @@ void main() {
 // in the floor is the true reflection, not the front of the car turned upside down.
 const char* kPBRFS = R"(
 centroid in vec3 vP; centroid in vec3 vN; in vec3 vNs; in vec2 vUV; in vec3 vO; in vec3 vON; flat in vec3 vUp; in vec4 vD; in vec4 vOpen; uniform int uOpenOn; uniform vec3 uCarTone;
+in vec4 vLife; uniform vec4 uLife; uniform mat4 uWipe[4]; uniform int uWipes, uWheelPart, uRearGlass;
 #ifdef MIRROR
 layout(location=0) out vec4 frag; layout(location=1) out vec4 fragH;
 #else
@@ -552,6 +554,7 @@ void main() {
     vec3 base = uBase * dTone * mix(1.0, dOcc, 0.6); int skin = uShell > 0 && uCC > 0.5 && uMatKind == 0 ? uShell : 0;
     if (skin > 0 && vgBehind(Ng, vP, V)) { vgInside(vO, skin, base, metal, rough, cc, flake); skin = 0; }
     if (uTransparent == 0 && dot(vD, vec4(1.0)) > 0.004) vgWear(vD, vO, vON, skin, base, metal, rough, cc, ccR, flake);
+    vec4 lived = vLife * uLife; if (uTransparent == 0 && dot(lived, vec4(1.0)) > 0.004) vgLife(lived, vO, vON, uCC > 0.5, uWheelPart == 1, base, metal, rough, cc, ccR, flake);
     if (uMatKind == 1) {   // rubber: matt, brownish where the sidewall is scuffed, hardly any gloss
         float n = hash12(floor(vO.yz * 900.0)); rough = clamp(0.80 * dRough, 0.5, 1.0); spec0 = 0.026; base *= 0.52 + 0.10 * n;
     }
@@ -605,6 +608,7 @@ void main() {
             vec3 back = envAt(vP, reflect(V, N), 0.085);
             c += vec3(0.10,0.28,0.61) * back / (1.0+back) * (0.18+0.48*fresnel(nv));
         }
+        if (dot(lived, vec4(1.0)) > 0.004) { float f = vgLifeGlass(lived.x + 0.7 * lived.y, vO, uRearGlass == 1, uWipe, uWipes); c = mix(c, vec3(0.30, 0.27, 0.22) * (vUp * 0.8 + uSunCol * max(dot(N, uSunDir), 0.0) * sh * 0.318), f); T *= 1.0 - f; }
         float hw = smoothstep(0.15, 0.85, vUV.x) * uHighlight;
         c = mix(c, vec3(1.0, 0.42, 0.16) * 0.45, 0.30 * hw); T *= 1.0 - 0.30 * hw;
         frag = vec4(min(c, vec3(64.0)), 1.0);
@@ -1000,8 +1004,8 @@ bool Renderer::init(std::string* err) {
     glGetIntegerv(GL_MAX_DEPTH_TEXTURE_SAMPLES, &maxS); samples_ = std::max(1, std::min(samples_, maxS));
 
     const std::string hdr = "#version 330 core\n", env = kEnvGLSL, face = kFaceGLSL, fl = kFloorGLSL, vs = hdr + damageVertexGLSL();
-    progPBR_ = program(vs + kPBRVS, hdr + env + fl + damageFragmentGLSL() + lightFragmentGLSL() + kPBRFS, err);
-    progMirror_ = program(vs + kPBRVS, hdr + "#define MIRROR\n" + env + fl + damageFragmentGLSL() + lightFragmentGLSL() + kPBRFS, err);
+    progPBR_ = program(vs + kPBRVS, hdr + env + fl + damageFragmentGLSL() + lightFragmentGLSL() + lifeFragmentGLSL() + kPBRFS, err);
+    progMirror_ = program(vs + kPBRVS, hdr + "#define MIRROR\n" + env + fl + damageFragmentGLSL() + lightFragmentGLSL() + lifeFragmentGLSL() + kPBRFS, err);
     progGround_ = program(kGroundVS, hdr + env + fl + kGroundFS, err);
     progShadow_ = program(vs + kShadowVS, kShadowFS, err);
     progContact_ = program(kQuadVS, kContactFS, err);
@@ -1118,7 +1122,7 @@ void Renderer::bakeEnv(int env) {
 
 void Renderer::freeParts() {
     for (auto* v : {&parts_, &wheel_, &wheelRear_})
-        for (auto& p : *v) { glDeleteVertexArrays(1, &p.vao); glDeleteBuffers(1, &p.vbo); glDeleteBuffers(1, &p.ibo); if (p.dbo) glDeleteBuffers(1, &p.dbo); if (p.obo[0]) glDeleteBuffers(2, p.obo); }
+        for (auto& p : *v) { glDeleteVertexArrays(1, &p.vao); glDeleteBuffers(1, &p.vbo); glDeleteBuffers(1, &p.ibo); if (p.dbo) glDeleteBuffers(1, &p.dbo); if (p.obo[0]) glDeleteBuffers(2, p.obo); if (p.lbo) glDeleteBuffers(1, &p.lbo); }
     parts_.clear(); wheel_.clear(); wheelRear_.clear();
 }
 
@@ -1139,7 +1143,7 @@ void Renderer::uploadPart(GPUPart& g, const Part& p) {
         glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 32, (void*)24);
     }
     glBindVertexArray(0);
-    g.subs = p.submeshes; g.kind = p.kind; g.open = 0;
+    g.subs = p.submeshes; g.kind = p.kind; g.open = 0; g.lifed = false;
     g.section.assign(4 * p.submeshes.size(), 0.f);
     if (p.kind == PK_WHEEL_ROT) for (size_t i = 0; i < p.submeshes.size(); ++i) detailSection(p, p.submeshes[i], &g.section[4 * i]);
     std::memcpy(g.pivot, p.pivot, 12); std::memcpy(g.axis, p.axis, 12); g.openAngle = p.openAngle;
@@ -1162,6 +1166,10 @@ void Renderer::setOpenness(const CarOpenness& shut, const CarOpenness* open) {
         glBindVertexArray(0);
     };
     kept_ = std::make_shared<CarOpenness>(shut); put(parts_, shut.parts, open && open->parts.size() == shut.parts.size() ? &open->parts : nullptr); put(wheel_, shut.wheel, nullptr); put(wheelRear_, shut.wheelRear, nullptr); geomKey_.clear(); still_ = 0; viewKey_.clear();
+}
+void Renderer::setLife(const CarLife& l) {
+    auto put = [&](std::vector<GPUPart>& g, const std::vector<std::vector<uint8_t>>& a) { if (a.size() != g.size()) return; for (size_t i = 0; i < g.size(); ++i) { g[i].lifed = !a[i].empty(); if (!g[i].lifed) continue; glBindVertexArray(g[i].vao); if (!g[i].lbo) glGenBuffers(1, &g[i].lbo); glBindBuffer(GL_ARRAY_BUFFER, g[i].lbo); glBufferData(GL_ARRAY_BUFFER, a[i].size(), a[i].data(), GL_STATIC_DRAW); glEnableVertexAttribArray(6); glVertexAttribPointer(6, 4, GL_UNSIGNED_BYTE, GL_TRUE, 4, nullptr); } glBindVertexArray(0); };
+    put(parts_, l.parts); put(wheel_, l.wheel); put(wheelRear_, l.wheelRear); wipes_ = l.wipes; if (wipes_.size() > 4) wipes_.resize(4); still_ = 0; viewKey_.clear();
 }
 void Renderer::setWreck(const CrashMesh& w) {
     VehicleMesh all; all.materials = w.car.materials; all.parts = w.car.parts; const size_t own = all.parts.size(); all.wheel = w.car.wheel; all.wheelRear = w.car.wheelRear; std::memcpy(all.wheels, w.car.wheels, sizeof(all.wheels)); std::memcpy(all.bmin, w.car.bmin, 12); std::memcpy(all.bmax, w.car.bmax, 12); for (auto& q : w.off) for (auto& p : q.parts) all.parts.push_back(p); if (!w.litter.indices.empty()) all.parts.push_back(w.litter);
@@ -1338,13 +1346,14 @@ void Renderer::drawParts(unsigned prog, Pass pass, const RenderSettings& rs) {
     const bool shade = pass != P_DEPTH;
     int uModel = U(prog, "uModel");
     if (shade) glUniform1f(U(prog, "uHighlight"), rs.highlight);
+    if (shade) { const LifeAmount a = livedIn(rs.life); glUniform4f(U(prog, "uLife"), a.dust, a.road, a.swirl, a.chip); glUniform1i(U(prog, "uWipes"), int(wipes_.size())); if (!wipes_.empty()) glUniformMatrix4fv(U(prog, "uWipe"), int(wipes_.size()), GL_FALSE, wipes_[0].pivot); }
     if (shade) { glUniform1f(U(prog, "uOpenMix"), std::min(1.f, std::max(rs.doors, std::max(rs.hood, rs.trunk)))); glUniform3fv(U(prog, "uCarTone"), 1, carTone_); }
     if (shade) glUniform1f(U(prog, "uZebra"), rs.backs ? 2.f : rs.zebra ? 1.f : 0.f);
     // rotation by rows and shift -> matrix
     auto rigid = [](const float* q) { M4 m = ident(); for (int r = 0; r < 3; ++r) { for (int c = 0; c < 3; ++c) m.m[4 * c + r] = q[3 * r + c]; m.m[12 + r] = q[9 + r]; } return m; };
     glUniform2f(U(prog, "uFlatR"), 0.f, 0.f); const M4 body = rigid(body_);
     auto drawPart = [&](const GPUPart& p, const float* model) {
-        glUniformMatrix4fv(uModel, 1, GL_FALSE, model); if (shade) { glUniform1i(U(prog, "uWreck"), p.worn ? 1 : 0); glUniform1i(U(prog, "uOpenOn"), p.open); glUniform1i(U(prog, "uShell"), !wrecked_ ? 0 : p.plastic ? 2 : 1); } const bool sways = p.sway >= 0 && size_t(p.sway) < swayPose_.size(); glUniform1i(U(prog, "uSways"), sways ? 1 : 0); if (sways) { const M4 q = rigid(swayPose_[size_t(p.sway)].data()); glUniformMatrix4fv(U(prog, "uSway"), 1, GL_FALSE, q.m); }
+        glUniformMatrix4fv(uModel, 1, GL_FALSE, model); if (shade) { glUniform1i(U(prog, "uWreck"), p.worn ? 1 : 0); glUniform1i(U(prog, "uOpenOn"), p.open); glUniform1i(U(prog, "uLived"), p.lifed && rs.life > 0 ? 1 : 0); glUniform1i(U(prog, "uWheelPart"), p.kind == PK_WHEEL_ROT || p.kind == PK_WHEEL_FIXED ? 1 : 0); glUniform1i(U(prog, "uRearGlass"), p.kind == PK_TRUNK ? 1 : 0); glUniform1i(U(prog, "uShell"), !wrecked_ ? 0 : p.plastic ? 2 : 1); } const bool sways = p.sway >= 0 && size_t(p.sway) < swayPose_.size(); glUniform1i(U(prog, "uSways"), sways ? 1 : 0); if (sways) { const M4 q = rigid(swayPose_[size_t(p.sway)].data()); glUniformMatrix4fv(U(prog, "uSway"), 1, GL_FALSE, q.m); }
         if (shade) { const float* q = model; glUniform1i(U(prog, "uTurned"), q[0] * (q[5] * q[10] - q[6] * q[9]) - q[4] * (q[1] * q[10] - q[2] * q[9]) + q[8] * (q[1] * q[6] - q[2] * q[5]) < 0 ? 1 : 0); }
         glBindVertexArray(p.vao);
         for (auto& sm : p.subs) {

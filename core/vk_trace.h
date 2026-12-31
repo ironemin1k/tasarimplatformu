@@ -9,6 +9,7 @@
 //   vg::Tracer t; t.setCar(mesh); t.setSky(vg::roadSky()); t.begin(1600, 900, view); while (t.samples() < 200) t.pass(); t.picture(rgba);
 #pragma once
 #include "vehgen.h"
+#include "vk_life.h"
 #include <atomic>
 #include <memory>
 #include <string>
@@ -34,7 +35,7 @@ TraceSky roadSky(float turn = 0);          // the scanned road of the kit; w = 0
 TraceSky studioSky(float warmth = 0);      // a dark room with long soft boxes over and beside the car
 bool readHDR(const uint8_t* data, size_t n, TraceSky& s, std::string* err = nullptr);      // a Radiance .hdr picture as light
 
-struct TracePose { float doors = 0, hood = 0, trunk = 0, steer = 0, spin = 0; bool lights = false, brake = false, reverse = false, hazards = false; float lamps = 1; };
+struct TracePose { float doors = 0, hood = 0, trunk = 0, steer = 0, spin = 0; bool lights = false, brake = false, reverse = false, hazards = false; float lamps = 1; LifeAmount life; };      // life: dust, road film, swirls and chips (vk_life.h); all 0: as new
 struct TraceView { float eye[3] = {4, 1.2f, 6}, target[3] = {0, .6f, 0}; float fov = 32, shiftX = 0, shiftY = 0; float blur = 0, focus = 0; };      // fov: vertical, degrees; blur: radius of the lens (m), focus: distance of what is sharp (0: the target)
 
 class Tracer {

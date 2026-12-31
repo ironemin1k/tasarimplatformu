@@ -37,6 +37,7 @@ const DriveBrief kClass[] = {
     {"Ghiro", U::City, E::Electric, B::Electric, 0, 70, 4600, 175, {0, 3600}, 12000, D::Front, X::Single, 1, 150, .56f, .35f, {S::Strut, S::TwistBeam}, 2},
     {"Cetonia", U::Super, E::V12, B::Free, 6.5f, 610, 9000, 740, {6400, 7200}, 9500, D::Rear, X::DualClutch, 8, 350, .42f, .95f, {S::Wishbone, S::Wishbone}, 2},
     {"Pettirosso", U::Classic, E::I4, B::Free, 1.1f, 52, 6000, 96, {3400, 4200}, 6800, D::Rear, X::Manual, 4, 145, .54f, .22f, {S::Wishbone, S::SolidAxle}, 0},
+    {"Bracco", U::Sport, E::I6, B::Turbo, 2.8f, 210, 5800, 402, {2300, 4700}, 6600, D::Rear, X::Manual, 5, 250, .53f, .46f, {S::Strut, S::Multilink}, 1},
     // ---- designs, in the order of designSpec
     {"Kasırga", U::Super, E::V12, B::Free, 6.5f, 580, 8400, 720, {6500, 7000}, 8800, D::Rear, X::DualClutch, 7, 345, .42f, .92f, {S::Wishbone, S::Wishbone}, 2},
     {"Lodos", U::Sport, E::V6, B::Turbo, 3.0f, 270, 5500, 500, {1600, 4500}, 6600, D::Rear, X::Converter, 8, 250, .53f, .52f, {S::Strut, S::Multilink}, 2},

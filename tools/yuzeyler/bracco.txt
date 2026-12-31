@@ -77,8 +77,8 @@ kaynak kapak=Trunk_Lid cizgi=bagaj/bagaj_t : -1.90 0 | -1.99 .024 | -2.12 .022 |
 # ---- kesimler: gövde
 kesim kaput_t bak=kaput
 kesim ayak_t bak=taban
-kesim kemer_on tur=kemer bak=kemer dingil=on r=.376 y=.338
-kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.376 y=.338
+kesim kemer_on tur=kemer bak=kemer dingil=on r=.378 y=.345
+kesim kemer_arka tur=kemer bak=kemer dingil=arka r=.378 y=.343
 kesim tampon_on bak=satir hat=raf_u pay=.001 z=9/1.60 son=kemer_on
 kesim tampon_ar bak=satir hat=raf_u pay=.001 z=-1.55/-9 bas=kemer_arka
 kesim goz_ust tur=siki bak=satir hat=omuz pay=.005 z=9/1.865
@@ -90,7 +90,7 @@ kesim sin_ic tur=siki bak=on bas=far_alt son=goz_ust : .742 .50 | .742 .74
 kesim agiz tur=agiz bak=on : 0 .6775 | .345 .6775 .010 | .345 .557 .010 | 0 .557
 kesim alt_agiz tur=agiz bak=on : 0 .392 | .415 .392 .014 | .398 .262 .014 | 0 .262
 kesim sis_d tur=agiz bak=on kapali : .505 .386 .012 | .690 .386 .012 | .676 .272 .012 | .497 .268 .012
-kesim kapi1 : .660 1.04 | .665 .70 .10 | .640 .255 .04 | -.335 .255 .035 | -.350 .60 .3 | -.330 1.04
+kesim kapi1 : .660 1.04 | .665 .70 .10 | .640 .255 .04 | -.335 .255 .035 | -.350 .60 .3 | -.336 1.04
 kesim kapi2 bas=kapi1 : -.20 .258 | -.850 .255 .05 | -.945 .42 .10 | -1.025 .62 .2 | -1.125 .82 .15 | -1.190 1.04
 kesim esik_on tur=siki bas=kapi1 : .620 .28 | .655 .10
 kesim esik_ar tur=siki bas=kapi2 : -.835 .28 | -.900 .10
@@ -113,10 +113,10 @@ kesim silecek net=kabin bak=camdibi tur=cam
 kesim on_ust net=kabin bak=ust tur=cam yumusak ayna0 : 0 .060 | .30 .052 | .50 .030 | .585 .010
 kesim direk_on net=kabin bak=satir hat=ray pay=.028 tur=cam z=.95/-.2 son=on_ust
 kesim cam_ust net=kabin bak=satir hat=ray pay=-.034 tur=cam z=.95/-1.90
-kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .470 .90 | .395 1.12
+kesim cam_on net=kabin bak=yan tur=cam son=cam_ust : .480 .90 | .406 1.12
 kesim cam_arka net=kabin bak=yan tur=cam son=cam_ust : -1.965 .93 | -1.920 1.02 .05 | -1.760 1.38
-kesim b1 net=kabin bak=yan tur=cam son=cam_ust : -.300 .90 | -.262 1.40
-kesim b2 net=kabin bak=yan tur=cam son=cam_ust : -.372 .90 | -.334 1.40
+kesim b1 net=kabin bak=yan tur=cam son=cam_ust : -.310 .90 | -.272 1.40
+kesim b2 net=kabin bak=yan tur=cam son=cam_ust : -.376 .90 | -.338 1.40
 kesim c1 net=kabin bak=yan tur=cam son=cam_ust : -1.135 .90 | -1.050 1.40
 kesim c2 net=kabin bak=yan tur=cam son=cam_ust : -1.215 .90 | -1.130 1.40
 kesim bagaj net=kabin bak=uzay ayna0 : 0 1.320 -1.905 | .36 1.307 -1.902 | .530 1.270 -1.910 .04 | .592 1.170 -1.985 | .618 1.05 -2.070 | .632 .93 -2.125 | .636 .88 -2.14
@@ -155,22 +155,22 @@ sac Door_R net=kabin bak=yan mal=Plastic_Black_Gloss : -1.13 1.15
 sac Body net=kabin bak=yan mal=Glass_Side cam=.012 : -1.55 1.15
 
 # ---- lambalar
-lamba far alt=far_alt ust=goz_ust ic=far_ic dis=sin_ic tur=on derin=.075 kenar=.004 bak=on : .55 .62
+lamba far alt=far_alt ust=goz_ust ic=far_ic dis=sin_ic tur=on derin=.075 kenar=.004 kapali bak=on : .55 .62
 aynali far mal=Lamp_High en=.166/.106 kose=.010 derin=.058 odak=.030 dilim=.015 isik=Lamp_DRL halka=Lamp_Bezel : .250 .50 .012
 optik far mal=Lens_Clear dolu tip=yiv adim=.0105 boy=.0017 s=.03/.475 w=.07/.93 d=.0035 kalin=.0028
-aynali far en=.176/.106 kose=.010 derin=.050 odak=.036 ayna=Lamp_Optic halka=Lamp_Bezel ampulsuz : .735 .50 .012
-mercek far mal=Lamp_Low r=.033 yuva=.012 halka=Lamp_Chrome : .735 .50 .020
+aynali far en=.176/.106 kose=.010 derin=.050 odak=.036 ayna=Lamp_Optic halka=Lamp_Bezel ampulsuz : .725 .50 .012
+mercek far mal=Lamp_Low r=.033 yuva=.012 halka=Lamp_Chrome : .725 .50 .025
 lamba sin alt=far_alt ust=goz_ust ic=sin_ic dis=goz_dis tur=on derin=.050 zemin=Lamp_White kenar=.004 : 1.93 .62
 optik sin mal=Lens_Amber_Turn dolu tip=yastik adim=.009 boy=.0020 s=.05/.95 w=.07/.93 d=.0030 kalin=.0028
 huzme sin mal=Lamp_Turn_Front ayna=Lamp_Chrome : .30 .50 .036 .038
-lamba stop alt=stop_alt ust=stop_ust ic=stop_ic dis=stop_dis tur=arka derin=.055 zemin=Lamp_Alu cam=Glass_Lamp_Outer kenar=.004 bak=arka : .74 .82
+lamba stop alt=stop_alt ust=stop_ust ic=stop_ic dis=stop_dis tur=arka derin=.055 zemin=Lamp_Alu cam=Glass_Lamp_Outer kenar=.004 kapali bak=arka : .74 .82
 optik stop mal=Lens_Red_Tail dolu tip=piramit adim=.0065 boy=.0022 s=.03/.965 w=.475/.93 d=.0032 kalin=.0026
 optik stop mal=Lens_Amber_Turn dolu tip=piramit adim=.0065 boy=.0022 s=.40/.965 w=.07/.445 d=.0032 kalin=.0026
 optik stop mal=Tail_Reflex tip=piramit adim=.0065 boy=.0022 s=.03/.37 w=.07/.445 d=.0032
 huzme stop mal=Tail_Brake : .24 .70 .044 .030
 huzme stop mal=Tail_Light : .68 .70 .044 .030
 huzme stop mal=Tail_Turn : .66 .26 .044 .026
-lamba stopi alt=stop_alt ust=stop_ust dis=stopi_dis tur=arka derin=.036 zemin=Lamp_Alu cam=Glass_Lamp_Outer kenar=.004 kapak bak=arka : .40 .82
+lamba stopi alt=stop_alt ust=stop_ust dis=stopi_dis tur=arka derin=.036 zemin=Lamp_Alu cam=Glass_Lamp_Outer kenar=.004 kapak kapali bak=arka : .40 .82
 optik stopi mal=Lens_Red_Tail dolu tip=piramit adim=.0065 boy=.0022 s=0/.985 w=.475/.93 d=.0032 kalin=.0026
 optik stopi mal=Lens_Clear_Reverse dolu tip=piramit adim=.0065 boy=.0022 s=.70/.985 w=.07/.445 d=.0032 kalin=.0026
 optik stopi mal=Tail_Reflex tip=piramit adim=.0065 boy=.0022 s=0/.68 w=.07/.445 d=.0032
@@ -348,16 +348,17 @@ bant arka yer=2/4 mal=Seat_Kazayagi desen=enine adim=.074 derin=.005 soluk=.10/.
 bant arka yer=4/kenar mal=Leather_Tutun yumusak=.0008
 dikis ag=arka hat=ic pay=.006
 dikis ag=arka hat=yan pay=-.006
+yan arka mal=Leather_Tutun
 baslik olcu=.250/.120/.080 mal=Leather_Tutun ic=Seat_Kazayagi direk=.04 yon=0/.10/1 iki : .365 1.105 -1.475
 zemin y=.195 z=.62/-.90 x=.725 tunel=.12/.10 gogusluk=.84 mal=Carpet_Boz duvar=Carpet_Boz
 paspas mal=Carpet kenar=Leather_Tutun : .40 .1955 .12 .40 .56
 paspas mal=Carpet kenar=Leather_Tutun : .40 .1955 -.72 .40 .22
 pedal n=3 x=.355 y=.330 z=.445 dinlenme
 direksiyon yer=.360/.840/.045 r=.186 egim=23 kol=-4/184/270 levha=.066/.036/.058 kolmal=Leather_Gece gobektip=yamuk gobek=.130/.092/.032 duz=.0 kalin=.0150 mal=Leather_Gece ust=Leather_Gece gobekmal=Leather_Gece isaret=Dash_Sampanya kolon=.20
-kemer : .600 1.150 -.420 | .664 .99 -.405 | .676 .70 -.385 | .690 .30 -.360
+kemer mal=Dash_Webbing kapali : .600 1.150 -.420 | .664 .99 -.405 | .676 .70 -.385 | .690 .30 -.360
 tavan mal=Headliner_Boz pay=.014
 gunesluk mal=Headliner_Boz x=.35 z=.010 olcu=.34/.14 pay=.024
-icayna yer=0/1.262/.125
+icayna yer=0/1.236/.082
 
 kapi_kabuk pay=.03 tam
 esik z=.625/-.322 y=.257 ic=.716 levha=Alu_Satin yazi=BRACCO
@@ -388,8 +389,8 @@ mente Trunk_Lid aci=1.42
 # ================ motor
 malzeme Motor_Kirmizi gibi=Engine_Crackle taban=.34/.018/.014 puruz=.55
 kaput_ic temiz=1
-bolme z=2.03/.86 x=.62/.56 y=.36 ust=.80/.66 mal=Door_Jamb_Paint yan=Door_Jamb_Paint cukur=.034 kapaksiz ortu=kaput_son
-motor tarz=sirali kapak=Motor_Kirmizi yazi=BRACCO kule=.607/1.34/.063
-davlumbaz pay=.096 kalk=.030
+bolme z=2.03/.86 x=.62/.56 y=.36 ust=.80/.66 mal=Door_Jamb_Paint yan=Door_Jamb_Paint cukur=.025 kapaksiz ortu=kaput_son
+motor tarz=sirali kapak=Motor_Kirmizi yazi=BRACCO kule=.607/1.34/.054
+davlumbaz pay=.096 kalk=.030 kaputalti=.0265
 amortisor kapak=Hood : .690 .782 1.32 .690 .826 .98
 

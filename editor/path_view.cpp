@@ -8,12 +8,12 @@ using namespace vg;
 
 namespace {
 double clockNow() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-bool samePose(const TracePose& a, const TracePose& b) { return a.doors == b.doors && a.hood == b.hood && a.trunk == b.trunk && a.steer == b.steer && a.spin == b.spin && a.lights == b.lights && a.brake == b.brake && a.reverse == b.reverse && a.hazards == b.hazards; }
+bool samePose(const TracePose& a, const TracePose& b) { return a.doors == b.doors && a.hood == b.hood && a.trunk == b.trunk && a.steer == b.steer && a.spin == b.spin && a.lights == b.lights && a.brake == b.brake && a.reverse == b.reverse && a.hazards == b.hazards && a.life.dust == b.life.dust; }
 }  // namespace
 
 PathView::Job PathView::jobOf(const Camera& cam, const RenderSettings& rs, int w, int h) {
     Job j; j.w = w; j.h = h; j.env = rs.env; j.turn = rs.roadTurn; j.exposure = rs.exposure;
-    j.pose.doors = rs.doors; j.pose.hood = rs.hood; j.pose.trunk = rs.trunk; j.pose.steer = rs.wheelSteer; j.pose.spin = rs.wheelSpin; j.pose.lights = rs.lightsOn; j.pose.brake = rs.brake; j.pose.reverse = rs.reverse; j.pose.hazards = rs.hazards;
+    j.pose.doors = rs.doors; j.pose.hood = rs.hood; j.pose.trunk = rs.trunk; j.pose.steer = rs.wheelSteer; j.pose.spin = rs.wheelSpin; j.pose.lights = rs.lightsOn; j.pose.brake = rs.brake; j.pose.reverse = rs.reverse; j.pose.hazards = rs.hazards; j.pose.life = livedIn(rs.life);
     const float d[3] = {std::cos(cam.pitch) * std::sin(cam.yaw), std::sin(cam.pitch), std::cos(cam.pitch) * std::cos(cam.yaw)};
     for (int i = 0; i < 3; ++i) { j.view.target[i] = cam.target[i]; j.view.eye[i] = cam.target[i] + cam.dist * d[i]; }
     j.view.eye[1] = std::max(j.view.eye[1], .04f); j.view.fov = cam.fov; j.view.shiftX = cam.shiftX; return j;

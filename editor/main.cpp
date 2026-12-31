@@ -532,6 +532,8 @@ struct OpenBake {
     }
 };
 static OpenBake gOpen;
+// where the car on screen gets dirty: some milliseconds, once per car, and only when asked for
+static void showLife() { static uint64_t have = 0; if (A.rs.life <= 0 || A.mesh.parts.empty() || gCrash.active() || have == A.stamp || now() - A.lastEdit < .15) return; have = A.stamp; A.R.setLife(carLife(A.mesh)); }
 // with "Gerçek ışık" on, the photo is traced too: on a thread of its own, the window stays free meanwhile
 static std::thread gPhotoThread; static std::atomic<int> gPhotoState{0};      // 1 at work, 2 saved, 3 failed
 static bool pathShown() { return A.path.on && A.tab != kTabLamp && !gCrash.active() && !gDrive.active(); }
@@ -1088,6 +1090,7 @@ static void bottomBar(float W, float H) {
     A.doorGoal = d ? 1.f : 0.f; A.hoodGoal = h ? 1.f : 0.f; A.trunkGoal = t ? 1.f : 0.f;
     toggle("Döndür", &A.turntable);
     toggle("Gerçek ışık", &A.path.on); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Resmi ışın ışın hesaplar: yansıma, gölge ve farların içi gerçektir.\nKamera durunca birkaç saniyede netleşir.");
+    beside("Yaşanmışlık", gap); ImGui::SetNextItemWidth(118 * A.ui); ImGui::SliderFloat("##yas", &A.rs.life, 0.f, 1.f, A.rs.life < .02f ? "Tertemiz" : A.rs.life < .45f ? "Kullanılmış" : A.rs.life < .8f ? "Tozlu" : "Kirli", ImGuiSliderFlags_NoInput); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Toz, yol çamuru, fren tozu, taş izleri ve cila çizikleri.\nCam yalnız sileceğin değdiği yerde temizdir.");
     if (A.rs.env == 4) { bool back = A.rs.roadTurn > .25f; toggle("Güneş arkada", &back); A.rs.roadTurn = back ? .5f : 0.f; }      // the front is lit as the place was scanned; this shows the tail in the same light
     gap = 24;
     struct CamP { const char* n; float yaw, pitch, dist; };
@@ -1383,6 +1386,7 @@ int main(int argc, char** argv) {
         else if (a == "--hazards") A.rs.hazards = true;
         else if (a == "--el" && i + 1 < argc) cliHand = std::atoi(argv[++i]);      // a car drawn by hand
         else if (a == "--zebra") A.rs.zebra = true;
+        else if (a == "--yas" && i + 1 < argc) A.rs.life = float(std::atof(argv[++i]));      // dust and wear, 0..1
         else if (a == "--design" && i+1<argc) A.design=std::atoi(argv[++i]);
         else if (a == "--seed" && i+1<argc) { seeded=true; A.randSeed=uint32_t(std::strtoul(argv[++i],nullptr,10)); }
         else if (a == "--doors" && i + 1 < argc) A.doorGoal = float(std::atof(argv[++i]));
@@ -1704,7 +1708,7 @@ int main(int argc, char** argv) {
         } else {
             A.cam.shiftX = 0.f;
         }
-        gOpen.show(A.sync || benchFrames < 0);
+        gOpen.show(A.sync || benchFrames < 0); showLife();
         if (gPhotoState >= 2) { say(gPhotoState == 2 ? "Fotoğraf kaydedildi" : "Fotoğraf kaydedilemedi"); gPhotoState = 0; }
         if (pathShown() && !A.mesh.parts.empty() && A.shownLod == 0) {      // traced over the quick picture as soon as the camera rests
             const double k = std::min(1.0, std::sqrt(1.45e6 / std::max(1.0, double(W) * H))); A.path.want(A.mesh, A.stamp, viewCamera(), tracedLook(), int(W * k), int(H * k));

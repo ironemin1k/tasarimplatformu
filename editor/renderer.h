@@ -33,6 +33,7 @@ struct RenderSettings {
     bool backs = false;     // sheet check: whatever shows its back is pink
     bool zebra = false;     // surface check: painted panels mirror parallel light bars and nothing else
     float roadTurn = 0;     // the scanned road and its sun turned about the car, in turns (.5: the light falls on the tail)
+    float life = 0;         // 0 as new .. 1 a winter without a wash: dust, road film, chips, swirls (vk_life.h)
     float highlight = 0;    // 0..1 tint on vertices marked with uv.x = 1 (the picked region)
 };
 
@@ -45,6 +46,7 @@ public:
     void shutdown();
     void setOpenness(const vg::CarOpenness& shut, const vg::CarOpenness* open = nullptr);      // for the car just given; without it reflections do not know the car
     void setVehicle(const vg::VehicleMesh& m);
+    void setLife(const vg::CarLife& l);      // where the car just given gets dirty; RenderSettings::life says how much
     // a wrecked car: its parts with their damage paint, bent wheels, and the pieces that came off
     void setWreck(const vg::CrashMesh& w);
     void poseWreck(const float body[12], const std::vector<std::array<float, 12>>& off, const std::vector<std::array<float, 12>>& sway = {});      // rotation by rows, then shift; off: one per CrashMesh::off, sway: one per CrashMesh::hanging
@@ -70,6 +72,7 @@ private:
     void gpuTimer(bool begin);
     struct GPUPart {
         unsigned obo[2] = {}; int open = 0;      // openness (vk_trace.h): shut, everything open; how many of the two are there
+        unsigned lbo = 0; bool lifed = false;      // where it gets dirty (vk_life.h)
         unsigned vao = 0, vbo = 0, ibo = 0, dbo = 0;      // dbo: damage paint, wrecks only
         bool worn = false, tyre = false, plastic = false; int loose = -1, sway = -1;      // loose: which of the pieces that came off; sway: which of those that hang
         std::vector<vg::Submesh> subs;
@@ -79,7 +82,7 @@ private:
         bool left = false;
     };
     std::vector<GPUPart> parts_, wheel_, wheelRear_;
-    std::shared_ptr<vg::CarOpenness> kept_;
+    std::shared_ptr<vg::CarOpenness> kept_; std::vector<vg::Wipe> wipes_;
     float carTone_[3] = {.3f, .3f, .3f};
     std::vector<int> matKind_, detail_;
     unsigned detailTex_[32] = {}, toneTex_[32] = {};      // by DetailKind

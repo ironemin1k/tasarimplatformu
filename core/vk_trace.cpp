@@ -1,8 +1,10 @@
 // vk_trace.cpp - see vk_trace.h. A box tree with four children a node, walked with SSE2 (every x64 machine has it), and a path tracer
 // with the layers a car needs: varnish over flakes over pigment, turned and brushed metal, woven fibre, cloth, thin panes, solid lenses.
 #include "vk_trace.h"
+#include <array>
 #include "vk_detail.h"
 #include "vk_shade.h"
+#include "vk_life_shade.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -122,12 +124,12 @@ struct Dice {
 
 struct Pattern { const DetailTexture* t = nullptr; float tile = 1; int turns = 0, kind = 0; };
 struct Mat { Look look; Pattern pat; V3 emit; bool see = false, solid = false; int kind = 0; V3 tint; float haze = 0; };
-struct Place { int mat = 0; float sec[4] = {}; V3 r[3]; };      // r: rows of the turn from the part's own space
+struct Place { int mat = 0; float sec[4] = {}; V3 r[3]; uint8_t what = 0; };      // what: 1 a wheel, 2 glass at the back, 4 cabin side only      // r: rows of the turn from the part's own space
 
 }  // namespace
 
 struct Tracer::Impl {
-    Tree tree; std::vector<V3> P, N, O; std::vector<uint32_t> I; std::vector<uint16_t> at; std::vector<Place> place; std::vector<Mat> mat; double secs = 0; std::vector<std::string> name;
+    Tree tree; std::vector<V3> P, N, O; std::vector<uint32_t> I; std::vector<uint16_t> at; std::vector<Place> place; std::vector<Mat> mat; double secs = 0; std::vector<std::string> name; std::vector<std::array<uint8_t, 4>> L; std::vector<Wipe> wipes; LifeAmount life; bool lived = false;
     TraceSky sky; std::vector<float> cdfRow, cdf; int cw = 0, ch = 0; double skySum = 0; float skyFlat[3] = {}, sunFlat[3] = {}; float decode[256] = {}; bool sun = false; V3 sunDir, sunL; float sunCos = 1;
     int w = 0, h = 0, n = 0; TraceView view; std::vector<float> sum, sq, alb, nor; V3 eye, ax, ay, az; float tanY = 1, focus = 1;
     int cores(int t) const { return t > 0 ? t : std::max(1, int(std::thread::hardware_concurrency())); }
@@ -161,11 +163,12 @@ struct Tracer::Impl {
     }
 
     // ---- surfaces
-    struct Spot { V3 p, g, n, o, on; const Mat* m; const Place* pl; bool back; };
+    struct Spot { V3 p, g, n, o, on; const Mat* m; const Place* pl; bool back; float u[4]; };
     void spot(const Tree::Ray& r, const Tree::Hit& h, Spot& s) const {
         const uint32_t *q = &I[size_t(h.id) * 3], a = q[0], b = q[1], c = q[2]; const float w0 = 1 - h.u - h.v; s.p = P[a] * w0 + P[b] * h.u + P[c] * h.v; s.g = unit(cross(P[b] - P[a], P[c] - P[a])); s.n = unit(N[a] * w0 + N[b] * h.u + N[c] * h.v); s.o = O[a] * w0 + O[b] * h.u + O[c] * h.v; s.pl = &place[at[h.id]]; s.m = &mat[size_t(s.pl->mat)];
         if (dot(s.g, s.n) < 0) s.g = s.g * -1.f; s.back = dot(s.g, r.d) > 0; const Place& k = *s.pl; s.on = {k.r[0].x * s.n.x + k.r[1].x * s.n.y + k.r[2].x * s.n.z, k.r[0].y * s.n.x + k.r[1].y * s.n.y + k.r[2].y * s.n.z, k.r[0].z * s.n.x + k.r[1].z * s.n.y + k.r[2].z * s.n.z};
         if (s.back) { s.g = s.g * -1.f; s.n = s.n * -1.f; }
+        if (lived) { const float k4[4] = {life.dust, life.road, life.swirl, life.chip}; for (int j = 0; j < 4; ++j) s.u[j] = (float(L[a][size_t(j)]) * w0 + float(L[b][size_t(j)]) * h.u + float(L[c][size_t(j)]) * h.v) * k4[j] * (1 / 255.f); }
     }
     static V3 turn(const Place& p, V3 v) { return {dot(p.r[0], v), dot(p.r[1], v), dot(p.r[2], v)}; }
     static void bilinear(const uint8_t* px, int S, float u, float v, float* c) { u = (u - std::floor(u)) * float(S) - .5f; v = (v - std::floor(v)) * float(S) - .5f; const int i = int(std::floor(u)), j = int(std::floor(v)); const float a = u - float(i), b = v - float(j); auto g = [&](int x, int y) { return px + (size_t(((y % S) + S) % S) * size_t(S) + size_t(((x % S) + S) % S)) * 4; }; const uint8_t *p = g(i, j), *q = g(i + 1, j), *r = g(i, j + 1), *t = g(i + 1, j + 1); for (int k = 0; k < 4; ++k) c[k] = ((float(p[k]) * (1 - a) + float(q[k]) * a) * (1 - b) + (float(r[k]) * (1 - a) + float(t[k]) * a) * b) * (1 / 255.f); }
@@ -180,7 +183,8 @@ struct Tracer::Impl {
         }
         k.base = k.base * (.4f + .6f * occ);
         if (dot(n, wo) < .02f) n = unit(n + wo * (.02f - dot(n, wo)));
-        return layers(k, m.kind, n, s.n, T, wo, s.o, on);
+        if (!lived) return layers(k, m.kind, n, s.n, T, wo, s.o, on);
+        V3 tilt{0, 0, 0}; lifeLook(s.u, s.o, on, k.coat > .5f, (s.pl->what & 1) != 0, k, tilt); Layers l = layers(k, m.kind, n, s.n, T, wo, s.o, on); if (dot(tilt, tilt) > 0) { const V3 q = turn(*s.pl, tilt); l.nc = unit(l.nc + q - s.n * dot(q, s.n)); if (dot(l.nc, wo) < .01f) l.nc = s.n; } return l;
     }
 
     // light from a point to the light, dimmed by the panes between
@@ -207,7 +211,8 @@ struct Tracer::Impl {
             } else {
                 Spot s; spot(r, h, s); const Mat& m = *s.m; p = s.p; g = s.g;
                 if (m.emit.x + m.emit.y + m.emit.z > 0) { V3 e = mul(th, m.emit); if (b > 1 && !mirror) { const float q = lum(e); if (q > 6) e = e * (6 / q); } L = L + e; }
-                if (m.see) {
+                const bool filmed = lived && m.see && dice.one() < (m.solid ? (s.back ? 0.f : .5f) : 1.f) * lifePane(s.u[0] + .7f * s.u[1], wipes, s.o, (s.pl->what & 2) != 0);
+                if (m.see && !filmed) {
                     dice.two(u, v); V3 n = s.n; if (dot(n, wo) < .01f) n = g; const float c = std::max(.01f, dot(n, wo));
                     if (!m.solid) {      // a pane: both faces mirror, the rest goes straight on
                         const float F = fresnelGlass(c, 1.5f), R = 2 * F / (1 + F), q = std::min(.85f, std::max(b == 0 ? .30f : .12f, R));
@@ -219,7 +224,7 @@ struct Tracer::Impl {
                     if (u < q) { th = th * (F / q); r.d = unit(n * (2 * c) - wo); } else { th = th * ((1 - F) / (1 - q)); r.d = unit(r.d * eta + n * (eta * c - std::sqrt(k))); }
                     r.o = p; r.tmin = 3e-5f; r.tmax = kInf; if (++panes < 14) --b; if (++panes > 40) break; continue;
                 }
-                l = dress(s, wo);
+                if (filmed) { Look k; k.base = V3{.30f, .27f, .22f} * (.8f + .4f * lifeGrit(s.o * 190.f)); k.rough = .95f; k.spec = .01f; k.edge = .2f; l = layers(k, 0, s.n, s.n, {1, 0, 0}, wo, s.o, s.on); } else l = dress(s, wo);
             }
             if (!noted) { noted = true; outA = l.albedo; outN = l.n; }
             l.g = g; float a1, a2, a3, a4; dice.two(a1, a2); dice.two(a3, a4); const V3 q = p + g * 2e-5f; V3 e = mul(th, direct(l, q, wo, dice, a1, a2, a3, a4)); if (b > 0) { const float k = lum(e); if (k > 5) e = e * (5 / k); } L = L + e;
@@ -244,21 +249,22 @@ static void openTurn(const Part& p, const TracePose& pose, float* M) {      // w
     if (t > 0 && p.openAngle != 0) about(p.axis, p.openAngle * t * t * (3 - 2 * t), p.pivot, M);
 }
 void Tracer::setCar(const VehicleMesh& m, const TracePose& pose) {
-    const auto t0 = std::chrono::steady_clock::now(); Impl& c = *d; c.P.clear(); c.N.clear(); c.O.clear(); c.I.clear(); c.at.clear(); c.place.clear(); c.mat.clear(); c.name.clear(); c.n = 0;
+    const auto t0 = std::chrono::steady_clock::now(); Impl& c = *d; c.P.clear(); c.N.clear(); c.O.clear(); c.I.clear(); c.at.clear(); c.place.clear(); c.mat.clear(); c.name.clear(); c.n = 0; c.L.clear(); c.wipes.clear(); c.life = pose.life; c.lived = pose.life.dust + pose.life.road + pose.life.swirl + pose.life.chip > 0; const CarLife life = c.lived ? carLife(m) : CarLife();
     for (const Material& q : m.materials) {
         Mat k; k.look = lookOf(q); k.kind = kindOf(q); k.pat.kind = detailKind(q); c.name.push_back(q.name); if (k.pat.kind) { k.pat.t = &detailTexture(k.pat.kind); k.pat.tile = detailTile(k.pat.kind); k.pat.turns = detailTurns(k.pat.kind); } else if ((k.pat.kind = extraPattern(q)) != 0) { k.pat.turns = 1; }
         const float e = lampLight(q, pose.lights, pose.brake, pose.reverse, pose.hazards) * pose.lamps; k.emit = V3{q.emissive[0], q.emissive[1], q.emissive[2]} * e; k.see = (q.flags & MF_TRANSPARENT) != 0; k.solid = k.see && solidGlass(q); if (k.see) { k.tint = paneTint(q); k.haze = paneHaze(q); if (k.solid) k.emit = {0, 0, 0}; }
         c.mat.push_back(k);
     }
-    auto add = [&](const Part& p, const float* M) {      // M: rotation by rows, then the shift
-        const uint32_t base = uint32_t(c.P.size()); const float det = M[0] * (M[4] * M[8] - M[5] * M[7]) - M[1] * (M[3] * M[8] - M[5] * M[6]) + M[2] * (M[3] * M[7] - M[4] * M[6]); (void)det;
+    if (c.lived) c.wipes = life.wipes;
+    auto add = [&](const Part& p, const float* M, const std::vector<uint8_t>* mark = nullptr, uint8_t what = 0) {      // M: rotation by rows, then the shift
+        const uint32_t base = uint32_t(c.P.size()); const float det = M[0] * (M[4] * M[8] - M[5] * M[7]) - M[1] * (M[3] * M[8] - M[5] * M[6]) + M[2] * (M[3] * M[7] - M[4] * M[6]); (void)det; if (c.lived) for (size_t i = 0; i < p.verts.size(); ++i) c.L.push_back(mark && mark->size() >= 4 * p.verts.size() ? std::array<uint8_t, 4>{(*mark)[4 * i], (*mark)[4 * i + 1], (*mark)[4 * i + 2], (*mark)[4 * i + 3]} : std::array<uint8_t, 4>{0, 0, 0, 0});
         for (const Vertex& v : p.verts) { const V3 q{v.pos[0], v.pos[1], v.pos[2]}, k{v.nrm[0], v.nrm[1], v.nrm[2]}; c.O.push_back(q); c.P.push_back({M[0] * q.x + M[1] * q.y + M[2] * q.z + M[9], M[3] * q.x + M[4] * q.y + M[5] * q.z + M[10], M[6] * q.x + M[7] * q.y + M[8] * q.z + M[11]}); c.N.push_back({M[0] * k.x + M[1] * k.y + M[2] * k.z, M[3] * k.x + M[4] * k.y + M[5] * k.z, M[6] * k.x + M[7] * k.y + M[8] * k.z}); }
-        for (const Submesh& s : p.submeshes) { Place q; q.mat = s.material; q.r[0] = {M[0], M[1], M[2]}; q.r[1] = {M[3], M[4], M[5]}; q.r[2] = {M[6], M[7], M[8]}; if (c.mat[size_t(s.material)].pat.turns) detailSection(p, s, q.sec); const uint16_t id = uint16_t(c.place.size()); c.place.push_back(q); for (uint32_t i = 0; i + 2 < s.indexCount; i += 3) { for (uint32_t k = 0; k < 3; ++k) c.I.push_back(base + p.indices[s.firstIndex + i + k]); c.at.push_back(id); } }
+        for (const Submesh& s : p.submeshes) { Place q; q.mat = s.material; q.what = what; q.r[0] = {M[0], M[1], M[2]}; q.r[1] = {M[3], M[4], M[5]}; q.r[2] = {M[6], M[7], M[8]}; if (c.mat[size_t(s.material)].pat.turns) detailSection(p, s, q.sec); const uint16_t id = uint16_t(c.place.size()); c.place.push_back(q); for (uint32_t i = 0; i + 2 < s.indexCount; i += 3) { for (uint32_t k = 0; k < 3; ++k) c.I.push_back(base + p.indices[s.firstIndex + i + k]); c.at.push_back(id); } }
     };
-    for (const Part& p : m.parts) { float M[12]; openTurn(p, pose, M); add(p, M); }
+    for (size_t i = 0; i < m.parts.size(); ++i) { const Part& p = m.parts[i]; float M[12]; openTurn(p, pose, M); add(p, M, c.lived ? &life.parts[i] : nullptr, p.kind == PK_TRUNK ? 2 : 0); }
     for (const WheelInstance& w : m.wheels) for (const Part& p : w.front || m.wheelRear.empty() ? m.wheel : m.wheelRear) {
         const float ay[3] = {0, 1, 0}, ax[3] = {1, 0, 0}, z[3] = {0, 0, 0}; float S[12], R[12], M[12]; about(ay, w.front ? pose.steer : 0, z, S); about(ax, p.kind == PK_WHEEL_ROT ? pose.spin : 0, z, R); const float f = w.leftSide ? -1.f : 1.f;
-        for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) { float s = 0; for (int k = 0; k < 3; ++k) s += S[3 * i + k] * (k == 0 ? f : 1.f) * R[3 * k + j]; M[3 * i + j] = s; } for (int k = 0; k < 3; ++k) M[9 + k] = w.pos[k]; add(p, M);
+        for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) { float s = 0; for (int k = 0; k < 3; ++k) s += S[3 * i + k] * (k == 0 ? f : 1.f) * R[3 * k + j]; M[3 * i + j] = s; } for (int k = 0; k < 3; ++k) M[9 + k] = w.pos[k]; const bool rear = !(w.front || m.wheelRear.empty()); const size_t no = size_t(&p - (rear ? m.wheelRear.data() : m.wheel.data())); add(p, M, c.lived ? &(rear ? life.wheelRear : life.wheel)[no] : nullptr, 1);
     }
     c.tree.build(c.P, c.I, c.cores(threads)); c.secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 }

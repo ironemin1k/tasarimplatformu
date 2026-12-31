@@ -30,7 +30,7 @@ void rearWiper(Car& c, const Item& it) {
     sweep(m, arm, p.n, rrect(.010, .017, .0035, 3), [K](int i) { return mix(1.0, .55, double(i) / K); }, mat);
     std::vector<V> back, lip; const int N = c.lod ? 10 : 24; for (int i = 0; i <= N; ++i) { const double t = double(i) / N, x = mix(a0, a1, t), y = mix(b0, b1, t); back.push_back(at(x, y, .0095 + .0035 * std::sin(PI * t))); lip.push_back(at(x, y, .0040)); } sweep(m, back, n1, rrect(.0045, .008, .0018, 2), [N](int i) { const double t = 2.0 * i / N - 1; return 1 - .45 * t * t; }, mat); sweep(m, lip, n1, rrect(.0075, .0022, .0006, 1), [](int) { return 1.0; }, rub);
     { const Chart k = facing(at(mx, my, .017), n1); turned(m, shifted(k, 0, 0, 0), {{.006, -.004}, {.006, .003}, {.004, .0045}, {0, .0045}}, 12, {steel}, false); }
-    const std::string part = it.str("parca", "Trunk_Wiper"); put(c.part(part, kindOf(part)), m, 40, false, RG_GREENHOUSE);
+    c.out.sockets.push_back({"SKT_Wiper_Rear", {float(p.o.x), float(p.o.y), float(p.o.z)}}); c.out.sockets.push_back({"SKT_Wiper_Rear_Axis", {float(p.o.x + p.n.x), float(p.o.y + p.n.y), float(p.o.z + p.n.z)}}); const std::string part = it.str("parca", "Trunk_Wiper"); put(c.part(part, kindOf(part)), m, 40, false, RG_GREENHOUSE);
 }
 void gasStrut(Car& c, const Item& it) {
     if (c.lod > 2) return; const double r = it.num("r", .0085); const int black = c.mat("Plastic_Black_Gloss"), rod = c.mat("Exhaust_Steel"), cup = c.mat("Plastic_Black_Satin"); const int s = c.seg(20, 8); const std::string lid = it.str("kapak", "Trunk_Lid"), part = it.str("parca", lid == "Hood" ? "Hood_Strut" : "Trunk_Strut");
