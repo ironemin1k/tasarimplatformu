@@ -33,7 +33,7 @@ void rearWiper(Car& c, const Item& it) {
     const std::string part = it.str("parca", "Trunk_Wiper"); put(c.part(part, kindOf(part)), m, 40, false, RG_GREENHOUSE);
 }
 void gasStrut(Car& c, const Item& it) {
-    if (c.lod > 2) return; const double r = it.num("r", .0085); const int black = c.mat("Plastic_Black_Gloss"), rod = c.mat("Exhaust_Steel"), cup = c.mat("Plastic_Black_Satin"); const int s = c.seg(20, 8); const std::string lid = it.str("kapak", "Trunk_Lid"), part = it.str("parca", "Trunk_Strut");
+    if (c.lod > 2) return; const double r = it.num("r", .0085); const int black = c.mat("Plastic_Black_Gloss"), rod = c.mat("Exhaust_Steel"), cup = c.mat("Plastic_Black_Satin"); const int s = c.seg(20, 8); const std::string lid = it.str("kapak", "Trunk_Lid"), part = it.str("parca", lid == "Hood" ? "Hood_Strut" : "Trunk_Strut");
     V hinge{0, 0, 0}; double turn = 0; for (auto& q : c.out.parts) if (q.name == lid) { hinge = {q.pivot[0], q.pivot[1], q.pivot[2]}; turn = q.openAngle * (q.axis[0] < 0 ? -1 : 1); }
     // the tube turns about its foot on the body. The rod goes with the lid and keeps pointing at that foot: from shut to open that is one turn about a point of its own (the pole of the two places)
     const auto about = [](V p, V o, double a) { const double y = p.y - o.y, z = p.z - o.z, cs = std::cos(a), sn = std::sin(a); return V{p.x, o.y + y * cs - z * sn, o.z + y * sn + z * cs}; };
@@ -41,7 +41,7 @@ void gasStrut(Car& c, const Item& it) {
         for (double sg : {1.0, -1.0}) { const V a{sg * A.x, A.y, A.z}, b{sg * B.x, B.y, B.z}, d = unit(b - a); turned(tube, facing(a, d), {{0, .006}, {.0055, .006}, {.0060, .018}, {r, .022}, {r, T}, {r * .80, T + .004}, {r * .40, T + .004}}, s, {cup, cup, cup, black, black, black}, true); turned(pin, facing(b, d * -1), {{0, .004}, {.0058, .004}, {.0058, .016}, {r * .42, .018}, {r * .42, R}, {0, R}}, s, {cup, cup, cup, rod, rod}, true); for (int e = 0; e < 2; ++e) turned(e ? pin : tube, facing((e ? b : a) - V{sg * .004, 0, 0}, V{sg, 0, 0}), {{.009, 0}, {.009, .006}, {.006, .010}, {0, .012}}, s, {cup}, false); }
         // pole of the rod: P = B1 + R(P - B)
         V P = B; if (std::fabs(beta) > 1e-4) { const double cs = std::cos(beta), sn = std::sin(beta), qy = B1.y - (B.y * cs - B.z * sn), qz = B1.z - (B.y * sn + B.z * cs), det = (1 - cs) * (1 - cs) + sn * sn; P.y = ((1 - cs) * qy - sn * qz) / det; P.z = (sn * qy + (1 - cs) * qz) / det; }
-        const std::string tag = it.pt.size() > 1 ? std::to_string(n + 1) : ""; moving(c, part + tag, PK_TRUNK, tube, 40, {0, A.y, A.z}, {1, 0, 0}, beta, RG_TAIL); moving(c, part + "_Rod" + tag, PK_TRUNK, pin, 40, {0, P.y, P.z}, {1, 0, 0}, beta, RG_TAIL); }
+        const std::string tag = it.pt.size() > 1 ? std::to_string(n + 1) : ""; moving(c, part + tag, kindOf(lid), tube, 40, {0, A.y, A.z}, {1, 0, 0}, beta, regionOf(lid)); moving(c, part + "_Rod" + tag, kindOf(lid), pin, 40, {0, P.y, P.z}, {1, 0, 0}, beta, regionOf(lid)); }
 }
 
 // ------------------------------------------------------------------ the frame round an opening

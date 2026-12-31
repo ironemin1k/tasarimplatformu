@@ -203,7 +203,7 @@ plaka arka yukari=.655 olcu=.52/.110 yazi=BRACCO kapak lamba
 yazi BRACCO bak=arka boy=.040 aralik=1.5 ince=.13 parca=Badge_Lid mal=Trim_Dark : 0 .781
 egzoz r=.031 boy=.16 sol : .455 .235 -2.265 | .535 .235 -2.258
 blok Bumper_Cover_R olcu=.120/.022/.010 kose=.005 mal=Tail_Reflex bak=arka iki : .640 .400 -.0072
-arma net=kaput bak=ust r=.026 mal=Trim_Chrome emaye=Emaye_Mor isaret=Trim_Chrome : .0005 2.085
+arma parca=Hood_Badge net=kaput bak=ust r=.026 mal=Trim_Chrome emaye=Emaye_Mor isaret=Trim_Chrome : .0005 2.085
 
 # ---- tekerlek: capraz orgu, sampanya; parlak kademeli dudak
 malzeme Rim_Sampanya gibi=Rim_Titan taban=.56/.46/.31 metal=.92 puruz=.30
@@ -384,4 +384,12 @@ pervaz Body cizgi=bagaj/bagaj_t/tampon_ar derin=.036 ic=.010
 amortisor : .612 .898 -2.090 .580 1.190 -1.983
 kapak_ic Trunk_Lid mal=Dash_Plastic pay=.014
 mente Trunk_Lid aci=1.42
+
+# ================ motor
+malzeme Motor_Kirmizi gibi=Engine_Crackle taban=.34/.018/.014 puruz=.55
+kaput_ic temiz=1
+bolme z=2.03/.86 x=.62/.56 y=.36 ust=.80/.66 mal=Door_Jamb_Paint yan=Door_Jamb_Paint cukur=.034 kapaksiz ortu=kaput_son
+motor tarz=sirali kapak=Motor_Kirmizi yazi=BRACCO kule=.607/1.34/.063
+davlumbaz pay=.096 kalk=.030
+amortisor kapak=Hood : .690 .782 1.32 .690 .826 .98
 

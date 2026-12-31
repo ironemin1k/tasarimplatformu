@@ -108,6 +108,7 @@ void warmWires(Car& c, const Item& it); void rearWiper(Car& c, const Item& it); 
 void deck(Car& c, const Item& it); void heater(Car& c, const Item& it); void handbrake(Car& c, const Item& it); void sillPlate(Car& c, const Item& it);      // vk_hand_deck.cpp
 void showEngine(Car& c, const Item& it);      // vk_hand_engine.cpp
 void oldEngine(Car& c, const Item& it);       // vk_hand_engine_old.cpp
+void sixEngine(Car& c, const Item& it);       // vk_hand_engine_six.cpp
 void closeBacks(Car& c);
 void clearArches(Car& c);    // vk_hand_finish.cpp
 void doubled(Car& c, const std::string& part, const std::string& material, int mat, double d);
