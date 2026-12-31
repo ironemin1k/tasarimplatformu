@@ -170,7 +170,7 @@ taban y=.120
 davlumbaz pay=.096 kalk=.030 kaputalti=.0265
 izgara Tail_Mesh bak=arka desen=yatay adim=.030 kesit=.004/.030 ice=.012 derin=.08 mal=Plastic_Black_Gloss : .835 .64
 difuzor z=-1.55 y=.345 x=.80 kanat=.13/.30/.48 boy=.12 mal=Carbon_Fibre
-egzoz r=.056 : .085 .655 -2.190
+egzoz r=.056 boy=.25 yaka=.022/.037 : .085 .655 -2.190
 blok Bumper_Cover_R olcu=.090/.016/.010 kose=.005 mal=Tail_Reflex bak=arka iki : .800 .480 -.0072
 ayna tip=cizim yer=.900/.905/.585 olcu=.225/.098/.092 egik=.10 bolum=.66 dolgun=.80 burun=.95 tut=.16 ayak=.850/.625 kolkesit=.0070/.070 kavis=.024 sinyal=.36/.90 : 0 .72 -.66 .66 | .03 .92 -.84 .86 | .16 1 -.94 1 | .46 .78 -.70 .92 | .76 .42 -.30 .66 | .94 .20 .02 .34 | 1 .16 .10 .12
 mente Door_F pivot=.80/.66/.68 eksen=.36/.74/-.57 aci=1.15

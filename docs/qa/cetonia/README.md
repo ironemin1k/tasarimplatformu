@@ -40,6 +40,7 @@ Aynı arabanın ilk çizimi ile ikinci turdan sonraki hâli:
 - **Fren:** kaliper tek parça okunur, jantın boşluğuna oturur. Jant kollarının sırtı uçtan uca tek keskin çizgi (bütün elle çizilen arabalarda).
 - **Çarpma:** kopan köpük tuğla gibi değil, yırtık yüzlü, boncuklu parçalar ve kırıntılar hâlinde dökülür. Petek ızgara kırılınca arkasında kâğıt gibi siyah bir levha kalmıyor, radyatör ve tampon demiri görünüyor (yedi arabada böyleydi: Albanella, Cetonia, Damigella, Gheppio, Montone, Muflone, Pellicano).
 - **Direksiyon:** tam dönüşte vites kulağı gösterge siperine değiyordu, siper kısaldı (`harekettest`).
+- **Egzoz:** borular derinleşti ve içleri isli siyah; kesilen petek örgünün ağzında bilezik var.
 - Motor bölmesinin altın folyosu arka çamurluğun içinden görünmüyor.
 
 ## Tasarımın fikri
