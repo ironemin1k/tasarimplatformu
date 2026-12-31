@@ -192,7 +192,7 @@ difuzor z=-1.74 y=.290 x=.72 boy=.0 mal=Undertray
 malzeme Emaye_Mor gibi=Paint_Body
 ayna tip=cizim yer=.905/1.000/.455 olcu=.205/.122/.105 egik=.05 bolum=.52 dolgun=.62 burun=.62 tut=.24 ayak=.795/.480 kolkesit=.011/.070 kavis=.008 : 0 .70 -.80 .74 | .03 .92 -.96 .92 | .12 1 -1 1 | .62 1 -.98 1 | .88 .90 -.84 .86 | .965 .66 -.62 .60 | .99 .42 -.40 .36 | 1 .20 -.20 .16
 blok Fender olcu=.060/.022/.004 kose=.008 pah=.002 mal=Plastic_Black_Satin yuz=Lamp_Turn_Front bak=yan iki : .815 .705 -.001
-blok Fender_Repeater olcu=.053/.0155/.0045 kose=.006 pah=.0025 mal=Lens_Amber_Turn bak=yan iki : .815 .705 .0025
+blok Fender olcu=.053/.0155/.0045 kose=.006 pah=.0025 mal=Lens_Amber_Turn bak=yan iki : .815 .705 .0025
 kapikolu Door_F tip=kanat olcu=.158/.054 kilit=Trim_Satin : -.226 .778
 kapikolu Door_R tip=kanat olcu=.158/.054 : -.950 .790
 boru Roof_Rail kesit=.024/.022 kose=.008 mal=Plastic_Black_Satin yumusak iki : .553 1.296 -.095 | .552 1.330 -.175 | .550 1.360 -.38 | .548 1.369 -.80 | .545 1.360 -1.20 | .542 1.337 -1.52 | .540 1.319 -1.67 | .539 1.280 -1.755
