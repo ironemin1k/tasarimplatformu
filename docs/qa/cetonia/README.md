@@ -92,4 +92,4 @@ Karşılaştırma yayımlanmış görüntülerle ve gözle yapıldı; oyunların
 | Sac kusuru | sacdan taşan parça yok (`skintest`), sacın ters yüzü araba görüntüsünün binde 2,8'inde (`leaktest`; sınır 3) |
 | Sürücünün gözü | 0 kusur (`seattest`), camsız görünen kabin yüz binde 12 (`camtest`) |
 | Çarpma, hasar, hareket | temiz (`crushtest`, `damagetest`, `harekettest`) |
-| Bütün sınamalar | 153 / 153 geçti; 26 tasarım ve rastgele arabalar birebir aynı kaldı. Elle çizilen eski arabalarda yalnız jant değişti (göbek işareti, kol sırtı); Razza ile Gheppio'da ayrıca egzozun içinden geçen örgü kaldırıldı |
+| Bütün sınamalar | 153 / 153 geçti; 26 tasarım ve rastgele arabalar birebir aynı kaldı. Elle çizilen eski arabalarda yalnız jantın biçimi değişti (göbek işareti, kol sırtı); üçgen bütçesi kaydığı için birkaç parçada gözle görülmeyen birkaç üçgen oynadı. Razza ile Gheppio'da ayrıca egzozun içinden geçen örgü kaldırıldı |
