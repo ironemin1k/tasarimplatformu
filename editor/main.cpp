@@ -1090,7 +1090,7 @@ static void bottomBar(float W, float H) {
     A.doorGoal = d ? 1.f : 0.f; A.hoodGoal = h ? 1.f : 0.f; A.trunkGoal = t ? 1.f : 0.f;
     toggle("Döndür", &A.turntable);
     toggle("Gerçek ışık", &A.path.on); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Resmi ışın ışın hesaplar: yansıma, gölge ve farların içi gerçektir.\nKamera durunca birkaç saniyede netleşir.");
-    beside("Yaşanmışlık", gap); ImGui::SetNextItemWidth(118 * A.ui); ImGui::SliderFloat("##yas", &A.rs.life, 0.f, 1.f, A.rs.life < .02f ? "Tertemiz" : A.rs.life < .45f ? "Kullanılmış" : A.rs.life < .8f ? "Tozlu" : "Kirli", ImGuiSliderFlags_NoInput); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Toz, yol çamuru, fren tozu, taş izleri ve cila çizikleri.\nCam yalnız sileceğin değdiği yerde temizdir.");
+    beside("Yaşanmışlık: kullanılmış", gap); ImGui::SetNextItemWidth(196 * A.ui); ImGui::SliderFloat("##yas", &A.rs.life, 0.f, 1.f, A.rs.life < .02f ? "Yaşanmışlık: yok" : A.rs.life < .45f ? "Yaşanmışlık: kullanılmış" : A.rs.life < .8f ? "Yaşanmışlık: tozlu" : "Yaşanmışlık: kirli", ImGuiSliderFlags_NoInput); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Toz, yol çamuru, fren tozu, taş izleri ve cila çizikleri.\nCam yalnız sileceğin değdiği yerde temizdir.");
     if (A.rs.env == 4) { bool back = A.rs.roadTurn > .25f; toggle("Güneş arkada", &back); A.rs.roadTurn = back ? .5f : 0.f; }      // the front is lit as the place was scanned; this shows the tail in the same light
     gap = 24;
     struct CamP { const char* n; float yaw, pitch, dist; };

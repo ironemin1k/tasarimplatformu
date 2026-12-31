@@ -360,11 +360,11 @@ zemin y=.195 z=.62/-.90 x=.725 tunel=.12/.10 gogusluk=.84 mal=Carpet_Boz duvar=C
 paspas mal=Carpet kenar=Leather_Tutun : .40 .1955 .12 .40 .56
 paspas mal=Carpet kenar=Leather_Tutun : .40 .1955 -.72 .40 .22
 pedal n=3 x=.355 y=.330 z=.445 dinlenme
-direksiyon yer=.360/.840/.045 r=.186 egim=23 kol=-4/184/270 levha=.066/.036/.058 kolmal=Leather_Gece gobektip=yamuk gobek=.130/.092/.032 duz=.0 kalin=.0150 mal=Leather_Gece ust=Leather_Gece gobekmal=Leather_Gece isaret=Dash_Sampanya kolon=.20
+direksiyon yer=.360/.859/.045 r=.189 egim=23 kol=-4/184/270 levha=.066/.036/.058 kolmal=Leather_Gece gobektip=yamuk gobek=.130/.092/.032 duz=.0 kalin=.0150 mal=Leather_Gece ust=Leather_Gece gobekmal=Leather_Gece isaret=Dash_Sampanya kolon=.20
 kemer mal=Dash_Webbing kapali : .600 1.150 -.420 | .664 .99 -.405 | .676 .70 -.385 | .690 .30 -.360
 tavan mal=Headliner_Boz pay=.014
 gunesluk mal=Headliner_Boz x=.35 z=.010 olcu=.34/.14 pay=.024
-icayna yer=0/1.236/.082
+icayna yer=0/1.236/.082 bak=-.055
 
 kapi_kabuk pay=.03 tam
 esik z=.625/-.322 y=.257 ic=.716 levha=Alu_Satin yazi=BRACCO

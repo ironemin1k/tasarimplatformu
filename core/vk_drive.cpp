@@ -66,7 +66,7 @@ const DriveBrief kClass[] = {
     {"Ada", U::Comfort, E::I4, B::Turbo, 1.5f, 110, 5500, 250, {1500, 3600}, 6300, D::Front, X::DualClutch, 7, 200, .59f, .30f, {S::Strut, S::TwistBeam}, 2},
     {"Kardelen", U::Comfort, E::V6, B::Turbo, 3.0f, 250, 5500, 500, {1500, 4500}, 6500, D::All, X::Converter, 8, 245, .54f, .34f, {S::Wishbone, S::Multilink}, 2},
 };
-constexpr int kDrawn = 19, kAll = int(sizeof kClass / sizeof *kClass);
+constexpr int kDrawn = 20, kAll = int(sizeof kClass / sizeof *kClass);
 // a car put together by sliders alone drives like the design of its style (P_STYLE order)
 const int kOfStyle[12] = {2, 2, 1, 5, 0, 6, 25, 21, 4, 20, 9, 8};
 
