@@ -4524,10 +4524,10 @@ bant gogus yer=diz/dip mal=Leather_Kestane2
 cita Interior ag=gogus hat=yuz mal=Dash_Chrome en=.0045 yuk=.0028
 cita Interior ag=gogus hat=cizgi mal=Dash_Chrome en=.0050 yuk=.0028
 dikis ag=gogus hat=alin pay=-.014 cift=.006
-kadran r=.070 olcek=0/160 bol=8/4 ad=KM ibre=.0 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red yon=-.13/.07/-1 agx=gogus : .330 3.80 .0085
-kadran r=.026 olcek=0/4 bol=4/2 ad=F ibre=.6 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red agx=gogus : .222 3.5 .003
-kadran r=.026 olcek=40/120 bol=4/2 ad=C ibre=.45 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red agx=gogus : .438 3.5 .003
-kadran r=.030 olcek=0/12 bol=12/1 ad=ORA ibre=.40 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red agx=gogus : -.0002 3.5 .003
+kadran baski=.0003 r=.070 olcek=0/160 bol=8/4 ad=KM ibre=.0 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red yon=-.13/.07/-1 agx=gogus : .330 3.80 .0085
+kadran baski=.0003 r=.026 olcek=0/4 bol=4/2 ad=F ibre=.6 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red agx=gogus : .222 3.5 .003
+kadran baski=.0003 r=.026 olcek=40/120 bol=4/2 ad=C ibre=.45 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red agx=gogus : .438 3.5 .003
+kadran baski=.0003 r=.030 olcek=0/12 bol=12/1 ad=ORA ibre=.40 cerceve=Dash_Chrome yuz=Dial_Cream yazi=Dial_Ink igne=Dash_UI_Red agx=gogus : -.0002 3.5 .003
 dugme r=.013 h=.022 mal=Dash_Bakelite halka=Dash_Chrome agx=gogus : .110 4.5 | -.110 4.5
 levha Interior kalin=.004 pah=.0012 mal=Dash_Chrome ust=Dash_Chrome cizim=-.080:-.022:.008/.080:-.022:.008/.080:.022:.008/-.080:.022:.008 agx=gogus : -.0002 4.5 .001
 levha Interior kalin=.002 pah=.0006 mal=Dash_Gloss ust=Dial_Cream cizim=-.068:-.004:.003/.068:-.004:.003/.068:.016:.003/-.068:.016:.003 agx=gogus : -.0002 4.5 .005
@@ -4550,17 +4550,19 @@ ist d4 z -0.320 : .661 .883 | .638 .880 | .637 .809 | .582 .682 | .600 .632 | .6
 ist d5 z -0.500 : .662 .886 | .638 .883 | .636 .812 | .622 .700 | .628 .650 | .650 .445 | .650 .225
 ist d6 z -0.620 : .660 .889 | .636 .886 | .632 .815 | .622 .715 | .624 .665 | .634 .460 | .640 .240
 ist d7 z -0.880 : .640 .893 | .616 .890 | .610 .820 | .600 .740 | .600 .690 | .590 .500 | .590 .300
-ist d8 z -1.120 : .600 .895 | .578 .892 | .572 .830 | .565 .770 | .564 .720 | .560 .600 | .560 .480
+ist d8 z -0.980 : .634 .915 | .607 .912 | .601 .828 | .591 .750 | .590 .700 | .581 .530 | .581 .360
+ist d9 z -1.120 : .618 .926 | .582 .922 | .574 .836 | .565 .772 | .564 .722 | .560 .600 | .560 .480
+ist d10 z -1.236 : .592 .914 | .552 .910 | .546 .842 | .543 .780 | .542 .730 | .540 .620 | .540 .500
 bant kapi_ic yer=bel/etek mal=Leather_Kestane2 z=0.420/0.392
 bant kapi_ic yer=etek/dip mal=Carpet_Yulaf z=0.420/0.392
 bant kapi_ic yer=bel/cukur mal=Dash_Fildis z=0.392/-0.530 parca=Door_F
 bant kapi_ic yer=cukur/kolustu mal=Leather_Kestane z=0.392/-0.530 parca=Door_F desen=oluk adim=.042 derin=.009 soluk=.05/.05
 bant kapi_ic yer=kolustu/etek mal=Leather_Kestane z=0.392/-0.530 parca=Door_F yumusak=.0006
 bant kapi_ic yer=etek/dip mal=Carpet_Yulaf z=0.392/-0.530 parca=Door_F
-bant kapi_ic yer=bel/cukur mal=Dash_Fildis z=-0.540/-1.120
-bant kapi_ic yer=cukur/dip mal=Leather_Kestane z=-0.540/-1.120
+bant kapi_ic yer=bel/cukur mal=Dash_Fildis z=-0.540/-1.236
+bant kapi_ic yer=cukur/dip mal=Leather_Kestane z=-0.540/-1.236
 cita Door_F agz=kapi_ic mal=Dash_Chrome en=.0045 yuk=.0026 duz : 0.392 2 | -0.530 2
-cita Interior agz=kapi_ic mal=Dash_Chrome en=.0045 yuk=.0026 duz : -0.540 2 | -1.100 2
+cita Interior agz=kapi_ic mal=Dash_Chrome en=.0045 yuk=.0026 duz : -0.540 2 | -1.230 2
 tut parca=Door_F mal=Leather_Fildis kesit=.012/.026 cikma=.034 agz=kapi_ic : 0.020 2.55 | -0.290 2.52
 acma parca=Door_F mal=Dash_Chrome agz=kapi_ic iki : 0.215 2.45
 ekle koltuk_alcak ad=koltuk
@@ -4573,7 +4575,6 @@ yan arka mal=Leather_Kestane2 y=.26
 kapat Interior mal=Carpet_Yulaf yon=0/0/1 : 0 .24 -.565 | .600 .24 -.55 | .600 .45 -.555 | 0 .45 -.570
 kapat Interior mal=Leather_Kestane2 yon=0/.3/1 : 0 .40 -1.255 | .500 .40 -1.255 | .500 .680 -1.246 | 0 .680 -1.246
 kapat Interior mal=Leather_Kestane2 yon=0/.3/1 : 0 .680 -1.246 | .680 .680 -1.246 | .665 .892 -1.236 | 0 .955 -1.232
-kapat Interior mal=Leather_Kestane2 yon=0/1/0 : .44 .945 -1.236 | .665 .892 -1.236 | .672 .888 -1.090 | .560 .892 -1.090
 zemin y=.225 z=.62/-.60 x=.640 tunel=.090/.075 gogusluk=.86 mal=Carpet_Yulaf duvar=Carpet_Yulaf
 malzeme Paspas gibi=Carpet taban=.20/.085/.045
 paspas mal=Paspas kenar=Leather_Fildis : .345 0.227 0.200 .38 .50 | -.345 0.227 0.200 .38 .50
@@ -4593,10 +4594,10 @@ bolme z=1.50/.72 x=.46/.40 y=.34 ust=.665/.70 sade radyatorsuz mal=Paint_Second 
 motor tarz=eski kapak=Dash_Kizil yazi=PETTIROSSO z=1.225 y=.345 blok=Motor_Gri suzgec=Dash_Fildis pirinc=Pirinc kablo=Bezli_Kablo pervane=Dash_Fildis korna=Dash_Kizil canta=Leather_Kestane petek=1.395
 sandik z=-1.262/-1.722 x=.474 y=.50 ust=.850/.738 kose=.075 mal=Carpet_Yulaf agiz=Paint_Second
 malzeme Leather_Bal gibi=Leather_Main taban=.40/.185/.070
-bavul olcu=.52/.165/.33 mal=Leather_Bal kayis=Leather_Kestane2 toka=Pirinc don=-4 : .08 .508 -1.500
+bavul olcu=.52/.165/.33 mal=Leather_Bal kayis=)~"
+R"~(Leather_Kestane2 toka=Pirinc don=-4 : .08 .508 -1.500
 kapak_ic Trunk_Lid mal=Carpet_Yulaf pay=.012
-boru Door_F iki kesit=.0055/.)~"
-R"~(0125 kose=.002 mal=Dash_Rubber : .6245 .922 .231 | .6055 1.060 .210 | .5835 1.176 .192
+boru Door_F iki kesit=.0055/.0125 kose=.002 mal=Dash_Rubber : .6245 .922 .231 | .6055 1.060 .210 | .5835 1.176 .192
 krank agz=kapi_ic topuz=Dash_Bakelite aci=205 : 0.165 4.30
 bant kapi_ic yer=4.62/etek mal=Leather_Kestane2 z=0.030/-0.490 parca=Door_F kabart=.016 yumusak=.0012
 anahtar deri=Leather_Kestane agx=gogus : .163 4.55)~"},

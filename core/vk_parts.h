@@ -41,7 +41,7 @@ struct Stroke { std::function<double(double)> r, ang, half, front, deep, ridge, 
 struct Sec { double out, up; int mat; };
 // Rubber hose on two spigots: the ends swell over a bead, each held by a band with its screw
 struct Hose { int rubber, band, spigot; };
-struct Ink { int soft, tan, ink, carpet, suede, plastic, gloss, metal, wood, thread, rubber, web, bronze, white, accent, red, carbon, mirror, gap; };
+struct Ink { int soft, tan, ink, carpet, suede, plastic, gloss, metal, wood, thread, rubber, web, bronze, white, accent, red, carbon, mirror, gap; double print = 0; }; // print: a dial's figures lie this far above its face, as printed ones do (0: they stand a millimetre off it)
 // brake disc and caliper: R outer radius, ring height of the friction ring, x how far the outer face lies inside the wheel's middle, at and half: where the caliper sits (angle) and half its length
 struct Brake { double R = .205, ring = .074, x = 0, at = -1.38, half = .56; int pistons = 3; bool ceramic = false; };
 

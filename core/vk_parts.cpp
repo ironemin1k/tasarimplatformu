@@ -203,12 +203,13 @@ Msh caliper(Shop& c, const Brake& z) {
 // a dial with a turned bezel; b, a: angles of zero and full scale (from the right, counter-clockwise)
 void dial(Shop& c, Msh& m, const Ink& k, const Chart& ch, double r, double from, double to, int big, int small, const std::function<std::string(int)>& word, double needle, const char* name, int redFrom, const std::string& what) {
     const int seg = c.seg(64, 16);
-    turned(m, ch, {{r + .0065, -.020}, {r + .0065, .0050}, {r + .0055, .0068}, {r + .0036, .0074}, {r + .0018, .0062}, {r, .0030}, {r - .0010, -.0040}}, seg, {k.bronze}, false); turned(m, ch, {{r - .0008, -.0040}, {r * .93, -.0052}, {r * .62, -.0060}, {0, -.0060}}, seg, {k.gloss}, false);
+    turned(m, ch, {{r + .0065, -.020}, {r + .0065, .0050}, {r + .0055, .0068}, {r + .0036, .0074}, {r + .0018, .0062}, {r, .0030}, {r - .0010, -.0040}}, seg, {k.bronze}, false); turned(m, ch, {{r - .0008, -.0040}, {r * .93, k.print > 0 ? -.0060 : -.0052}, {r * .62, -.0060}, {0, -.0060}}, seg, {k.gloss}, false);
     if (c.lod > 1) return;
-    turned(m, ch, {{r * .60, -.0058}, {r * .592, -.0048}, {r * .580, -.0058}}, seg, {k.bronze}, false);
-    const int N = big * small; for (int i = 0; i <= N; ++i) { const double a = mix(from, to, double(i) / N), q = i % small == 0 ? .80 : .87; const bool hot = redFrom >= 0 && i >= redFrom * small; line(m, ch, {{r * q * std::cos(a), r * q * std::sin(a)}, {r * .925 * std::cos(a), r * .925 * std::sin(a)}}, i % small == 0 ? .0011 : .0005, -.0042, hot ? k.red : k.white); }
-    if (c.lod == 0) for (int i = 0; i <= big; ++i) { const double a = mix(from, to, double(i) / big); const std::string w = word(i); if (!w.empty()) script::write(m, ch, w, r * .675 * std::cos(a), r * .675 * std::sin(a), r * (w.size() > 1 ? .105 : .135), -.0046, redFrom >= 0 && i >= redFrom ? k.red : k.white, .115, .20); }
-    if (c.lod == 0 && *name) script::write(m, ch, name, 0, -r * .36, r * .075, -.0052, k.bronze, .11, .34);
+    const auto up = [&](double z) { return k.print > 0 ? -.0060 + k.print : z; }; // how high the figures sit
+    const double in = k.print > 0 ? .88 : 1; turned(m, ch, {{r * .60 * in, -.0058}, {r * .592 * in, -.0048}, {r * .580 * in, -.0058}}, seg, {k.bronze}, false);
+    const int N = big * small; for (int i = 0; i <= N; ++i) { const double a = mix(from, to, double(i) / N), q = i % small == 0 ? .80 : .87; const bool hot = redFrom >= 0 && i >= redFrom * small; line(m, ch, {{r * q * std::cos(a), r * q * std::sin(a)}, {r * .925 * std::cos(a), r * .925 * std::sin(a)}}, i % small == 0 ? .0011 : .0005, up(-.0042), hot ? k.red : k.white); }
+    if (c.lod == 0) for (int i = 0; i <= big; ++i) { const double a = mix(from, to, double(i) / big); const std::string w = word(i); if (!w.empty()) script::write(m, ch, w, r * .675 * std::cos(a), r * .675 * std::sin(a), r * (w.size() > 1 ? .105 : .135), up(-.0046), redFrom >= 0 && i >= redFrom ? k.red : k.white, .115, .20); }
+    if (c.lod == 0 && *name) script::write(m, ch, name, 0, -r * .36, r * .075, up(-.0052), k.bronze, .11, .34);
     { Msh own; Msh& o = what.empty() ? m : own; const V n = ch(0, 0, 1) - ch(0, 0, 0), x = ch(1, 0, 0) - ch(0, 0, 0), y = ch(0, 1, 0) - ch(0, 0, 0);
       const double a = what.empty() ? mix(from, to, needle) : from, u = std::cos(a), v = std::sin(a); const size_t f0 = o.F.size(); const int b = int(o.P.size()); for (auto& q : {std::array<double, 3>{-.16, .0016, 0}, {.86, .00045, 0}}) for (int s = -1; s <= 1; s += 2) { o.v(ch(r * q[0] * u - s * q[1] * v, r * q[0] * v + s * q[1] * u, -.0012)); } o.quad(b, b + 2, b + 3, b + 1, k.accent); o.towards(f0, n);
       if (!what.empty()) moving(c, "Interior_Needle_" + what, PK_NEEDLE, own, 38, ch(0, 0, 0), n, (to - from) * (dot(cross(x, y), n) < 0 ? -1 : 1)); }
