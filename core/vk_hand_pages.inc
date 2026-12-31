@@ -4601,7 +4601,7 @@ boru Door_F iki kesit=.0055/.0125 kose=.002 mal=Dash_Rubber : .6245 .922 .231 | 
 krank agz=kapi_ic topuz=Dash_Bakelite aci=205 : 0.165 4.30
 bant kapi_ic yer=4.62/etek mal=Leather_Kestane2 z=0.030/-0.490 parca=Door_F kabart=.016 yumusak=.0012
 anahtar deri=Leather_Kestane agx=gogus : .163 4.55)~"},
-{"Bracco", "Doksanların hızlı station wagon'u, 5 kapı", R"~(renk govde=.155/.060/.200 ikinci=.02/.02/.02 kaplama=1
+{"Bracco", "Doksanların hızlı station wagon'u, 5 kapı", R"~(renk govde=.190/.072/.232 ikinci=.02/.02/.02 kaplama=1
 teker dingil=1.350/-1.350 r=.325/.325 en=.225/.225 jant=.218/.218 iz=.786/.786
 agirlik kg=1540
 malzeme Cowl_Paint gibi=Paint_Body
@@ -4687,17 +4687,19 @@ kesim sin_ic tur=siki bak=on bas=far_alt son=goz_ust : .742 .50 | .742 .74
 kesim agiz tur=agiz bak=on : 0 .6775 | .345 .6775 .010 | .345 .557 .010 | 0 .557
 kesim alt_agiz tur=agiz bak=on : 0 .392 | .415 .392 .014 | .398 .262 .014 | 0 .262
 kesim sis_d tur=agiz bak=on kapali : .505 .386 .012 | .690 .386 .012 | .676 .272 .012 | .497 .268 .012
+kesim kol_on tur=agiz bak=yan kapali : -0.3030 0.7530 0.009 | -0.1490 0.7530 0.009 | -0.1490 0.8030 0.009 | -0.3030 0.8030 0.009
+kesim kol_arka tur=agiz bak=yan kapali : -1.0270 0.7650 0.009 | -0.8730 0.7650 0.009 | -0.8730 0.8150 0.009 | -1.0270 0.8150 0.009
 kesim kapi1 : .660 1.04 | .665 .70 .10 | .640 .255 .04 | -.335 .255 .035 | -.350 .60 .3 | -.336 1.04
 kesim kapi2 bas=kapi1 : -.20 .258 | -.850 .255 .05 | -.945 .42 .10 | -1.025 .62 .2 | -1.125 .82 .15 | -1.190 1.04
 kesim esik_on tur=siki bas=kapi1 : .620 .28 | .655 .10
 kesim esik_ar tur=siki bas=kapi2 : -.835 .28 | -.900 .10
 kesim serit_u tur=siki bak=satir hat=raf_a pay=.012
-kesim serit_a tur=siki bak=satir hat=raf_a pay=.046
+kesim serit_a tur=siki ba)~"
+R"~(k=satir hat=raf_a pay=.046
 kesim bagaj_t bak=arka son=tampon_ar : .640 1.06 | .640 .66 .05 | .625 .52
 kesim stop_ust tur=siki bak=satir hat=omuz pay=.006 z=-1.78/-9
 kesim stop_ic tur=siki bak=arka : .652 .70 | .652 .93
-kesim stopi_dis tur=siki bak=arka : .628 )~"
-R"~(.70 | .628 .93
+kesim stopi_dis tur=siki bak=arka : .628 .70 | .628 .93
 kesim stop_alt tur=siki bak=uzay ayna0 : 0 .748 -2.24 | .30 .748 -2.23 | .56 .748 -2.19 | .73 .748 -2.12 | .82 .748 -2.00 | .86 .748 -1.76
 kesim stop_dis tur=siki bak=uzay otur bas=stop_alt son=stop_ust : .85 .70 -1.86 | .85 .93 -1.88
 kesim kaput_k net=kaput bak=kaput
@@ -4755,19 +4757,19 @@ lamba sin alt=far_alt ust=goz_ust ic=sin_ic dis=goz_dis tur=on derin=.050 zemin=
 optik sin mal=Lens_Amber_Turn dolu tip=yastik adim=.009 boy=.0020 s=.05/.95 w=.07/.93 d=.0030 kalin=.0028
 huzme sin mal=Lamp_Turn_Front ayna=Lamp_Chrome : .30 .50 .036 .038
 lamba stop alt=stop_alt ust=stop_ust ic=stop_ic dis=stop_dis tur=arka derin=.055 zemin=Lamp_Alu cam=Glass_Lamp_Outer kenar=.004 kapali bak=arka : .74 .82
-optik stop mal=Lens_Red_Tail dolu tip=piramit adim=.0065 boy=.0022 s=.03/.965 w=.475/.93 d=.0032 kalin=.0026
-optik stop mal=Lens_Amber_Turn dolu tip=piramit adim=.0065 boy=.0022 s=.40/.965 w=.07/.445 d=.0032 kalin=.0026
-optik stop mal=Tail_Reflex tip=piramit adim=.0065 boy=.0022 s=.03/.37 w=.07/.445 d=.0032
+optik stop mal=Lens_Red_Tail dolu tip=piramit adim=.0065 boy=.0022 s=.03/.965 w=.465/.93 d=.0032 kalin=.0026
+optik stop mal=Lens_Amber_Turn dolu tip=piramit adim=.0065 boy=.0022 s=.392/.965 w=.07/.457 d=.0032 kalin=.0026
+optik stop mal=Tail_Reflex tip=piramit adim=.0065 boy=.0022 s=.03/.386 w=.07/.457 d=.0032
 huzme stop mal=Tail_Brake : .24 .70 .044 .030
 huzme stop mal=Tail_Light : .68 .70 .044 .030
 huzme stop mal=Tail_Turn : .66 .26 .044 .026
 lamba stopi alt=stop_alt ust=stop_ust dis=stopi_dis tur=arka derin=.036 zemin=Lamp_Alu cam=Glass_Lamp_Outer kenar=.004 kapak kapali bak=arka : .40 .82
-optik stopi mal=Lens_Red_Tail dolu tip=piramit adim=.0065 boy=.0022 s=0/.985 w=.475/.93 d=.0032 kalin=.0026
-optik stopi mal=Lens_Clear_Reverse dolu tip=piramit adim=.0065 boy=.0022 s=.70/.985 w=.07/.445 d=.0032 kalin=.0026
-optik stopi mal=Tail_Reflex tip=piramit adim=.0065 boy=.0022 s=0/.68 w=.07/.445 d=.0032
+optik stopi mal=Lens_Red_Tail dolu tip=piramit adim=.0065 boy=.0022 s=0/.985 w=.465/.93 d=.0032 kalin=.0026
+optik stopi mal=Lens_Clear_Reverse dolu tip=piramit adim=.0065 boy=.0022 s=.70/.985 w=.07/.457 d=.0032 kalin=.0026
+optik stopi mal=Tail_Reflex tip=piramit adim=.0065 boy=.0022 s=0/.695 w=.07/.457 d=.0032
 huzme stopi mal=Tail_Light : .84 .70 .030 .026 | .55 .70 .030 .026 | .25 .70 .030 .026
 huzme stopi mal=Tail_Reverse : .84 .26 .030 .024
-izgara Grille bak=on desen=yatay dalga=.007 adim=.0240 kesit=.0050/.026 ice=.010 derin=.10 mal=Plastic_Black_Satin uc=Trim_Satin : .1 .62
+izgara Grille bak=on desen=yatay adim=.0240 kesit=.0050/.026 ice=.010 derin=.10 mal=Plastic_Black_Satin uc=Trim_Satin : .1 .62
 izgara Grille bak=on desen=petek adim=.018 kesit=.0022/.012 ice=.016 derin=.10 mal=Plastic_Black_Satin : .1 .33
 izgara Grille bak=on desen=bos derin=.06 duvar=Plastic_Black_Satin taban=Plastic_Black_Satin : .59 .33
 yuvarlak Sis r=.042 tur=on mal=Lamp_Low halka=Plastic_Black_Satin derin=.045 bombe=.006 yon=.05/0/1 : .592 .330 2.158
@@ -4776,8 +4778,10 @@ taban y=.186
 difuzor z=-1.74 y=.290 x=.72 boy=.0 mal=Undertray
 malzeme Emaye_Mor gibi=Paint_Body
 ayna tip=cizim yer=.905/1.000/.455 olcu=.205/.122/.105 egik=.05 bolum=.52 dolgun=.62 burun=.62 tut=.24 ayak=.795/.480 kolkesit=.011/.070 kavis=.008 : 0 .70 -.80 .74 | .03 .92 -.96 .92 | .12 1 -1 1 | .62 1 -.98 1 | .88 .90 -.84 .86 | .965 .66 -.62 .60 | .99 .42 -.40 .36 | 1 .20 -.20 .16
-kapikolu Door_F tip=cep mal=Plastic_Black_Satin : -.225 .775
-kapikolu Door_R tip=cep mal=Plastic_Black_Satin : -.955 .790
+blok Fender_Sinyal olcu=.060/.022/.004 kose=.008 pah=.002 mal=Plastic_Black_Satin yuz=Lamp_White bak=yan iki parca=Fender : .815 .705 -.001
+blok Fender_Sinyal olcu=.053/.0155/.0045 kose=.006 pah=.0025 mal=Lens_Amber_Turn bak=yan iki parca=Side_Repeater : .815 .705 .0025
+kapikolu Door_F tip=kanat olcu=.158/.054 kilit=Trim_Satin : -.226 .778
+kapikolu Door_R tip=kanat olcu=.158/.054 : -.950 .790
 boru Roof_Rail kesit=.024/.022 kose=.008 mal=Plastic_Black_Satin yumusak iki : .553 1.296 -.095 | .552 1.330 -.175 | .550 1.360 -.38 | .548 1.369 -.80 | .545 1.360 -1.20 | .542 1.337 -1.52 | .540 1.319 -1.67 | .539 1.280 -1.755
 blok Roof_Rail olcu=.022/.060/.030 kose=.008 pah=.003 mal=Plastic_Black_Satin yon=0/1/0 iki : .549 1.332 -.62 | .546 1.325 -1.14
 ucak Trunk_Spoiler mal=Paint_Body uc=.006 : 0 1.313 -1.880 .135 3 .022 | .36 1.300 -1.879 .135 3 .022 | .47 1.281 -1.884 .128 4 .020 | .535 1.258 -1.900 .105 6 .014
@@ -4787,6 +4791,8 @@ arkasilecek pim=0/1.012 uc=-.445/1.034/-.075/1.034
 silecek x=.58/.04 x2=.02/-.50
 plaka on yukari=.330 yazi=BRACCO olcu=.52/.112 cikma=.012
 plaka arka yukari=.655 olcu=.52/.110 yazi=BRACCO kapak lamba
+blok Tutamak olcu=.560/.020/.026 kose=.006 pah=.004 mal=Plastic_Black_Satin bak=arka parca=Badge_Lid : .0005 .7325 .000
+yazi SEI_TURBO bak=arka boy=.0155 aralik=.7 ince=.17 parca=Badge_Lid mal=Trim_Chrome : .515 .700
 yazi BRACCO bak=arka boy=.040 aralik=1.5 ince=.13 parca=Badge_Lid mal=Trim_Dark : 0 .781
 egzoz r=.031 boy=.16 sol : .455 .235 -2.265 | .535 .235 -2.258
 blok Bumper_Cover_R olcu=.120/.022/.010 kose=.005 mal=Tail_Reflex bak=arka iki : .640 .400 -.0072
@@ -4836,12 +4842,12 @@ ist o0 p : -0.1320 .905 0.3038 | -0.1320 .899 0.2818 | -0.1320 .866 0.2818 | -0.
 ist o1 p : -0.1316 .905 0.2489 | -0.1316 .899 0.2269 | -0.1316 .866 0.2269 | -0.1316 .794 0.2269 | -0.1316 .718 0.2269 | -0.1316 .666 0.2269 | -0.1316 .640 0.2269 | -0.1316 .600 0.2569
 ist o2 p : -0.1290 .905 0.2277 | -0.1290 .899 0.2057 | -0.1290 .866 0.2057 | -0.1290 .794 0.2057 | -0.1290 .718 0.2057 | -0.1290 .666 0.2057 | -0.1290 .640 0.2057 | -0.1290 .600 0.2357
 ist o3 p : -0.1235 .905 0.2220 | -0.1235 .899 0.2000 | -0.1235 .866 0.2000 | -0.1235 .794 0.2000 | -0.1235 .718 0.2000 | -0.1235 .666 0.2000 | -0.1235 .640 0.2000 | -0.1235 .600 0.2300
-ist o4 p : -0.1140 .905 0.2214 | -0.1140 .899 0.1994 | -0.1140 .866 0.1994 | -0.1140 .794 0.1994 | -0.1140 .718 0.1994 | -0.1140 .666 0.1994 | -0.1140 .640 0.1994 | -0.1140 .600 0.2294
+ist o4 p : -0.1140 .905 0.2214 | -0.1140 .899 0.1994 | -0.1140 .866 0.1994 | -0.1140 .794 )~"
+R"~(0.1994 | -0.1140 .718 0.1994 | -0.1140 .666 0.1994 | -0.1140 .640 0.1994 | -0.1140 .600 0.2294
 ist o5 p : -0.0800 .905 0.2264 | -0.0800 .899 0.2044 | -0.0800 .866 0.2044 | -0.0800 .794 0.2044 | -0.0800 .718 0.2044 | -0.0800 .666 0.2044 | -0.0800 .640 0.2044 | -0.0800 .600 0.2344
 ist o6 p : -0.0400 .905 0.2322 | -0.0400 .899 0.2102 | -0.0400 .866 0.2102 | -0.0400 .794 0.2102 | -0.0400 .718 0.2102 | -0.0400 .666 0.2102 | -0.0400 .640 0.2102 | -0.0400 .600 0.2402
 ist o7 p : 0.0000 .905 0.2380 | 0.0000 .899 0.2160 | 0.0000 .866 0.2160 | 0.0000 .794 0.2160 | 0.0000 .718 0.2160 | 0.0000 .666 0.2160 | 0.0000 .640 0.2160 | 0.0000 .600 0.2460
-ist o8 p : 0.0400 .905 0.2438 | 0.0400 .899 0.2218 | 0.0400 .866 0.2218 | 0.0400 .794 0.2218 | 0.0400)~"
-R"~( .718 0.2218 | 0.0400 .666 0.2218 | 0.0400 .640 0.2218 | 0.0400 .600 0.2518
+ist o8 p : 0.0400 .905 0.2438 | 0.0400 .899 0.2218 | 0.0400 .866 0.2218 | 0.0400 .794 0.2218 | 0.0400 .718 0.2218 | 0.0400 .666 0.2218 | 0.0400 .640 0.2218 | 0.0400 .600 0.2518
 ist o9 p : 0.0800 .905 0.2496 | 0.0800 .899 0.2276 | 0.0800 .866 0.2276 | 0.0800 .794 0.2276 | 0.0800 .718 0.2276 | 0.0800 .666 0.2276 | 0.0800 .640 0.2276 | 0.0800 .600 0.2576
 ist o10 p : 0.1140 .905 0.2546 | 0.1140 .899 0.2326 | 0.1140 .866 0.2326 | 0.1140 .794 0.2326 | 0.1140 .718 0.2326 | 0.1140 .666 0.2326 | 0.1140 .640 0.2326 | 0.1140 .600 0.2626
 ist o11 p : 0.1235 .905 0.2580 | 0.1235 .899 0.2360 | 0.1235 .866 0.2360 | 0.1235 .794 0.2360 | 0.1235 .718 0.2360 | 0.1235 .666 0.2360 | 0.1235 .640 0.2360 | 0.1235 .600 0.2660
