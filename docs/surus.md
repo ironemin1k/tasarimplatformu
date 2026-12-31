@@ -84,6 +84,7 @@ vg::WreckBody g = vg::wreckBody(hasar);              // oyunun fiziği için kü
 | Araba | Motor | Güç | Kütle | | 0-100 | Son hız | 100'den duruş | Viraj |
 |---|---|---|---|---|---|---|---|---|
 | Albanella | V6 | 375 kW | 1720 kg | arkadan itiş | 4,22 sn | 305 km/s | 33 m | 1,01 g |
+| Bracco | Sıralı 6 | 210 kW | 1540 kg | arkadan itiş | 5,84 sn | 248 km/s | 34 m | 1,03 g |
 | Camoscio | Sıralı 6 | 290 kW | 1590 kg | arkadan itiş | 4,66 sn | 278 km/s | 33 m | 1,02 g |
 | Cetonia | V12 | 610 kW | 1320 kg | arkadan itiş | 2,95 sn | 348 km/s | 28 m | 1,15 g |
 | Cigno | V12 | 450 kW | 2340 kg | arkadan itiş | 5,19 sn | 249 km/s | 37 m | 0,94 g |

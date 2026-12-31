@@ -2,6 +2,8 @@
 
 ## Elle çizilen arabalar
 
+![Bracco, doksanların hızlı station wagon'u](docs/qa/bracco/on.jpg)
+
 ![Pettirosso, oyunun ilk arabası](docs/qa/pettirosso/on.jpg)
 
 ![Cetonia, ortadan motorlu hiper spor](docs/qa/cetonia/on.jpg)
@@ -17,7 +19,7 @@
 | ![Tasso, seksenlerin ralli arabası](docs/qa/elle/tasso/on.jpg) | ![Martora, elektrikli crossover](docs/qa/elle/martora/on.jpg) | ![Cigno, uzun lüks sedan](docs/qa/elle/cigno/on.jpg) |
 | ![Ghiro, şehir arabası](docs/qa/elle/ghiro/on.jpg) | | |
 
-Her biri yüzey yüzey çizildi: gövdesi, camları, lambaları, jantları, kabini ve motor bölmesi yalnız ona ait. Tarifleri 126-131 bayt (`presets/ADI.vveh`); stüdyo en yeni araba Pettirosso ile açılır, ötekiler **Gövde** sekmesinin başında kart olarak durur. [Bütün arabalar, kabinleri, sınamalar ve zayıf kalan yerler](docs/qa/elle/README.md) · [Levriero'nun raporu](docs/qa/levriero/README.md) · [Cetonia'nın raporu](docs/qa/cetonia/README.md) · [Pettirosso'nun raporu](docs/qa/pettirosso/README.md).
+Her biri yüzey yüzey çizildi: gövdesi, camları, lambaları, jantları, kabini ve motor bölmesi yalnız ona ait. Tarifleri 126-131 bayt (`presets/ADI.vveh`); stüdyo en yeni araba Bracco ile açılır, ötekiler **Gövde** sekmesinin başında kart olarak durur. [Bütün arabalar, kabinleri, sınamalar ve zayıf kalan yerler](docs/qa/elle/README.md) · [Levriero'nun raporu](docs/qa/levriero/README.md) · [Cetonia'nın raporu](docs/qa/cetonia/README.md) · [Pettirosso'nun raporu](docs/qa/pettirosso/README.md) · [Bracco'nun raporu](docs/qa/bracco/README.md).
 
 Oyunda kurmak için: `Spec s; vg::handSpec(no, s); auto araba = vg::assemble(kit, s, secenek);`. `no` 1'den `handCount() - 1`'e kadar gider, `handNames()` adları, `handKind(no)` tipi verir. Yeni çekirdek gerekir; eski çekirdek bu tarifleri sıradan bir gövde olarak açar. Çizimler `tools/yuzeyler/ADI.txt`; değiştirdikten sonra `python3 tools/cizim_gom.py` çalıştırılır.
 
@@ -26,6 +28,12 @@ Oyunda kurmak için: `Spec s; vg::handSpec(no, s); auto araba = vg::assemble(kit
 ![Eski hızlı görüntü, yeni hızlı görüntü, gerçek ışık](docs/qa/cetonia/isik.jpg)
 
 Alttaki **Gerçek ışık** düğmesi resmi ışın ışın hesaplar: araba kendini ve yolu yansıtır, cam ışığı büker, fotoğraf da böyle çekilir. Hızlı görüntü ve oyun aynı bilgiyi köşe başına 4 bayt olarak kullanır; Vulkan örneği hazır. [Oyuna bağlama ve yeni malzemeler](docs/isik.md).
+
+## Yaşanmışlık
+
+![Aynı araba: tertemiz, kullanılmış, tozlu](docs/qa/bracco/yasanmislik.jpg)
+
+Alttaki **Yaşanmışlık** kaydırıcısı her arabayı kullanılmış gösterir: toz, teker arkasında yol çamuru, jantta fren tozu, burunda taş izi, vernikte yıkama çiziği; cam yalnız sileceğin değdiği yerde temizdir. Oyunda köşe başına 4 bayt ve her karede dört sayı ister. [Oyuna bağlama](docs/yasanmislik.md).
 
 ## Ezilme ve parçalanma
 

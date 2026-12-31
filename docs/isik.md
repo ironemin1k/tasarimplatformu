@@ -70,15 +70,18 @@ vec3 isik = cevre(R) * F + cevre(yon) * camRengi * gecen * 0.55;               /
 
 | Ad | Ne | Oyunda |
 |---|---|---|
-| `Lens_Clear`, `Lens_Red` | dolu cam mercek | yukarıdaki satırlar |
+| `Lens_Clear`, `Lens_Red`, `Lens_Amber`; yanan parçada `Lens_Red_Tail`, `Lens_Amber_Turn`, `Lens_Clear_Reverse` | dolu cam mercek | yukarıdaki satırlar |
 | `Brake_Disc_Ceramic` | karbon seramik disk, delikleri gerçek | `detailKind` deseni verir |
 | `Rim_Titan`, `Titan`, `Titan_Saman`, `Titan_Mavi` | titan; ısı görmüş boruda saman sarısı ve mavi | düz metal |
 | `Engine_Crackle` | buruşuk motor boyası | `detailKind` deseni verir |
 | `Heat_Foil_Gold` | altın ısı folyosu | `detailKind` deseni verir |
 | `Lamp_Mirror` | klasik farın çanak aynası | düz metal, pürüz 0,17 |
+| `Seat_Kazayagi` | kazayağı kumaş | `detailKind` deseni verir (`DK_HOUND`) |
 | `Hose_Braid`, `Spring_Paint`, `Lamp_Chip` | örgülü hortum, yay boyası, led çipi | düz |
 
 Tanımadığı bir malzeme gelirse oyun yine `Material` içindeki renk, metallik ve pürüzü kullanabilir.
+
+Toz, çamur, fren tozu ve çizik ayrı bir katmandır: [yasanmislik.md](yasanmislik.md).
 
 ## Sınırları
 
