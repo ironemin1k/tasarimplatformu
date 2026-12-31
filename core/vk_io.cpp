@@ -187,6 +187,31 @@ std::vector<uint8_t> bakeVMesh(const VehicleMesh& m) {
         r.insert(r.end(), {'M','A','S','S'});
         putF32(r, m.curbMassKg);
     }
+    // Keep MASS first when present. Older v2 readers stop there (or at the sockets).
+    if (m.electric || !m.screens.empty() || !m.links.empty()) {
+        r.insert(r.end(), {'R','I','G','1'});
+        r.push_back(uint8_t(m.electric));
+        auto name = [&](const std::string& s) {
+            putVar(r, uint32_t(s.size()));
+            r.insert(r.end(), s.begin(), s.end());
+        };
+        auto floats = [&](const auto& values) { for (float f : values) putF32(r, f); };
+        putU32(r, uint32_t(m.screens.size()));
+        for (const Screen& s : m.screens) {
+            name(s.name);
+            floats(s.centre); floats(s.right); floats(s.up); floats(s.size);
+        }
+        putU32(r, uint32_t(m.links.size()));
+        for (const Link& l : m.links) {
+            name(l.part);
+            r.push_back(uint8_t(l.wheel));
+            r.push_back(uint8_t(l.wheel2 + 1));  // 0 means no second wheel
+            r.push_back(uint8_t(l.stretch | (l.steers << 1)));
+            floats(l.a); floats(l.b);
+            putF32(r, l.ka); putF32(r, l.kb);
+            floats(l.about);
+        }
+    }
     std::vector<uint8_t> z = lzCompress(r);
     std::vector<uint8_t> out = {'V', 'M', 'S', 'H', 2, 0, 0, 0};
     putU32(out, uint32_t(r.size()));
@@ -488,6 +513,47 @@ bool loadVMesh(const uint8_t* data, size_t size, VehicleMesh& out, std::string* 
         i += 4;
         m.curbMassKg = f32();
         if (!(m.curbMassKg > 0) || !std::isfinite(m.curbMassKg)) bad = true;
+    }
+    if (!bad && i + 4 <= r.size() && std::memcmp(r.data()+i, "RIG1", 4) == 0) {
+        i += 4;
+        const uint8_t electric = u8();
+        if (electric > 1) bad = true;
+        m.electric = electric != 0;
+        auto name = [&](std::string& s) {
+            const uint32_t n = var();
+            if (bad || n > r.size() - i) { bad = true; return; }
+            s.assign(reinterpret_cast<const char*>(r.data() + i), n);
+            i += n;
+        };
+        auto number = [&]() {
+            const float f = f32();
+            if (!std::isfinite(f)) bad = true;
+            return f;
+        };
+        auto floats = [&](auto& values) { for (float& f : values) f = number(); };
+        const uint32_t screens = u32();
+        for (uint32_t k = 0; k < screens && !bad; ++k) {
+            Screen s;
+            name(s.name);
+            floats(s.centre); floats(s.right); floats(s.up); floats(s.size);
+            m.screens.push_back(std::move(s));
+        }
+        const uint32_t links = u32();
+        for (uint32_t k = 0; k < links && !bad; ++k) {
+            Link l;
+            name(l.part);
+            l.wheel = u8();
+            l.wheel2 = int(u8()) - 1;
+            const uint8_t flags = u8();
+            // Rig::pose indexes four wheels directly with these values.
+            if (l.wheel >= 4 || l.wheel2 >= 4 || flags > 3) { bad = true; break; }
+            l.stretch = (flags & 1) != 0;
+            l.steers = (flags & 2) != 0;
+            floats(l.a); floats(l.b);
+            l.ka = number(); l.kb = number();
+            floats(l.about);
+            m.links.push_back(std::move(l));
+        }
     }
     if (bad) return fail("Dosya kısa veya bozuk");
     for (int c = 0; c < 3; ++c) { m.bmin[c] = 1e9f; m.bmax[c] = -1e9f; }

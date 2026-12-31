@@ -415,7 +415,7 @@ build/Release/vulkan_sample.exe valtorre.vkit docs/qa/recipes/spor_sedan.vveh bu
 
 **`.vfar`** (sürüm 1): `"VFAR"`, sürüm, şekil ailesi, ailenin sürgüleri (kimlik + değer), ölçek, kıvrılma, kavis, derinlik, baskı, kasa rengi, LED rengi, tohum, serbest çizim noktaları, iç parça grupları, isim, CRC-16. 100–250 bayt.
 
-**`.vmesh`**: tek araç, kuantize ve sıkıştırılmış hazır mesh; okuyucu `vg::loadVMesh()`.
+**`.vmesh` (sürüm 2)** tek aracın sıkıştırılmış geometrisini taşır. `vg::bakeVMesh()` varsa kütleyi (`MASS`), ardından elektrikli araç bilgisini, ekran yerleşimlerini ve süspansiyon bağlantılarını (`RIG1`) kaydeder. Eski okuyucular `RIG1` bölümünü atlar. `vg::loadVMesh()` eski dosyaları da açar. Bu dosyalarda eksik olan bilgileri almak için aracı tarifinden yeniden üretip dışa aktarın.
 
 ## Kütüphaneyi yeniden kurmak
 
