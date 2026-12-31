@@ -3,6 +3,7 @@
 // inside the range of real cars of its kind; the shape comes from the drawn page. No car carries a brand and no geometry is copied.
 //   classtest <kit.vkit> [folder for the .vveh recipes]
 #include "../core/vehgen.h"
+#include "../core/vk_motion.h"
 #include "dent.h"
 #include <cmath>
 #include <cstdio>
@@ -21,7 +22,22 @@ static bool verifyBake(const VehicleMesh& original) {
     VehicleMesh copy;
     if (!loadVMesh(bytes.data(), bytes.size(), copy) ||
         copy.materials.size() != original.materials.size() ||
-        copy.sockets.size() != original.sockets.size()) return false;
+        copy.sockets.size() != original.sockets.size() ||
+        copy.curbMassKg != original.curbMassKg || copy.electric != original.electric ||
+        copy.screens.size() != original.screens.size() || copy.links.size() != original.links.size()) return false;
+    for (size_t i = 0; i < original.screens.size(); ++i) {
+        const Screen& x = original.screens[i]; const Screen& y = copy.screens[i];
+        if (x.name != y.name || x.size[0] != y.size[0] || x.size[1] != y.size[1]) return false;
+        for (int k = 0; k < 3; ++k)
+            if (x.centre[k] != y.centre[k] || x.right[k] != y.right[k] || x.up[k] != y.up[k]) return false;
+    }
+    for (size_t i = 0; i < original.links.size(); ++i) {
+        const Link& x = original.links[i]; const Link& y = copy.links[i];
+        if (x.part != y.part || x.wheel != y.wheel || x.wheel2 != y.wheel2 || x.ka != y.ka ||
+            x.kb != y.kb || x.stretch != y.stretch || x.steers != y.steers) return false;
+        for (int k = 0; k < 3; ++k)
+            if (x.a[k] != y.a[k] || x.b[k] != y.b[k] || x.about[k] != y.about[k]) return false;
+    }
     for (size_t i = 0; i < original.materials.size(); ++i)
         if (original.materials[i].flags != copy.materials[i].flags) return false;
     auto same = [](const std::vector<Part>& a, const std::vector<Part>& b) {
@@ -43,6 +59,27 @@ static bool verifyBake(const VehicleMesh& original) {
         return true;
     };
     return same(original.parts,copy.parts) && same(original.wheel,copy.wheel) && same(original.wheelRear,copy.wheelRear);
+}
+
+// An electric car without a MASS record. Its cross-axle link must still move after loading.
+static bool verifyRig() {
+    VehicleMesh m{};
+    m.electric = true;
+    m.screens.push_back({"Cluster", {.3f, 1, .4f}, {1, 0, 0}, {0, .8f, .6f}, {.2f, .1f}});
+    m.parts.resize(1);
+    m.parts[0].name = "Chassis_R_Axle";
+    m.parts[0].kind = PK_LINK;
+    m.links.push_back({m.parts[0].name, 2, 3, {-.7f, .3f, -1}, {.7f, .3f, -1}, 1, 1});
+    if (!verifyBake(m)) return false;
+    const auto bytes = bakeVMesh(m);
+    VehicleMesh copy;
+    if (!loadVMesh(bytes.data(), bytes.size(), copy)) return false;
+    Rig rig(copy);
+    MotionState state;
+    state.travel[2] = .04f;
+    const auto rest = rig.part[0];
+    rig.pose(state);
+    return rig.moves[0] && rig.part[0] != rest;
 }
 
 int main(int argc, char** argv) {
@@ -80,6 +117,7 @@ int main(int argc, char** argv) {
         {"Aile SUV", "aile_suv", 4.905f, 1.971f, 1.746f, 2.930f, 0.772f, 0.772f},
     };
     int bad = 0;
+    if (!verifyRig()) { std::printf("TUTMADI: vmesh rig\n"); ++bad; }
     std::printf("%-26s %21s %21s %21s %21s %15s\n", "sinif (cm)", "uzunluk", "genislik", "yukseklik", "dingil", "lastik");
     for (auto& c : C) {
         Spec s = designSpec(*kit, int(&c - C.data()));

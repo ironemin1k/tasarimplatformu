@@ -21,6 +21,7 @@
 #include "vk_hand.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <unordered_map>
@@ -184,8 +185,23 @@ std::vector<Face> partition(const Net& n, const std::vector<Curve>& cut) {
     std::unordered_map<long, std::vector<int>> cell; for (size_t i = 0; i < S.size(); ++i) { const int x0 = int(std::floor(std::min(S[i].a.x, S[i].b.x) - 1e-6)), x1 = int(std::floor(std::max(S[i].a.x, S[i].b.x) + 1e-6)), y0 = int(std::floor(std::min(S[i].a.y, S[i].b.y) - 1e-6)), y1 = int(std::floor(std::max(S[i].a.y, S[i].b.y) + 1e-6)); for (int x = x0; x <= x1; ++x) for (int y = y0; y <= y1; ++y) cell[long(x + 10) * 4096 + y + 10].push_back(int(i)); }
     for (auto& kv : cell) for (size_t p = 0; p < kv.second.size(); ++p) for (size_t q = p + 1; q < kv.second.size(); ++q) {
         Seg &A = S[size_t(kv.second[p])], &B = S[size_t(kv.second[q])]; const P2 r = A.b - A.a, s = B.b - B.a, e = B.a - A.a; const double D = r.x * s.y - r.y * s.x; if (std::fabs(D) < 1e-14) continue; const double t = (e.x * s.y - e.y * s.x) / D, u = (e.x * r.y - e.y * r.x) / D, z = 1e-7; if (t < -z || t > 1 + z || u < -z || u > 1 + z) continue; A.t.push_back(clamp01(t)); B.t.push_back(clamp01(u)); }
-    // nodes
-    P2v P; std::unordered_map<long, std::vector<int>> hash; auto node = [&](P2 p) { const double h = 2e-5; const long x = std::lround(p.x / h), y = std::lround(p.y / h); for (long i = -1; i <= 1; ++i) for (long j = -1; j <= 1; ++j) { auto f = hash.find((x + i) * 100000007L + y + j); if (f != hash.end()) for (int k : f->second) if (len(P[size_t(k)] - p) < 1e-5) return k; } P.push_back(p); hash[x * 100000007L + y].push_back(int(P.size()) - 1); return int(P.size()) - 1; };
+    // Grid coordinates are measured in 2e-5 steps. The combined key needs
+    // more than 32 bits even on Win64, where long is still 32 bits.
+    P2v P;
+    std::unordered_map<int64_t, std::vector<int>> hash;
+    auto node = [&](P2 p) {
+        constexpr double h = 2e-5;
+        constexpr int64_t stride = 100000007;
+        const int64_t x = std::llround(p.x / h), y = std::llround(p.y / h);
+        const int64_t key = x * stride + y;
+        for (int i = -1; i <= 1; ++i) for (int j = -1; j <= 1; ++j) {
+            const auto f = hash.find(key + i * stride + j);
+            if (f != hash.end()) for (int k : f->second) if (len(P[size_t(k)] - p) < 1e-5) return k;
+        }
+        P.push_back(p);
+        hash[key].push_back(int(P.size()) - 1);
+        return int(P.size()) - 1;
+    };
     struct E2 { int a, b, c; Edge e; bool dead; }; std::vector<E2> E; std::set<std::pair<int, int>> have;
     for (auto& s : S) { auto t = s.t; t.push_back(0); t.push_back(1); std::sort(t.begin(), t.end()); int last = -1; for (double k : t) { const int v = node(mix(s.a, s.b, k)); if (last >= 0 && v != last && have.insert({std::min(v, last), std::max(v, last)}).second) E.push_back({last, v, s.c, s.e, false}); last = v; } }
     std::vector<std::vector<int>> at(P.size()); for (size_t i = 0; i < E.size(); ++i) { at[size_t(E[i].a)].push_back(int(i)); at[size_t(E[i].b)].push_back(int(i)); }

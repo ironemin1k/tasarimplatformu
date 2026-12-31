@@ -40,7 +40,15 @@ Rig::Rig(const VehicleMesh& m) {
         if (t.hi <= t.lo) t.hi = t.lo + 1;
         moves[i] = 1; things.push_back(std::move(t));
     }
-    for (auto& l : m.links) for (size_t i = 0; i < m.parts.size(); ++i) if (m.parts[i].name == l.part) { bars.push_back({int(i), l}); moves[i] = 1; break; }
+    for (const auto& l : m.links) for (size_t i = 0; i < m.parts.size(); ++i) if (m.parts[i].name == l.part) {
+        // The rack and rigid arms compensate for wheel travel laterally. A strut
+        // telescopes along its axis instead, with the rod pinned at the top.
+        const bool slide = l.steers && l.ka <= 0 && l.kb >= 1 && !l.stretch &&
+                           l.part.find("_Damper_Rod") == std::string::npos;
+        bars.push_back({int(i), l, slide});
+        moves[i] = 1;
+        break;
+    }
     pose(MotionState());
 }
 
@@ -95,7 +103,11 @@ void Rig::pose(const MotionState& s) {
         if (l.steers && l.ka >= 1 && l.kb >= 1 && l.wheel2 < 0) { const int w = l.wheel; part[size_t(b.part)] = lost[w] ? place(about({0, 0, 1}, at[w][0] > 0 ? -.22f : .22f), P, P + F3{0, -.07f, 0}) : place(about({0, 1, 0}, s.steer[w]) * about({0, 0, 1}, s.camber[w]), P, P + F3{0, s.travel[w], 0}); continue; }      // the upright goes with its wheel
         const auto go = [&](F3 p, int w, float k, bool other) { if (k <= 0) return p; if (lost[w]) return p + F3{0, -.07f * k, 0}; if (k >= 1 && l.steers) { F3 h = P; if (other) h.x = -h.x; return h + F3{0, s.travel[w], 0} + about({0, 1, 0}, s.steer[w]) * (p - h); } return p + F3{0, k * s.travel[w], 0}; };
         a1 = go(a0, l.wheel2 >= 0 ? l.wheel2 : l.wheel, l.ka, l.wheel2 >= 0); b1 = go(b0, l.wheel, l.kb, false);
-        if (l.steers && l.ka <= 0 && l.kb >= 1 && !l.stretch && !lost[l.wheel]) { const F3 d = b0 - a0; const float q = dot(d, d) - (b1.y - a1.y) * (b1.y - a1.y) - (b1.z - a1.z) * (b1.z - a1.z); if (q > 1e-4f) a1.x = b1.x - (d.x > 0 ? 1.f : -1.f) * std::sqrt(q); }      // a tie rod: the rack takes its inner end along
+        if (b.slideInner && !lost[l.wheel]) {
+            const F3 d = b0 - a0;
+            const float q = dot(d, d) - (b1.y - a1.y) * (b1.y - a1.y) - (b1.z - a1.z) * (b1.z - a1.z);
+            if (q > 1e-4f) a1.x = b1.x - (d.x > 0 ? 1.f : -1.f) * std::sqrt(q);
+        }
         const F3 d0 = b0 - a0, d1 = b1 - a1; const float L0 = std::sqrt(dot(d0, d0)), L1 = std::sqrt(dot(d1, d1)); if (L0 < 1e-5f || L1 < 1e-5f) continue; const F3 u = d0 * (1 / L0), v = d1 * (1 / L1); const F3 c = cross(u, v); const float sn = std::sqrt(dot(c, c)); M3 r = sn > 1e-7f ? about(c * (1 / sn), std::atan2(sn, dot(u, v))) : M3();
         if (l.stretch) { const float k = L1 / L0 - 1; M3 e; const float q[3] = {u.x, u.y, u.z}; for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) e.m[3 * i + j] += k * q[i] * q[j]; r = r * e; }
         part[size_t(b.part)] = place(r, a0, a1);
