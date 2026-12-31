@@ -13,9 +13,10 @@
 //        tip=cizim : t top bottom deep | ...   the shell's own outline from the door (t 0) to its tip (1): heights in halves of H, depth in shares of D.   burun=1.2 points its nose, .6 blunts it;  bolum=.6 where the lower cap starts
 //   kapikolu DOOR tip=gomme|cubuk|klasik|cep [olcu=.17/.030] [mal=..] : z y
 //   silecek x=a/b [x2=a/b] [ters] [cizgi=silecek]                            wipers lying along the foot of the screen
-//   plaka on|arka [olcu=.52/.112] [yazi=WORD] [yukari=y] [cikma=.004] [lamba]        number plate
+//   plaka on|arka [olcu=.52/.112] [yazi=WORD] [yukari=y] [cikma=.004] [lamba] [ayakli: a thin plate on two brackets]        number plate
 //   yazi WORD [bak=arka] boy=.022 mal=... [aralik=.6] [kalin=.0016] [ince=.09] (place)      raised letters
 //   isaret [bak=on] en=.002/.006 mal=... [yuk=.0024] [ayna] : a b | a b ...  one stroke of the pen on the skin (badges)
+//   arma r=.022 [mal=Trim_Chrome] [emaye=Paint_Body] [isaret=MAT] [iki] (place)   round enamel badge with the bird's wings
 //   conta en=.006 (line)                                                     rubber seal in a line
 #include "vk_hand.h"
 #include <array>
@@ -151,7 +152,7 @@ void wipers(Car& c, const Item& it) {
 void plates(Car& c, const Item& it) {
     const bool front = it.name == "on"; const std::string view = front ? "on" : "arka"; const double w = it.num("olcu", .52), h = it.num("olcu", .112, 1), y = it.num("yukari", front ? .33 : .60), off = it.num("cikma", .006); Item pl = it; pl.key["bak"] = view; if (!pl.has("net")) pl.key["net"] = "tekne"; Spot a, b, m1; if (!spot(c, pl, {.0002, y - .45 * h}, a) || !spot(c, pl, {.0002, y + .45 * h}, b) || !spot(c, pl, {.0002, y}, m1)) return;
     const V d = sight(view); V up = unit(b.o - a.o); up.x = 0; up = unit(up); V n = unit(cross(front ? V{1, 0, 0} : V{-1, 0, 0}, up)); if (dot(n, d) < 0) n = n * -1; V o = m1.o; o.x = 0; double out = 0; for (double x : {0.0, .25 * w, .48 * w}) for (double t : {-.45, 0.0, .45}) { Spot q; Item p2 = pl; if (spot(c, p2, {std::max(.0002, x), y + t * h}, q)) out = std::max(out, dot(q.o - o, n)); } o = o + n * (it.has("gomme") ? -it.num("gomme", .02) : out * (it.has("dayali") ? 0 : 1) + off); Msh m; const Chart q = plane(o, cross(up, n), up); const int black = c.mat("Plastic_Black_Gloss"), white = c.m(it, "mal", "Plate_White"), ink = c.mat("Dash_Trim_Ink");
-    plate(m, q, rrect(w + .016, h + .014, .010, 4), -off - .012, .0022, .0014, 2, black, black); plate(m, q, rrect(w, h, .008, 4), .002, .0045, .0010, 2, white, white); if (c.lod < 3 && it.has("yazi")) script::write(m, q, it.str("yazi"), 0, 0, std::min(.60 * h, .88 * w / std::max(1e-3, script::width(it.str("yazi"), .26))), .0052, ink, .13, .26); if (it.has("lamba")) for (double x : {-.12, .12}) plate(m, shifted(q, x, .5 * h + .016, 0), rrect(.045, .010, .004, 3), -.01, .012, .002, 2, black, c.mat("Lamp_DRL_Off")); if (it.has("vida")) for (int s = -1; s <= 1; s += 2) turned(m, shifted(q, s * .38 * w, .34 * h, .0045), {{.006, 0}, {.006, .0012}, {.004, .002}, {0, .002}}, 12, {c.mat("Trim_Satin")}, false);
+    if (it.has("ayakli")) { plate(m, q, rrect(w + .010, h + .010, .009, 4), -.0035, .0022, .0014, 2, black, black); for (double x : {-.30, .30}) plate(m, shifted(q, x * w, 0, 0), rrect(.022, .006, .002, 2), -off - .015, -.003, .0008, 1, black, black); } else plate(m, q, rrect(w + .016, h + .014, .010, 4), -off - .012, .0022, .0014, 2, black, black); plate(m, q, rrect(w, h, .008, 4), .002, .0045, .0010, 2, white, white); if (c.lod < 3 && it.has("yazi")) script::write(m, q, it.str("yazi"), 0, 0, std::min(.60 * h, .88 * w / std::max(1e-3, script::width(it.str("yazi"), .26))), .0052, ink, .13, .26); if (it.has("lamba")) for (double x : {-.12, .12}) plate(m, shifted(q, x, .5 * h + .016, 0), rrect(.045, .010, .004, 3), -.01, .012, .002, 2, black, c.mat("Lamp_DRL_Off")); if (it.has("vida")) for (int s = -1; s <= 1; s += 2) turned(m, shifted(q, s * .38 * w, .34 * h, .0045), {{.006, 0}, {.006, .0012}, {.004, .002}, {0, .002}}, 12, {c.mat("Trim_Satin")}, false);
     put(c.part(front ? "Plate_F" : "Plate_R", it.has("kapak") ? PK_TRUNK : PK_STATIC), m, 40, false, front ? RG_NOSE : RG_TAIL);
 }
 void letters(Car& c, const Item& it) {
@@ -160,6 +161,11 @@ void letters(Car& c, const Item& it) {
             const std::string v = pl.str("bak"); double at = -.5 * size * script::width(word, wide); for (char g : word) { const double w = script::sign(g).w * size; const double x = at + .5 * w; Spot s; std::vector<double> q = p; if (v == "arka") q[0] = p[0] - x; else if (v == "yan") q[0] = p[0] - x; else q[0] = p[0] + x; if (g != ' ' && spot(c, pl, q, s)) script::write(m, s.ch, std::string(1, g), 0, 0, size, h, mat, wt, 0, raised); at += w + wide * size; } }
         else { Spot s; if (spot(c, pl, p, s)) script::write(m, s.ch, word, 0, 0, size, h, mat, wt, wide, raised); }
         std::string def = pl.str("bak", "") == "on" ? "Badge_F" : inCabin(pl) || pl.has("yon") ? "Interior" : "Badge_R"; Item own = it; emit(c, own, def.c_str(), m, 40, inCabin(pl) ? float(RG_INTERIOR) : -1); }
+}
+// a round enamel badge: a chrome ring, a dish of colour in it and the bird's wings, as on the hub of the steering wheel
+void enamel(Car& c, const Item& it) {
+    const double r = it.num("r", .022), k = r / .031; const int ring = c.m(it, "mal", "Trim_Chrome"), dish = c.m(it, "emaye", "Paint_Body"), wing = c.m(it, "isaret", "Trim_Chrome");
+    for (auto& p : it.pt) { Spot s; if (!spot(c, it, p, s)) continue; Msh m; const Chart& q = s.ch; turned(m, q, {{r, -.004}, {r, .0018}, {r * .97, .0032}, {r * .90, .0036}, {r * .86, .0026}, {r * .5, .0034}, {0, .0037}}, c.seg(56, 16), {ring, ring, ring, ring, dish, dish}, false); if (c.lod < 2) for (int e = -1; e <= 1; e += 2) line(m, q, {{0, -.0060 * k}, {e * .0070 * k, .0012 * k}, {e * .0145 * k, .0030 * k}, {e * .0205 * k, -.0010 * k}}, .0021 * k, .0042, wing); emit(c, it, "Badge", m, 40, -1); }
 }
 void mark(Car& c, const Item& it) {
     if (c.lod > 2) return; const std::string v = it.str("bak", "on"); const auto en = it.list("en"); const int mat = c.m(it, "mal", "Trim_Chrome"); Msh m; for (int sd = 0; sd < (it.has("ayna") ? 2 : 1); ++sd) { std::vector<V> p, n; std::vector<P2> flat; { std::vector<V> k; for (auto& q : it.pt) k.push_back({q[0], q[1], 0}); if (k.size() < 2) { c.fail(it, "iki nokta gerekir"); return; } if (it.has("duz") || k.size() == 2) for (size_t i = 0; i + 1 < k.size(); ++i) for (int j = 0; j < 8 + (i + 2 == k.size()); ++j) { const V q = k[i] * (1 - j / 8.0) + k[i + 1] * (j / 8.0); flat.push_back({q.x, q.y}); } else { Line l; l.build(k, false, false); for (int i = 0; i <= 28; ++i) { const V q = l.at(l.end() * i / 28); flat.push_back({q.x, q.y}); } } }
@@ -170,7 +176,7 @@ void mark(Car& c, const Item& it) {
 
 void trim(Car& c) {
     for (auto& it : c.D.item) {
-        const std::string& k = it.kind; if (k == "izgara") grille(c, it); else if (k == "cita") bead(c, it); else if (k == "boru") pipe(c, it); else if (k == "blok" || k == "yastik" || k == "torna" || k == "levha") solids(c, it); else if (k == "ucak") wing(c, it); else if (k == "ayna") mirrors(c, it); else if (k == "kapikolu") handles(c, it); else if (k == "silecek") wipers(c, it); else if (k == "plaka") plates(c, it); else if (k == "yazi") letters(c, it); else if (k == "isaret") mark(c, it);
+        const std::string& k = it.kind; if (k == "izgara") grille(c, it); else if (k == "cita") bead(c, it); else if (k == "boru") pipe(c, it); else if (k == "blok" || k == "yastik" || k == "torna" || k == "levha") solids(c, it); else if (k == "ucak") wing(c, it); else if (k == "ayna") mirrors(c, it); else if (k == "kapikolu") handles(c, it); else if (k == "silecek") wipers(c, it); else if (k == "plaka") plates(c, it); else if (k == "yazi") letters(c, it); else if (k == "isaret") mark(c, it); else if (k == "arma") enamel(c, it);
         else if (k == "conta") { Item b = it; if (!b.has("mal")) b.key["mal"] = "Dash_Rubber"; if (!b.has("yuk")) b.key["yuk"] = ".0015"; bead(c, b); }
     }
 }

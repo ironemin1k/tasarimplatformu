@@ -2,6 +2,8 @@
 
 ## Elle çizilen arabalar
 
+![Pettirosso, oyunun ilk arabası](docs/qa/pettirosso/on.jpg)
+
 ![Cetonia, ortadan motorlu hiper spor](docs/qa/cetonia/on.jpg)
 
 ![Levriero, uzun kaputlu V12 GT](docs/qa/levriero/on.jpg)
@@ -15,7 +17,7 @@
 | ![Tasso, seksenlerin ralli arabası](docs/qa/elle/tasso/on.jpg) | ![Martora, elektrikli crossover](docs/qa/elle/martora/on.jpg) | ![Cigno, uzun lüks sedan](docs/qa/elle/cigno/on.jpg) |
 | ![Ghiro, şehir arabası](docs/qa/elle/ghiro/on.jpg) | | |
 
-Her biri yüzey yüzey çizildi: gövdesi, camları, lambaları, jantları, kabini ve motor bölmesi yalnız ona ait. Tarifleri 126-130 bayt (`presets/ADI.vveh`); stüdyo en yeni araba Cetonia ile açılır, ötekiler **Gövde** sekmesinin başında kart olarak durur. [Bütün arabalar, kabinleri, sınamalar ve zayıf kalan yerler](docs/qa/elle/README.md) · [Levriero'nun raporu](docs/qa/levriero/README.md) · [Cetonia'nın raporu](docs/qa/cetonia/README.md).
+Her biri yüzey yüzey çizildi: gövdesi, camları, lambaları, jantları, kabini ve motor bölmesi yalnız ona ait. Tarifleri 126-131 bayt (`presets/ADI.vveh`); stüdyo en yeni araba Pettirosso ile açılır, ötekiler **Gövde** sekmesinin başında kart olarak durur. [Bütün arabalar, kabinleri, sınamalar ve zayıf kalan yerler](docs/qa/elle/README.md) · [Levriero'nun raporu](docs/qa/levriero/README.md) · [Cetonia'nın raporu](docs/qa/cetonia/README.md) · [Pettirosso'nun raporu](docs/qa/pettirosso/README.md).
 
 Oyunda kurmak için: `Spec s; vg::handSpec(no, s); auto araba = vg::assemble(kit, s, secenek);`. `no` 1'den `handCount() - 1`'e kadar gider, `handNames()` adları, `handKind(no)` tipi verir. Yeni çekirdek gerekir; eski çekirdek bu tarifleri sıradan bir gövde olarak açar. Çizimler `tools/yuzeyler/ADI.txt`; değiştirdikten sonra `python3 tools/cizim_gom.py` çalıştırılır.
 

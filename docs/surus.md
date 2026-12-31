@@ -97,6 +97,7 @@ vg::WreckBody g = vg::wreckBody(hasar);              // oyunun fiziği için kü
 | Montone | V8 | 276 kW | 1640 kg | arkadan itiş | 7,00 sn | 221 km/s | 49 m | 0,83 g |
 | Muflone | Sıralı 6 | 280 kW | 2040 kg | dört çeker | 5,57 sn | 248 km/s | 38 m | 0,89 g |
 | Pellicano | V6 | 210 kW | 2160 kg | önden çekiş | 7,44 sn | 189 km/s | 39 m | 0,90 g |
+| Pettirosso | Sıralı 4 | 52 kW | 780 kg | arkadan itiş | 14,17 sn | 143 km/s | 54 m | 0,78 g |
 | Razza | V8 | 530 kW | 1390 kg | arkadan itiş | 2,88 sn | 338 km/s | 28 m | 1,16 g |
 | Renna | V8 | 295 kW | 2480 kg | dört çeker | 5,46 sn | 179 km/s | 41 m | 0,82 g |
 | Stambecco | Sıralı 6 | 210 kW | 2050 kg | dört çeker | 7,00 sn | 178 km/s | 47 m | 0,78 g |

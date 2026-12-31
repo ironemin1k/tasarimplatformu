@@ -75,6 +75,7 @@ vec3 isik = cevre(R) * F + cevre(yon) * camRengi * gecen * 0.55;               /
 | `Rim_Titan`, `Titan`, `Titan_Saman`, `Titan_Mavi` | titan; ısı görmüş boruda saman sarısı ve mavi | düz metal |
 | `Engine_Crackle` | buruşuk motor boyası | `detailKind` deseni verir |
 | `Heat_Foil_Gold` | altın ısı folyosu | `detailKind` deseni verir |
+| `Lamp_Mirror` | klasik farın çanak aynası | düz metal, pürüz 0,17 |
 | `Hose_Braid`, `Spring_Paint`, `Lamp_Chip` | örgülü hortum, yay boyası, led çipi | düz |
 
 Tanımadığı bir malzeme gelirse oyun yine `Material` içindeki renk, metallik ve pürüzü kullanabilir.
