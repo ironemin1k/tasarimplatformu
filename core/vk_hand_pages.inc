@@ -4865,7 +4865,7 @@ teyp agx=orta : 0 3 .002
 klima agx=orta : 0 4 .001
 tuslar n=6 olcu=.026/.016 taban=Dash_Plastic agx=orta : 0 5 .002
 hava tip=kutu olcu=.120/.044 n=5 cerceve=Dash_Plastic agx=gogus : .640 4.5 .004 | -.640 4.5 .004
-yazi BRACCO agx=gogus boy=.017 aralik=1.4 ince=.17 kalin=.0030 mal=Dash_Sampanya : -.330 4.5 .0006
+yazi BRACCO agx=gogus boy=.017 aralik=1.4 ince=.21 kalin=.0009 mal=Dash_Sampanya : -.330 4.5 .0006
 cita Interior agx=gogus mal=Panel_Gap en=.0022 yuk=.0016 duz : -.185 6.25 | -.185 6.95 | -.560 6.95 | -.560 6.25 | -.185 6.25
 ag omurga v0=ayna yogun=44 duz=2
 hat orta 0 | sirt 0 | kenar .009 | yan 0 | dip 0
