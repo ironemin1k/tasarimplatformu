@@ -176,7 +176,7 @@ void mark(Car& c, const Item& it) {
 
 void trim(Car& c) {
     for (auto& it : c.D.item) {
-        const std::string& k = it.kind; if (k == "izgara") grille(c, it); else if (k == "cita") bead(c, it); else if (k == "boru") pipe(c, it); else if (k == "blok" || k == "yastik" || k == "torna" || k == "levha") solids(c, it); else if (k == "ucak") wing(c, it); else if (k == "ayna") mirrors(c, it); else if (k == "kapikolu") handles(c, it); else if (k == "silecek") wipers(c, it); else if (k == "plaka") plates(c, it); else if (k == "yazi") letters(c, it); else if (k == "isaret") mark(c, it); else if (k == "arma") enamel(c, it); else if (k == "isitma") warmWires(c, it); else if (k == "arkasilecek") rearWiper(c, it); else if (k == "amortisor") gasStrut(c, it);
+        const std::string& k = it.kind; if (k == "izgara") grille(c, it); else if (k == "cita") bead(c, it); else if (k == "boru") pipe(c, it); else if (k == "blok" || k == "yastik" || k == "torna" || k == "levha") solids(c, it); else if (k == "ucak") wing(c, it); else if (k == "ayna") mirrors(c, it); else if (k == "kapikolu") handles(c, it); else if (k == "silecek") wipers(c, it); else if (k == "plaka") plates(c, it); else if (k == "yazi") letters(c, it); else if (k == "isaret") mark(c, it); else if (k == "arma") enamel(c, it); else if (k == "isitma") warmWires(c, it); else if (k == "arkasilecek") rearWiper(c, it); else if (k == "pervaz") openingFrame(c, it); else if (k == "yukzemin") loadDeck(c, it); else if (k == "rulo") roller(c, it); else if (k == "file") cargoNet(c, it); else if (k == "halka") lashing(c, it);
         else if (k == "conta") { Item b = it; if (!b.has("mal")) b.key["mal"] = "Dash_Rubber"; if (!b.has("yuk")) b.key["yuk"] = ".0015"; bead(c, b); }
     }
 }

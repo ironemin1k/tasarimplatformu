@@ -15,6 +15,7 @@ enum DetailKind : int { DK_NONE, DK_LEATHER, DK_CLOTH, DK_CARPET, DK_SOFT, DK_TY
                        // what only a wreck shows: bare mill finish, painted inner sheet, raw moulded and broken plastic, castings, expanded foam, cooler fins, felt, rusty exhaust sheet, embossed foil
                        DK_MILL, DK_COAT, DK_RAW, DK_TORN, DK_CAST, DK_FOAM, DK_FIN, DK_FELT, DK_RUST, DK_FOIL,
                        DK_CERAMIC,      // carbon ceramic brake disc: bundles of short carbon fibre in every direction, silicon between them
+                       DK_HOUND,        // houndstooth: four dark and four light threads each way in a 2/2 twill, the check tailors call pied-de-poule
                        DK_COUNT };
 
 struct DetailTexture {
