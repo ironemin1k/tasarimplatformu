@@ -93,7 +93,7 @@ Vulkan / C++ oyunları için araç tasarım platformu. Kullanıcı birkaç tıkl
 
 Gereken tek şey OpenGL 3.3 destekleyen bir ekran kartı. Kaydedilen araçlar exe'nin yanındaki `araclar/` klasörüne gider; Türkçe karakterli klasör yollarında da çalışır.
 
-Eski bir `.vmesh` dosyasına süspansiyon bağlantılarını, ekran konumlarını ve elektrikli araç bilgisini eklemek için araç tarifini (`.vveh`) bu sürümde açıp **Pişmiş mesh** düğmesiyle yeniden dışa aktarın.
+Eski bir `.vmesh` dosyasına süspansiyon bağlantılarını, ekran konumlarını ve elektrikli araç bilgisini eklemek için araç tarifini (`.vveh`) bu sürümde açıp **Pişmiş mesh** düğmesiyle yeniden dışa aktarın. [Önce ve sonra görüntüleri ile 18 aracın test sonuçları](docs/qa/README.md#ghironun-süspansiyonu-ve-vmesh-dosyasından-yükleme)
 
 ## Sürüm 2: neden temel değişti
 
@@ -459,7 +459,7 @@ cmake --build build --config Release
 cmake -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake-mingw.cmake && cmake --build build-win
 ```
 
-Kökteki `AracStudyosu.exe`, [GitHub Actions'ın Windows derlemesinden](https://github.com/ironemin1k/tasarimplatformu/actions/runs/52926234074) alınmıştır (MSVC, x64 Release, statik çalışma zamanı). Yalnızca Windows'un kendi DLL'lerini kullanır. `.github/workflows/build.yml` her gönderimde Windows ve Linux sürümlerini derler. Windows'ta hem kökteki hem de yeni derlenen editörü Türkçe karakterli bir klasörde yazılımsal OpenGL ile sınar. Linux'ta kesişme, normal, far ve ızgara montajı, rastgele tarif, araç sınıfı, parçalanma ve tarama testlerini çalıştırır.
+Kökteki `AracStudyosu.exe`, `cmake-mingw.cmake` kullanılarak Linux üzerinde Windows x64 için Release modunda derlendi. Yalnızca Windows'un kendi DLL'lerini kullanır. `.github/workflows/build.yml` her gönderimde Windows ve Linux sürümlerini derler. Windows'ta hem kökteki hem de yeni derlenen editörü Türkçe karakterli bir klasörde yazılımsal OpenGL ile sınar. Linux'ta kesişme, normal, far ve ızgara montajı, rastgele tarif, araç sınıfı, parçalanma ve tarama testlerini çalıştırır.
 
 ## Kapsam ve önceki sürümlerde yapılan denemeler
 

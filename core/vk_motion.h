@@ -33,7 +33,7 @@ public:
     bool lost[4] = {false, false, false, false};      // set for a wheel that came off: its arms hang down
 private:
     struct Thing { int part, kind, what; float pivot[3], axis[3], open, lo, hi; std::vector<float> tilt; float along[3]; };
-    struct Bar { int part; Link l; };
+    struct Bar { int part; Link l; bool slideInner; };
     std::vector<Thing> things; std::vector<Bar> bars; float at[4][3] = {};
     void sweep(const VehicleMesh& m, Thing& t); void reach(const VehicleMesh& m, Thing& t);
 };

@@ -58,6 +58,15 @@ void wheels(const VehicleMesh& m, Rig& rig, const DriveSpec& d, Report& R) {
     for (auto& l : m.links) { bool found = false; for (auto& p : m.parts) found |= p.name == l.part && !p.indices.empty(); if (!found) R.say("%s: baglantinin parcasi yok", l.part.c_str()); }
     // the joints: a link's end and the upright it holds have to stay together
     MotionState s; for (int w = 0; w < 4; ++w) { s.travel[w] = .04f; if (w < 2) s.steer[w] = d.steering.lock; } rig.pose(s);
+    // The upper damper mount stays on the body, even at full lock and compression.
+    for (const auto& l : m.links) {
+        if (l.part.find("_Damper_Rod") == std::string::npos) continue;
+        for (size_t i = 0; i < m.parts.size(); ++i) if (m.parts[i].name == l.part) {
+            const F top = v3(l.a), shift = go(rig.part[i], top) - top;
+            if (dot(shift, shift) > .001f * .001f)
+                R.say("%s: ust baglanti %.1f mm kaydi", l.part.c_str(), 1000 * std::sqrt(dot(shift, shift)));
+        }
+    }
     for (auto& l : m.links) { if (l.kb < 1 || l.stretch || l.ka > 0 || l.part.find("Damper") != std::string::npos || l.part.find("Shaft") != std::string::npos || l.part.find("Trailing") != std::string::npos || l.part.find("Radius") != std::string::npos) continue; for (size_t i = 0; i < m.parts.size(); ++i) if (m.parts[i].name == l.part) for (size_t k = 0; k < m.parts.size(); ++k) if (m.parts[k].name == l.part.substr(0, 11) + "Upright") { const F a = go(rig.part[i], v3(l.b)), b = go(rig.part[k], v3(l.b)); const F e = a - b; if (dot(e, e) > .021f * .021f) R.say("%s: ucu aks basindan %.0f mm ayriliyor", l.part.c_str(), 1000 * std::sqrt(dot(e, e))); } }
     rig.pose(MotionState());
 }

@@ -4,6 +4,21 @@
 
 [Ön ve arka farlarda çeşitlilik ve gerçekçilik: tasarlanan farlar, iç maske, 224 üretilen stop ve ölçümleri](far-cesitlilik/README.md)
 
+## Ghiro'nun süspansiyonu ve `.vmesh` dosyasından yükleme
+
+| Görüntü | Ölçüm |
+|---|---|
+| [Sol ön süspansiyon](vmesh/ghiro-suspansiyon.png) | Eski dışa aktarımda tekerlek yükselirken taşıyıcı yerinde kalıyordu. Yeniden kaydedilen dosyada taşıyıcı 44 mm yükseldi ve aracın 26 bağlantısı da hareket etti. |
+| [Amortisörün üst bağlantısı](vmesh/ghiro-amortisor.png) | Aynı yeni dosya iki hareket hesabıyla açıldı. Üst bağlantının yana kayması bu konumda 105,6 mm'den 0,001 mm'nin altına indi. |
+| [Kabin ekranı ve elektrikli araç bilgisi](vmesh/ghiro-kabin.png) | Çerçeve, dosyadan okunan 182 × 182 mm ekranın dört köşesini gösteriyor. Hasar sistemi Ghiro'yu elektrikli olarak tanıdı. |
+| [18 araç ve dört ayrıntı düzeyi](vmesh/ghiro-testler.png) | 72 dosya yeniden açıldı. LOD 0–2'de 2.592 üst bağlantı ölçümünün tamamında kayma 0,001 mm'nin altında kaldı. LOD 3'te süspansiyon geometrisi üretilmiyor. |
+
+Yakın çekimler için Ghiro LOD 1 dosyalarında aynı kamerayı ve aynı `MotionState` değerlerini kullandık. Ön tekerleklerin yön açısı 0,32 radyan, sol tekerleklerin yükselmesi 44 mm, sağ tekerleklerin alçalması 17 mm ve kamber değişimi 0,012 radyandı. Parçaları ayırt etmek için test görünümünde kaportayı, jantı ve lastiği gizleyip bazı parçalara renk verdik.
+
+Tabloda her araç için 12 konumun en yüksek değeri yer alıyor. Her tekerlekte −40, 0, +40 ve +44 mm hareketle ön tekerleklerde −0,32, 0 ve +0,32 radyan yön açılarını denedik. Her amortisörün gövde tarafındaki bağlantı noktasını (`Link::a`) parçanın hareket matrisiyle dönüştürüp ilk konuma uzaklığını ölçtük.
+
+Sürekli denetimde `build/harekettest valtorre.vkit hand` direksiyon tam kırıldığında ve tekerlekler 40 mm yükseldiğinde üst bağlantının 1 mm'den fazla kaymasını hata sayar. `build/classtest valtorre.vkit` dosyaya yazılan bağlantıları, ekranları ve elektrikli araç bilgisini yeniden yükleyip karşılaştırır.
+
 ## Gövde işçiliği: arka yüz, kanat ağzı, iz genişliği (önceki sürüm)
 
 Bu sürüm çizilmiş kalıpların arka yüzüne, kanat ağzına ve iz genişliğine dokunur. Aşağıdaki ölçümler aynı makinede, bir önceki sürümle (8780e3a) yan yana alındı.
