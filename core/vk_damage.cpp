@@ -516,7 +516,7 @@ std::vector<GlassPane> findPanes(const VehicleMesh& m) {
     std::vector<GlassPane> out;
     for (int pi = 0; pi < int(m.parts.size()); ++pi) {
         const Part& p = m.parts[size_t(pi)];
-        if (!(p.name == "Body" || p.kind == PK_DOOR || p.kind == PK_TRUNK) || starts(p.name, "Mirror") || starts(p.name, "Taillamp")) continue;
+        if (!(p.name == "Body" || p.name == "Body_L" || p.name == "Body_R" || p.kind == PK_DOOR || p.kind == PK_TRUNK) || starts(p.name, "Mirror") || starts(p.name, "Taillamp")) continue;
         struct T { uint32_t i; int a; bool glass; };
         std::vector<T> ts; std::vector<int> par; Weld w; bool any = false;
         std::function<int(int)> root = [&](int a) { while (par[size_t(a)] != a) a = par[size_t(a)] = par[size_t(par[size_t(a)])]; return a; };

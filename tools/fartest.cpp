@@ -2,7 +2,7 @@
 // skintest looks at the sheet; a lamp's own insides it lets pass. Here every corner of what belongs behind a lens (bowl, bulb, ring, tray)
 // looks forwards and sideways (backwards at the tail). Behind its lens or under the sheet each look ends on glass or paint. One that gets
 // away means the corner is in the open; how far it stands from the nearest glass or paint is what counts. A bezel lies on the skin within a
-// finger's breadth, a bowl that runs on where the nose bends away does not. Pods and rings of trim or paint are bodywork: not looked at.
+// finger's breadth, a bowl that runs on where the nose bends away does not. Pods and rings of trim or paint are bodywork: not looked at, and what lies inside of one is covered by it.
 #include "vehgen.h"
 #include <algorithm>
 #include <array>
@@ -35,7 +35,7 @@ int main(int argc, char** argv) {
     // 1 front, -1 rear, 0 no lamp. Lit things carry the name of their light, not of their lamp
     auto end = [&](const Part& p) { const std::string& n = p.name; if (has(n, "Mirror") || has(n, "Vent") || has(n, "Mesh") || has(n, "Panel") || has(n, "High_Brake") || has(n, "Repeater")) return 0; if (has(n, "Headlamp") || n.find("Lamp_") == 0) return 1; if (has(n, "Taillamp") || has(n, "Tail_")) return -1; return 0; };
     auto clear = [&](const std::string& mat) { return has(mat, "Glass") || has(mat, "Lens") || has(mat, "Frit"); };
-    std::vector<Tri> skin[2]; for (auto& p : m.parts) for (auto& sm : p.submeshes) { const std::string& mat = m.materials[sm.material].name; const int e = end(p); if (e ? !clear(mat) && !has(p.name, "_Lens") : !(has(mat, "Paint") || has(mat, "Plastic") || has(mat, "Glass") || has(mat, "Trim") || has(mat, "Chrome") || has(mat, "Carbon"))) continue;
+    std::vector<Tri> skin[2]; for (auto& p : m.parts) for (auto& sm : p.submeshes) { const std::string& mat = m.materials[sm.material].name; const int e = end(p); if (e ? !clear(mat) && !has(p.name, "_Lens") && !(has(mat, "Paint_") || has(mat, "Trim_")) : !(has(mat, "Paint") || has(mat, "Plastic") || has(mat, "Glass") || has(mat, "Trim") || has(mat, "Chrome") || has(mat, "Carbon"))) continue;
         for (uint32_t i = sm.firstIndex; i + 2 < sm.firstIndex + sm.indexCount; i += 3) { Tri t{at(p.verts[p.indices[i]]), at(p.verts[p.indices[i + 1]]), at(p.verts[p.indices[i + 2]]), {}, {}, {}}; t.n = cross(t.b - t.a, t.c - t.a); { const float* n = p.verts[p.indices[i]].nrm; if (dot(t.n, P3{n[0], n[1], n[2]}) < 0) for (double& w : t.n) w = -w; } for (size_t k = 0; k < 3; ++k) { t.lo[k] = std::min({t.a[k], t.b[k], t.c[k]}); t.hi[k] = std::max({t.a[k], t.b[k], t.c[k]}); } if (std::fabs(t.a[2]) > .9) skin[t.a[2] < 0].push_back(t); } }
     // for every look the skin is sorted into squares across it, so that a ray meets only what lies in its own square
     struct Look { P3 d, u, v; std::map<std::pair<int, int>, std::vector<int>> at; }; const double cell = .02; std::vector<Look> looks[2];
