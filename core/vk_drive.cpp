@@ -39,6 +39,7 @@ const DriveBrief kClass[] = {
     {"Pettirosso", U::Classic, E::I4, B::Free, 1.1f, 52, 6000, 96, {3400, 4200}, 6800, D::Rear, X::Manual, 4, 145, .54f, .22f, {S::Wishbone, S::SolidAxle}, 0},
     {"Bracco", U::Sport, E::I6, B::Turbo, 2.8f, 210, 5800, 402, {2300, 4700}, 6600, D::Rear, X::Manual, 5, 250, .53f, .46f, {S::Strut, S::Multilink}, 1},
     {"Sparviero", U::Sport, E::V6, B::Turbo, 3.0f, 345, 6300, 590, {1900, 5200}, 7200, D::All, X::Converter, 8, 290, .54f, .74f, {S::Wishbone, S::Multilink}, 2},
+    {"Falena", U::Classic, E::I8, B::Free, 3.3f, 118, 5000, 252, {2700, 3600}, 5600, D::Rear, X::Manual, 4, 185, .50f, .20f, {S::Wishbone, S::SolidAxle}, 0},
     // ---- designs, in the order of designSpec
     {"Kasırga", U::Super, E::V12, B::Free, 6.5f, 580, 8400, 720, {6500, 7000}, 8800, D::Rear, X::DualClutch, 7, 345, .42f, .92f, {S::Wishbone, S::Wishbone}, 2},
     {"Lodos", U::Sport, E::V6, B::Turbo, 3.0f, 270, 5500, 500, {1600, 4500}, 6600, D::Rear, X::Converter, 8, 250, .53f, .52f, {S::Strut, S::Multilink}, 2},
@@ -67,7 +68,7 @@ const DriveBrief kClass[] = {
     {"Ada", U::Comfort, E::I4, B::Turbo, 1.5f, 110, 5500, 250, {1500, 3600}, 6300, D::Front, X::DualClutch, 7, 200, .59f, .30f, {S::Strut, S::TwistBeam}, 2},
     {"Kardelen", U::Comfort, E::V6, B::Turbo, 3.0f, 250, 5500, 500, {1500, 4500}, 6500, D::All, X::Converter, 8, 245, .54f, .34f, {S::Wishbone, S::Multilink}, 2},
 };
-constexpr int kDrawn = 21, kAll = int(sizeof kClass / sizeof *kClass);
+constexpr int kDrawn = 22, kAll = int(sizeof kClass / sizeof *kClass);
 // a car put together by sliders alone drives like the design of its style (P_STYLE order)
 const int kOfStyle[12] = {2, 2, 1, 5, 0, 6, 25, 21, 4, 20, 9, 8};
 

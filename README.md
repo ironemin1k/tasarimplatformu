@@ -2,6 +2,8 @@
 
 ## Elle çizilen arabalar
 
+![Falena, otuzların akıcı kupesi](docs/qa/falena/on.jpg)
+
 ![Sparviero, D segmentinin spor sedanı](docs/qa/sparviero/on.jpg)
 
 ![Bracco, doksanların hızlı station wagon'u](docs/qa/bracco/on.jpg)
@@ -21,7 +23,7 @@
 | ![Tasso, seksenlerin ralli arabası](docs/qa/elle/tasso/on.jpg) | ![Martora, elektrikli crossover](docs/qa/elle/martora/on.jpg) | ![Cigno, uzun lüks sedan](docs/qa/elle/cigno/on.jpg) |
 | ![Ghiro, şehir arabası](docs/qa/elle/ghiro/on.jpg) | | |
 
-Her biri yüzey yüzey çizildi: gövdesi, camları, lambaları, jantları, kabini ve motor bölmesi yalnız ona ait. Tarifleri 126-131 bayt (`presets/ADI.vveh`); stüdyo en yeni araba Sparviero ile açılır, ötekiler **Gövde** sekmesinin başında kart olarak durur. [Bütün arabalar, kabinleri, sınamalar ve zayıf kalan yerler](docs/qa/elle/README.md) · [Levriero'nun raporu](docs/qa/levriero/README.md) · [Cetonia'nın raporu](docs/qa/cetonia/README.md) · [Pettirosso'nun raporu](docs/qa/pettirosso/README.md) · [Bracco'nun raporu](docs/qa/bracco/README.md) · [Sparviero'nun raporu](docs/qa/sparviero/README.md).
+Her biri yüzey yüzey çizildi: gövdesi, camları, lambaları, jantları, kabini ve motor bölmesi yalnız ona ait. Tarifleri 126-131 bayt (`presets/ADI.vveh`); stüdyo en yeni araba Falena ile açılır, ötekiler **Gövde** sekmesinin başında kart olarak durur. [Bütün arabalar, kabinleri, sınamalar ve zayıf kalan yerler](docs/qa/elle/README.md) · [Levriero'nun raporu](docs/qa/levriero/README.md) · [Cetonia'nın raporu](docs/qa/cetonia/README.md) · [Pettirosso'nun raporu](docs/qa/pettirosso/README.md) · [Bracco'nun raporu](docs/qa/bracco/README.md) · [Sparviero'nun raporu](docs/qa/sparviero/README.md) · [Falena'nın raporu](docs/qa/falena/README.md).
 
 Oyunda kurmak için: `Spec s; vg::handSpec(no, s); auto araba = vg::assemble(kit, s, secenek);`. `no` 1'den `handCount() - 1`'e kadar gider, `handNames()` adları, `handKind(no)` tipi verir. Yeni çekirdek gerekir; eski çekirdek bu tarifleri sıradan bir gövde olarak açar. Çizimler `tools/yuzeyler/ADI.txt`; değiştirdikten sonra `python3 tools/cizim_gom.py` çalıştırılır.
 

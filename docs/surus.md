@@ -73,7 +73,7 @@ vg::WreckBody g = vg::wreckBody(hasar);              // oyunun fiziği için kü
 
 **Parçalar nasıl hareket eder:** ibre arabanın kendi göstergesinin yazdığı değere göre döner (`Speed_260` 260'a kadar). Direksiyon tekerle kendi oranında döner. Pedal halıya değmeden durur. Silecek camın eğrisini izler ve camın üstünde süpürür. Teker dönünce aks başı, rot ve fren hortumu onunla gider, salıncak iki ucundan bağlı kalır, yay sıkışır, amortisör gövdesine girer.
 
-**Kaput altında:** her arabada gerçekten sürdüğü motor durur. Elle çizilen 16 arabanın sade motor kutuları kalktı; yerine sürüş verisindeki motor (sıralı 4, 5, 6, V6, V8, V12, boksör) emme borusu, egzoz manifoldu, kayış ve kasnaklar, akü, hava filtresi, hortumlar, fren servosu ve kablolarla kuruluyor. Martora ve Ghiro elektrikli: güç elektroniği, turuncu yüksek gerilim kabloları, kompresör.
+**Kaput altında:** her arabada gerçekten sürdüğü motor durur. Elle çizilen 16 arabanın sade motor kutuları kalktı; yerine sürüş verisindeki motor (sıralı 4, 5, 6, 8, V6, V8, V12, boksör) emme borusu, egzoz manifoldu, kayış ve kasnaklar, akü, hava filtresi, hortumlar, fren servosu ve kablolarla kuruluyor. Martora ve Ghiro elektrikli: güç elektroniği, turuncu yüksek gerilim kabloları, kompresör.
 
 ![Dokuz arabanın kaput altı](qa/simulasyon/motor.jpg)
 
@@ -89,6 +89,7 @@ vg::WreckBody g = vg::wreckBody(hasar);              // oyunun fiziği için kü
 | Cetonia | V12 | 610 kW | 1320 kg | arkadan itiş | 2,95 sn | 348 km/s | 28 m | 1,15 g |
 | Cigno | V12 | 450 kW | 2340 kg | arkadan itiş | 5,19 sn | 249 km/s | 37 m | 0,94 g |
 | Damigella | Sıralı 4 | 135 kW | 1050 kg | arkadan itiş | 6,47 sn | 218 km/s | 33 m | 1,03 g |
+| Falena | Sıralı 8 | 118 kW | 1480 kg | arkadan itiş | 10,63 sn | 183 km/s | 51 m | 0,76 g |
 | Garzetta | Sıralı 4 | 90 kW | 1020 kg | arkadan itiş | 9,89 sn | 188 km/s | 52 m | 0,81 g |
 | Gheppio | Boksör 6 | 375 kW | 1310 kg | arkadan itiş | 3,07 sn | 314 km/s | 28 m | 1,15 g |
 | Ghiro | Elektrikli | 70 kW | 1080 kg | önden çekiş | 11,17 sn | 148 km/s | 40 m | 0,91 g |
