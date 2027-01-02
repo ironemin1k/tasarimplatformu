@@ -16,7 +16,7 @@
 //   sac PART net=tekne bak=yan mal=Paint_Body [kenar=MATERIAL] [kabart=m] [cam=frit m] [yan|orta] : a b | ...      the fields holding these points
 //       bak=camdibi (no points)             the strip the screen comes out of: the cowl, laid lower with kabart=-.014
 //       dal=NAME [pay=m] [kalk=silecek]     the sheet dives under the net that line NAME is on, `pay` below it, and is back in its own place at the line `kalk` (a cowl from under the bonnet's rear edge to the foot of the screen)
-//   kapi_kabuk [ic=.74] [pay=.03] [tam]                    how far in the door's shell and the jamb run: to x = ic, at least `pay` inside the shut line's innermost point;  tam: a door drawn as several sheets has one shell round them all
+//   kapi_kabuk [ic=.74] [pay=.03] [tam] [uc=MAT]                    how far in the door's shell and the jamb run: to x = ic, at least `pay` inside the shut line's innermost point;  tam: a door drawn as several sheets has one shell round them all;  uc: the cut ends of the door cards are closed back to the shell
 //   mente PART pivot=x/y/z eksen=x/y/z aci=rad             hinge, where the plain rule does not suit
 #include "vk_hand.h"
 #include <algorithm>
