@@ -6,7 +6,7 @@
 //                                                             under the edge of the bonnet, behind the seats rails and strut towers (yan) stand along the wings; ort: where the cover ends when the bay goes on under the screen; kule: how far the strut towers reach in
 //                                                             cukur: how much deeper the cover lies under the bonnet;  kapaksiz: no strut caps in it;  ortu=CUT: sheet from the bulkhead to the front edge of the cowl (that cut on the bonnet's net), with the rubber on its edge
 //                                                             sade: a bay of painted sheet as small old cars have it: no moulded clips, no quilted pad, beads pressed into the walls
-//   motor tarz=yaris ..: an engine to be looked at, see vk_hand_engine.cpp;  motor tarz=eski ..: a small engine of the fifties, see vk_hand_engine_old.cpp;  motor tarz=sirali ..: a turbocharged straight six of the nineties, see vk_hand_engine_six.cpp
+//   motor tarz=yaris ..: an engine to be looked at, see vk_hand_engine.cpp;  motor tarz=eski ..: a small engine of the fifties, see vk_hand_engine_old.cpp;  motor tarz=sirali ..: a turbocharged straight six of the nineties, see vk_hand_engine_six.cpp;  motor tarz=vee ..: a modern V engine with its turbochargers in the valley, see vk_hand_engine_vee.cpp
 //   motor tarz=modern|spor|klasik|is [kapak=MAT] [yazi=WORD] [enine] [ust=y] [net=..]        the engine the car drives with (vk_drive), with its tanks, hoses, battery, turbocharger (with bolme).
 //                                                             enine: crankshaft across the car; ust: nothing higher than this; an electric car gets its power electronics
 //   sandik PART z=on/arka x=.5 y=.35 ust=.72[/height of its rim at the back] [mal=Carpet] [kose=.05] [agiz=MAT]        lined box: boot, front luggage space;  oluk=MAT: painted sheet from the edge of the lid's opening down to the box's rim (needs `kaynak … duzgun`)
@@ -56,7 +56,12 @@ void surround(Car& c, const Item& it, double X, double zf, double z0) {
     const int mat = c.m(it, "yan", "Plastic_Black_Satin"), black = c.mat("Plastic_Black_Satin"), alu = c.mat("Alu_Satin"), steel = c.mat("Exhaust_Steel"), N = c.seg(110, 24); const double tw = towerOf(it), r = std::min(.10, .5 * X), rim0 = rim.front().z; zf = std::min(zf, rim0 - .09); const P2 C{X - r, zf - r};
     const auto edge = [&](double s) { size_t k = 1; while (k + 1 < run.size() && run[k] < s) ++k; return rim[k - 1] + (rim[k] - rim[k - 1]) * clamp01((s - run[k - 1]) / std::max(1e-9, run[k] - run[k - 1])); };
     const auto inner = [&](V p) { P2 q; if (p.z < C.y) q = {X - tw * (1 - ramp(.102, .150, std::fabs(p.z - c.axle[0]))), p.z}; else if (p.x < C.x) q = {p.x, zf}; else { const P2 d{p.x - C.x, p.z - C.y}; const double l = std::max(1e-6, std::hypot(d.x, d.y)); q = {C.x + r * d.x / l, C.y + r * d.y / l}; } return q; };
-    double hu = .5 * (K.nu - 1), hv = .5 * (K.nv - 1); const auto under = [&](double x, double z, double d, double y) { double u = hu, v = hv; if (K.find(2, {std::max(x, .0005), z}, u, v)) { hu = u; hv = v; return V{x, K.at(u, v).y - d, z}; } return V{x, y - d, z}; };
+    double hu = .5 * (K.nu - 1), hv = .5 * (K.nv - 1); const auto under = [&](double x, double z, double d, double y) {
+        double u = hu, v = hv; bool on = K.find(2, {std::max(x, .0005), z}, u, v);
+        for (int t = 0; t < 2 && !on && it.has("ortu"); ++t) {      // from the node that lies nearest, seen from above; then a little further in, where the rim of the net has run out
+            const P2 w{std::max(x, .0005), z - .004 * t}; double best = 1e9; for (int i = 0; i < K.nu; ++i) for (int j = 0; j < K.nv; ++j) { const V q = K.at(i, j); const double e = std::hypot(q.x - w.x, q.z - w.y); if (e < best) { best = e; u = i; v = j; } } on = K.find(2, w, u, v);
+        }
+        if (on) { hu = u; hv = v; return V{x, K.at(u, v).y - d, z}; } return V{x, y - d, z}; };
     const double sunk = it.num("cukur", 0); static const double drop[] = {.0345, .0320, .029, .029, .029, .029, .029, .033, .042, .110}; const int nj = 10; Msh m;
     std::vector<V> q0; sheet(m, N + 1, nj, [&](int i, int j) {
         const V p = edge(run.back() * i / N); const P2 q = inner(p); P2 d{q.x - p.x, q.y - p.z}; double w = std::hypot(d.x, d.y); d = {d.x / std::max(w, 1e-6), d.y / std::max(w, 1e-6)}; w = std::max(w, .05);
@@ -101,7 +106,7 @@ void tub(Car& c, const Item& it) {
 }
 // The engine the car drives with (driveBrief), standing in its bay with everything that belongs to it.
 void engine(Car& c, const Item& it) {
-    if (it.str("tarz") == "yaris") { showEngine(c, it); return; } if (it.str("tarz") == "eski") { oldEngine(c, it); return; } if (it.str("tarz") == "sirali") { sixEngine(c, it); return; }
+    if (it.str("tarz") == "yaris") { showEngine(c, it); return; } if (it.str("tarz") == "eski") { oldEngine(c, it); return; } if (it.str("tarz") == "sirali") { sixEngine(c, it); return; } if (it.str("tarz") == "vee") { veeEngine(c, it); return; }
     const Item* b = c.first("bolme"); if (!b || !c.spec || c.lod > 2) return; const DriveBrief d = driveBrief(*c.spec); using E = EngineType; gen::BayPlan p; const double z1 = b->num("z", 2.0), z0 = b->num("z", .8, 1), X = std::min(b->num("x", .60), b->num("x", .60, 1)); p.rear = .5 * (z0 + z1) < 0;
     switch (d.engine) { case E::Electric: p.layout = -1; break; case E::I3: p.layout = 6; break; case E::I4: p.layout = 0; break; case E::I5: p.layout = 7; break; case E::I6: p.layout = 1; break; case E::V6: p.layout = 2; break; case E::V8: p.layout = 3; break; case E::V10: p.layout = 8; break; case E::V12: p.layout = 4; break; case E::Flat4: p.layout = 9; break; case E::Flat6: p.layout = 5; break; }
     const Item* dv = c.first("davlumbaz"); const int ax = p.rear ? 1 : 0; const double room = (dv ? dv->num("ic", beside(c, ax), ax) : beside(c, ax)) - .018;      // as wide as the tub comes out

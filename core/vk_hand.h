@@ -68,7 +68,7 @@ inline void backed(Msh& m, size_t f0, int mat = -1) { const size_t n = m.F.size(
 // a turned lining d metres under a skin; where the skin curls tighter than that the faces that would turn over are left out
 inline Skin liningOf(const Skin& s, double d) { Skin r = net::offset(s, -d, true); size_t n = 0; for (size_t i = 0; i < r.F.size(); ++i) { const auto& f = r.F[i]; const V g = cross(r.P[size_t(f[1])] - r.P[size_t(f[0])], r.P[size_t(f[2])] - r.P[size_t(f[0])]), w = r.N[size_t(f[0])] + r.N[size_t(f[1])] + r.N[size_t(f[2])]; const V g0 = cross(s.P[size_t(s.F[i][1])] - s.P[size_t(s.F[i][0])], s.P[size_t(s.F[i][2])] - s.P[size_t(s.F[i][0])]); if (dot(g, w) > 0 && len(g) > .55 * len(g0)) r.F[n++] = f; } r.F.resize(n); return r; }
 template <class S, class... A> void go(Car& c, bool two, const std::string& name, const S& s, A... a) { if (two) both(c, name, s, a...); else merged(c, name, s, a...); }
-V sight(const std::string& view);                // yan, on, arka, ust, alt: unit vector towards the viewer
+V sight(const std::string& view);                // yan, on, arka, ust, alt, ic (from the middle of the cabin outwards): unit vector towards the viewer
 P2v drawn(const Car& c, const Net& n, const Item& it, const std::string& view, double step, bool* off = nullptr);      // the points of an item laid on a net
 int kindOf(const std::string& part); float regionOf(const std::string& part);
 
@@ -94,6 +94,7 @@ bool runOn(Car& c, const Item& it, P2v& uv, const Net** n);
 std::array<double, 5> evenArc(const std::vector<P2>& e); double arcAt(const std::array<double, 5>& g, double x);      // a smooth even curve z(x) through places seen from above
 Net& sheetOf(Car& c, const std::string& name);      // a drawn sheet, woven when first asked for
 bool surfaces(Car& c);        // nets, foot of the upper body
+void pressings(Car& c, bool inside);      // vk_hand_press.cpp: what the press leaves in the outer skin, and in the sheets of the cabin
 bool cuts(Car& c);            // lines -> fields -> panels, gaps, welds
 void doors(Car& c);           // shells, jambs, hinges
 void lamps(Car& c);
@@ -106,8 +107,14 @@ void bay(Car& c);
 void pressed(Car& c, Lamp& l, const Item& it); void squareMirror(Car& c, Lamp& l, const Item& it); void bowlLight(Car& c, Lamp& l, const Item& it);      // vk_hand_optic.cpp
 void warmWires(Car& c, const Item& it); void rearWiper(Car& c, const Item& it); void gasStrut(Car& c, const Item& it); void openingFrame(Car& c, const Item& it); void loadDeck(Car& c, const Item& it); void roller(Car& c, const Item& it); void cargoNet(Car& c, const Item& it); void lashing(Car& c, const Item& it);      // vk_hand_wagon.cpp
 void deck(Car& c, const Item& it); void heater(Car& c, const Item& it); void handbrake(Car& c, const Item& it); void sillPlate(Car& c, const Item& it);      // vk_hand_deck.cpp
+void roofSheet(Car& c); void sunVisor(Car& c, const Item& it); void readingLamp(Car& c, const Item& it, const Spot& s); void coatHook(Car& c, const Item& it, const Spot& s);      // vk_hand_roof.cpp
+void doorPocket(Car& c, const Item& it); void slats(Car& c, const Item& it); void openerCup(Car& c, const Item& it, const Spot& s);      // vk_hand_door.cpp
+void wingWheel(Car& c, const Item& it); void towerDial(Car& c, const Item& it, const Spot& s, const std::string& what); void turnKnob(Car& c, const Item& it, const Spot& s);      // vk_hand_helm.cpp
+bool richPage(Car& c, Msh& m, const Chart& ch, double w, double h, const Item& it);      // vk_hand_page.cpp
 void showEngine(Car& c, const Item& it);      // vk_hand_engine.cpp
 void oldEngine(Car& c, const Item& it);       // vk_hand_engine_old.cpp
+void bootMouth(Car& c, const Item& it);      // vk_hand_boot.cpp
+void veeEngine(Car& c, const Item& it);      // vk_hand_engine_vee.cpp
 void sixEngine(Car& c, const Item& it);       // vk_hand_engine_six.cpp
 void closeBacks(Car& c);
 void clearArches(Car& c);    // vk_hand_finish.cpp

@@ -12,6 +12,7 @@
 #include "vk_cabin_mesh.h"
 #include "vehgen.h"
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -21,10 +22,19 @@ using P2v = std::vector<P2>;
 
 enum End { FREE, MIRROR };                       // MIRROR: the net goes on as its own mirror image over the middle of the car
 
+// What is pressed into a surface after it has been drawn: the height over the skin on a fine grid of its own, as a cubic B-spline (see vk_relief.cpp)
+struct Relief {
+    double u0 = 0, v0 = 0, u1 = 0, v1 = 0; int nu = 0, nv = 0; std::vector<float> h;      // the field of the net it covers; nu * nv heights, row major by u
+    bool edge[4] = {false, false, false, false};                            // u0, u1, v0, v1: that side is a border of the net, the height runs on level over it
+    double at(double u, double v, double* du, double* dv) const;            // height along the normal (m) and its slopes
+    bool holds(double u, double v) const { return (u > u0 || (edge[0] && u >= u0)) && (u < u1 || (edge[1] && u <= u1)) && (v > v0 || (edge[2] && v >= v0)) && (v < v1 || (edge[3] && v <= v1)); }
+};
+
 struct Net {
     int nu = 0, nv = 0;                          // stations, rows
     End u0 = FREE, u1 = FREE, v0 = FREE, v1 = FREE;
     std::vector<V> P;                            // nu * nv, row major by station
+    std::vector<std::shared_ptr<const Relief>> relief;      // pressings; at() and normal() already hold them
     V c(int i, int j) const;                     // control point, goes on past the ends
     V at(double u, double v, V* du = nullptr, V* dv = nullptr) const;      // u in [0, nu - 1], v in [0, nv - 1]
     V normal(double u, double v) const;          // unit; du x dv, turned by `flip`
@@ -53,6 +63,11 @@ struct Sheet {                                   // what a drawing says
     double taut = 0;                             // 0: rows bend freely through the stations; 1: like a stretched band, never past a drawn point
 };
 Net weave(const Sheet& s, std::vector<int>* rowOf = nullptr);
+// ---- pressings (vk_relief.cpp). Lines lie on the net as it was drawn; the returned height is added with n.relief.push_back
+struct Brink { P2v uv; double w0 = .01, w1 = .01; std::vector<double> w; };  // one side of a pressed field and how wide its wall is at both ends (m), or at every one of its points
+std::shared_ptr<const Relief> pressField(const Net& n, const std::vector<Brink>& side, double deep, double sharp, bool crisp, double res);
+struct Fold { double deep, left, right; };                                  // at a place of a pressed line: how deep, and how far it fades out on both sides (m)
+std::shared_ptr<const Relief> pressLine(const Net& n, const P2v& line, const std::vector<Fold>& f, double sharp, bool crisp, double res);
 void split(Net& n);                                                        // the same surface with twice as many stations and rows
 // Bends `n` onto `to` along a line: flush and tangent on the line, untouched `reach` metres away from it
 void weld(Net& n, const Net& to, const std::vector<V>& line, double reach, double flat = 0);

@@ -67,11 +67,17 @@ V Net::at(double u, double v, V* du, V* dv) const {
     const int i = std::min(nu - 2, int(u)), j = std::min(nv - 2, int(v)); double bu[4], eu[4], bv[4], ev[4];
     basis(u - i, bu, eu); basis(v - j, bv, ev);
     V s{0, 0, 0}, a{0, 0, 0}, b{0, 0, 0}; const bool in = i > 0 && j > 0 && i + 2 < nu && j + 2 < nv;
+    bool low = false; for (auto& r : relief) low = low || r->holds(u, v);
+    V own[2]; if (low) { if (!du) du = &own[0]; if (!dv) dv = &own[1]; }
     for (int k = 0; k < 4; ++k) for (int l = 0; l < 4; ++l) {
         const V p = in ? P[size_t((i - 1 + k) * nv + j - 1 + l)] : c(i - 1 + k, j - 1 + l);
         const double w = bu[k] * bv[l]; s.x += p.x * w; s.y += p.y * w; s.z += p.z * w;
         if (du) { const double q = eu[k] * bv[l]; a.x += p.x * q; a.y += p.y * q; a.z += p.z * q; }
         if (dv) { const double q = bu[k] * ev[l]; b.x += p.x * q; b.y += p.y * q; b.z += p.z * q; }
+    }
+    if (low) {      // pressed: up or down along the skin's own normal
+        const V N = cross(a, b); const double l = len(N);
+        if (l > 1e-12) { double h = 0, x = 0, y = 0; for (auto& r : relief) if (r->holds(u, v)) { double p, q; h += r->at(u, v, &p, &q); x += p; y += q; } const V m = N * ((flip ? -1 : 1) / l); s = s + m * h; a = a + m * x; b = b + m * y; }
     }
     if (du) *du = a;
     if (dv) *dv = b;
@@ -328,6 +334,17 @@ Skin skin(const Net& n, const std::vector<Cut>& cuts, const Density& d) {
         const int B = std::min(40, 2 * (b - 1));
         for (int i = 0; i + 1 < a; ++i) {
             double l = 0, w = 0;
+            // over a pressing the lines stand where the skin turns, not evenly
+            std::vector<double> over; for (auto& r : n.relief) if ((U ? r->u0 : r->v0) < i + 1 && (U ? r->u1 : r->v1) > i) for (int k = 0; k < 24; ++k) over.push_back(mix(U ? r->v0 : r->u0, U ? r->v1 : r->u1, (k + .5) / 24));
+            if (!over.empty()) {
+                for (int k = 0; k <= B; ++k) over.push_back(double(b - 1) * k / B);
+                double far = 0; for (double q : over) far = std::max(far, len(U ? n.at(i + 1, q) - n.at(i, q) : n.at(q, i + 1) - n.at(q, i)));
+                const int M = std::min(64, std::max(6, int(std::ceil(far / .0022)))); std::vector<double> c(size_t(M) + 1, 0);
+                for (double q : over) { V p = U ? n.at(i, q) : n.at(q, i), m = U ? n.normal(i, q) : n.normal(q, i); for (int e = 1; e <= M; ++e) { const double x = i + double(e) / M; const V r = U ? n.at(x, q) : n.at(q, x), o = U ? n.normal(x, q) : n.normal(q, x); const double s = len(r - p), t = s < 1e-6 ? 0 : std::acos(std::min(1.0, std::max(-1.0, dot(m, o)))); c[size_t(e)] = std::max(c[size_t(e)], std::max(s / d.h, std::min(t, .5) / d.turn)); p = r; m = o; } }
+                for (int e = 1; e <= M; ++e) c[size_t(e)] += c[size_t(e - 1)];
+                const int k = std::max(1, int(std::ceil(c.back() - .02)));
+                if (k > 1) { if (carry && g.back() < i) g.push_back(i); carry = 0; cl = ct = 0; int e = 0; for (int q = 1; q <= k; ++q) { const double y = c.back() * q / k; while (e + 1 < M && c[size_t(e + 1)] < y) ++e; g.push_back(q == k ? double(i + 1) : i + (e + std::min(1.0, std::max(0.0, (y - c[size_t(e)]) / std::max(1e-12, c[size_t(e + 1)] - c[size_t(e)])))) / M); } continue; }
+            }
             for (int k = 0; k <= B; ++k) {
                 const double q = double(b - 1) * k / B; double s = 0, t = 0; V p = U ? n.at(i, q) : n.at(q, i), m = U ? n.normal(i, q) : n.normal(q, i);
                 for (int e = 1; e <= 3; ++e) { const double x = i + e / 3.0; const V r = U ? n.at(x, q) : n.at(q, x), o = U ? n.normal(x, q) : n.normal(q, x); s += len(r - p); t += std::acos(std::min(1.0, std::max(-1.0, dot(m, o)))); p = r; m = o; }
@@ -355,7 +372,17 @@ Skin skin(const Net& n, const std::vector<Cut>& cuts, const Density& d) {
     const std::vector<double> mu = metric(true), mv = metric(false);
     auto fwd1 = [](const std::vector<double>& s, double x) { x *= 4; const int i = std::min(int(s.size()) - 2, std::max(0, int(x))); return mix(s[size_t(i)], s[size_t(i + 1)], x - i); };
     auto fwd = [&](P2 q) { return P2{fwd1(mu, q.x), fwd1(mv, q.y)}; };
-    std::vector<P2v> C, W; for (auto& c : cuts) { P2v q = refine(n, c.uv, true, d.hc); if ((area(q) > 0) == c.hole) std::reverse(q.begin(), q.end()); C.push_back(q); P2v w; for (auto& p : q) w.push_back(fwd(p)); W.push_back(w); }
+    // along the middle of the car a pressing is as steep as beside it: the lines of the grid are kept there too
+    auto halfway = [&](const P2v& l) {
+        P2v o; const double U = n.nu - 1;
+        for (size_t i = 0, k = l.size(); i < k; ++i) {
+            const P2 a = l[i], e = l[(i + 1) % k]; o.push_back(a); const bool mid = (n.u0 == MIRROR && a.x == 0 && e.x == 0) || (n.u1 == MIRROR && a.x == U && e.x == U); if (!mid || a.y == e.y) continue;
+            std::vector<double> in; for (double y : gv) if ((y - a.y) * (y - e.y) < 0) in.push_back(y); if (a.y > e.y) std::reverse(in.begin(), in.end());
+            for (double y : in) { const V p = n.at(a.x, y); if (len(p - n.at(o.back().x, o.back().y)) > .0012 && len(p - n.at(e.x, e.y)) > .0012) o.push_back({a.x, y}); }
+        }
+        return o;
+    };
+    std::vector<P2v> C, W; for (auto& c : cuts) { P2v q = refine(n, c.uv, true, d.hc); if (!n.relief.empty()) q = halfway(q); if ((area(q) > 0) == c.hole) std::reverse(q.begin(), q.end()); C.push_back(q); P2v w; for (auto& p : q) w.push_back(fwd(p)); W.push_back(w); }
     std::vector<gen::PipIndex> pip; for (auto& w : W) { std::vector<gen::V2> q; for (auto& p : w) q.push_back({p.x, p.y}); pip.emplace_back(q); }
     auto inside = [&](P2 w) { for (size_t i = 0; i < pip.size(); ++i) if (pip[i].inside({w.x, w.y}) == cuts[i].hole) return false; return true; };
     // cells near a cut line are left to the triangulation, all others stay clean quads
@@ -425,7 +452,7 @@ struct Under {      // less than nothing: outside
     }
     explicit Under(const Net& net) : n(net) {
         if (!n.care) return; struct Kept { double sum = 0; size_t size = 0; Cells at; }; static thread_local std::array<Kept, 3> kept; static thread_local size_t turn = 0;
-        double sum = 0; for (size_t i = 0; i < n.P.size(); ++i) sum += (n.P[i].x + 2.3 * n.P[i].y + 3.7 * n.P[i].z) * double(i % 97 + 1); for (auto& k : kept) if (k.size == n.P.size() && k.sum == sum) { at = &k.at; return; }
+        double sum = 0; for (size_t i = 0; i < n.P.size(); ++i) sum += (n.P[i].x + 2.3 * n.P[i].y + 3.7 * n.P[i].z) * double(i % 97 + 1); for (auto& r : n.relief) sum += double(r->h.size()) * (r->u0 + 3.1 * r->v1) + double(r->h[r->h.size() / 2]); for (auto& k : kept) if (k.size == n.P.size() && k.sum == sum) { at = &k.at; return; }
         Kept& k = kept[turn++ % kept.size()]; k.sum = sum; k.size = n.P.size(); k.at.clear(); const double g = .010;
         for (int i = 0; i + 1 < n.nu; ++i) for (int j = 0; j + 1 < n.nv; ++j) { const V a = n.at(i, j), b = n.at(i + 1, j), c = n.at(i, j + 1), d = n.at(i + 1, j + 1); const int A = std::min(12, 1 + int(std::max(len(b - a), len(d - c)) / g)), B = std::min(12, 1 + int(std::max(len(c - a), len(d - b)) / g)); for (int x = 0; x < A; ++x) for (int y = 0; y < B; ++y) { const P2 q{i + double(x) / A, j + double(y) / B}; k.at[key(n.at(q.x, q.y), cell)].push_back(q); } }
         at = &k.at;

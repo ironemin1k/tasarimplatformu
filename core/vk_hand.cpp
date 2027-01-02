@@ -76,7 +76,7 @@ VehicleMesh buildHand(const Spec& s, const GenOptions& opt, const std::string& t
     hand::Car c; std::string note; c.err = err ? err : &note; c.spec = &s; c.opt = opt; c.lod = std::min(3, std::max(0, opt.lod)); c.den = net::densityOf(c.lod);
     net::sharedPage = shared; if (!net::readDraft(text, c.D, c.err)) return {};
     shop::materials(c); hand::more(c); if (!hand::surfaces(c)) return {};
-    hand::cuts(c); hand::sheets(c); hand::lamps(c); hand::trim(c); hand::under(c); hand::wheels(c); hand::cabin(c); hand::bay(c); hand::doors(c); hand::finish(c);
+    hand::pressings(c, false); hand::cuts(c); hand::sheets(c); hand::pressings(c, true); hand::lamps(c); hand::trim(c); hand::under(c); hand::wheels(c); hand::cabin(c); hand::bay(c); hand::doors(c); hand::finish(c);
     VehicleMesh& m = c.out; if (auto* a = c.first("agirlik")) m.curbMassKg = float(a->num("kg", 1500));
     for (auto* k : c.all("soket")) if (!k->pt.empty() && k->pt[0].size() > 2) m.sockets.push_back({k->name, {float(k->pt[0][0]), float(k->pt[0][1]), float(k->pt[0][2])}});
     m.wheelRadius = float(c.tyreR[0]); m.wheelRadiusRear = float(c.tyreR[1]);

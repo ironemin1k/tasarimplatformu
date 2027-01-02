@@ -5,6 +5,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <unordered_map>
 
 namespace vg::hand {
 // Trim, carpet and lining that would stand in a wheel arch go round it on the inside, as a pressed wheel housing does.
@@ -63,6 +66,36 @@ void budget(Car& c, size_t most) {
             std::vector<uint32_t> to(p.verts.size(), UINT32_MAX); std::vector<Vertex> v; for (uint32_t& i : idx) { if (to[i] == UINT32_MAX) { to[i] = uint32_t(v.size()); v.push_back(p.verts[i]); } i = to[i]; } p.verts.swap(v); p.indices.swap(idx); p.submeshes.swap(subs); }
     }
 }
+// Needles: three corners nearly on one line, which stand across the skin or lie on their faces and show as dark scratches in low sun. Their long side is turned the other way across the
+// two triangles that share it, until each faces the way its corners do.
+void combed(Car& c) {
+    for (auto* l : {&c.out.parts, &c.out.wheel, &c.out.wheelRear}) for (auto& p : *l) for (auto& m : p.submeshes) {
+        uint32_t* I = p.indices.data() + m.firstIndex; const size_t T = m.indexCount / 3; const auto pos = [&](uint32_t i) { const float* q = p.verts[i].pos; return V{q[0], q[1], q[2]}; }; const auto nrm = [&](uint32_t i) { const float* q = p.verts[i].nrm; return V{q[0], q[1], q[2]}; };
+        const auto stands = [&](uint32_t a, uint32_t b, uint32_t d) { const V g = cross(pos(b) - pos(a), pos(d) - pos(a)), n = nrm(a) + nrm(b) + nrm(d); const double A = len(g), L = len(n); if (L < .5) return 1.0; const double e = std::max(len(pos(b) - pos(a)), std::max(len(pos(d) - pos(b)), len(pos(a) - pos(d)))); return A < 1e-3 * e * e * .02 ? -1.0 : dot(g, n) / (A * L); };      // how well it faces the way its corners do; no area at all is the worst
+        const bool sheet = c.out.materials[size_t(m.material)].role == R_PAINT; const double fair = sheet ? .996 : .80, gain = sheet ? .0005 : .01;      // a painted sheet mirrors the sky: there a few degrees count
+        for (int pass = 0; pass < 12; ++pass) { std::vector<size_t> bad; for (size_t t = 0; t < T; ++t) if (stands(I[3 * t], I[3 * t + 1], I[3 * t + 2]) < fair) bad.push_back(t); if (bad.empty()) break;
+            std::unordered_map<uint64_t, uint32_t> side; side.reserve(3 * T); for (size_t t = 0; t < T; ++t) for (size_t k = 0; k < 3; ++k) side[uint64_t(I[3 * t + k]) << 32 | I[3 * t + (k + 1) % 3]] = uint32_t(3 * t + k); std::vector<char> done(T, 0); size_t turned = 0;
+            for (size_t t : bad) { if (done[t]) continue; size_t k = 0; double L = 0; for (size_t j = 0; j < 3; ++j) { const double d = len(pos(I[3 * t + (j + 1) % 3]) - pos(I[3 * t + j])); if (d > L) { L = d; k = j; } } const uint32_t a = I[3 * t + k], b = I[3 * t + (k + 1) % 3], d = I[3 * t + (k + 2) % 3]; const auto it = side.find(uint64_t(b) << 32 | a); if (it == side.end()) continue; const size_t u = it->second / 3; if (done[u] || u == t) continue; const uint32_t e = I[3 * u + (it->second % 3 + 2) % 3]; if (e == d || side.count(uint64_t(d) << 32 | e) || side.count(uint64_t(e) << 32 | d)) continue;
+                const double was = std::min(stands(a, b, d), stands(b, a, e)), now = std::min(stands(a, e, d), stands(e, b, d)); if (now <= was + gain) continue; if (was > .80 && dot(unit(nrm(e)), unit(nrm(d))) < dot(unit(nrm(a)), unit(nrm(b))) - .004) continue;      // nor may the light of a fold be drawn out over the flat beside it
+                I[3 * t] = a; I[3 * t + 1] = e; I[3 * t + 2] = d; I[3 * u] = e; I[3 * u + 1] = b; I[3 * u + 2] = d; done[t] = done[u] = 1; ++turned; } if (!turned) break; }
+    }
+}
+// `butce esit [adet=1500000]`: the same end by another way. Every surface may move by the same small distance, which doubles until the car fits: an even sheet gives up most of its triangles,
+// a ring on a gauge keeps its roundness. What the eye comes close to (the cabin, the lamps) may move less, what it never sees more.
+void evenBudget(Car& c, size_t most) {
+    const auto count = [&]() { size_t n = 0; for (auto& p : c.out.parts) n += p.indices.size() / 3; for (auto& p : c.out.wheel) n += 2 * p.indices.size() / 3; for (auto& p : c.out.wheelRear) n += 2 * p.indices.size() / 3; return n; }; if (std::getenv("HAND_DEBUG")) std::printf("budget: %zu triangles before\n", count());
+    float err = c.lod == 0 ? .00003f : c.lod == 1 ? .00020f : c.lod == 2 ? .0010f : .0030f; const float w = c.lod < 2 ? .010f : .012f, nw[3] = {w, w, w};
+    for (int pass = 0; pass < 9 && count() > most; ++pass, err *= 1.6f) {
+        size_t left = count(); for (auto* l : {&c.out.parts, &c.out.wheel, &c.out.wheelRear}) for (auto& p : *l) {
+            if (p.indices.size() < 900 || !p.restPos.empty() || left <= most) continue; const bool skin = p.name.rfind("Fender", 0) == 0 || p.name.rfind("Quarter", 0) == 0 || p.name.rfind("Hood", 0) == 0 || p.name.rfind("Door", 0) == 0 || p.name.rfind("Bumper", 0) == 0 || p.name.rfind("Trunk", 0) == 0 || p.name.rfind("Body", 0) == 0 || p.name.rfind("Roof", 0) == 0;
+            const bool near = p.name.rfind("Interior", 0) == 0 || p.name.find("amp") != std::string::npos, hidden = p.name.find("nder") != std::string::npos && !skin; const size_t had = p.indices.size(); std::vector<uint32_t> idx; std::vector<unsigned int> tmp; std::vector<Submesh> subs;
+            for (auto& m : p.submeshes) { tmp.resize(m.indexCount); const auto& mt = c.out.materials[size_t(m.material)]; const float own = err * (near ? .7f : hidden ? 2.5f : 1) * (mt.role == R_PAINT && skin ? .6f : 1); float e = 0; const size_t n = m.indexCount < 240 ? (std::copy(p.indices.begin() + m.firstIndex, p.indices.begin() + m.firstIndex + m.indexCount, tmp.begin()), m.indexCount)
+                    : meshopt_simplifyWithAttributes(tmp.data(), p.indices.data() + m.firstIndex, m.indexCount, p.verts[0].pos, p.verts.size(), sizeof(Vertex), p.verts[0].nrm, sizeof(Vertex), nw, 3, nullptr, 0, own, (skin || c.lod < 2 ? unsigned(meshopt_SimplifyLockBorder) : 0u) | meshopt_SimplifyErrorAbsolute | meshopt_SimplifySparse, &e);
+                if (!n) continue; subs.push_back({m.material, uint32_t(idx.size()), uint32_t(n)}); idx.insert(idx.end(), tmp.begin(), tmp.begin() + long(n)); }
+            std::vector<uint32_t> to(p.verts.size(), UINT32_MAX); std::vector<Vertex> v; for (uint32_t& i : idx) { if (to[i] == UINT32_MAX) { to[i] = uint32_t(v.size()); v.push_back(p.verts[i]); } i = to[i]; } p.verts.swap(v); p.indices.swap(idx); p.submeshes.swap(subs); left -= (had - p.indices.size()) / 3; }
+        if (std::getenv("HAND_DEBUG")) std::printf("budget: %.3f mm -> %zu\n", 1000 * err, count()); }
+    combed(c);
+}
 void finish(Car& c) {
     clearArches(c); tuck(c); closeBacks(c); const int dark = c.mat("Panel_Frame");
     if (c.lod < 2) { doubled(c, "Wheelhouse", "Wheelhouse_Liner", -1, 0); doubled(c, "Body", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Door", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Trunk", "Plastic_Black_Gloss", dark, .0004); doubled(c, "Underbody", "", -1, 0);
@@ -70,6 +103,6 @@ void finish(Car& c) {
         if (const Item* t = c.first("bolme")) if (.5 * (t->num("z", 2.0) + t->num("z", .8, 1)) < 0) { doubled(c, "Body", "Paint_Body", dark, .0004); doubled(c, "Quarter", "Paint_Body", dark, .0004); doubled(c, "Bumper_Cover_R", "Paint_Body", dark, .0004); } }
     // cift PART mal=MAT [renk=MAT]: the eye gets behind these sheets (an open car's screen frame, the lining behind its seats)
     if (c.lod < 3) for (auto* i : c.all("cift")) doubled(c, i->name, i->str("mal"), c.m(*i, "renk", "Panel_Frame"), .0006);
-    static const size_t most[4] = {1500000, 610000, 245000, 128000}; budget(c, most[c.lod]);
+    static const size_t most[4] = {1500000, 610000, 245000, 128000}; if (const Item* b = c.first("butce")) evenBudget(c, size_t(b->num("adet", 1500000) * (double(most[c.lod]) / most[0]))); else budget(c, most[c.lod]);
 }
 }  // namespace vg::hand
