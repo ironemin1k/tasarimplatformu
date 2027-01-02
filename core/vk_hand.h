@@ -101,6 +101,8 @@ void lamps(Car& c);
 void sheets(Car& c);          // the drawn sheets of the cabin, before anything is set on them
 void trim(Car& c);
 void frameOf(Car& c, const Item& it);         // vk_hand_frame.cpp
+struct Floor { double y = .165, bow = 0, bow0 = 1.3, tail = 0, tail0 = -1.8, front = 2, back = -2; double at(double z) const; };      // height of the floor at z: flat, with a rise towards the nose and the tail
+Floor floorOf(const Car& c);
 void under(Car& c);           // floor, arch liners, diffuser, exhausts
 void wheels(Car& c);
 void cabin(Car& c);

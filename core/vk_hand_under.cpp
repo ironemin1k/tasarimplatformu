@@ -1,6 +1,6 @@
 // vk_hand_under.cpp - below the skin of a hand drawn car: arch liners, floor, blades along the lower edge, diffuser, exhausts
 //
-//   taban y=.165 [ic=.52/.63] [mal=Undertray]                                              floor; ic: half width of the car's belly beside the front and rear wheels;  burun=rise/z: from z on the floor rises by so much up to the nose
+//   taban y=.165 [ic=.52/.63] [mal=Undertray]                                              floor; ic: half width of the car's belly beside the front and rear wheels;  burun=rise/z: from z on the floor rises by so much up to the nose;  kuyruk=rise/z: the same towards the tail
 //   davlumbaz [ic=.52/.63] [pay=.067] [kalk=.02] [mal=Wheelhouse_Liner] [acik]              arch liners;  pay: how far they stand off the tyre;  kalk: how steeply they rise behind the lip;  kaputalti=.032: how far under the bonnet;  kirp: held back behind the skin in front of the wheel too, for a wing that stands clear of the nose
 //   etek PART z=a/b [yer=on|yan|arka] [tasma=.02] [y=.15] [kalin=.012] [mal=Carbon_Fibre] [solma=.1] [kutu]      a blade along the lower edge of the hull: splitter, sill, rear lip
 //   difuzor [z=-1.7] [y=.30] [x=.74] [kanat=.115/.30] [boy=.11] [mal=Carbon_Fibre]          the floor rises behind the axle
@@ -10,11 +10,16 @@
 #include <cmath>
 
 namespace vg::hand {
+double Floor::at(double z) const { double h = y; if (bow > 0) h += bow * ramp(bow0, front - .06, z); if (tail > 0) h += tail * ramp(tail0, back + .08, z); return h; }
+Floor floorOf(const Car& c) {
+    Floor f; const Item* it = c.first("taban"); if (it) { f.y = it->num("y", .165); f.bow = it->num("burun", 0); f.bow0 = it->num("burun", 1.3, 1); f.tail = it->num("kuyruk", 0); f.tail0 = it->num("kuyruk", -1.8, 1); }
+    const Net& T = c.net.at("tekne"); f.front = -9; f.back = 9; for (int i = 0; i <= 8 * (T.nu - 1); ++i) { const double z = T.at(i / 8.0, T.nv - 1).z; f.front = std::max(f.front, z); f.back = std::min(f.back, z); } return f;
+}
 void under(Car& c) {
-    static const Item none; const Net &T = c.net["tekne"], &K = c.net["kaput"]; const double Tv = T.nv - 1; const Item *fl = c.first("taban"), *li = c.first("davlumbaz"), *df = c.first("difuzor"); if (!fl) fl = &none; if (!li) li = &none; const double floorY = fl->num("y", .165); const double bow = fl->num("burun", 0), bow0 = fl->num("burun", 1.3, 1); const int underM = c.m(*fl, "mal", "Undertray"), bay = c.mat("Bay_Liner");
+    static const Item none; const Net &T = c.net["tekne"], &K = c.net["kaput"]; const double Tv = T.nv - 1; const Item *fl = c.first("taban"), *li = c.first("davlumbaz"), *df = c.first("difuzor"); if (!fl) fl = &none; if (!li) li = &none; const double floorY = fl->num("y", .165); const double bow = fl->num("burun", 0); const int underM = c.m(*fl, "mal", "Undertray"), bay = c.mat("Bay_Liner");
     // the lower edge of the hull from the middle of the nose to the middle of the tail
     std::vector<V> low; for (int i = 0; i <= 8 * (T.nu - 1); ++i) low.push_back(T.at(i / 8.0, Tv)); double zMax = -9, zMin = 9; for (auto& p : low) { zMax = std::max(zMax, p.z); zMin = std::min(zMin, p.z); }
-    const auto floorAt = [&](double z) { return bow > 0 ? floorY + bow * ramp(bow0, zMax - .06, z) : floorY; };
+    const Floor ground = floorOf(c); const auto floorAt = [&](double z) { return ground.at(z); };
     // ---------------------------------------------------------------- arch liners
     std::vector<const Curve*> arch[2]; for (auto& it : c.D.item) if (it.kind == "kesim" && it.str("bak") == "kemer" && it.str("net", "tekne") == "tekne") if (const Curve* k = c.line(it.name)) arch[it.str("dingil", "on") == "arka"].push_back(k);
     for (int ax = 0; ax < 2; ++ax) for (auto* cv : arch[ax]) {
