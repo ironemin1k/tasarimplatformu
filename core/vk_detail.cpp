@@ -286,6 +286,7 @@ bool detailScanned(int kind) { const Wear* w = wear(kind); return w && scanOf(w-
 int detailKind(const Material& m) {
     const std::string& n = m.name;
     if (has(n, "Tyre")) return DK_TYRE;
+    if (n == "Mud") return DK_CAST;
     if (has(n, "Brake_Disc_Ceramic")) return DK_CERAMIC;
     if (has(n, "Brake_Disc")) return DK_DISC;
     if (has(n, "Kazayagi")) return DK_HOUND;

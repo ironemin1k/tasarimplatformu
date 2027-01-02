@@ -1,4 +1,5 @@
 // main.cpp - Valtorre Araç Stüdyosu (editor v4: modular parts + smart automotive proportions)
+#include "../core/vk_mud.h"
 #include "gl_loader.h"
 #include <GLFW/glfw3.h>
 #include "imgui.h"
@@ -131,6 +132,7 @@ static Camera viewCamera() {
 static bool gRuntimeBody = true;    // the body is generated from its recipe at runtime (vk_bodygen); --kit: the baked kit bodies
 
 static float gExplode = 0;
+static MudOptions gMud = [] { MudOptions m; m.amount = 0; return m; }();      // the crust the studio lays on the car it shows; a recipe does not hold it
 static int gForceLod = -1;     // --lod N: show this level of detail
 static void explodeMesh(VehicleMesh& m, float t);
 
@@ -146,25 +148,26 @@ struct Worker {
     // request
     bool hasReq = false; Spec req; int reqLod = 0; uint64_t reqSerial = 0;
     double reqTime = 0, resTime = 0;
-    float reqExplode = 0;
+    float reqExplode = 0; MudOptions reqMud;
     bool reqHasBase = false; Spec reqBase;   // runtime bodies: generate from this spec while a slider is dragged
     // result
     bool hasRes = false; VehicleMesh res{}; int resLod = 0; uint64_t resSerial = 0; double resMs = 0; std::string resErr;
     void start(std::shared_ptr<Kit> kit) {
         th = std::thread([this, kit] {
             for (;;) {
-                Spec s, base; int lod; uint64_t serial; bool hasBase; double submitted; float explode;
+                Spec s, base; int lod; uint64_t serial; bool hasBase; double submitted; float explode; MudOptions mud;
                 {
                     std::unique_lock<std::mutex> g(m);
                     cv.wait(g, [&] { return quit || hasReq; });
                     if (quit) return;
-                    explode = reqExplode; submitted = reqTime; s = req; lod = reqLod; serial = reqSerial; hasReq = false; base = reqBase; hasBase = reqHasBase;
+                    explode = reqExplode; mud = reqMud; submitted = reqTime; s = req; lod = reqLod; serial = reqSerial; hasReq = false; base = reqBase; hasBase = reqHasBase;
                 }
                 GenOptions o; o.lod = lod; o.runtimeBody = gRuntimeBody;
                 if (hasBase) o.recipeBase = &base;
                 std::string err; o.lampError = &err;
                 auto t0 = std::chrono::high_resolution_clock::now();
                 VehicleMesh mesh = assemble(*kit, s, o);
+                if (mud.amount > 0) { mud.lod = lod; layMud(mesh, mud); }
                 if (explode > 0) explodeMesh(mesh, explode);
                 double ms = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
                 // Leave the displaced mesh in a local so its buffers are freed outside the lock.
@@ -175,7 +178,7 @@ struct Worker {
     }
     void submit(const Spec& s, int lod, uint64_t serial, const Spec* base = nullptr) {
         std::lock_guard<std::mutex> g(m);
-        reqExplode = base ? 0.f : gExplode;
+        reqExplode = base ? 0.f : gExplode; reqMud = gMud; if (base) reqMud.amount = 0;      // while a slider is dragged the crust waits
         reqTime = glfwGetTime(); req = s; reqLod = lod; reqSerial = serial; hasReq = true;
         reqHasBase = base != nullptr; if (base) reqBase = *base;
         cv.notify_one();
@@ -1091,6 +1094,7 @@ static void bottomBar(float W, float H) {
     toggle("Döndür", &A.turntable);
     toggle("Gerçek ışık", &A.path.on); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Resmi ışın ışın hesaplar: yansıma, gölge ve farların içi gerçektir.\nKamera durunca birkaç saniyede netleşir.");
     beside("Yaşanmışlık: kullanılmış", gap); ImGui::SetNextItemWidth(196 * A.ui); ImGui::SliderFloat("##yas", &A.rs.life, 0.f, 1.f, A.rs.life < .02f ? "Yaşanmışlık: yok" : A.rs.life < .45f ? "Yaşanmışlık: kullanılmış" : A.rs.life < .8f ? "Yaşanmışlık: tozlu" : "Yaşanmışlık: kirli", ImGuiSliderFlags_NoInput); if (ImGui::IsItemHovered()) ImGui::SetTooltip("Toz, yol çamuru, fren tozu, taş izleri ve cila çizikleri.\nCam yalnız sileceğin değdiği yerde temizdir.");
+    beside("Çamur: kalın kabuk", gap); ImGui::SetNextItemWidth(150 * A.ui); ImGui::SliderFloat("##camur", &gMud.amount, 0.f, 1.f, gMud.amount < .02f ? "Çamur: yok" : gMud.amount < .4f ? "Çamur: sıçramış" : gMud.amount < .75f ? "Çamur: kalın" : "Çamur: kabuk bağlamış", ImGuiSliderFlags_NoInput); if (ImGui::IsItemDeactivatedAfterEdit()) { if (gMud.amount < .02f) gMud.amount = 0; else if (A.rs.life < .35f) A.rs.life = .35f; changed(); } if (ImGui::IsItemHovered()) ImGui::SetTooltip("Kalınlığı olan çamur: tekerin savurduğu yerde kabuk bağlar,\nkenarı gölge düşürür, kapıyla açılır, çarpmada sacla bükülür.");
     if (A.rs.env == 4) { bool back = A.rs.roadTurn > .25f; toggle("Güneş arkada", &back); A.rs.roadTurn = back ? .5f : 0.f; }      // the front is lit as the place was scanned; this shows the tail in the same light
     gap = 24;
     struct CamP { const char* n; float yaw, pitch, dist; };
@@ -1235,6 +1239,7 @@ static void regenerateIfNeeded() {
         auto t0 = std::chrono::high_resolution_clock::now();
         std::string lampErr; o.lampError = &lampErr;
         A.mesh = assemble(*A.kit, A.spec, o);
+        if (gMud.amount > 0) { MudOptions w = gMud; w.lod = want; layMud(A.mesh, w); }
         if (gExplode > 0) explodeMesh(A.mesh, gExplode);
         if (!lampErr.empty()) say("Far takılamadı: " + lampErr);
         A.genMs = std::chrono::duration<double, std::milli>(std::chrono::high_resolution_clock::now() - t0).count();
@@ -1386,6 +1391,7 @@ int main(int argc, char** argv) {
         else if (a == "--hazards") A.rs.hazards = true;
         else if (a == "--el" && i + 1 < argc) cliHand = std::atoi(argv[++i]);      // a car drawn by hand
         else if (a == "--zebra") A.rs.zebra = true;
+        else if (a == "--camur" && i + 1 < argc) gMud.amount = float(std::atof(argv[++i]));      // mud that stands on the car, 0..1
         else if (a == "--yas" && i + 1 < argc) A.rs.life = float(std::atof(argv[++i]));      // dust and wear, 0..1
         else if (a == "--design" && i+1<argc) A.design=std::atoi(argv[++i]);
         else if (a == "--seed" && i+1<argc) { seeded=true; A.randSeed=uint32_t(std::strtoul(argv[++i],nullptr,10)); }
