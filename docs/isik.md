@@ -78,6 +78,28 @@ vec3 isik = cevre(R) * F + cevre(yon) * camRengi * gecen * 0.55;               /
 | `Lamp_Mirror` | klasik farın çanak aynası | düz metal, pürüz 0,17 |
 | `Seat_Kazayagi` | kazayağı kumaş | `detailKind` deseni verir (`DK_HOUND`) |
 | `Hose_Braid`, `Spring_Paint`, `Lamp_Chip` | örgülü hortum, yay boyası, led çipi | düz |
+| `Dash_Perlaj` | perlaj: parlak metale dizi dizi taşlanmış üst üste yuvarlaklar | `detailKind` deseni verir (`DK_PERL`, 30) |
+| `Emaye_*`, `Bakir`, `Pirinc`, `Blok_Gri` | Falena'nın sayfasında tanımlı: emaye, bakır, pirinç, motor boyası | düz |
+
+### Lastik, disk, karbon ve kalıp plastik
+
+Dördü de baştan yapıldı. Lastik ve diskte desen hesapla kurulur, üstüne gerçek taramanın ince dokusu biner: kauçuk (`rubber_tiles`) ve aşınmış çelik (`blue_metal_plate`). Plastik doğrudan taramadan gelir; karbon bütünüyle hesaptır. Taramalar Poly Haven'dan, CC0; yeni `valtorre.vkit` içinde gelir, arabalar ve tarifler değişmez.
+
+| | Eskiden | Şimdi |
+|---|---|---|
+| Lastik | tek renk siyah, düzgün çizgiler | yanakta kalıp halkaları, kesilmiş hava memeleri ve kauçuğun kahverengimsi solukluğu; omuzda sürtünme, sırtta yolun grileştirdiği yüzey |
+| Fren diski | düzgün halkalar | balatanın parlattığı yol, değmediği kenarda pas, hafif mavi ısı izi, pahlı delikler, gerçek çizik |
+| Karbon | bir karoda 4 demet, hepsi aynı | 16 demet; her demetin gerginliği ve parıltısı biraz başka, köşelerinde iğne deliği |
+| Kalıp plastik | taranmış deri | kalıbın aşındırılmış ince tanesi, taranmış |
+
+Oyunun gölgelendiricisi `detailKind` değerlerine bakıyorsa iki yenisini tanımalı:
+
+```glsl
+bool lastik = detailKind == 5 || detailKind == 29;      // 29 (DK_TREAD): olukları ağda kesilmiş lastik; v 0..0.5 yanak, 0.5..1 sırt, eskisi gibi
+// 30 (DK_PERL): perlaj; normal ve pürüz dokudan gelir; parlamayı taşlama yönünde uzatmak istersen anizotropi 0,9
+```
+
+Karbonun deseni bir karoda artık 4 değil 16 demet taşır. Desen dokusunu çekirdekten alan (`detailTexture(tür)`) bir oyunda yapılacak bir şey yoktur; kendi karbon dokusunu kullanan oyun döşemeyi buna göre ayarlamalı.
 
 Tanımadığı bir malzeme gelirse oyun yine `Material` içindeki renk, metallik ve pürüzü kullanabilir.
 
