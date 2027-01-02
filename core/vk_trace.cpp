@@ -163,10 +163,12 @@ struct Tracer::Impl {
     }
 
     // ---- surfaces
-    struct Spot { V3 p, g, n, o, on; const Mat* m; const Place* pl; bool back; float u[4]; };
+    struct Spot { V3 p, g, n, o, on, rise; const Mat* m; const Place* pl; bool back; float u[4]; };
     void spot(const Tree::Ray& r, const Tree::Hit& h, Spot& s) const {
         const uint32_t *q = &I[size_t(h.id) * 3], a = q[0], b = q[1], c = q[2]; const float w0 = 1 - h.u - h.v; s.p = P[a] * w0 + P[b] * h.u + P[c] * h.v; s.g = unit(cross(P[b] - P[a], P[c] - P[a])); s.n = unit(N[a] * w0 + N[b] * h.u + N[c] * h.v); s.o = O[a] * w0 + O[b] * h.u + O[c] * h.v; s.pl = &place[at[h.id]]; s.m = &mat[size_t(s.pl->mat)];
         if (dot(s.g, s.n) < 0) s.g = s.g * -1.f; s.back = dot(s.g, r.d) > 0; const Place& k = *s.pl; s.on = {k.r[0].x * s.n.x + k.r[1].x * s.n.y + k.r[2].x * s.n.z, k.r[0].y * s.n.x + k.r[1].y * s.n.y + k.r[2].y * s.n.z, k.r[0].z * s.n.x + k.r[1].z * s.n.y + k.r[2].z * s.n.z};
+        // the rounded skin the triangle stands for lies a hair above it (Hanika, "Hacking the shadow terminator"): light is asked for from there, or low sun draws the triangles' own shadows on a smooth panel
+        s.rise = {0, 0, 0}; if (!s.back) { const uint32_t k3[3] = {a, b, c}; const float w3[3] = {w0, h.u, h.v}; for (int j = 0; j < 3; ++j) { const V3 m = N[k3[j]]; if (dot(m, s.n) < .5f) { s.rise = {0, 0, 0}; break; } const float d = dot(s.p - P[k3[j]], m); if (d < 0) s.rise = s.rise - m * (d * w3[j]); } const float l = std::sqrt(dot(s.rise, s.rise)); if (l > .0012f) s.rise = s.rise * (.0012f / l); }
         if (s.back) { s.g = s.g * -1.f; s.n = s.n * -1.f; }
         if (lived) { const float k4[4] = {life.dust, life.road, life.swirl, life.chip}; for (int j = 0; j < 4; ++j) s.u[j] = (float(L[a][size_t(j)]) * w0 + float(L[b][size_t(j)]) * h.u + float(L[c][size_t(j)]) * h.v) * k4[j] * (1 / 255.f); }
     }
@@ -204,12 +206,12 @@ struct Tracer::Impl {
                 if (sun && dot(r.d, sunDir) > sunCos) { q = 1 / (6.2831853f * (1 - sunCos)); e = e + sunL * (mirror ? 1 : pdf * pdf / (pdf * pdf + q * q)); }
                 e = mul(th, e); if (b > 0) { const float cap = b == 1 && mirror ? 24.f : 5.f, l = lum(e); if (l > cap) e = e * (cap / l); } L = L + e; if (!noted) { outA = {1, 1, 1}; outN = {0, 0, 0}; } break;
             }
-            float u, v; Layers l; V3 p, g; const V3 wo = r.d * -1.f;
+            float u, v; Layers l; V3 p, g, gate, rise{0, 0, 0}; const V3 wo = r.d * -1.f;
             if (floorT < h.t) {
-                p = r.o + r.d * floorT; g = {0, 1, 0}; Look k; k.base = floorColour(p); k.rough = sky.floorRough; k.spec = .04f * sky.floorGloss; k.edge = sky.floorEdge; l = layers(k, 0, g, g, {1, 0, 0}, wo, p, g);
+                p = r.o + r.d * floorT; g = gate = {0, 1, 0}; Look k; k.base = floorColour(p); k.rough = sky.floorRough; k.spec = .04f * sky.floorGloss; k.edge = sky.floorEdge; l = layers(k, 0, g, g, {1, 0, 0}, wo, p, g);
                 if (sky.floor[0] < 0) { const float f = std::sqrt(p.x * p.x + p.z * p.z) / sky.dome, m = std::max(0.f, std::min(1.f, (f - .55f) / .42f)), a = m * m * (3 - 2 * m); if (a > 0) { L = L + mul(th, seen(unit(p - centre()))) * a; th = th * (1 - a); if (a > .995f) { if (!noted) { outA = {1, 1, 1}; outN = {0, 0, 0}; } break; } } }      // far out the ground is the photograph itself
             } else {
-                Spot s; spot(r, h, s); const Mat& m = *s.m; p = s.p; g = s.g;
+                Spot s; spot(r, h, s); const Mat& m = *s.m; p = s.p; g = gate = s.g; if (dot(s.rise, s.rise) > 1e-14f) { rise = s.rise; gate = s.n; }
                 if (m.emit.x + m.emit.y + m.emit.z > 0) { V3 e = mul(th, m.emit); if (b > 1 && !mirror) { const float q = lum(e); if (q > 6) e = e * (6 / q); } L = L + e; }
                 const bool filmed = lived && m.see && dice.one() < (m.solid ? (s.back ? 0.f : .5f) : 1.f) * lifePane(s.u[0] + .7f * s.u[1], wipes, s.o, (s.pl->what & 2) != 0);
                 if (m.see && !filmed) {
@@ -227,7 +229,7 @@ struct Tracer::Impl {
                 if (filmed) { Look k; k.base = V3{.30f, .27f, .22f} * (.8f + .4f * lifeGrit(s.o * 190.f)); k.rough = .95f; k.spec = .01f; k.edge = .2f; l = layers(k, 0, s.n, s.n, {1, 0, 0}, wo, s.o, s.on); } else l = dress(s, wo);
             }
             if (!noted) { noted = true; outA = l.albedo; outN = l.n; }
-            l.g = g; float a1, a2, a3, a4; dice.two(a1, a2); dice.two(a3, a4); const V3 q = p + g * 2e-5f; V3 e = mul(th, direct(l, q, wo, dice, a1, a2, a3, a4)); if (b > 0) { const float k = lum(e); if (k > 5) e = e * (5 / k); } L = L + e;
+            l.g = gate; float a1, a2, a3, a4; dice.two(a1, a2); dice.two(a3, a4); const V3 q = p + g * 2e-5f + rise; V3 e = mul(th, direct(l, q, wo, dice, a1, a2, a3, a4)); if (b > 0) { const float k = lum(e); if (k > 5) e = e * (5 / k); } L = L + e;
             dice.two(u, v); const V3 wi = sample(l, wo, u, v, dice.one()); if (dot(wi, g) <= 0) break; pdf = density(l, wo, wi); if (!(pdf > 1e-7f)) break; const V3 f = value(l, wo, wi); th = mul(th, f * (1 / pdf)); mirror = false; from = q;
             if (b > 1) { const float k = std::min(.95f, std::max(th.x, std::max(th.y, th.z))); if (dice.one() >= k) break; th = th * (1 / k); }
             if (!(lum(th) > 1e-5f)) break; r = {q, wi, 2e-5f, kInf};
