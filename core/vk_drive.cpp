@@ -72,18 +72,18 @@ constexpr int kDrawn = 21, kAll = int(sizeof kClass / sizeof *kClass);
 const int kOfStyle[12] = {2, 2, 1, 5, 0, 6, 25, 21, 4, 20, 9, 8};
 
 // what an engine of another layout makes in the same car
-double strength(EngineType t) { switch (t) { case E::I3: return .7; case E::I4: case E::Flat4: return 1; case E::I5: return 1.15; case E::I6: case E::V6: return 1.32; case E::Flat6: return 1.45; case E::V8: return 1.85; case E::V10: return 2.2; case E::V12: return 2.4; default: return 1; } }
+double strength(EngineType t) { switch (t) { case E::I3: return .7; case E::I4: case E::Flat4: return 1; case E::I5: return 1.15; case E::I6: case E::V6: return 1.32; case E::Flat6: return 1.45; case E::V8: case E::I8: return 1.85; case E::V10: return 2.2; case E::V12: return 2.4; default: return 1; } }
 }  // namespace
 
 int gen::engineOfDesign(int i) {
     if (i < 0 || i >= kAll - kDrawn) return 0;
     switch (kClass[kDrawn + i].engine) { case E::I4: return 1; case E::I6: return 2; case E::V6: return 3; case E::V8: return 4; case E::V12: return 5; case E::Flat6: return 6; default: return 0; }
 }
-const char* engineTypeName(EngineType t) { static const char* n[] = {"Elektrikli", "Sıralı 3", "Sıralı 4", "Sıralı 5", "Sıralı 6", "V6", "V8", "V10", "V12", "Boksör 4", "Boksör 6"}; return n[int(t)]; }
+const char* engineTypeName(EngineType t) { static const char* n[] = {"Elektrikli", "Sıralı 3", "Sıralı 4", "Sıralı 5", "Sıralı 6", "V6", "V8", "V10", "V12", "Boksör 4", "Boksör 6", "Sıralı 8"}; return n[int(t)]; }
 const char* gearboxName(GearboxType t) { static const char* n[] = {"düz vites", "otomatik", "çift kavrama", "tek oranlı"}; return n[int(t)]; }
 const char* drivenName(Driven d) { static const char* n[] = {"önden çekiş", "arkadan itiş", "dört çeker"}; return n[int(d)]; }
 const char* suspensionName(Suspension s) { static const char* n[] = {"gergi kollu", "çift salıncak", "çok kollu", "burulma kirişi", "sabit aks"}; return n[int(s)]; }
-int cylinders(EngineType t) { static const int n[] = {0, 3, 4, 5, 6, 6, 8, 10, 12, 4, 6}; return n[int(t)]; }
+int cylinders(EngineType t) { static const int n[] = {0, 3, 4, 5, 6, 6, 8, 10, 12, 4, 6, 8}; return n[int(t)]; }
 int driveClassCount() { return kAll; }
 const DriveBrief& driveClass(int i) { return kClass[std::max(0, std::min(kAll - 1, i))]; }
 

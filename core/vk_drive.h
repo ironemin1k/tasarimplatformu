@@ -13,7 +13,7 @@
 
 namespace vg {
 
-enum class EngineType : uint8_t { Electric, I3, I4, I5, I6, V6, V8, V10, V12, Flat4, Flat6 };
+enum class EngineType : uint8_t { Electric, I3, I4, I5, I6, V6, V8, V10, V12, Flat4, Flat6, I8 };
 enum class Breath : uint8_t { Free, Turbo, Diesel, Electric };      // Diesel: turbocharged
 enum class Driven : uint8_t { Front, Rear, All };
 enum class GearboxType : uint8_t { Manual, Converter, DualClutch, Single };

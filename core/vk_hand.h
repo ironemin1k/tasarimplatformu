@@ -100,6 +100,7 @@ void doors(Car& c);           // shells, jambs, hinges
 void lamps(Car& c);
 void sheets(Car& c);          // the drawn sheets of the cabin, before anything is set on them
 void trim(Car& c);
+void frameOf(Car& c, const Item& it);         // vk_hand_frame.cpp
 void under(Car& c);           // floor, arch liners, diffuser, exhausts
 void wheels(Car& c);
 void cabin(Car& c);
@@ -116,6 +117,7 @@ void oldEngine(Car& c, const Item& it);       // vk_hand_engine_old.cpp
 void bootMouth(Car& c, const Item& it);      // vk_hand_boot.cpp
 void veeEngine(Car& c, const Item& it);      // vk_hand_engine_vee.cpp
 void sixEngine(Car& c, const Item& it);       // vk_hand_engine_six.cpp
+void eightEngine(Car& c, const Item& it);     // vk_hand_engine_eight.cpp
 void closeBacks(Car& c);
 void clearArches(Car& c);    // vk_hand_finish.cpp
 void doubled(Car& c, const std::string& part, const std::string& material, int mat, double d);
