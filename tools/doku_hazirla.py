@@ -2,6 +2,7 @@
 """Scanned materials of the cabin: Poly Haven scans (CC0) -> the last section of valtorre.vkit.
 
     python3 tools/doku_hazirla.py valtorre.vkit [folder for the downloads]
+    python3 tools/doku_hazirla.py valtorre.vkit [folder] --ekle NAME ...     only these are made anew and put behind the others, which stay as they are
 
 Every scan becomes two pictures that repeat without a seam:
   A  R, G: tangent space normal (y up)   B: roughness as a factor (its rough end = 1)
@@ -30,7 +31,12 @@ SCANS = [("leather_red_02",        2048, 0, 0.10),    # full grain leather: seat
          ("caban",                 1024, 0, 0.10),    # cut pile carpet
          ("dirty_carpet",          1024, 0, 0.08),    # loop pile floor mats
          ("natural_walnut_veneer", 2048, 1, 0),       # figured walnut
-         ("smoked_walnut_veneer",  1024, 1, 0)]       # straight walnut
+         ("smoked_walnut_veneer",  1024, 1, 0),       # straight walnut
+         ("rubber_tiles",          1024, 0, 0.25),    # black rubber: what a computed tyre lacks, its skin: bloom, rubbed places, the finest grain
+         ("blue_metal_plate",      1024, 0, 0.25)]    # worn sheet steel: scratches and stains for brake discs
+
+# a plain piece cut out of a larger scan: resolution it is taken from, left and upper corner and side as parts of the picture. Its edges are blended over a quarter of the side, so that it repeats.
+PIECE = {"rubber_tiles": ("8k", 0.0125, 0.0450, 0.170), "blue_metal_plate": ("8k", 0.315, 0.520, 0.300)}
 
 
 ROAD = ("derelict_airfield_01", 1.6, 0.5, 1)    # height of the camera, turn, mirrored: the runway lies along z and the sun stands before the car, on the side the first view shows
@@ -46,7 +52,7 @@ def scan(name, folder):
     if not os.path.exists(j): fetch("https://api.polyhaven.com/files/" + name, j)
     files = json.load(open(j)); got = {}
     for key, maps in (("n", ["nor_gl"]), ("arm", ["arm"]), ("c", ["Diffuse", "coll1"])):
-        m = next(k for k in maps if k in files); f = files[m]["2k"]["png"]; o = f"{folder}/raw/{name}_{m}.png"
+        m = next(k for k in maps if k in files); res, kind = (PIECE[name][0], "jpg") if name in PIECE else ("2k", "png"); f = files[m][res][kind]; o = f"{folder}/raw/{name}_{m}.{kind}"
         if not (os.path.exists(o) and hashlib.md5(open(o, "rb").read()).hexdigest() == f["md5"]): fetch(f["url"], o)
         got[key] = o
     j = f"{folder}/meta/{name}_info.json"
@@ -54,8 +60,12 @@ def scan(name, folder):
     return got, json.load(open(j))["dimensions"][0] / 1000.0
 
 
-def load(path):
+def load(path, piece=None):
     im = Image.open(path)
+    if piece:
+        w = im.size[0]; x, y, n = (int(round(q * w)) for q in piece[1:]); m = n // 4
+        a = np.asarray(im.crop((x, y, x + n, y + n)).convert("RGB"), np.float64) / 255.0; k = n - m; f = np.linspace(0, 1, m + 2)[1:-1]; f = f * f * (3 - 2 * f)
+        b = a[:k].copy(); b[:m] = a[:m] * f[:, None, None] + a[k:] * (1 - f)[:, None, None]; c = b[:, :k].copy(); c[:, :m] = b[:, :m] * f[None, :, None] + b[:, k:] * (1 - f)[None, :, None]; return c
     a = np.asarray(im if im.mode in ("RGB", "I;16", "L", "RGBA") else im.convert("RGB"), np.float64)
     a = a / (65535.0 if a.max() > 255 else 255.0)
     return a[..., :3] if a.ndim == 3 else np.repeat(a[..., None], 3, 2)
@@ -78,8 +88,8 @@ def jpg(a, q, sub=0):     # sub: a photograph, colour stored coarser than light;
 
 
 def prepare(name, size, wood, share, folder):
-    f, metres = scan(name, folder)
-    n = shrink(load(f["n"]) * 2 - 1, size); arm = shrink(load(f["arm"]), size); c = shrink(np.where((x := load(f["c"])) <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4), size)
+    f, metres = scan(name, folder); q = PIECE.get(name); metres *= q[3] * .75 if q else 1
+    n = shrink(load(f["n"], q) * 2 - 1, size); arm = shrink(load(f["arm"], q), size); c = shrink(np.where((x := load(f["c"], q)) <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4), size)
     s = n[..., :2] / np.maximum(n[..., 2:], 0.2)                 # slopes
     s -= smooth(s, share) if share else s.mean((0, 1))           # folds of the piece on the scanner's table would repeat visibly
     z = 1 / np.sqrt(1 + (s ** 2).sum(-1, keepdims=True)); nxy = s * z * 0.5 + 0.5
@@ -132,9 +142,17 @@ def road(folder):
 
 
 def main():
+    Image.MAX_IMAGE_PIXELS = None; add = sys.argv[sys.argv.index("--ekle") + 1:] if "--ekle" in sys.argv else []; sys.argv = sys.argv[:sys.argv.index("--ekle")] if add else sys.argv
     away = "--yolsuz" in sys.argv; args = [a for a in sys.argv[1:] if a != "--yolsuz"]
     kit = args[0]; folder = args[1] if len(args) > 1 else "dokular_ham"
     d = open(kit, "rb").read()
+    if add:      # the records that are there stay byte for byte; those of the same name are replaced
+        assert d[-12:-8] == b"DOKU"; count, at = struct.unpack("<II", d[-8:]); i, old = at, []
+        for _ in range(count):
+            j = i; i += 1 + d[i]; name = d[j + 1:i].decode(); i += 7
+            for _ in range(2): i += 4 + struct.unpack("<I", d[i:i + 4])[0]
+            if name not in add: old.append(d[j:i])
+        new = [prepare(*next(q for q in SCANS if q[0] == n), folder) for n in add]; out = b"".join(old + new); open(kit, "wb").write(d[:at] + out + b"DOKU" + struct.pack("<II", len(old) + len(new), at)); print(f"{kit}: {len(d)} -> {at + len(out) + 12} bytes"); return
     if d[-12:-8] == b"DOKU": d = d[:struct.unpack("<I", d[-4:])[0]]
     with concurrent.futures.ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
         last = None if away else pool.submit(road, folder); out = b"".join(pool.map(prepare, *zip(*SCANS), [folder] * len(SCANS))) + (last.result() if last else b"")

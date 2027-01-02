@@ -95,7 +95,7 @@ inline Frame detailFrame(int kind, int turns, float tile, const float sec[4], V3
     const V3 a{std::fabs(n.x), std::fabs(n.y), std::fabs(n.z)};
     if (!turns) { if (a.x >= a.y && a.x >= a.z) { u = o.z / tile; v = o.y / tile; return {{0, 0, 1}, {0, 1, 0}}; } if (a.y >= a.z) { u = o.x / tile; v = o.z / tile; return {{1, 0, 0}, {0, 0, 1}}; } u = o.x / tile; v = o.y / tile; return {{1, 0, 0}, {0, 1, 0}}; }
     const float r = std::max(1e-4f, std::sqrt(o.y * o.y + o.z * o.z)), dy = o.y / r, dz = o.z / r; Frame f{{0, -dz, dy}, {0, dy, dz}}; v = (r - sec[0]) / std::max(1e-4f, sec[1] - sec[0]);
-    if (kind == 5) { if (v > .85f && a.x < .75f) { v = .5f + .5f * std::max(.001f, std::min(.999f, (o.x - sec[2]) / std::max(1e-4f, sec[3] - sec[2]))); f.b = {1, 0, 0}; } else v = .5f * std::min(v, .999f); }
+    if (kind == 5 || kind == 29) { if (v > .85f && a.x < .75f) { v = .5f + .5f * std::max(.001f, std::min(.999f, (o.x - sec[2]) / std::max(1e-4f, sec[3] - sec[2]))); f.b = {1, 0, 0}; } else v = .5f * std::min(v, .999f); }
     u = std::atan2(o.z, o.y) * .15915494f * float(turns); return f;
 }
 // what a pattern changes besides its picture: the way of its grooves or fibres. t, b: world directions of growing u and v, turned in place
@@ -105,8 +105,12 @@ inline void patternLook(int kind, float u, float v, V3 o, const float sec[4], Lo
     else if (kind == X_BRUSHED) k.aniso = .80f;
     else if (kind == X_TURNED) { const float r = std::sqrt(o.y * o.y + o.z * o.z) * 2600; const float w = rnd3(int(std::floor(r)), 7, 3) - .5f; k.rough *= 1 + .30f * w; }
     else if (kind == 7) {                                                    // carbon, 2 x 2 twill: the tow on top runs along v (warp) or u (weft)
-        const float x = u * 4, y = v * 4; const int i = int(std::floor(x)), j = int(std::floor(y)); const bool warp = ((i - j) % 4 + 4) % 4 < 2; if (warp) { const V3 q = t; t = b; b = q; }
+        const float x = u * 16, y = v * 16; const int i = int(std::floor(x)), j = int(std::floor(y)); const bool warp = ((i - j) % 4 + 4) % 4 < 2; if (warp) { const V3 q = t; t = b; b = q; }
         k.aniso = .90f; k.metal = 1; k.base = {.105f, .107f, .112f}; k.rough = .34f;      // graphite
+    }
+    else if (kind == 30) {                                                   // engine turning: the grooves run round the middle of the spot that lies on top
+        const float x = u * 4, y = v * 4; const int bi = int(std::floor(x)), bj = int(std::floor(y)); for (int s = 2 * 4 + 1 + 4; s >= -5; --s) { const int q = int(std::floor((s + 1) / 4.f)), p = s - 4 * q; if (q > 2 || q < -1) continue; const float dx = x - (bi + p), dy = y - (bj + q), d = std::sqrt(dx * dx + dy * dy); if (d >= .80f) continue; if (d > .03f) { const V3 a = (t * -dy + b * dx) * (1 / d), c = (t * dx + b * dy) * (1 / d); t = a; b = c; } break; }
+        k.aniso = .90f;
     }
     if (kind == 6 || kind == X_TURNED || kind == 7) { const float s = dot(t, t) > 0 ? 1.f : 0.f; (void)s; }
 }

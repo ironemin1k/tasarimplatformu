@@ -448,15 +448,15 @@ vec4 detailAt(out vec3 T, out vec3 B, out vec3 tone, out float lost) {      // l
         float r = max(length(vO.yz), 1e-4); vec2 d = vO.yz / r;
         T = vec3(0.0, -d.y, d.x); B = vec3(0.0, d);
         float v = (r - uSection.x) / max(uSection.y - uSection.x, 1e-4), span = uSection.y - uSection.x;
-        if (uDetailKind == 5) {
+        if (uDetailKind == 5 || uDetailKind == 29) {
             if (v > 0.85 && n.x < 0.75) { v = 0.5 + 0.5 * clamp((vO.x - uSection.z) / (uSection.w - uSection.z), 0.001, 0.999); B = vec3(1, 0, 0); span = 2.0 * (uSection.w - uSection.z); }
             else { v = 0.5 * min(v, 0.999); span *= 2.0; }
         }
         uv = vec2(atan(vO.z, vO.y) / 6.2831853 * uDetailTurns, v);
-        texel = vec2(512.0 * uDetailTurns / (6.2831853 * r), 512.0 / span);
+        texel = float(textureSize(uDetail, 0).x) * vec2(uDetailTurns / (6.2831853 * r), 1.0 / span);
     }
     tone = vec3(1.0);
-    if (uToneOn > 0.0) { vec3 c = textureLod(uTone, uv, max(0.0, log2(px * float(textureSize(uTone, 0).x) / uDetailTile) - 0.5)).rgb; tone = 2.0 * c * c; }
+    if (uToneOn > 0.0) { vec3 c = textureLod(uTone, uv, max(0.0, log2(px * max(texel.x, texel.y) * float(textureSize(uTone, 0).x) / float(textureSize(uDetail, 0).x)) - 0.5)).rgb; tone = 2.0 * c * c; }
     float lod = max(0.0, log2(px * max(texel.x, texel.y)) - 0.5); lost = clamp(lod * 0.25, 0.0, 1.0);
     return textureLod(uDetail, uv, lod);
 }
@@ -556,7 +556,7 @@ void main() {
     if (uTransparent == 0 && dot(vD, vec4(1.0)) > 0.004) vgWear(vD, vO, vON, skin, base, metal, rough, cc, ccR, flake);
     vec4 lived = vLife * uLife; if (uTransparent == 0 && dot(lived, vec4(1.0)) > 0.004) vgLife(lived, vO, vON, uCC > 0.5, uWheelPart == 1, base, metal, rough, cc, ccR, flake);
     if (uMatKind == 1) {   // rubber: matt, brownish where the sidewall is scuffed, hardly any gloss
-        float n = hash12(floor(vO.yz * 900.0)); rough = clamp(0.80 * dRough, 0.5, 1.0); spec0 = 0.026; base *= 0.52 + 0.10 * n;
+        float n = hash12(floor(vO.yz * 900.0)); rough = clamp(0.80 * dRough, 0.42, 1.0); spec0 = 0.026; base *= 0.52 + 0.10 * n;
     }
     rough = pow(min(rough * rough * rough * rough + wide, 1.0), 0.25);
     vec3 R = reflect(-V, N);

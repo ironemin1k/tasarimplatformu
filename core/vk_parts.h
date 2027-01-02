@@ -55,6 +55,7 @@ void bolt(Msh& m, const Chart& ch, double r, int mat);
 void hoseOn(Msh& m, const Hose& h, const std::vector<V>& at, double r, int n, int steps, bool bands);
 void stroke(Msh& m, const Stroke& s, int n, int face, int side);
 Msh tyre(Shop& c, const Size& z);
+Msh crossply(Shop& c, const Size& z);      // a tall round tyre of the thirties: zigzag ribs over a round crown, bars that reach down the shoulder
 Msh letters(Shop& c, const Part& tyre, const Size& z);      // maker's name in raised letters
 Msh disc(Shop& c, const Brake& z);
 Msh caliper(Shop& c, const Brake& z);

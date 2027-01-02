@@ -1,7 +1,7 @@
 // vk_detail.h - fine surface detail that geometry does not carry: leather grain, cloth, carpet, soft dash skin, tyre
 // sidewall and tread, turned and drilled brake discs, 2x2 twill carbon fibre. Leather, cloth, carpet, moulded plastic and wood come from
-// scanned materials (Poly Haven, CC0) that travel in the .vkit and are there once a kit is loaded; tyre, disc and carbon are computed, and so
-// is everything else while no scans are loaded. All of them repeat without a seam. The editor preview, the .glb export and a game use the same ones:
+// scanned materials (Poly Haven, CC0) that travel in the .vkit and are there once a kit is loaded; tyre, disc and carbon are computed (the
+// skin of rubber and the scratches of steel on them come from scans too), and so is everything else while no scans are loaded. All of them repeat without a seam. The editor preview, the .glb export and a game use the same ones:
 //   detailKind(material)      which pattern a material wears (DK_NONE: smooth)
 //   detailTexture(kind)       the pattern; bake it to BC5 / BC7 or upload it as it is (ask after the kit is loaded)
 //   applyDetailUVs(mesh)      replaces the uv (region id by default) with texture coordinates for those patterns
@@ -16,7 +16,10 @@ enum DetailKind : int { DK_NONE, DK_LEATHER, DK_CLOTH, DK_CARPET, DK_SOFT, DK_TY
                        DK_MILL, DK_COAT, DK_RAW, DK_TORN, DK_CAST, DK_FOAM, DK_FIN, DK_FELT, DK_RUST, DK_FOIL,
                        DK_CERAMIC,      // carbon ceramic brake disc: bundles of short carbon fibre in every direction, silicon between them
                        DK_HOUND,        // houndstooth: four dark and four light threads each way in a 2/2 twill, the check tailors call pied-de-poule
+                       DK_TREAD,        // a tyre like DK_TYRE, for one whose grooves are cut in the mesh
+                       DK_PERL,         // engine turning: overlapping round spots ground into bright metal, row upon row
                        DK_COUNT };
+inline bool tyreKind(int k) { return k == DK_TYRE || k == DK_TREAD; }      // v 0..0.5 sidewall, 0.5..1 tread
 
 struct DetailTexture {
     int size = 0;                      // square, a power of two
