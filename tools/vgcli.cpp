@@ -1,14 +1,15 @@
 // vgcli - command line: assemble cars from the kit, print stats, export
 //   vgcli <kit.vkit>                         list bodies, wheels and modular parts
-//   vgcli <kit.vkit> <body#|file.vveh> [lod] [outbase]
+//   vgcli <kit.vkit> <body#|file.vveh|page:NAME> [lod] [outbase]
 #include "../core/vehgen.h"
+#include "../core/vk_pages.h"
 #include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <string>
 using namespace vg;
 int main(int argc, char** argv) {
-    if (argc < 2) { std::printf("usage: vgcli <kit.vkit> [body#|file.vveh] [lod] [outbase]\n"); return 0; }
+    if (argc < 2) { std::printf("usage: vgcli <kit.vkit> [body#|file.vveh|page:NAME] [lod] [outbase]\n"); return 0; }
     std::string err;
     auto t0 = std::chrono::high_resolution_clock::now();
     auto kit = loadKitFile(argv[1], &err);
@@ -31,7 +32,14 @@ int main(int argc, char** argv) {
     }
     Spec s; std::string a = argv[2];
     if (a.size() > 5 && a.substr(a.size() - 5) == ".vveh") { if (!loadSpecFile(a.c_str(), s, &err)) { std::printf("err %s\n", err.c_str()); return 1; } }
-    else s = factorySpec(*kit, std::atoi(a.c_str()));
+    else if (a.rfind("page:", 0) == 0) {
+        const std::string name = a.substr(5);
+        int page = 0;
+        for (int i = 1; i < pageCount(); ++i) if (name == pageNames()[i]) { page = i; break; }
+        if (!page) { std::fprintf(stderr, "unknown drawing page: %s\n", name.c_str()); return 1; }
+        s = factorySpec(*kit, designSpec(*kit, pageClass(page)).geti(P_BODY));
+        if (!pageSpec(page, s)) return 1;
+    } else s = factorySpec(*kit, std::atoi(a.c_str()));
     GenOptions o; o.lod = argc > 3 ? std::atoi(argv[3]) : 0;
     o.runtimeBody = std::getenv("VG_KIT") == nullptr;   // same generated body as the editor; VG_KIT opts into the legacy path
     t0 = std::chrono::high_resolution_clock::now();
