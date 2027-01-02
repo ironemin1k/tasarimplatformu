@@ -7,6 +7,7 @@
 //       bak  yan (z y), on / arka (x y), ust / alt (x z), uzay (x y z)      the view the points are drawn in
 //            satir hat=FEATURE [pay=m [ince]] [z=from/to]         along a feature of the net; ince: `pay` is walked in half millimetres, for a line that starts in a sharp turn
 //            kemer dingil=on|arka r=.40 [yukari=1] [kare=2]      wheel arch
+//            disari=.55                                    only on skin at least this far from the middle of the car: a wing that stands clear of the bonnet has two skins one behind the other in the side view (also for `sac`)
 //            kaput, taban                                  rim of the bonnet; foot of the upper body (with its weld)
 //            camdibi [pay=m]                               where the screen comes out of the bonnet. On kabin: the foot of the glass, `pay` below the bonnet's skin.
 //                                                          On kaput: the bonnet's rear edge, `pay` in front of the glass (behind it when negative)
@@ -80,13 +81,13 @@ P2v drawn(const Car& c, const Net& n, const Item& it, const std::string& view, d
     if (it.pt.size() == 1) flat = {{it.pt[0][0], it.pt[0][1]}};
     else if (soft) { std::vector<V> k; for (auto& p : it.pt) k.push_back({p[0], p[1], 0}); if (closed) { std::vector<V> r; const size_t K = k.size(); for (size_t i = 0; i < K + 7; ++i) r.push_back(k[(i + K - 3) % K]); Line l; l.build(r, false, false); const double a = l.t[3], b = l.t[3 + K]; const int N = std::max(12, int((b - a) / step)); for (int i = 0; i < N; ++i) { const V p = l.at(mix(a, b, double(i) / N)); flat.push_back({p.x, p.y}); } } else { Line l; l.build(k, it.has("ayna0"), it.has("ayna1")); const int N = std::max(4, int(l.end() / step)); for (int i = 0; i <= N; ++i) { const V p = l.at(l.end() * i / N); flat.push_back({p.x, p.y}); } } }
     else { std::vector<P3> k; for (auto& p : it.pt) k.push_back({p[0], p[1], p.size() > 2 ? p[2] : 0}); fillet(k.data(), int(k.size()), 6, closed, flat); { P2v u; for (auto& p : flat) if (u.empty() || len(p - u.back()) > 1e-6) u.push_back(p); flat = u; } if (closed) { flat.push_back(flat.front()); flat = evenly(flat, step); flat.pop_back(); } else flat = evenly(flat, step); }
-    const V d = sight(view); const int w = std::fabs(d.x) > .5 ? 0 : std::fabs(d.z) > .5 ? 1 : 2; P2v o; P2 g{0, 0}; bool have = false;
+    const V d = sight(view); const int w = std::fabs(d.x) > .5 ? 0 : std::fabs(d.z) > .5 ? 1 : 2; P2v o; P2 g{0, 0}; bool have = false; const double far = it.num("disari", 0);
     for (size_t i = 0; i < flat.size(); ++i) {      // points beside the surface are left out
-        const P2 p = flat[i]; P2 q = g; bool ok = have && n.find(w, p, q.x, q.y) && dot(n.normal(q.x, q.y), d) > -.05;
+        const P2 p = flat[i]; P2 q = g; const auto out = [&](P2 s) { return far <= 0 || std::fabs(n.at(s.x, s.y).x) >= far; }; bool ok = have && n.find(w, p, q.x, q.y) && dot(n.normal(q.x, q.y), d) > -.05 && out(q);
         if (!ok) {      // the nodes that lie nearest in this view and face the viewer, one after the other, until one leads to the point
-            for (const double face : {.25, .05}) { if (ok) break; std::vector<std::pair<double, P2>> near; for (int i = 0; i < n.nu; ++i) for (int j = 0; j < n.nv; ++j) { if (dot(n.normal(i, j), d) <= face) continue; const P2 e = viewOf(view, n.at(i, j)) - p; near.push_back({std::hypot(e.x, e.y), {double(i), double(j)}}); }
+            for (const double face : {.25, .05}) { if (ok) break; std::vector<std::pair<double, P2>> near; for (int i = 0; i < n.nu; ++i) for (int j = 0; j < n.nv; ++j) { if (dot(n.normal(i, j), d) <= face || !out({double(i), double(j)})) continue; const P2 e = viewOf(view, n.at(i, j)) - p; near.push_back({std::hypot(e.x, e.y), {double(i), double(j)}}); }
             const size_t N = std::min<size_t>(24, near.size()); std::partial_sort(near.begin(), near.begin() + long(N), near.end(), [](const auto& a, const auto& b) { return a.first < b.first; }); double left = 1e9; P2 keep = q;
-            for (size_t k = 0; k < N && !ok; ++k) { q = near[k].second; const bool hit = n.find(w, p, q.x, q.y); if (hit && dot(n.normal(q.x, q.y), d) > -.05) { ok = true; break; } const P2 e = viewOf(view, n.at(q.x, q.y)) - p; if (dot(n.normal(q.x, q.y), d) > -.05 && std::hypot(e.x, e.y) < left) { left = std::hypot(e.x, e.y); keep = q; } if (near[k].first > 3 * near[0].first + .02) break; }
+            for (size_t k = 0; k < N && !ok; ++k) { q = near[k].second; const bool hit = n.find(w, p, q.x, q.y); if (!out(q)) continue; if (hit && dot(n.normal(q.x, q.y), d) > -.05) { ok = true; break; } const P2 e = viewOf(view, n.at(q.x, q.y)) - p; if (dot(n.normal(q.x, q.y), d) > -.05 && std::hypot(e.x, e.y) < left) { left = std::hypot(e.x, e.y); keep = q; } if (near[k].first > 3 * near[0].first + .02) break; }
             if (!ok) q = keep; } }
         const P2 e = viewOf(view, n.at(q.x, q.y)) - p; if (ok || std::hypot(e.x, e.y) < .0012) { if (!have) firstOk = i; lastOk = i; o.push_back(q); g = q; have = true; }
     }
@@ -251,7 +252,11 @@ bool cuts(Car& c) {
         else if (how == "taban") {
             const bool up = k.net == "kabin"; P2v b = up ? c.baseC : c.baseT; const Edge plain = up ? E_GLASS : E_GAP; std::vector<double> d = c.weld;
             if (len(n.normal(b[b.size() / 2].x, b[b.size() / 2].y)) > 0) { P2v t = shiftBy(n, b, std::vector<double>(b.size(), .004)); if (t[b.size() / 2].y < b[b.size() / 2].y) for (double& q : d) q = -q; }
-            const P2v s = shiftBy(n, b, d); for (size_t i = 0; i < b.size(); ++i) { k.uv.push_back(c.weld[i] > 0 ? s[i] : b[i]); if (i + 1 < b.size()) k.seg.push_back(c.weld[i] > 0 || c.weld[i + 1] > 0 ? E_NONE : plain); } if (it.has("tur")) for (Edge& e : k.seg) if (e != E_NONE) e = f->second; k.back = !up;
+            P2v s = shiftBy(n, b, d);
+            for (int e = 0; e < 2 && b.size() > 8; ++e) {      // a weld that comes to the middle of the car ends exactly there; what it was off by is worked out of its last stretch
+                const size_t m = b.size(), i0 = e ? m - 1 : 0; if (c.weld[i0] <= 0 || std::fabs(n.at(b[i0].x, b[i0].y).x) > .003 || std::fabs(n.at(s[i0].x, s[i0].y).x) < .0015) continue;
+                const P2 was = s[i0]; P2 end = was; if (up) end.y = n.nv - 1; else end.x = e ? n.nu - 1 : 0; const P2 by = end - was; double way = 0; for (size_t q = 0; q + 1 < m; ++q) { const size_t i = e ? m - 1 - q : q, j = e ? i - 1 : i + 1; const double f = 1 - way / .05; if (f <= 0) break; way += len(n.at(s[i].x, s[i].y) - n.at(s[j].x, s[j].y)); s[i] = s[i] + by * (f * f); }
+            } for (size_t i = 0; i < b.size(); ++i) { k.uv.push_back(c.weld[i] > 0 ? s[i] : b[i]); if (i + 1 < b.size()) k.seg.push_back(c.weld[i] > 0 || c.weld[i + 1] > 0 ? E_NONE : plain); } if (it.has("tur")) for (Edge& e : k.seg) if (e != E_NONE) e = f->second; k.back = !up;
             reach(n, k.uv, 0); by = 0;
         } else if (how == "camdibi") {
             const double pay = it.num("pay", k.net == "kabin" ? .018 : .022); const Net& C = c.net["kabin"]; P2v l = sillLine(c, k.net == "kabin" ? pay : 0); if (l.size() < 5) { c.fail(it, "cam kaputtan çıkmıyor"); continue; }
@@ -265,7 +270,7 @@ bool cuts(Car& c) {
             if (it.has("z")) { const double a = it.num("z", 9), b = it.num("z", -9, 1); P2v q; for (auto& p : l) { const double z = n.at(p.x, p.y).z; if ((z - a) * (z - b) <= 0) q.push_back(p); } l = q; } k.uv = l;
         } else if (how == "kemer") {
             const int ax = it.str("dingil", "on") == "arka"; const double R = it.num("r", c.tyreR[ax] + .05), up = it.num("yukari", 1), pw = 2 / it.num("kare", 2), y0 = it.num("y", c.tyreR[ax]), z0 = c.axle[ax] + it.num("kay", 0); Item q; const int N = 90; P2v l; for (int i = 0; i <= N; ++i) { const double w = mix(-.75, PI + .75, double(i) / N), cs = std::cos(w), sn = std::sin(w); l.push_back({z0 + R * std::copysign(std::pow(std::fabs(cs), pw), cs), y0 + (sn > 0 ? up : 1) * R * std::copysign(std::pow(std::fabs(sn), pw), sn)}); }
-            for (auto& p : l) q.pt.push_back({p.x, p.y}); k.uv = drawn(c, n, q, "yan", .012, off);
+            for (auto& p : l) q.pt.push_back({p.x, p.y}); if (it.has("disari")) q.key["disari"] = it.str("disari"); k.uv = drawn(c, n, q, "yan", .012, off);
         } else if (how == "es") { const Curve* o = c.line(it.str("cizgi")); if (!o) { c.fail(it, "çizgi yok: " + it.str("cizgi")); continue; } k.uv = n.drape(c.space(*o)); k.closed = o->closed; }
         else k.uv = drawn(c, n, it, how, step, off);
         if (k.uv.size() < 2) { c.fail(it, "çizgi yüzeye düşmüyor"); continue; }
